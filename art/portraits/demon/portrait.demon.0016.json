@@ -17,7 +17,9 @@
     "hair": "silver-long",
     "body": "slender",
     "mood": "defiant",
-    "mark": "lord"
+    "mark": "lord",
+    "horns": "massive spiral",
+    "wings": "none"
   },
   "rating": {
     "checkedBy": "agent",

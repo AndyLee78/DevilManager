@@ -4,6 +4,9 @@ import { BattleScreen } from "@ui/battle/BattleScreen";
 import { useBattleStore } from "@ui/battle/battleStore";
 import { FormationScreen } from "@ui/formation/FormationScreen";
 import { useFormationStore } from "@ui/formation/store";
+import { useCampaignStore } from "@ui/campaign/campaignStore";
+import { CampaignScreen } from "@ui/campaign/CampaignScreen";
+import { useSaveStore } from "@ui/save/saveStore";
 import { TitleScreen, type TitleMenuEntry } from "@ui/title/TitleScreen";
 
 const title = t("app.title");
@@ -13,7 +16,17 @@ const LabScreen = import.meta.env.DEV
   ? lazy(() => import("@ui/lab/LabScreen").then((m) => ({ default: m.LabScreen })))
   : null;
 
-type View = "title" | "game" | "lab" | "labBattle";
+/** 개발 빌드 전용 리포트 예시(T21). */
+const ReportGallery = import.meta.env.DEV
+  ? lazy(() => import("@ui/campaign/ReportGallery").then((m) => ({ default: m.ReportGallery })))
+  : null;
+
+type View = "title" | "game" | "campaign" | "lab" | "labBattle" | "gallery";
+
+/** 새 게임 seed. 화면 쪽이라 시계를 써도 된다(게임 계산은 seed만 받는다). */
+function freshSeed(): number {
+  return Date.now() % 2_147_483_647;
+}
 
 function initialView(): View {
   return import.meta.env.DEV && window.location.hash === "#lab" ? "lab" : "title";
@@ -24,10 +37,16 @@ export function App() {
   const backToFormation = useFormationStore((s) => s.backToFormation);
   const resetBattle = useBattleStore((s) => s.reset);
   const [view, setView] = useState<View>(initialView);
+  const saveStatus = useSaveStore((s) => s.status);
+  const initSave = useSaveStore((s) => s.init);
+  const hasAuto = useSaveStore((s) => s.slots.some((m) => m.slot === "auto"));
+  const startCampaign = useCampaignStore((s) => s.start);
+  const continueAuto = useCampaignStore((s) => s.continueAuto);
 
   useEffect(() => {
     document.title = title;
-  }, []);
+    void initSave();
+  }, [initSave]);
 
   const openLab = () => {
     window.location.hash = "lab";
@@ -37,21 +56,78 @@ export function App() {
   if (view === "title") {
     const entries: TitleMenuEntry[] = [
       {
-        id: "start",
-        label: t("ui.title.start"),
+        id: "newGame",
+        label: t("ui.title.newGame"),
         onSelect: () => {
-          resetBattle();
-          backToFormation();
-          setView("game");
+          startCampaign(freshSeed());
+          setView("campaign");
         },
       },
     ];
+    if (hasAuto) {
+      entries.push({
+        id: "continue",
+        label: t("ui.title.continue"),
+        onSelect: () => {
+          void continueAuto().then((ok) => {
+            if (ok) setView("campaign");
+          });
+        },
+      });
+    }
+    entries.push({
+      id: "start",
+      label: t("ui.title.start"),
+      onSelect: () => {
+        resetBattle();
+        backToFormation();
+        setView("game");
+      },
+    });
     if (LabScreen !== null) {
       entries.push({ id: "lab", label: t("ui.title.lab"), onSelect: openLab });
     }
+    if (ReportGallery !== null) {
+      entries.push({
+        id: "reports",
+        label: t("ui.title.reports"),
+        onSelect: () => {
+          setView("gallery");
+        },
+      });
+    }
     return (
       <main className="app-shell">
-        <TitleScreen entries={entries} />
+        <TitleScreen
+          entries={entries}
+          {...(saveStatus === "unavailable" ? { notice: t("ui.save.unavailable") } : {})}
+        />
+      </main>
+    );
+  }
+
+  if (view === "campaign") {
+    return (
+      <main className="app-shell">
+        <CampaignScreen
+          onTitle={() => {
+            setView("title");
+          }}
+        />
+      </main>
+    );
+  }
+
+  if (ReportGallery !== null && view === "gallery") {
+    return (
+      <main className="app-shell">
+        <Suspense fallback={null}>
+          <ReportGallery
+            onBack={() => {
+              setView("title");
+            }}
+          />
+        </Suspense>
       </main>
     );
   }

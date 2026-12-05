@@ -17,7 +17,9 @@
     "hair": "none",
     "body": "slim",
     "mood": "cold",
-    "mark": "lord"
+    "mark": "lord",
+    "horns": "plate ridges",
+    "wings": "none"
   },
   "rating": {
     "checkedBy": "agent",

@@ -1,0 +1,112 @@
+import type { Content } from "@content/schema";
+import { foughtThisSeason, shortestPath } from "./expedition";
+import type { Clock, GameState, IntelReport, LedgerKind, PendingScout } from "./types";
+
+/**
+ * 화면용 요약(2단계 T21). 화면은 GameState의 왕국 내부(KingdomState)를 보지 않고 이 요약과 IntelReport만 받는다.
+ * 모두 순수 함수다.
+ */
+
+export interface LedgerLine {
+  kind: LedgerKind;
+  amount: number;
+  /** 몇 개 × 얼마인지 보여 줄 때의 개수. */
+  count?: number;
+  /** true면 이미 쓴(기록된) 돈, false면 계절 끝에 정산될 예정. */
+  booked: boolean;
+}
+
+export interface SeasonForecast {
+  lines: LedgerLine[];
+  /** 이번 계절 전체(이미 쓴 것 + 계절 끝 정산 예정). */
+  total: number;
+  /** 계절 끝 정산 뒤의 예상 잔액. */
+  endBalance: number;
+}
+
+function sameSeason(a: Clock, b: Clock): boolean {
+  return a.year === b.year && a.season === b.season;
+}
+
+/** 이번 계절 예상 수지: 이미 쓴 정찰비·원정비·보상과 계절 끝 정산(수입, 유지비, 봉급, 시설). */
+export function seasonForecast(state: GameState, content: Content): SeasonForecast {
+  const e = content.campaign.economy;
+  const p = state.player;
+  const settle: LedgerLine[] = [
+    { kind: "income.home", amount: e.homeIncome, booked: false },
+    {
+      kind: "upkeep.units",
+      amount: -e.unitUpkeep * p.units.length,
+      count: p.units.length,
+      booked: false,
+    },
+    {
+      kind: "upkeep.salary",
+      amount: -e.salary * p.generals.length,
+      count: p.generals.length,
+      booked: false,
+    },
+    {
+      kind: "upkeep.facilities",
+      amount: -e.facilityUpkeep * p.facilities.training,
+      count: p.facilities.training,
+      booked: false,
+    },
+  ];
+  const booked = new Map<LedgerKind, LedgerLine>();
+  for (const entry of state.log) {
+    if (!sameSeason(entry.when, state.clock)) continue;
+    const line = booked.get(entry.kind) ?? { kind: entry.kind, amount: 0, count: 0, booked: true };
+    line.amount += entry.amount;
+    line.count = (line.count ?? 0) + 1;
+    booked.set(entry.kind, line);
+  }
+  const lines = [...settle.filter((l) => l.amount !== 0), ...booked.values()];
+  const settleSum = settle.reduce((a, l) => a + l.amount, 0);
+  return {
+    lines,
+    total: lines.reduce((a, l) => a + l.amount, 0),
+    endBalance: state.tribute + settleSum,
+  };
+}
+
+export interface MapNodeView {
+  id: string;
+  kind: "home" | "kingdom" | "dungeon";
+  x: number;
+  y: number;
+  /** 본거지에서 가장 짧은 길의 주수. 본거지는 0. */
+  weeks: number;
+  report?: IntelReport;
+  pending?: PendingScout;
+  /** 이번 계절에 이미 야전을 치러 다시 원정할 수 없다. */
+  foughtThisSeason: boolean;
+  /** 던전: 이번 계절 보상을 이미 받았다. */
+  rewardedThisSeason: boolean;
+}
+
+export interface MapView {
+  nodes: MapNodeView[];
+  edges: { a: string; b: string; weeks: number }[];
+}
+
+export function mapView(state: GameState, content: Content): MapView {
+  const nodes = content.map.nodes.map((n): MapNodeView => {
+    const report = state.intel[n.id];
+    const pending = state.pendingScouts.find((p) => p.kingdomId === n.id);
+    const dungeon = state.dungeons[n.id];
+    return {
+      id: n.id,
+      kind: n.kind,
+      x: n.x,
+      y: n.y,
+      weeks: n.kind === "home" ? 0 : (shortestPath(n.id, content)?.weeks ?? 0),
+      ...(report === undefined ? {} : { report }),
+      ...(pending === undefined ? {} : { pending }),
+      foughtThisSeason: n.kind === "kingdom" && foughtThisSeason(state, n.id),
+      rewardedThisSeason:
+        dungeon?.lastRewardAt != null && sameSeason(dungeon.lastRewardAt, state.clock),
+    };
+  });
+  return { nodes, edges: content.map.edges.map((e) => ({ ...e })) };
+}

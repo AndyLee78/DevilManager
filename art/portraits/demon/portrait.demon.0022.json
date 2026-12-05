@@ -17,7 +17,9 @@
     "hair": "bald",
     "body": "solid",
     "mood": "tired",
-    "mark": "lord"
+    "mark": "lord",
+    "horns": "single great curve",
+    "wings": "tattered"
   },
   "rating": {
     "checkedBy": "agent",

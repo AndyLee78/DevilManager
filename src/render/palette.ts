@@ -57,6 +57,9 @@ export const DUEL_MARK = "#e8b84a";
 export const CELL_HOVER = "rgba(232,184,74,0.22)";
 export const CELL_FOCUS = "rgba(200,180,255,0.18)";
 export const CELL_SELECTED = "rgba(90,42,106,0.35)";
+/** 원정 배치의 적 쪽 안개(info-mockup의 --fog). */
+export const FOG_FILL = "rgba(42,36,56,0.78)";
+export const FOG_DITHER = "rgba(122,111,138,0.18)";
 
 /**
  * 화면 껍데기(React DOM) 색. docs/style/mockup.html의 :root 값과 같다.

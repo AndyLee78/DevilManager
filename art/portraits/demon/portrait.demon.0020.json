@@ -17,7 +17,9 @@
     "hair": "bald",
     "body": "solid",
     "mood": "cold",
-    "mark": "lord"
+    "mark": "lord",
+    "horns": "mask-integrated spikes",
+    "wings": "none"
   },
   "rating": {
     "checkedBy": "agent",

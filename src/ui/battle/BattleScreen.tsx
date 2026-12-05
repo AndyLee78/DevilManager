@@ -22,7 +22,19 @@ function parseCellRow(cell: CellId): string {
   return cell[0] ?? "";
 }
 
-export function BattleScreen({ onBack, onTitle }: { onBack: () => void; onTitle?: () => void }) {
+export function BattleScreen({
+  onBack,
+  onTitle,
+  backLabel,
+  generalName,
+}: {
+  onBack: () => void;
+  onTitle?: () => void;
+  /** 결과 화면 첫 단추의 글. 없으면 「다시」(캠페인은 결과 반영). */
+  backLabel?: string;
+  /** 쓰러진 장군의 표시 이름. 없으면 id를 그대로 쓴다. */
+  generalName?: (id: string) => string;
+}) {
   const phase = useBattleStore((s) => s.phase);
   const session = useBattleStore((s) => s.session);
   const displayUnits = useBattleStore((s) => s.displayUnits);
@@ -285,7 +297,7 @@ export function BattleScreen({ onBack, onTitle }: { onBack: () => void; onTitle?
               <tbody>
                 {battleResult.fallenGenerals.map((g) => (
                   <tr key={g.generalId}>
-                    <th>{g.generalId}</th>
+                    <th>{generalName?.(g.generalId) ?? g.generalId}</th>
                     <td className={g.side === "a" ? "red" : "gold"}>{t(sideKey(g.side))}</td>
                   </tr>
                 ))}
@@ -294,7 +306,7 @@ export function BattleScreen({ onBack, onTitle }: { onBack: () => void; onTitle?
           )}
           <div className="result-actions">
             <button type="button" className="active" onClick={onBack}>
-              {t("ui.result.again")}
+              {backLabel ?? t("ui.result.again")}
             </button>
             {onTitle !== undefined && (
               <button type="button" onClick={onTitle}>

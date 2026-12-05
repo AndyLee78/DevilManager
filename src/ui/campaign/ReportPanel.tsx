@@ -1,0 +1,340 @@
+import type { ReactNode } from "react";
+import { t } from "@content/text";
+import type { CellId, TroopId } from "@engine/battle/types";
+import type {
+  Band,
+  IntelReport,
+  ReportL1,
+  ReportL2,
+  ReportL3,
+  ReportL4,
+  ReportView,
+} from "@game/types";
+import { Win } from "@ui/theme/Win";
+import { clockText } from "./format";
+
+/**
+ * 리포트(2단계 T21). IntelReport(찍은 사진과 표시 등급)만 받아 등급별로 그린다(기획서 11.2절 표).
+ * 왕국의 실제 상태(KingdomState)는 받지 않는다.
+ */
+
+const LANES = [1, 2, 3, 4, 5, 6, 7] as const;
+const ROWS = ["F", "M", "B"] as const;
+const MAX_LEVEL = 4;
+const GAUGE_MAX = 10;
+
+/** 숫자 비교로는 합 타입이 좁혀지지 않아 등급 가드를 둔다. */
+type AtLeast2 = ReportL2 | ReportL3 | ReportL4;
+type AtLeast3 = ReportL3 | ReportL4;
+
+function hasL1(v: ReportView | undefined): v is ReportL1 | ReportL2 | ReportL3 | ReportL4 {
+  return v !== undefined && v.level >= 1;
+}
+
+function hasL2(v: ReportView | undefined): v is ReportL2 | ReportL3 | ReportL4 {
+  return v !== undefined && v.level >= 2;
+}
+
+function hasL3(v: ReportView | undefined): v is ReportL3 | ReportL4 {
+  return v !== undefined && v.level >= 3;
+}
+
+function troopColor(troop: TroopId): string {
+  return `var(--${troop}, var(--bone))`;
+}
+
+function Swatch({ troop }: { troop: TroopId }) {
+  return <span className="swatch" style={{ background: troopColor(troop) }} />;
+}
+
+/** 등급 칸 4개. level까지 켜고, level 위로 taken까지는 낡은 빗금. */
+export function GradeBoxes({ level, taken }: { level: number; taken?: number }) {
+  const top = taken ?? level;
+  return (
+    <span className="grade" aria-label={String(level)}>
+      {Array.from({ length: MAX_LEVEL }, (_, i) => {
+        const n = i + 1;
+        const cls = n <= level ? "on" : n <= top ? "stale" : "";
+        return <i key={n} className={cls} />;
+      })}
+    </span>
+  );
+}
+
+function PowerMeter({ gauge, noisy }: { gauge: number; noisy: boolean }) {
+  const lo = Math.max(1, gauge - 1);
+  const hi = Math.min(GAUGE_MAX, gauge + 1);
+  return (
+    <>
+      <div className="meter">
+        {Array.from({ length: GAUGE_MAX }, (_, i) => {
+          const n = i + 1;
+          const cls = noisy ? (n < lo ? "on" : n <= hi ? "maybe" : "") : n <= gauge ? "on" : "";
+          return <i key={n} className={cls} />;
+        })}
+      </div>
+      <div className="tiny dim">
+        {noisy ? t("ui.report.powerNoisy", { lo, hi }) : t("ui.report.powerExact", { n: gauge })}
+      </div>
+    </>
+  );
+}
+
+function range(b: Band): string {
+  return t("ui.report.range", { lo: b[0], hi: b[1] - 1 });
+}
+
+/** 왼쪽: 등급 0~2 요약. */
+function Summary({ view }: { view: ReportView | undefined }) {
+  return (
+    <>
+      <div className="report-block">
+        <div className="tiny dim">{t("ui.report.power")}</div>
+        {view === undefined ? (
+          <div className="faint small">{t("ui.report.none")}</div>
+        ) : (
+          <PowerMeter gauge={view.powerGauge} noisy={view.level === 0} />
+        )}
+      </div>
+      <div className="report-block small">
+        {hasL1(view) ? (
+          <>
+            <div className="tiny dim">{t("ui.report.g1")}</div>
+            <div>
+              {(Object.entries(view.troopCounts) as [TroopId, number][]).map(([troop, n]) => (
+                <span key={troop} className="troop-count">
+                  <Swatch troop={troop} />
+                  {t(`troop.${troop}`)}{" "}
+                  {view.level === 1
+                    ? t("ui.report.range", { lo: Math.max(0, n - 1), hi: n + 1 })
+                    : n}
+                </span>
+              ))}
+            </div>
+            <div>
+              {t("ui.report.treasury")}{" "}
+              <span className="gold">{t(`treasury.${view.treasury}`)}</span>
+            </div>
+          </>
+        ) : (
+          <div className="faint">{t("ui.report.g1Locked")}</div>
+        )}
+      </div>
+      <div className="report-block small">
+        {hasL2(view) ? (
+          <>
+            <div className="tiny dim">{t("ui.report.g2")}</div>
+            {t("ui.report.usualTactic")}{" "}
+            <span className="gold">{t(`tactic.${view.usualTactic}`)}</span>
+          </>
+        ) : (
+          <div className="faint">{t("ui.report.g2Locked")}</div>
+        )}
+      </div>
+    </>
+  );
+}
+
+/** 옆모습 대치 격자. 아군 쪽은 비우고, 적 쪽은 안개(등급 0~1). */
+function FogGrid({ view }: { view: ReportView | undefined }) {
+  const counts = view !== undefined && view.level === 1 ? view.troopCounts : undefined;
+  return (
+    <div className="fog-wrap">
+      <div className="fog-grid" aria-hidden="true">
+        {LANES.map((lane) => (
+          <div key={lane} className="fog-lane">
+            <span className="fog-lane-no">{lane}</span>
+            <span className="fog-ours" />
+            <span className="fog-enemy" />
+          </div>
+        ))}
+        <div className="fog-label">{t("ui.report.fog")}</div>
+        {counts !== undefined && (
+          <div className="fog-counts small">
+            {Object.entries(counts).map(([troop, n]) => (
+              <div key={troop}>
+                <Swatch troop={troop as TroopId} />
+                {t(`troop.${troop}`)} {t("ui.report.range", { lo: Math.max(0, n - 1), hi: n + 1 })}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+      <div className="small dim center">
+        {counts === undefined ? t("ui.report.fog0") : t("ui.report.fog1")}
+      </div>
+    </div>
+  );
+}
+
+function UnitTable({ view, cellOf }: { view: AtLeast2; cellOf?: Map<string, CellId> }) {
+  return (
+    <table className="table report-table">
+      <thead>
+        <tr>
+          <th>{t("ui.report.col.cell")}</th>
+          <th>{t("ui.report.col.troop")}</th>
+          <th>{t("ui.report.col.unit")}</th>
+          <th>{t("ui.report.col.cohesion")}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {view.units.map((u, i) => (
+          <tr key={`${u.name}-${i}`}>
+            <td>{cellOf?.get(u.name) ?? <span className="faint">?</span>}</td>
+            <td>
+              <Swatch troop={u.troop} />
+              {t(`troop.${u.troop}`)}
+            </td>
+            <td>{u.name}</td>
+            <td>{range(u.cohesionBand)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function GeneralList({ view }: { view: AtLeast2 }) {
+  if (view.generals.length === 0) return null;
+  return (
+    <div className="small report-generals">
+      <span className="dim">{t("ui.report.generals")}</span>{" "}
+      {view.generals.map((g) => (
+        <span key={g.name} className="general-chip">
+          <span className="gold">{g.name}</span>{" "}
+          <span className="tiny dim">{range(g.abilityBand)}</span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** 등급 3: 적 쪽 21칸의 실루엣 배치. */
+function SilhouetteGrid({ view }: { view: AtLeast3 }) {
+  return (
+    <div className="silo-grid" role="img" aria-label={t("ui.report.formationGrid")}>
+      <div className="silo-head" />
+      {ROWS.map((r) => (
+        <div key={r} className="silo-head">
+          {r}
+        </div>
+      ))}
+      {LANES.map((lane) => (
+        <SiloLane key={lane} lane={lane} view={view} />
+      ))}
+    </div>
+  );
+}
+
+function SiloLane({ lane, view }: { lane: number; view: AtLeast3 }) {
+  return (
+    <>
+      <div className="silo-lane-no">{lane}</div>
+      {ROWS.map((r) => {
+        const cell = `${r}${lane}` as CellId;
+        const c = view.cells[cell];
+        return (
+          <div key={cell} className={c?.hasGeneral === true ? "silo-cell general" : "silo-cell"}>
+            {c !== undefined && (
+              <>
+                <span className="silo-figs">
+                  {[0, 1, 2].map((k) => (
+                    <i key={k} style={{ borderBottomColor: troopColor(c.troop) }} />
+                  ))}
+                </span>
+                <span className="silo-name tiny">{cell}</span>
+              </>
+            )}
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+function Formation({ report }: { report: IntelReport | undefined }) {
+  const view = report?.snapshot;
+  const shown = report?.level ?? 0;
+  if (!hasL2(view)) {
+    return (
+      <Win title={t("ui.report.formation")} className="report-right">
+        <FogGrid view={view} />
+      </Win>
+    );
+  }
+  if (!hasL3(view)) {
+    return (
+      <Win title={t("ui.report.formationList")} className="report-right">
+        <UnitTable view={view} />
+        <GeneralList view={view} />
+        <div className="small dim">{t("ui.report.listNote")}</div>
+      </Win>
+    );
+  }
+  const cellOf = new Map<string, CellId>();
+  for (const [cell, c] of Object.entries(view.cells) as [CellId, { unitName: string }][]) {
+    cellOf.set(c.unitName, cell);
+  }
+  const stale = shown < view.level || report?.detected === true;
+  return (
+    <Win title={t("ui.report.formationGrid")} className="report-right">
+      <div className="report-grid-row">
+        <SilhouetteGrid view={view} />
+        <div className="report-grid-list">
+          <UnitTable view={view} cellOf={cellOf} />
+          <GeneralList view={view} />
+        </div>
+      </div>
+      <div className="small dim">
+        {t("ui.report.gridNote", { n: view.reserveCount })} ·{" "}
+        {stale ? <span className="red">{t("ui.report.gridStale")}</span> : t("ui.report.gridFresh")}
+      </div>
+      {view.level === 4 && <div className="small gold">{t("ui.report.exact")}</div>}
+    </Win>
+  );
+}
+
+export function ReportPanel({
+  title,
+  report,
+  actions,
+}: {
+  title: string;
+  report: IntelReport | undefined;
+  actions?: ReactNode;
+}) {
+  const shown = report?.level ?? 0;
+  return (
+    <div className="report">
+      <Win title={`${t("ui.report.photo")} · ${title}`} className="report-left">
+        {report === undefined ? (
+          <div className="small dim">{t("ui.report.none")}</div>
+        ) : (
+          <div className="small report-meta">
+            <div>
+              {t("ui.report.takenAt")} <span className="gold">{clockText(report.takenAt)}</span>
+            </div>
+            <div>
+              {t("ui.report.takenLevel")} <GradeBoxes level={report.takenLevel} />{" "}
+              <span className="gold">{report.takenLevel}</span>
+            </div>
+            <div>
+              {t("ui.report.nowLevel")} <GradeBoxes level={shown} taken={report.takenLevel} />{" "}
+              <span className="gold">{shown}</span>
+            </div>
+            {report.detected ? (
+              <div className="tiny red">{t("ui.report.detectedNote")}</div>
+            ) : shown < report.takenLevel ? (
+              <div className="tiny dim">{t("ui.report.stale")}</div>
+            ) : null}
+            {report.detected && <div className="stamp">{t("ui.report.detected")}</div>}
+          </div>
+        )}
+        <Summary view={report?.snapshot} />
+        {actions}
+      </Win>
+      <Formation report={report} />
+    </div>
+  );
+}
