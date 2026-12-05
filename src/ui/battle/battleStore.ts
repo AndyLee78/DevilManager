@@ -10,6 +10,7 @@ import type {
   RoundOrders,
   Side,
   Substitution,
+  SubstitutionFailure,
   UnitInput,
 } from "@engine/battle/types";
 import { createRng } from "@engine/rng";
@@ -26,6 +27,14 @@ export type PlaybackSpeed = 1 | 2 | 4;
 export type BattlePhase = "idle" | "playing" | "paused" | "intervening" | "finished";
 type SceneKind = "duels" | "round";
 
+/** Canvas pick for a pending substitution (exactly one of out / empty). */
+export interface SubTarget {
+  side: Side;
+  cell: CellId;
+  outUnitId?: string;
+  emptyCell?: CellId;
+}
+
 interface BattleState {
   phase: BattlePhase;
   session: BattleSession | null;
@@ -38,6 +47,8 @@ interface BattleState {
   pendingSubs: Substitution[];
   pendingMiddle: Partial<Record<CellId, MiddleDirective>>;
   intervening: boolean;
+  subTarget: SubTarget | null;
+  lastSubFailures: SubstitutionFailure[];
   seed: number;
   beginFromFormation: (args: {
     aField: FormationUnit[];
@@ -49,7 +60,9 @@ interface BattleState {
   setWatchMode: (mode: WatchMode) => void;
   setSpeed: (speed: PlaybackSpeed) => void;
   togglePause: () => void;
-  queueSubstitution: (sub: Substitution) => void;
+  selectSubTarget: (side: Side, cell: CellId) => void;
+  clearSubTarget: () => void;
+  queueReserveIn: (inReserveId: string) => void;
   queueMiddle: (cell: CellId, directive: MiddleDirective) => void;
   openIntervene: () => void;
   closeIntervene: () => void;
@@ -156,6 +169,8 @@ export const useBattleStore = create<BattleState>((set, get) => ({
   pendingSubs: [],
   pendingMiddle: {},
   intervening: false,
+  subTarget: null,
+  lastSubFailures: [],
   seed: content.devPresets.battleSeed,
 
   beginFromFormation(args) {
@@ -177,6 +192,8 @@ export const useBattleStore = create<BattleState>((set, get) => ({
         pendingSubs: [],
         pendingMiddle: {},
         intervening: false,
+        subTarget: null,
+        lastSubFailures: [],
       });
       return;
     }
@@ -193,6 +210,8 @@ export const useBattleStore = create<BattleState>((set, get) => ({
       pendingSubs: [],
       pendingMiddle: {},
       intervening: false,
+      subTarget: null,
+      lastSubFailures: [],
     });
   },
 
@@ -207,31 +226,81 @@ export const useBattleStore = create<BattleState>((set, get) => ({
     if (phase === "playing") {
       set({ phase: "paused" });
     } else if (phase === "paused" || phase === "intervening") {
-      set({ phase: "playing", intervening: false });
+      set({ phase: "playing", intervening: false, subTarget: null });
     }
   },
   openIntervene() {
     if (get().phase === "playing" || get().phase === "paused") {
-      set({ phase: "intervening", intervening: true });
+      set({ phase: "intervening", intervening: true, subTarget: null });
     }
   },
   closeIntervene() {
     if (get().intervening) {
-      set({ phase: "paused", intervening: false });
+      set({ phase: "paused", intervening: false, subTarget: null });
     }
   },
-  queueSubstitution(sub) {
-    set((s) => ({
-      pendingSubs: [...s.pendingSubs, sub],
+  selectSubTarget(side, cell) {
+    if (!get().intervening || side !== "a") {
+      return;
+    }
+    const session = get().session;
+    if (session === null) {
+      return;
+    }
+    const living = session.units.find((u) => u.side === side && u.cell === cell && u.alive);
+    if (living !== undefined) {
+      set({
+        subTarget: { side, cell, outUnitId: living.id },
+      });
+      return;
+    }
+    const occupied = session.units.some((u) => u.side === side && u.cell === cell && u.alive);
+    if (occupied) {
+      return;
+    }
+    // Fallen unit still listed on the cell must not become outUnitId.
+    set({
+      subTarget: { side, cell, emptyCell: cell },
+    });
+  },
+  clearSubTarget() {
+    set({ subTarget: null });
+  },
+  queueReserveIn(inReserveId) {
+    const state = get();
+    const target = state.subTarget;
+    if (target === null || state.session === null) {
+      return;
+    }
+    const max = content.balance.substitution.maxSubs;
+    const pendingForSide = state.pendingSubs.filter((s) => s.side === target.side).length;
+    // Cap the queue by applied + already-queued; display remaining uses applied only.
+    if (state.session.subsUsed[target.side] + pendingForSide >= max) {
+      return;
+    }
+    if (!state.session.reserves[target.side].some((r) => r.id === inReserveId)) {
+      return;
+    }
+    const sub: Substitution = {
+      side: target.side,
+      inReserveId,
+      ...(target.outUnitId !== undefined
+        ? { outUnitId: target.outUnitId }
+        : { emptyCell: target.emptyCell }),
+    };
+    set({
+      pendingSubs: [...state.pendingSubs, sub],
       intervening: false,
       phase: "paused",
-    }));
+      subTarget: null,
+    });
   },
   queueMiddle(cell, directive) {
     set((s) => ({
       pendingMiddle: { ...s.pendingMiddle, [cell]: directive },
       intervening: false,
       phase: "paused",
+      subTarget: null,
     }));
   },
 
@@ -277,6 +346,7 @@ export const useBattleStore = create<BattleState>((set, get) => ({
         phase: isFinished(session) && timeline.durationMs === 0 ? "finished" : "playing",
         pendingSubs: [],
         pendingMiddle: {},
+        lastSubFailures: [...session.lastSubstitutionFailures],
       });
       if (isFinished(session)) {
         // Still show the last round scene; finish after it via next onSceneEnded.
@@ -313,6 +383,7 @@ export const useBattleStore = create<BattleState>((set, get) => ({
       phase: "playing",
       pendingSubs: [],
       pendingMiddle: {},
+      lastSubFailures: [...session.lastSubstitutionFailures],
     });
   },
 
@@ -325,8 +396,8 @@ export const useBattleStore = create<BattleState>((set, get) => ({
     if (session === null) {
       return content.balance.substitution.maxSubs;
     }
-    const pending = get().pendingSubs.filter((s) => s.side === side).length;
-    return Math.max(0, content.balance.substitution.maxSubs - session.subsUsed[side] - pending);
+    // Only count substitutions the engine actually applied.
+    return Math.max(0, content.balance.substitution.maxSubs - session.subsUsed[side]);
   },
 
   reset() {
@@ -340,6 +411,8 @@ export const useBattleStore = create<BattleState>((set, get) => ({
       pendingSubs: [],
       pendingMiddle: {},
       intervening: false,
+      subTarget: null,
+      lastSubFailures: [],
     });
   },
 }));

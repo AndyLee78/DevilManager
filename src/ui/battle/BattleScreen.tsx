@@ -1,11 +1,12 @@
 import { useEffect, useMemo } from "react";
 import { loadContent } from "@content/load";
 import { t } from "@content/text";
-import type { CellId, EndReason, Side } from "@engine/battle/types";
+import type { CellId, EndReason, MiddleDirective, Side } from "@engine/battle/types";
 import { BattleCanvas } from "@render/battle/BattleCanvas";
 import { useBattleStore, type PlaybackSpeed, type WatchMode } from "./battleStore";
 
 const content = loadContent();
+const MIDDLE_DIRECTIVES: MiddleDirective[] = ["auto", "heal", "attack"];
 
 function endReasonKey(reason: EndReason): string {
   return `ui.battle.reason.${reason}`;
@@ -13,6 +14,10 @@ function endReasonKey(reason: EndReason): string {
 
 function sideKey(side: Side): string {
   return side === "a" ? "ui.formation.side.a" : "ui.formation.side.b";
+}
+
+function parseCellRow(cell: CellId): string {
+  return cell[0] ?? "";
 }
 
 export function BattleScreen({ onBack }: { onBack: () => void }) {
@@ -26,6 +31,8 @@ export function BattleScreen({ onBack }: { onBack: () => void }) {
   const pendingSubs = useBattleStore((s) => s.pendingSubs);
   const pendingMiddle = useBattleStore((s) => s.pendingMiddle);
   const intervening = useBattleStore((s) => s.intervening);
+  const subTarget = useBattleStore((s) => s.subTarget);
+  const lastSubFailures = useBattleStore((s) => s.lastSubFailures);
   const tick = useBattleStore((s) => s.tick);
   const onSceneEnded = useBattleStore((s) => s.onSceneEnded);
   const setWatchMode = useBattleStore((s) => s.setWatchMode);
@@ -33,7 +40,9 @@ export function BattleScreen({ onBack }: { onBack: () => void }) {
   const togglePause = useBattleStore((s) => s.togglePause);
   const openIntervene = useBattleStore((s) => s.openIntervene);
   const closeIntervene = useBattleStore((s) => s.closeIntervene);
-  const queueSubstitution = useBattleStore((s) => s.queueSubstitution);
+  const selectSubTarget = useBattleStore((s) => s.selectSubTarget);
+  const clearSubTarget = useBattleStore((s) => s.clearSubTarget);
+  const queueReserveIn = useBattleStore((s) => s.queueReserveIn);
   const queueMiddle = useBattleStore((s) => s.queueMiddle);
   const subsRemaining = useBattleStore((s) => s.subsRemaining);
   const result = useBattleStore((s) => s.result);
@@ -56,6 +65,13 @@ export function BattleScreen({ onBack }: { onBack: () => void }) {
 
   const finished = phase === "finished";
   const battleResult = result();
+  const middleUnits =
+    session?.units.filter((u) => u.side === "a" && u.alive && parseCellRow(u.cell) === "M") ?? [];
+  const reserves = session?.reserves.a ?? [];
+  const canQueueMore =
+    session !== null &&
+    session.subsUsed.a + pendingSubs.filter((s) => s.side === "a").length <
+      content.balance.substitution.maxSubs;
 
   return (
     <div className="battle-screen">
@@ -108,6 +124,13 @@ export function BattleScreen({ onBack }: { onBack: () => void }) {
             b: subsRemaining("b"),
           })}
         </p>
+        {lastSubFailures.length > 0 && (
+          <ul className="battle-sub-failures">
+            {lastSubFailures.map((f, i) => (
+              <li key={`${f.reason}-${i}`}>{t(`ui.battle.subFail.${f.reason}`)}</li>
+            ))}
+          </ul>
+        )}
       </div>
 
       <BattleCanvas
@@ -115,6 +138,11 @@ export function BattleScreen({ onBack }: { onBack: () => void }) {
         timeline={timeline}
         timeMs={timeMs}
         playing={phase === "playing"}
+        pickMode={intervening}
+        selectedCell={subTarget === null ? null : { side: subTarget.side, cell: subTarget.cell }}
+        onPickCell={(side, cell) => {
+          selectSubTarget(side, cell);
+        }}
         onFrame={(dt) => {
           if (tick(dt)) {
             onSceneEnded();
@@ -126,43 +154,57 @@ export function BattleScreen({ onBack }: { onBack: () => void }) {
         <div className="battle-intervene">
           <h3>{t("ui.battle.interveneTitle")}</h3>
           <p>{t("ui.battle.interveneHint")}</p>
-          <div className="battle-intervene-actions">
-            {session.reserves.a.slice(0, 3).map((r) => (
-              <button
-                key={r.id}
-                type="button"
-                disabled={subsRemaining("a") <= 0}
-                onClick={() => {
-                  const fallen = session.units.find((u) => u.side === "a" && !u.alive);
-                  queueSubstitution({
-                    side: "a",
-                    inReserveId: r.id,
-                    outUnitId: fallen?.id,
-                    emptyCell: fallen === undefined ? findEmpty(session, "a") : undefined,
-                  });
-                }}
-              >
-                {t("ui.battle.subIn", { troop: t(`troop.${r.troop}`) })}
-              </button>
-            ))}
-            {session.units
-              .filter((u) => u.side === "a" && u.alive && parseCellRow(u.cell) === "M")
-              .slice(0, 3)
-              .map((u) => (
-                <button
-                  key={`m-${u.id}`}
-                  type="button"
-                  onClick={() => {
-                    queueMiddle(u.cell, "heal");
-                  }}
-                >
-                  {t("ui.battle.middleHeal", { cell: u.cell })}
+          <p className="battle-intervene-step">
+            {subTarget === null
+              ? t("ui.battle.subPickTarget")
+              : subTarget.outUnitId !== undefined
+                ? t("ui.battle.subTargetOut", { cell: subTarget.cell })
+                : t("ui.battle.subTargetEmpty", { cell: subTarget.cell })}
+          </p>
+          {subTarget !== null && (
+            <div className="battle-intervene-section">
+              <h4>{t("ui.battle.subPickReserve")}</h4>
+              <div className="battle-intervene-actions">
+                {reserves.map((r) => (
+                  <button
+                    key={r.id}
+                    type="button"
+                    disabled={!canQueueMore}
+                    onClick={() => {
+                      queueReserveIn(r.id);
+                    }}
+                  >
+                    {t("ui.battle.subIn", { troop: t(`troop.${r.troop}`) })}
+                  </button>
+                ))}
+                <button type="button" onClick={clearSubTarget}>
+                  {t("ui.battle.subRetarget")}
                 </button>
-              ))}
-            <button type="button" onClick={closeIntervene}>
-              {t("ui.battle.interveneClose")}
-            </button>
+              </div>
+            </div>
+          )}
+          <div className="battle-intervene-section">
+            <h4>{t("ui.battle.middleTitle")}</h4>
+            <div className="battle-intervene-actions">
+              {middleUnits.map((u) =>
+                MIDDLE_DIRECTIVES.map((d) => (
+                  <button
+                    key={`${u.id}-${d}`}
+                    type="button"
+                    className={pendingMiddle[u.cell] === d ? "active" : undefined}
+                    onClick={() => {
+                      queueMiddle(u.cell, d);
+                    }}
+                  >
+                    {t(`ui.battle.middle.${d}`, { cell: u.cell })}
+                  </button>
+                )),
+              )}
+            </div>
           </div>
+          <button type="button" onClick={closeIntervene}>
+            {t("ui.battle.interveneClose")}
+          </button>
         </div>
       )}
 
@@ -201,24 +243,4 @@ export function BattleScreen({ onBack }: { onBack: () => void }) {
       )}
     </div>
   );
-}
-
-function parseCellRow(cell: CellId): string {
-  return cell[0] ?? "";
-}
-
-function findEmpty(
-  session: NonNullable<ReturnType<typeof useBattleStore.getState>["session"]>,
-  side: Side,
-): CellId | undefined {
-  const taken = new Set(session.units.filter((u) => u.side === side && u.alive).map((u) => u.cell));
-  for (const row of ["F", "M", "B"] as const) {
-    for (let lane = 1; lane <= 7; lane++) {
-      const cell = `${row}${lane}` as CellId;
-      if (!taken.has(cell)) {
-        return cell;
-      }
-    }
-  }
-  return undefined;
 }

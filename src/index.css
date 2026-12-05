@@ -270,6 +270,28 @@ main.app-shell {
   gap: 6px;
 }
 
+.battle-intervene-section {
+  margin: 10px 0;
+}
+
+.battle-intervene-section h4 {
+  margin: 0 0 6px;
+  color: #d8c79a;
+  font-size: 0.95em;
+}
+
+.battle-intervene-step {
+  margin: 0 0 8px;
+  color: #c8bcd8;
+}
+
+.battle-sub-failures {
+  margin: 4px 0 0;
+  padding-left: 1.2em;
+  color: #c2383a;
+  font-size: 0.9em;
+}
+
 .battle-result button,
 .battle-intervene button {
   background: #1e1630;
@@ -279,6 +301,10 @@ main.app-shell {
   min-height: 44px;
   cursor: pointer;
   font: inherit;
+}
+
+.battle-intervene button.active {
+  border-color: #e8b84a;
 }
 
 /* Narrow / short landscape: canvas gets the viewport; panel scrolls under. */

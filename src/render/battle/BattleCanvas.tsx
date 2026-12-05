@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Application, Container, Graphics, Sprite, Texture } from "pixi.js";
-import type { Side, TroopId } from "@engine/battle/types";
+import type { CellId, Side, TroopId } from "@engine/battle/types";
 import {
   FIELD_BOTTOM,
   LOGICAL_H,
@@ -8,10 +8,12 @@ import {
   MID_X,
   TOP,
   cellAnchor,
+  cellBounds,
   fitDisplayScale,
+  hitTestAny,
   parseCell,
 } from "@render/layout";
-import { DUEL_MARK, FLAG_SIDE, PAL_BASE, TROOP_COLORS } from "@render/palette";
+import { CELL_SELECTED, DUEL_MARK, FLAG_SIDE, PAL_BASE, TROOP_COLORS } from "@render/palette";
 import { cachedSpriteCanvas, squadCount, squadStep } from "@render/sprites";
 import { bakeGroundCanvas } from "@render/formation/ground";
 import { destroyOwnedTextures, textureFromCanvas } from "@render/textureFromCanvas";
@@ -23,6 +25,10 @@ export interface BattleCanvasProps {
   timeMs: number;
   playing: boolean;
   onFrame: (deltaMs: number) => void;
+  /** When true, taps pick a cell for intervene (substitution target). */
+  pickMode?: boolean;
+  selectedCell?: { side: Side; cell: CellId } | null;
+  onPickCell?: (side: Side, cell: CellId) => void;
 }
 
 function troopBright(troop: string): string {
@@ -72,6 +78,7 @@ interface Tok {
 
 interface PaintLayers {
   ground: Sprite;
+  highlights: Graphics;
   tokens: Container;
   fx: Graphics;
   hud: Container;
@@ -168,12 +175,25 @@ export function BattleCanvas(props: BattleCanvasProps) {
       const groundTexture = textureFromCanvas(bakeGroundCanvas());
       ctx.textures.set("__ground", groundTexture);
       const ground = new Sprite(groundTexture);
+      const highlights = new Graphics();
       const tokens = new Container();
       const fx = new Graphics();
       const hud = new Container();
-      app.stage.addChild(ground, tokens, fx, hud);
-      ctx.layers = { ground, tokens, fx, hud };
+      app.stage.addChild(ground, highlights, tokens, fx, hud);
+      ctx.layers = { ground, highlights, tokens, fx, hud };
       appRef.current = app;
+      app.stage.eventMode = "static";
+      app.stage.hitArea = app.screen;
+      app.stage.on("pointertap", (e) => {
+        const p = propsRef.current;
+        if (!p.pickMode || p.onPickCell === undefined) {
+          return;
+        }
+        const hit = hitTestAny(e.global.x, e.global.y);
+        if (hit !== null) {
+          p.onPickCell(hit.side, hit.cell);
+        }
+      });
       rebuildTokens(ctx, propsRef.current);
 
       const loop = (ts: number) => {
@@ -249,8 +269,13 @@ function rebuildTokens(ctx: PaintContext, props: BattleCanvasProps): void {
 function paint(ctx: PaintContext, p: BattleCanvasProps) {
   const layers = ctx.layers;
   if (layers === null) return;
-  const { fx } = layers;
+  const { fx, highlights } = layers;
   fx.clear();
+  highlights.clear();
+  if (p.selectedCell !== null && p.selectedCell !== undefined) {
+    const b = cellBounds(p.selectedCell.side, p.selectedCell.cell);
+    highlights.rect(b.x, b.y, b.w, b.h).fill(CELL_SELECTED);
+  }
 
   // Reset offsets
   for (const tok of ctx.toks.values()) {
