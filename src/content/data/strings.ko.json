@@ -452,5 +452,11 @@
   "ui.dev.download": "파일로 받기",
   "ui.dev.import": "JSON 불러오기",
   "ui.dev.file": "파일",
-  "ui.dev.paste": "내보낸 JSON을 붙여 넣거나 파일을 고른 뒤 「JSON 불러오기」"
+  "ui.dev.paste": "내보낸 JSON을 붙여 넣거나 파일을 고른 뒤 「JSON 불러오기」",
+  "ui.dev.policy.blind": "정보 실험: 블라인드",
+  "ui.dev.policy.grade2": "정보 실험: 등급 2",
+  "ui.dev.policy.grade3": "정보 실험: 등급 3",
+  "ui.dev.policyNote.blind": "정찰 없이 계절마다 왕국을 차례로 친다. 배치는 늘 방벽.",
+  "ui.dev.policyNote.grade2": "다음 계절에 칠 왕국에 미리 정찰대를 보내고, 등급 2 사진의 「자주 쓰는 전술」을 이기는 전술로 싸운다.",
+  "ui.dev.policyNote.grade3": "도착하면 확인 정찰로 등급 3을 얻고, 보이는 배치에 대해 모의 전투 승률이 가장 높은 배치로 싸운다."
 }

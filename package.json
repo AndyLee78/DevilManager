@@ -15,7 +15,8 @@
     "test:stats": "vitest run --config vitest.stats.config.ts",
     "lint": "eslint . && prettier --check .",
     "typecheck": "tsc --noEmit",
-    "sim": "vite-node tools/battle-lab.ts"
+    "sim": "vite-node tools/battle-lab.ts",
+    "intel-lab": "vite-node tools/intel-lab.ts"
   },
   "dependencies": {
     "galmuri": "2.40.3",
