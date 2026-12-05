@@ -688,6 +688,12 @@ warm brown skin, long wild mane-like hair copper-brown and dark green streaks, k
 modest dark armor deep teal-blue and faded gold, feathered collar, small thin antler-like horns, no bat wings, lively keen expression
 ```
 
+## A2-b 나머지 56장 지시문
+
+인물별 상세는 `a2b-manifest.json`의 `extra` 필드와 각 JSON `source.prompt`에 있다.
+공통: 지침 4절 앞부분 + FACE FIRST 얼굴형 + 지침 6절 문화 복식.
+해상은 해군 외투·바다색 띠·진주·산호(털·중갑 금지). 상업은 겹친 비단·반지·사슬(털·가죽갑 금지). 털 장식은 기마·산악만.
+
 ## A2-c 악마 가신 나머지 4장
 
 ### portrait.demon.0002 · ember f

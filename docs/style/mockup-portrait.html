@@ -186,16 +186,16 @@ svg.px{shape-rendering:crispEdges;image-rendering:pixelated}
   </div>
 </section>
 
-<!-- 9. 장군 풀 시험 (A2-a) -->
+<!-- 9. 장군 풀 (A2-b 70장) -->
 <section class="screen" id="s-generals">
-  <div class="title-band"><b>장군 풀</b><span>A2-a · 시험 18장</span><span class="dim">864×1152</span></div>
+  <div class="title-band"><b>장군 풀</b><span>A2-b·c · 장군 70 · 가신 8</span><span class="dim">864×1152</span></div>
   <div class="win" style="left:18px;top:52px;width:1244px;height:650px;overflow:auto;padding-top:10px">
     <div id="generalPoolSheet"></div>
   </div>
 </section>
 
 </div>
-<div class="tiny dim">초상 목업 · A1 · A2-a 장군 풀 · 1280×720 기준</div>
+<div class="tiny dim">초상 목업 · A1 · A2-b·c 장군·가신 · 1280×720 기준</div>
 
 <script>
 const $=s=>document.querySelector(s);
@@ -297,31 +297,33 @@ show(location.hash.slice(1)||"s-hq");
 (function(){
   const sheet=$("#generalPoolSheet");
   const cultures=[
-    ["기사 knight",[["0001","남"],["0002","여"]]],
-    ["마도 arcane",[["0011","남"],["0012","여"]]],
-    ["기마 horse",[["0021","남"],["0022","여"]]],
-    ["해상 sea",[["0031","남"],["0032","여"]]],
-    ["신정 theocracy",[["0041","남"],["0042","여"]]],
-    ["상업 merchant",[["0051","남"],["0052","여"]]],
-    ["산악 mountain",[["0061","남"],["0062","여"]]]
+    ["기사 knight",1],
+    ["마도 arcane",11],
+    ["기마 horse",21],
+    ["해상 sea",31],
+    ["신정 theocracy",41],
+    ["상업 merchant",51],
+    ["산악 mountain",61]
   ];
   const h1=document.createElement("div");
   h1.className="small gold";
   h1.style.cssText="margin:8px 0 6px";
-  h1.textContent="사람 장군 14 (문화×남녀)";
+  h1.textContent="사람 장군 70 (문화마다 10 · 남녀 5:5)";
   sheet.appendChild(h1);
   const row=document.createElement("div");
   row.style.cssText="display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-bottom:16px";
-  cultures.forEach(([label,ids])=>{
+  cultures.forEach(([label,start])=>{
     const col=document.createElement("div");
-    col.style.cssText="display:flex;flex-direction:column;gap:6px";
+    col.style.cssText="display:flex;flex-direction:column;gap:4px";
     col.innerHTML=`<div class="tiny gold">${label}</div>`;
-    ids.forEach(([n,sx])=>{
+    for(let i=0;i<10;i++){
+      const n=String(start+i).padStart(4,"0");
+      const sx=(start+i)%2===1?"남":"여";
       const d=document.createElement("div");
-      d.style.cssText="border:2px solid var(--edge-lo);background:#1b1628;padding:3px";
+      d.style.cssText="border:2px solid var(--edge-lo);background:#1b1628;padding:2px";
       d.innerHTML=`<div class="tiny dim">${n} · ${sx}</div><img src="../../art/portraits/general/portrait.general.${n}.png" alt="${n}" style="width:100%;aspect-ratio:3/4;object-fit:cover;object-position:center top;display:block">`;
       col.appendChild(d);
-    });
+    }
     row.appendChild(col);
   });
   sheet.appendChild(row);
