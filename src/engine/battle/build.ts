@@ -1,0 +1,192 @@
+import type { Content } from "@content/schema";
+import type { Rng } from "../rng";
+import type {
+  ArmyInput,
+  BattleUnit,
+  CellId,
+  GeneralInput,
+  Row,
+  Side,
+  StatBlock,
+  StatId,
+  TroopId,
+  UnitInput,
+} from "./types";
+
+const STATS: readonly StatId[] = ["hp", "def", "thr", "atk", "crit", "mind", "spd", "sup"];
+const ROWS: readonly Row[] = ["F", "M", "B"];
+const ROW_TROOP: Record<Row, TroopId> = { F: "shield", M: "priest", B: "archer" };
+const STEP_NAME = ["unnatural", "awkward", "proficient", "natural"] as const;
+
+type TroopNatural = Row | "flank";
+
+export function aptStep(
+  natural: TroopNatural,
+  row: Row,
+  lane: number,
+  hybridLanes: readonly number[],
+): number {
+  if (natural === "flank") {
+    if (row === "M") {
+      return 0;
+    }
+    return hybridLanes.includes(lane) ? 3 : 1;
+  }
+  const distance = Math.abs(ROWS.indexOf(row) - ROWS.indexOf(natural));
+  if (distance === 0) {
+    return 3;
+  }
+  if (distance === 1) {
+    return 1;
+  }
+  return 0;
+}
+
+export function buildArmy(army: ArmyInput, side: Side, content: Content): BattleUnit[] {
+  const balance = content.balance;
+  const hybridLanes = balance.grid.hybridLanes;
+  const placed = army.units.map((unit) => {
+    const row = rowOf(unit.cell);
+    const lane = laneOf(unit.cell);
+    const lead =
+      unit.general !== undefined && unit.general.adapting !== true
+        ? (unit.general.lead ?? unit.general.ability)
+        : undefined;
+    return { unit, row, lane, lead };
+  });
+
+  return placed.map(({ unit, row, lane }) => {
+    const leads = placed.flatMap((other) =>
+      other.lead !== undefined && Math.abs(other.lane - lane) <= 1 ? [other.lead] : [],
+    );
+    const leadBonus = leads.length > 0 ? Math.max(...leads) * balance.general.leadK : 0;
+    const troop = troopDef(content, unit.troop);
+    const natural = troop.natural;
+    let step = aptStep(natural, row, lane, hybridLanes);
+    const general = unit.general;
+    const gRow = general === undefined ? undefined : generalRow(general, natural, row);
+    if (general !== undefined && gRow !== undefined) {
+      const generalStep = aptStep(gRow, row, lane, hybridLanes);
+      if (generalStep > step) {
+        step = step === 0 ? 1 : Math.min(step + 1, 3);
+      }
+    }
+    const aptitude = aptitudeValue(content, step);
+    const coh = balance.cohesion.base + unit.cohesion / balance.cohesion.divisor + leadBonus;
+    const generalMains =
+      gRow === undefined ? undefined : new Set(troopDef(content, ROW_TROOP[gRow]).mainStats);
+    const mains = new Set(troop.mainStats);
+    const eff = blankStats();
+    const duelEff = blankStats();
+    for (const stat of STATS) {
+      const unitBase = mains.has(stat) ? unit.ability : unit.ability * balance.unit.offStatMult;
+      const gStat =
+        general === undefined || generalMains === undefined
+          ? 0
+          : generalMains.has(stat)
+            ? general.ability
+            : general.ability * balance.unit.offStatMult;
+      const base =
+        general === undefined
+          ? unitBase
+          : unitBase * balance.general.unitWeight + gStat * balance.general.generalWeight;
+      eff[stat] = base * aptitude * coh;
+      if (general !== undefined && gRow !== undefined) {
+        const generalAptitude = aptitudeValue(content, aptStep(gRow, row, lane, hybridLanes));
+        duelEff[stat] = gStat * generalAptitude * coh;
+      }
+    }
+    const maxHp = eff.hp * balance.unit.hpPerVit;
+    return {
+      id: unit.id,
+      side,
+      troop: unit.troop,
+      cell: unit.cell,
+      cohesion: unit.cohesion,
+      eff,
+      duelEff: general === undefined ? { ...eff } : duelEff,
+      maxHp,
+      hp: maxHp,
+      morale:
+        balance.unit.moraleBase +
+        unit.cohesion * balance.unit.moralePerCohesion +
+        (unit.rankBonus ?? 0),
+      alive: true,
+      initiative: false,
+      stunned: false,
+      leadBonus,
+      ...(general === undefined ? {} : { generalId: general.id }),
+    };
+  });
+}
+
+export function applyCondition(
+  units: BattleUnit[],
+  balance: Content["balance"],
+  rng: Rng,
+): BattleUnit[] {
+  if (!(balance.condition.sd > 0)) {
+    return units;
+  }
+  return units.map((unit) => {
+    const raw = rng.normal(1, balance.condition.sd);
+    const condition = Math.min(balance.condition.max, Math.max(balance.condition.min, raw));
+    return {
+      ...unit,
+      eff: scaleStats(unit.eff, condition),
+      duelEff: scaleStats(unit.duelEff, condition),
+    };
+  });
+}
+
+function scaleStats(stats: StatBlock, condition: number): StatBlock {
+  const scaled = blankStats();
+  for (const stat of STATS) {
+    scaled[stat] = stats[stat] * condition;
+  }
+  return scaled;
+}
+
+function aptitudeValue(content: Content, step: number): number {
+  const name = STEP_NAME[step];
+  if (name === undefined) {
+    throw new Error(`bad aptitude step ${step}`);
+  }
+  return content.balance.aptitude[name];
+}
+
+function generalRow(general: GeneralInput, natural: TroopNatural, row: Row): Row {
+  if (general.naturalRow !== undefined) {
+    return general.naturalRow;
+  }
+  if (natural === "flank") {
+    return row;
+  }
+  return natural;
+}
+
+function troopDef(content: Content, id: TroopId) {
+  const troop = content.troops.find((item) => item.id === id);
+  if (troop === undefined) {
+    throw new Error(`unknown troop ${id}`);
+  }
+  return troop;
+}
+
+function rowOf(cell: CellId): Row {
+  const row = cell[0];
+  if (row !== "F" && row !== "M" && row !== "B") {
+    throw new Error(`bad cell ${cell}`);
+  }
+  return row;
+}
+
+function laneOf(cell: CellId): number {
+  return Number(cell.slice(1));
+}
+
+function blankStats(): StatBlock {
+  return { hp: 0, def: 0, thr: 0, atk: 0, crit: 0, mind: 0, spd: 0, sup: 0 };
+}
+
+export type { UnitInput };
