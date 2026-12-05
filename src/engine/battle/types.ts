@@ -147,8 +147,25 @@ export interface BattleSession {
   events: BattleEvent[];
   finished: boolean;
   result?: BattleResult;
-  /** stepRound가 balance를 다시 받지 않도록 세션에 둔다. */
+  /** stepRound가 balance·부대 생성을 다시 받지 않도록 세션에 둔다. */
   balance: Balance;
+  content: Content;
+  unitSources: Record<string, UnitInput>;
   duels: DuelSummary[];
   fallenGenerals: FallenGeneral[];
+  lastSubstitutionFailures: SubstitutionFailure[];
+}
+
+export type SubstitutionError =
+  | "maxSubsExceeded"
+  | "reserveMissing"
+  | "outUnitMissing"
+  | "outUnitNotAlive"
+  | "emptyCellOccupied"
+  | "emptyCellMissing"
+  | "invalidTarget";
+
+export interface SubstitutionFailure {
+  substitution: Substitution;
+  reason: SubstitutionError;
 }

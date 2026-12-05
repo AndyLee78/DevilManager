@@ -10,4 +10,5 @@ export {
   startBattle,
   stepRound,
 } from "./battle/simulate";
+export { applySubstitutions } from "./battle/substitution";
 export { createRng, type Rng } from "./rng";
