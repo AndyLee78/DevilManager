@@ -3,35 +3,35 @@
   "pool": "princess",
   "sex": "f",
   "ageBand": "20s",
-  "hair": "black-curls-mid",
-  "eyes": "brown",
-  "skin": "tan",
+  "hair": "forest-brown-long-braid",
+  "eyes": "emerald",
+  "skin": "bronze-tan",
   "culture": ["theocracy"],
-  "ornament": "veil",
+  "ornament": "gold holy pendant",
   "expression": "cold",
   "race": "human",
   "axes": {
-    "face": "narrow fox-like beautiful",
-    "skin": "tan",
-    "hair": "black-curls-mid",
-    "body": "slim",
+    "face": "tall midface refined chin beautiful",
+    "skin": "bronze-tan",
+    "hair": "forest brown long braid",
+    "body": "toned slim",
     "mood": "cold",
     "mark": "off-shoulder"
   },
   "rating": {
     "checkedBy": "agent",
-    "date": "2026-12-05",
+    "date": "2026-12-06",
     "pass": true,
     "adult": true,
     "under19Fail": false,
-    "notes": "A3-b princess"
+    "notes": "A3-b review redo: new face axes 61-120 + wardrobe +expression"
   },
   "source": {
     "tool": "cursor-generateimage",
     "version": "Google Nano Banana Pro (not selectable)",
-    "date": "2026-12-05",
+    "date": "2026-12-06",
     "referenceImage": "docs/style/portrait-ref/ref-1-princess.png",
-    "prompt": "1990s Japanese RPG character portrait illustration, retro anime style,\ncel shading with hard shadow edges, bold clean outlines, limited muted palette,\nbust shot from chest up, slight three-quarter view, facing viewer,\nvery dark near-black indigo background (#1b1628), flat with no pattern,\ndramatic torchlight from one side, cool rim light,\nmature adult character, detailed eyes, painted on cel, vintage game manual art,\nmatch only the art style of the reference (line weight, cel shading, lighting); the character must be a completely different person with a different face,\nno soft airbrush gradients, no photorealism, no text, no watermark, no signature, no frame,\nclearly adult face and body proportions not youthful not teen,\nopaque clothing not sheer, no nudity, no nipples,\nyoung adult woman around twenty years old clearly adult noble princess, FACE FIRST: narrow fox-like beautiful, tan skin, black-curls-mid, brown eyes, slim build, elegant court dress ecclesiastical vestments white and gold holy symbols veil NO fur, veil, cold expression, off-shoulder only one allure cue",
+    "prompt": "1990s Japanese RPG character portrait illustration, retro anime style,\ncel shading with hard shadow edges, bold clean outlines, limited muted palette,\nbust shot from chest up, slight three-quarter view, facing viewer,\nvery dark near-black indigo background (#1b1628), flat with no pattern,\ndramatic torchlight from one side, cool rim light,\nmature adult character, detailed eyes, painted on cel, vintage game manual art,\nmatch only the art style of the reference (line weight, cel shading, lighting); the character must be a completely different person with a different face,\nno soft airbrush gradients, no photorealism, no text, no watermark, no signature, no frame,\nclearly adult face and body proportions not youthful not teen,\nopaque clothing not sheer, no nudity, no nipples,\nyoung adult woman around twenty years old clearly adult noble princess, FACE FIRST: tall midface refined chin beautiful, bronze-tan skin, forest brown long braid, emerald eyes, toned slim build, elegant court dress ecclesiastical vestments white and gold veil or mitre-like headdress gold holy symbols crimson accents NO fur NO naval coat NO sea-blue sash, gold holy pendant, cold expression, off-shoulder only one allure cue",
     "pixels": [864, 1152],
     "format": "webp q95"
   }
