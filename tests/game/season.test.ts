@@ -49,7 +49,7 @@ function playYear(seed: number): GameState {
   s = must(setDrill(s, u1!.id, "front", content));
   s = must(setDrill(s, u2!.id, "formation", content));
   for (let i = 0; i < 4; i += 1) {
-    s = must(applyDecision(s, { kind: "pass" }));
+    s = must(applyDecision(s, { kind: "pass" }, content));
     s = endSeason(s, content);
   }
   return s;
@@ -65,7 +65,7 @@ describe("계절 턴 (작업 지시서 T15)", () => {
     const s = newGame(1, content);
     const before = JSON.stringify(s);
     endSeason(s, content);
-    applyDecision(s, { kind: "pass" });
+    applyDecision(s, { kind: "pass" }, content);
     setDrill(s, s.player.units[0]!.id, "back", content);
     expect(JSON.stringify(s)).toBe(before);
   });
@@ -84,10 +84,10 @@ describe("계절 턴 (작업 지시서 T15)", () => {
   it("결정은 계절당 3회이고, 다 쓰면 거부된다. 계절이 바뀌면 3회로 돌아온다", () => {
     let s = newGame(1, content);
     for (let i = 0; i < campaign.season.decisions; i += 1) {
-      s = must(applyDecision(s, { kind: "pass" }));
+      s = must(applyDecision(s, { kind: "pass" }, content));
     }
     expect(s.decisionsLeft).toBe(0);
-    expect(applyDecision(s, { kind: "pass" })).toEqual({
+    expect(applyDecision(s, { kind: "pass" }, content)).toEqual({
       ok: false,
       error: "noDecisionsLeft",
     });

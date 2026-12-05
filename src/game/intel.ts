@@ -1,0 +1,280 @@
+import type { Content } from "@content/schema";
+import type { CellId, TroopId } from "@engine/battle/types";
+import { createRng, type Rng } from "@engine/rng";
+import { TACTIC_IDS } from "./formation";
+import { kingdomContext, onDetected } from "./kingdomAi";
+import { cultureWeights } from "./kingdomGen";
+import { fail, ok, type Result } from "./result";
+import type {
+  Band,
+  GameState,
+  IntelLevel,
+  IntelReport,
+  KingdomState,
+  ReportView,
+  TacticId,
+  Treasury,
+} from "./types";
+import { unitAbility } from "./units";
+
+/**
+ * 정찰과 리포트(2단계 T17). 기획서 11.1~11.3절, 데이터 명세 8.4~8.5.
+ * 리포트는 찍은 순간의 사진(스냅샷)이고, 표시 등급만 낡는다.
+ */
+
+const GAUGE_MIN = 1;
+const GAUGE_MAX = 10;
+/** 리포트 구간 폭: 등급 2는 20 단위, 등급 3 이상은 10 단위(기획서 11.2절). */
+const BAND_WIDE = 20;
+const BAND_NARROW = 10;
+/** 2단계 동시 정찰 수. */
+const MAX_PENDING_SCOUTS = 1;
+/** 발각되면 표시 등급은 이 값을 넘지 않는다(기획서 11.1절). */
+const DETECTED_LEVEL_CAP = 2;
+
+export type ScoutMode = "scout" | "force";
+
+function clampGauge(v: number): number {
+  return Math.min(GAUGE_MAX, Math.max(GAUGE_MIN, v));
+}
+
+function band(value: number, width: number): Band {
+  const lo = Math.floor(value / width) * width;
+  return [lo, lo + width];
+}
+
+/** 전력 눈금: 출전 11개 부대 평균 「표시 능력 × 연대 계수」 / 10, 반올림, 1~10. 장군은 넣지 않는다. */
+export function powerGauge(kingdom: KingdomState, content: Content): number {
+  const c = content.balance.cohesion;
+  const byId = new Map(kingdom.units.map((u) => [u.id, u]));
+  const fielded = Object.values(kingdom.formation.cells).map((id) => byId.get(id!)!);
+  if (fielded.length === 0) {
+    return GAUGE_MIN;
+  }
+  const sum = fielded.reduce(
+    (acc, u) => acc + unitAbility(u, content) * (c.base + u.cohesion / c.divisor),
+    0,
+  );
+  return clampGauge(Math.round(sum / fielded.length / 10));
+}
+
+/** 재정 눈금. 2단계 왕국에는 재정이 없어 임시로 모두 보통이다(Q-011). */
+function treasuryOf(): Treasury {
+  return "normal";
+}
+
+/** 문화 경향으로 「자주 쓰는 전술」: 문화 가중치가 가장 큰 전술. */
+function usualTactic(kingdom: KingdomState, content: Content): TacticId {
+  const def = content.kingdoms.find((k) => k.id === kingdom.id)!;
+  const w = cultureWeights(def.cultures, content);
+  let best: TacticId = TACTIC_IDS[0]!;
+  for (const t of TACTIC_IDS) if (w[t] > w[best]) best = t;
+  return best;
+}
+
+function troopCounts(kingdom: KingdomState, noisy: Rng | null) {
+  const counts: Partial<Record<TroopId, number>> = {};
+  for (const u of kingdom.units) counts[u.troop] = (counts[u.troop] ?? 0) + 1;
+  if (noisy !== null) {
+    for (const t of Object.keys(counts) as TroopId[]) {
+      counts[t] = Math.max(0, counts[t]! + noisy.int(-1, 1));
+    }
+  }
+  return counts;
+}
+
+/**
+ * 데이터 명세 8.5. 등급보다 높은 정보는 결과에 절대 넣지 않는다.
+ * 오차(등급 0의 눈금, 등급 1의 병종 수)는 rng로 넣는다. 같은 사진은 다시 투영하지 않는다.
+ */
+export function projectReport(
+  kingdom: KingdomState,
+  level: IntelLevel,
+  content: Content,
+  rng: Rng,
+): ReportView {
+  const gauge = powerGauge(kingdom, content);
+  if (level === 0) {
+    return { level: 0, powerGauge: clampGauge(gauge + rng.int(-1, 1)) };
+  }
+  const base1 = {
+    powerGauge: gauge,
+    troopCounts: troopCounts(kingdom, level === 1 ? rng : null),
+    treasury: treasuryOf(),
+  };
+  if (level === 1) {
+    return { level: 1, ...base1 };
+  }
+  const width = level === 2 ? BAND_WIDE : BAND_NARROW;
+  const base2 = {
+    ...base1,
+    units: kingdom.units.map((u) => ({
+      name: u.name,
+      troop: u.troop,
+      cohesionBand: band(u.cohesion, width),
+    })),
+    generals: kingdom.generals.map((g) => ({ name: g.name, abilityBand: band(g.ability, width) })),
+    usualTactic: usualTactic(kingdom, content),
+  };
+  if (level === 2) {
+    return { level: 2, ...base2 };
+  }
+  const byId = new Map(kingdom.units.map((u) => [u.id, u]));
+  const cells: Partial<Record<CellId, { troop: TroopId; hasGeneral: boolean; unitName: string }>> =
+    {};
+  for (const [cell, id] of Object.entries(kingdom.formation.cells) as [CellId, string][]) {
+    const u = byId.get(id)!;
+    cells[cell] = { troop: u.troop, hasGeneral: u.generalId !== undefined, unitName: u.name };
+  }
+  const base3 = { ...base2, cells, reserveCount: kingdom.formation.reserves.length };
+  if (level === 3) {
+    return { level: 3, ...base3 };
+  }
+  return {
+    level: 4,
+    ...base3,
+    exact: { units: structuredClone(kingdom.units), generals: structuredClone(kingdom.generals) },
+  };
+}
+
+/** 발각 확률: 기본값 + 성벽 보정, 하한·상한으로 자른다(기획서 11.1절). 첩보관과 위협도는 이후 단계. */
+export function detectChance(base: number, kingdomId: string, content: Content): number {
+  const i = content.campaign.intel;
+  const wall = content.kingdoms.find((k) => k.id === kingdomId)?.wall ?? 0;
+  const p = base + (wall >= i.detectWallThreshold ? i.detectWallBonus : 0);
+  return Math.min(i.detectMax, Math.max(i.detectMin, p));
+}
+
+export function currentLevel(state: GameState, kingdomId: string): IntelLevel {
+  return state.intel[kingdomId]?.level ?? 0;
+}
+
+/** 큰 결정 「정찰」. state를 직접 바꾼다(applyDecision이 복사본을 넘긴다). */
+export function sendScout(
+  state: GameState,
+  kingdomId: string,
+  mode: ScoutMode,
+  content: Content,
+  rng: Rng,
+): string | undefined {
+  if (state.kingdoms[kingdomId] === undefined) {
+    return "unknownKingdom";
+  }
+  if (state.pendingScouts.length >= MAX_PENDING_SCOUTS) {
+    return "scoutBusy";
+  }
+  const spec = content.campaign.intel[mode];
+  if (state.tribute < spec.cost) {
+    return "notEnoughTribute";
+  }
+  state.tribute -= spec.cost;
+  state.log.push({ when: { ...state.clock }, kind: `intel.${mode}`, amount: -spec.cost });
+  state.pendingScouts.push({
+    kingdomId,
+    kind: mode,
+    arriveWeek: state.clock.week + rng.int(spec.arriveWeeks[0], spec.arriveWeeks[1]),
+    detected: rng.chance(detectChance(spec.detect, kingdomId, content)),
+  });
+  return undefined;
+}
+
+function takenLevelFor(state: GameState, kingdomId: string, mode: ScoutMode, content: Content) {
+  const i = content.campaign.intel;
+  if (mode === "force") {
+    return i.force.setLevel as IntelLevel;
+  }
+  const cur = currentLevel(state, kingdomId);
+  return Math.min(cur + i.scout.levelGain, i.scout.maxLevel) as IntelLevel;
+}
+
+/** 사진을 찍는다. 발각이면 왕국이 즉시 편성을 다시 짜고 표시 등급은 2를 넘지 않는다. */
+function takeSnapshot(
+  state: GameState,
+  kingdomId: string,
+  takenLevel: IntelLevel,
+  detected: boolean,
+  content: Content,
+  rng: Rng,
+) {
+  const kingdom = state.kingdoms[kingdomId]!;
+  const report: IntelReport = {
+    kingdomId,
+    level: detected ? (Math.min(takenLevel, DETECTED_LEVEL_CAP) as IntelLevel) : takenLevel,
+    takenAt: { ...state.clock },
+    takenLevel,
+    detected,
+    snapshot: projectReport(kingdom, takenLevel, content, rng),
+  };
+  state.intel[kingdomId] = report;
+  if (detected) {
+    state.kingdoms[kingdomId] = onDetected(
+      kingdom,
+      kingdomContext(state, kingdomId, content),
+      content,
+      rng,
+    );
+  }
+}
+
+/** arriveWeek가 uptoWeek 이하인 정찰을 도착시킨다. state를 직접 바꾼다. */
+export function arriveScouts(state: GameState, uptoWeek: number, content: Content, rng: Rng) {
+  const due = state.pendingScouts.filter((p) => p.arriveWeek <= uptoWeek);
+  state.pendingScouts = state.pendingScouts.filter((p) => p.arriveWeek > uptoWeek);
+  for (const p of due) {
+    takeSnapshot(
+      state,
+      p.kingdomId,
+      takenLevelFor(state, p.kingdomId, p.kind, content),
+      p.detected,
+      content,
+      rng,
+    );
+  }
+}
+
+/** 표시 등급을 n 낮춘다(최소 0). 스냅샷은 그대로다. */
+export function decayReport(state: GameState, kingdomId: string, n: number) {
+  const r = state.intel[kingdomId];
+  if (r !== undefined) {
+    r.level = Math.max(0, r.level - n) as IntelLevel;
+  }
+}
+
+/** 원정 대상 왕국은 원정 중 expeditionDecayEveryWeeks주마다 −1. 원정(T19)이 주마다 부른다. */
+export function expeditionDecay(
+  state: GameState,
+  kingdomId: string,
+  weeksOnExpedition: number,
+  content: Content,
+) {
+  const every = content.campaign.intel.expeditionDecayEveryWeeks;
+  if (weeksOnExpedition > 0 && weeksOnExpedition % every === 0) {
+    decayReport(state, kingdomId, 1);
+  }
+}
+
+/**
+ * 확인 정찰: 원정 중 대상 왕국에 1주, 등급 3 새 스냅샷, 발각 10%. 큰 결정을 쓰지 않는다.
+ * 원정(T19)이 그 주를 흘린다.
+ */
+export function confirmScout(
+  state: GameState,
+  kingdomId: string,
+  content: Content,
+): Result<GameState> {
+  if (state.kingdoms[kingdomId] === undefined) {
+    return fail("unknownKingdom");
+  }
+  const spec = content.campaign.intel.confirm;
+  if (state.tribute < spec.cost) {
+    return fail("notEnoughTribute");
+  }
+  const next = structuredClone(state);
+  const rng = createRng(next.rngState);
+  next.tribute -= spec.cost;
+  next.log.push({ when: { ...next.clock }, kind: "intel.confirm", amount: -spec.cost });
+  const detected = rng.chance(detectChance(spec.detect, kingdomId, content));
+  takeSnapshot(next, kingdomId, spec.setLevel as IntelLevel, detected, content, rng);
+  next.rngState = rng.getState();
+  return ok(next);
+}

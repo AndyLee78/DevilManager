@@ -64,10 +64,43 @@ export interface DungeonState {
   lastRewardAt: Clock | null;
 }
 
-/** 데이터 명세 8.5. 등급별 모양은 T17에서 채운다. */
-export interface ReportView {
-  level: IntelLevel;
+/** 데이터 명세 8.5 리포트 투영. 등급보다 높은 정보는 절대 들어가지 않는다. */
+export type Treasury = "poor" | "normal" | "rich";
+export type Band = [number, number];
+
+export interface ReportL0 {
+  level: 0;
+  /** 1~10. 등급 0만 ±1 오차가 들어 있다. */
+  powerGauge: number;
 }
+
+export interface ReportL1 {
+  level: 1;
+  powerGauge: number;
+  /** 왕국 전체 부대의 병종별 수. 등급 1은 ±1 오차, 2 이상은 정확하다. */
+  troopCounts: Partial<Record<TroopId, number>>;
+  treasury: Treasury;
+}
+
+export interface ReportL2 extends Omit<ReportL1, "level"> {
+  level: 2;
+  units: { name: string; troop: TroopId; cohesionBand: Band }[];
+  generals: { name: string; abilityBand: Band }[];
+  usualTactic: TacticId;
+}
+
+export interface ReportL3 extends Omit<ReportL2, "level"> {
+  level: 3;
+  cells: Partial<Record<CellId, { troop: TroopId; hasGeneral: boolean; unitName: string }>>;
+  reserveCount: number;
+}
+
+export interface ReportL4 extends Omit<ReportL3, "level"> {
+  level: 4;
+  exact: { units: UnitState[]; generals: GeneralState[] };
+}
+
+export type ReportView = ReportL0 | ReportL1 | ReportL2 | ReportL3 | ReportL4;
 
 export interface IntelReport {
   kingdomId: string;
@@ -109,7 +142,14 @@ export interface Expedition {
 }
 
 /** 공물 수입·지출 한 줄. 수입은 양수, 지출은 음수. */
-export type LedgerKind = "income.home" | "upkeep.units" | "upkeep.salary" | "upkeep.facilities";
+export type LedgerKind =
+  | "income.home"
+  | "upkeep.units"
+  | "upkeep.salary"
+  | "upkeep.facilities"
+  | "intel.scout"
+  | "intel.force"
+  | "intel.confirm";
 
 export interface LedgerEntry {
   when: Clock;
