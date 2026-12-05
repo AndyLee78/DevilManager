@@ -155,7 +155,7 @@ export const cultureIdSchema = z.enum([
   "knight",
   "arcane",
   "horse",
-  "naval",
+  "sea",
   "theocracy",
   "merchant",
   "mountain",
