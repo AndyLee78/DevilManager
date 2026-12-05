@@ -17,9 +17,11 @@
     "sim": "vite-node tools/battle-lab.ts"
   },
   "dependencies": {
+    "pixi.js": "^8.23.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

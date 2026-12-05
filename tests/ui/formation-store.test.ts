@@ -1,0 +1,100 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { loadContent } from "@content/load";
+import { __resetFormationIdsForTests, useFormationStore } from "@ui/formation/store";
+
+describe("formation store", () => {
+  beforeEach(() => {
+    __resetFormationIdsForTests();
+    useFormationStore.setState({
+      phase: "formation",
+      aField: [],
+      bField: [],
+      aReserves: [],
+      bReserves: [],
+      selectedId: null,
+      heldId: null,
+      hideEnemy: false,
+      editingSide: "a",
+    });
+  });
+
+  it("전술 버튼이 fixture와 같은 칸을 채운다", () => {
+    const content = loadContent();
+    const store = useFormationStore.getState();
+    store.applyTactic("a", "bulwark");
+    store.applyTactic("b", "wedge");
+
+    const aCells = useFormationStore
+      .getState()
+      .aField.map((u) => ({ cell: u.cell, troop: u.troop }))
+      .sort((x, y) => String(x.cell).localeCompare(String(y.cell)));
+    const bCells = useFormationStore
+      .getState()
+      .bField.map((u) => ({ cell: u.cell, troop: u.troop }))
+      .sort((x, y) => String(x.cell).localeCompare(String(y.cell)));
+
+    const expectA = [...content.tactics.bulwark]
+      .map((s) => ({ cell: s.cell, troop: s.troop }))
+      .sort((x, y) => x.cell.localeCompare(y.cell));
+    const expectB = [...content.tactics.wedge]
+      .map((s) => ({ cell: s.cell, troop: s.troop }))
+      .sort((x, y) => x.cell.localeCompare(y.cell));
+
+    expect(aCells).toEqual(expectA);
+    expect(bCells).toEqual(expectB);
+  });
+
+  it("11개가 아니면 시작 버튼이 꺼진다", () => {
+    const store = useFormationStore.getState();
+    store.applyTactic("a", "bulwark");
+    store.applyTactic("b", "wedge");
+    expect(store.startGate().ok).toBe(true);
+
+    const aField = useFormationStore.getState().aField.slice(0, 10);
+    useFormationStore.setState({ aField });
+    expect(useFormationStore.getState().startGate()).toEqual({
+      ok: false,
+      reasonKey: "ui.formation.start.needEleven",
+    });
+  });
+
+  it("겹친 칸이면 시작할 수 없다", () => {
+    useFormationStore.getState().applyTactic("a", "bulwark");
+    useFormationStore.getState().applyTactic("b", "wedge");
+    const field = useFormationStore.getState().aField;
+    const firstCell = field[0]?.cell;
+    if (firstCell === null || firstCell === undefined) {
+      throw new Error("empty field");
+    }
+    const aField = field.map((u, i) => (i === 1 ? { ...u, cell: firstCell } : u));
+    useFormationStore.setState({ aField });
+    expect(useFormationStore.getState().startGate().reasonKey).toBe("ui.formation.start.overlap");
+  });
+
+  it("같은 칸의 상대를 예상 결투 상대로 돌려준다", () => {
+    useFormationStore.getState().applyTactic("a", "bulwark");
+    useFormationStore.getState().applyTactic("b", "wedge");
+    // F2 is on both bulwark and wedge
+    const foe = useFormationStore.getState().expectedDuelOpponent("a", "F2");
+    expect(foe?.cell).toBe("F2");
+    expect(foe?.troop).toBe("shield");
+  });
+
+  it("전투 스텁으로 넘어가도 필드 칸이 유지된다", () => {
+    useFormationStore.getState().applyTactic("a", "bulwark");
+    useFormationStore.getState().applyTactic("b", "wings");
+    const before = useFormationStore
+      .getState()
+      .aField.map((u) => u.cell)
+      .sort()
+      .join(",");
+    useFormationStore.getState().startBattle();
+    expect(useFormationStore.getState().phase).toBe("battleStub");
+    const after = useFormationStore
+      .getState()
+      .aField.map((u) => u.cell)
+      .sort()
+      .join(",");
+    expect(after).toBe(before);
+  });
+});
