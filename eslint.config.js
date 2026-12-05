@@ -130,4 +130,22 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // 작업 지시서 T21: 화면은 왕국의 실제 상태를 보지 않는다. 리포트(ReportView)만 받는다.
+    files: ["src/ui/**/*.{ts,tsx}", "src/render/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "@game/types",
+              importNames: ["KingdomState"],
+              message: "화면은 KingdomState를 import할 수 없다. IntelReport와 ReportView만 쓴다.",
+            },
+          ],
+        },
+      ],
+    },
+  },
 );
