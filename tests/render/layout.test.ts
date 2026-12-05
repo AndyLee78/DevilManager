@@ -53,6 +53,17 @@ describe("render/layout", () => {
     expect(fitDisplayScale(480, 270)).toBeCloseTo(0.75, 5);
   });
 
+  it("작업 지시서 T12의 세 화면 크기에서 배율 규칙을 따른다", () => {
+    // 1366×768: fit≈2.13, 정수 2가 94%를 채운다 → 2.
+    expect(fitDisplayScale(1366, 768)).toBe(2);
+    // 1920×1080: fit=3 → 정수 3.
+    expect(fitDisplayScale(1920, 1080)).toBe(3);
+    // 844×390 휴대폰 가로: fit≈1.08, 정수 1이 92%를 채운다 → 1.
+    expect(fitDisplayScale(844, 390)).toBe(1);
+    // 정수 배율이 75%를 못 채우면 소수 배율: 1200×675는 fit=1.875, 정수 1은 53%.
+    expect(fitDisplayScale(1200, 675)).toBeCloseTo(1.875, 5);
+  });
+
   it("hit-tests the anchor cell", () => {
     const a = cellAnchor("a", "M3");
     expect(hitTestCell("a", a.x, a.y - 8)).toBe("M3");

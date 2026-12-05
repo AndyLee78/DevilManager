@@ -3,6 +3,7 @@ import { loadContent } from "@content/load";
 import { t } from "@content/text";
 import type { CellId, EndReason, MiddleDirective, Side } from "@engine/battle/types";
 import { BattleCanvas } from "@render/battle/BattleCanvas";
+import { Win } from "@ui/theme/Win";
 import { useBattleStore, type PlaybackSpeed, type WatchMode } from "./battleStore";
 
 const content = loadContent();
@@ -152,8 +153,7 @@ export function BattleScreen({ onBack }: { onBack: () => void }) {
       />
 
       {intervening && session !== null && (
-        <div className="battle-intervene">
-          <h3>{t("ui.battle.interveneTitle")}</h3>
+        <Win as="div" className="battle-intervene" title={t("ui.battle.interveneTitle")}>
           <p>{t("ui.battle.interveneHint")}</p>
           <p className="battle-intervene-step">
             {subTarget === null
@@ -206,7 +206,7 @@ export function BattleScreen({ onBack }: { onBack: () => void }) {
           <button type="button" onClick={closeIntervene}>
             {t("ui.battle.interveneClose")}
           </button>
-        </div>
+        </Win>
       )}
 
       {finished && battleResult !== undefined && (

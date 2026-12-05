@@ -57,3 +57,32 @@ export const DUEL_MARK = "#e8b84a";
 export const CELL_HOVER = "rgba(232,184,74,0.22)";
 export const CELL_FOCUS = "rgba(200,180,255,0.18)";
 export const CELL_SELECTED = "rgba(90,42,106,0.35)";
+
+/**
+ * 화면 껍데기(React DOM) 색. docs/style/mockup.html의 :root 값과 같다.
+ * src/ui/theme/theme.css의 CSS 변수는 이 값을 그대로 쓴다(테스트로 확인).
+ */
+export const UI = {
+  ink: "#08070c",
+  night: "#120f1c",
+  panel: "#1b1628",
+  panel2: "#251d36",
+  edgeHi: "#d8c79a",
+  edgeMid: "#9a8458",
+  edgeLo: "#5d4a35",
+  text: "#ece3cf",
+  dim: "#9d927e",
+  gold: "#e8b84a",
+  blood: "#c2383a",
+  bone: "#cfc4a8",
+  violet: "#7a52a8",
+  shield: "#4f74c8",
+  priest: "#4fa88a",
+  archer: "#c2583a",
+  cavalry: "#d0a040",
+} as const;
+
+/** UI 키 → CSS 변수 이름. */
+export function uiCssVar(key: keyof typeof UI): string {
+  return `--${key.replace(/[A-Z0-9]/g, (c) => `-${c.toLowerCase()}`)}`;
+}

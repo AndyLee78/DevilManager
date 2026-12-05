@@ -2,6 +2,7 @@ import { loadContent } from "@content/load";
 import { t } from "@content/text";
 import type { CellId, Side } from "@engine/battle/types";
 import { useBattleStore, type WatchMode } from "@ui/battle/battleStore";
+import { Win } from "@ui/theme/Win";
 import { aptitudeKeyForTroopCell } from "./aptitudeDisplay";
 import { type FormationUnit, type TacticId, useFormationStore } from "./store";
 
@@ -65,9 +66,7 @@ export function FormationPanel({ onStartBattle }: { onStartBattle: () => void })
   const reserveSlots = Array.from({ length: maxReserves }, (_, i) => reserves[i]);
 
   return (
-    <aside className="formation-panel">
-      <h2>{t("ui.formation.title")}</h2>
-
+    <Win as="aside" className="formation-panel" title={t("ui.formation.title")}>
       <div className="formation-side-tabs">
         <button
           type="button"
@@ -114,7 +113,7 @@ export function FormationPanel({ onStartBattle }: { onStartBattle: () => void })
         {t("ui.formation.hideEnemy")}
       </label>
 
-      <h3>{t("ui.formation.unitList")}</h3>
+      <h3 className="win-sub-title">{t("ui.formation.unitList")}</h3>
       <ul className="formation-unit-list">
         {field
           .filter((u) => u.cell !== null)
@@ -164,7 +163,7 @@ export function FormationPanel({ onStartBattle }: { onStartBattle: () => void })
           })}
       </ul>
 
-      <h3>{t("ui.formation.reserves")}</h3>
+      <h3 className="win-sub-title">{t("ui.formation.reserves")}</h3>
       <ul className="formation-reserves">
         {reserveSlots.map((unit, index) => (
           <li key={unit?.id ?? `empty-${index}`}>
@@ -206,13 +205,13 @@ export function FormationPanel({ onStartBattle }: { onStartBattle: () => void })
       </div>
 
       <div className="formation-start">
-        <button type="button" disabled={!gate.ok} onClick={onStartBattle}>
+        <button type="button" className="primary" disabled={!gate.ok} onClick={onStartBattle}>
           {t("ui.formation.start")}
         </button>
         {!gate.ok && gate.reasonKey !== undefined ? (
           <p className="formation-start-reason">{t(gate.reasonKey)}</p>
         ) : null}
       </div>
-    </aside>
+    </Win>
   );
 }

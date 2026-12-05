@@ -17,6 +17,7 @@
     "sim": "vite-node tools/battle-lab.ts"
   },
   "dependencies": {
+    "galmuri": "2.40.3",
     "pixi.js": "^8.23.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

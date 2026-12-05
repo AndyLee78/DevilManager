@@ -6,9 +6,6 @@ body,
 }
 
 body {
-  background: #08070c;
-  color: #ece3cf;
-  font-family: "Segoe UI", "Malgun Gothic", sans-serif;
   overflow: hidden;
 }
 
@@ -19,10 +16,10 @@ main.app-shell {
   display: flex;
   align-items: center;
   justify-content: center;
-  background:
-    radial-gradient(ellipse at 50% 0%, #1a1430 0%, transparent 55%),
-    linear-gradient(180deg, #0e0b14 0%, #08070c 100%);
+  background: var(--ink);
 }
+
+/* ── 배치 ─────────────────────────────── */
 
 .formation-screen {
   display: flex;
@@ -36,6 +33,7 @@ main.app-shell {
   outline: none;
   padding: 8px;
   box-sizing: border-box;
+  position: relative;
 }
 
 .formation-canvas-slot {
@@ -49,8 +47,9 @@ main.app-shell {
 
 .formation-canvas {
   flex: 0 0 auto;
-  border: 1px solid #3a3324;
-  background: #08070c;
+  border: 3px solid var(--edge-hi);
+  box-shadow: 0 0 0 3px var(--ink);
+  background: var(--ink);
   line-height: 0;
 }
 
@@ -61,29 +60,16 @@ main.app-shell {
 }
 
 .formation-panel {
-  flex: 0 0 280px;
-  max-width: 280px;
+  flex: 0 0 300px;
+  max-width: 300px;
   min-width: 220px;
   max-height: 100%;
   overflow: auto;
-  padding: 12px 14px;
-  background: #0e0b14;
-  border: 1px solid #3a3324;
   font-size: 13px;
 }
 
-.formation-panel h2 {
-  margin: 0 0 10px;
-  font-size: 1.15rem;
-  color: #e8b84a;
-  font-weight: 600;
-}
-
-.formation-panel h3 {
-  margin: 12px 0 6px;
-  font-size: 0.85rem;
-  color: #b89ad0;
-  font-weight: 600;
+.formation-panel button {
+  min-height: 44px;
 }
 
 .formation-side-tabs,
@@ -92,27 +78,6 @@ main.app-shell {
   flex-wrap: wrap;
   gap: 6px;
   margin-bottom: 8px;
-}
-
-.formation-panel button {
-  background: #1e1630;
-  color: #ece3cf;
-  border: 1px solid #5a4a38;
-  padding: 6px 10px;
-  min-height: 44px;
-  cursor: pointer;
-  font: inherit;
-}
-
-.formation-panel button.active,
-.formation-side-tabs button.active {
-  border-color: #e8b84a;
-  color: #e8b84a;
-}
-
-.formation-panel button:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
 }
 
 .formation-hide {
@@ -147,18 +112,15 @@ main.app-shell {
 
 .formation-unit-list select {
   min-height: 36px;
-  background: #1a1520;
-  color: #ece3cf;
-  border: 1px solid #5a4a38;
   margin-left: 6px;
 }
 
 .formation-tip {
   margin: 12px 0;
   padding: 8px;
-  background: #14101c;
-  border: 1px solid #2a2438;
-  color: #d8c79a;
+  background: var(--night);
+  border: 1px solid var(--edge-lo);
+  color: var(--edge-hi);
 }
 
 .formation-tip p {
@@ -169,10 +131,23 @@ main.app-shell {
   margin-top: 12px;
 }
 
+.formation-start button.primary {
+  width: 100%;
+  border-color: var(--edge-hi);
+  color: var(--gold);
+}
+
 .formation-start-reason {
   margin: 6px 0 0;
-  color: #c2383a;
+  color: var(--blood);
 }
+
+/* 휴대폰 가로에서 패널을 여닫는 서랍 단추. 넓은 화면에서는 숨긴다. */
+.drawer-toggle {
+  display: none;
+}
+
+/* ── 전투 ─────────────────────────────── */
 
 .battle-screen {
   display: flex;
@@ -188,9 +163,9 @@ main.app-shell {
 
 .battle-hud {
   flex: 0 0 auto;
-  background: #0e0b14;
-  border: 1px solid #3a3324;
-  padding: 8px 10px;
+  background: var(--night);
+  border-bottom: 2px solid var(--edge-lo);
+  padding: 6px 12px;
   font-size: 13px;
 }
 
@@ -199,44 +174,33 @@ main.app-shell {
   flex-wrap: wrap;
   gap: 6px;
   align-items: center;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 
-.battle-hud button {
-  background: #1e1630;
-  color: #ece3cf;
-  border: 1px solid #5a4a38;
-  padding: 6px 10px;
-  min-height: 36px;
-  cursor: pointer;
-  font: inherit;
-}
-
-.battle-hud button.active {
-  border-color: #e8b84a;
-  color: #e8b84a;
+.battle-hud-row .battle-title {
+  color: var(--gold);
 }
 
 .battle-progress {
   flex: 1 1 120px;
-  height: 6px;
-  background: #2a1d24;
-  border: 1px solid #3a3324;
+  height: 8px;
+  background: #000;
+  border: 1px solid var(--edge-lo);
 }
 
 .battle-progress-fill {
   height: 100%;
-  background: #e8b84a;
+  background: var(--gold);
 }
 
 .battle-pending {
   margin: 0;
-  color: #e8b84a;
+  color: var(--gold);
 }
 
 .battle-subs {
   margin: 0;
-  color: #9d927e;
+  color: var(--dim);
 }
 
 .battle-screen .formation-canvas-slot {
@@ -244,24 +208,18 @@ main.app-shell {
   min-height: 0;
 }
 
-.battle-result,
 .battle-intervene {
   position: absolute;
   right: 16px;
   top: 64px;
-  width: min(320px, 90vw);
+  width: min(340px, 90vw);
   max-height: calc(100% - 80px);
   overflow: auto;
-  background: #0e0b14;
-  border: 1px solid #3a3324;
-  padding: 12px;
   z-index: 2;
 }
 
-.battle-result h2,
-.battle-intervene h3 {
+.battle-intervene p {
   margin: 0 0 8px;
-  color: #e8b84a;
 }
 
 .battle-intervene-actions {
@@ -276,61 +234,72 @@ main.app-shell {
 
 .battle-intervene-section h4 {
   margin: 0 0 6px;
-  color: #d8c79a;
+  color: var(--edge-hi);
   font-size: 0.95em;
+  font-weight: normal;
 }
 
 .battle-intervene-step {
-  margin: 0 0 8px;
-  color: #c8bcd8;
+  color: var(--bone);
 }
 
 .battle-sub-failures {
   margin: 4px 0 0;
   padding-left: 1.2em;
-  color: #c2383a;
+  color: var(--blood);
   font-size: 0.9em;
 }
 
-.battle-result button,
 .battle-intervene button {
-  background: #1e1630;
-  color: #ece3cf;
-  border: 1px solid #5a4a38;
-  padding: 8px 10px;
   min-height: 44px;
-  cursor: pointer;
-  font: inherit;
 }
 
-.battle-intervene button.active {
-  border-color: #e8b84a;
-}
-
-/* Narrow / short landscape: canvas gets the viewport; panel scrolls under. */
+/* 좁은 화면·휴대폰 가로: 전장이 화면을 다 쓰고 패널은 서랍이 된다. */
 @media (max-width: 1100px), (max-height: 520px) {
-  .formation-screen {
-    flex-direction: column;
-    align-items: stretch;
+  .formation-screen,
+  .battle-screen {
     width: 100vw;
     height: 100vh;
-    overflow: auto;
+    padding: 4px;
+    gap: 4px;
   }
 
   .formation-canvas-slot {
-    flex: 0 0 auto;
-    width: 100%;
-    /* Reserve the full logical aspect so the whole grid fits on first paint. */
-    height: min(calc(100vw * 360 / 640), calc(100vh - 24px));
-    max-height: calc(100vh - 24px);
+    flex: 1 1 auto;
+  }
+
+  .drawer-toggle {
+    display: block;
+    position: absolute;
+    right: 8px;
+    top: 8px;
+    z-index: 4;
+    min-height: 44px;
+    min-width: 44px;
+    border-color: var(--edge-hi);
+    color: var(--gold);
+    background: var(--panel);
   }
 
   .formation-panel {
-    flex: 0 0 auto;
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(320px, 85vw);
     max-width: none;
-    width: 100%;
-    min-width: 0;
-    max-height: none;
+    z-index: 3;
+    transform: translateX(100%);
+    transition: transform 0.15s steps(3);
+  }
+
+  .formation-screen.drawer-open .formation-panel {
+    transform: none;
+  }
+
+  .battle-hud {
+    padding: 4px 8px;
+    font-size: 12px;
   }
 }
 
@@ -339,11 +308,9 @@ main.app-shell {
   position: fixed;
   right: 8px;
   bottom: 8px;
-  background: #1e1630;
-  color: #b89ad0;
-  border: 1px dashed #5a4a38;
+  color: var(--violet);
+  border-style: dashed;
   padding: 4px 10px;
-  font: inherit;
   font-size: 12px;
-  cursor: pointer;
+  min-height: 0;
 }

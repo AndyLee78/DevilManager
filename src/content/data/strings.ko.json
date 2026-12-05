@@ -125,5 +125,7 @@
   "ui.lab.openTitle": "시드로 한 전투 보기",
   "ui.lab.openHint": "수비 쪽이 전투 화면의 아군 자리에 선다.",
   "ui.lab.openPass": "수비",
-  "ui.lab.open": "전투 화면으로 열기"
+  "ui.lab.open": "전투 화면으로 열기",
+  "ui.drawer.open": "메뉴",
+  "ui.drawer.close": "닫기"
 }
