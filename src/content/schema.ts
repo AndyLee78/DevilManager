@@ -1,7 +1,15 @@
 import { z } from "zod";
 
-const statIdSchema = z.enum(["hp", "def", "thr", "atk", "crit", "mind", "spd", "sup"]);
-const troopIdSchema = z.enum(["shield", "priest", "archer", "cavalry", "scout", "band", "mage"]);
+export const statIdSchema = z.enum(["hp", "def", "thr", "atk", "crit", "mind", "spd", "sup"]);
+export const troopIdSchema = z.enum([
+  "shield",
+  "priest",
+  "archer",
+  "cavalry",
+  "scout",
+  "band",
+  "mage",
+]);
 
 export const balanceSchema = z.strictObject({
   version: z.literal(1),
@@ -98,7 +106,7 @@ export const troopsSchema = z.array(
   }),
 );
 
-const cellIdSchema = z.string().regex(/^[FMB][1-7]$/);
+export const cellIdSchema = z.string().regex(/^[FMB][1-7]$/);
 
 export const tacticSchema = z
   .array(
@@ -149,8 +157,8 @@ export const devPresetsSchema = z.strictObject({
 const intRange = z
   .tuple([z.number().int(), z.number().int()])
   .refine(([lo, hi]) => lo <= hi, "lo > hi");
-const rowSchema = z.enum(["F", "M", "B"]);
-const tacticIdSchema = z.enum(["bulwark", "wedge", "wings"]);
+export const rowSchema = z.enum(["F", "M", "B"]);
+export const tacticIdSchema = z.enum(["bulwark", "wedge", "wings"]);
 export const cultureIdSchema = z.enum([
   "knight",
   "arcane",
@@ -199,6 +207,10 @@ export const campaignSchema = z.strictObject({
     reserveWinCoh: z.number(),
     lossCoh: z.number(),
     routCoh: z.number(),
+  }),
+  /** 기획서 7.2절: 장군을 새로 배속하면 그 부대 연대가 바뀐다(−12). */
+  roster: z.strictObject({
+    assignGeneralCoh: z.number(),
   }),
   intel: z.strictObject({
     scout: z.strictObject({
@@ -264,7 +276,13 @@ export const campaignSchema = z.strictObject({
 
 export const mapSchema = z.strictObject({
   nodes: z.array(
-    z.strictObject({ id: z.string().min(1), kind: z.enum(["home", "kingdom", "dungeon"]) }),
+    z.strictObject({
+      id: z.string().min(1),
+      kind: z.enum(["home", "kingdom", "dungeon"]),
+      /** 지도 화면 위치(0~100, 왼쪽 위 기준 백분율). 게임 규칙에는 쓰지 않는다. */
+      x: z.number().min(0).max(100),
+      y: z.number().min(0).max(100),
+    }),
   ),
   edges: z.array(
     z.strictObject({

@@ -22,7 +22,14 @@ export interface TitleMenuEntry {
   onSelect: () => void;
 }
 
-export function TitleScreen({ entries }: { entries: TitleMenuEntry[] }) {
+export function TitleScreen({
+  entries,
+  notice,
+}: {
+  entries: TitleMenuEntry[];
+  /** 메뉴 아래 경고 한 줄(예: 세이브 불가). */
+  notice?: string;
+}) {
   const slotRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [scale, setScale] = useState(1);
@@ -120,6 +127,11 @@ export function TitleScreen({ entries }: { entries: TitleMenuEntry[] }) {
               ))}
             </div>
           </nav>
+          {notice !== undefined && (
+            <p className="title-notice" role="alert">
+              {notice}
+            </p>
+          )}
         </div>
       </div>
     </div>

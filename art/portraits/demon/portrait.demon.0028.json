@@ -17,7 +17,9 @@
     "hair": "silver-long",
     "body": "slender",
     "mood": "smile",
-    "mark": "lord"
+    "mark": "lord",
+    "horns": "slim back curve",
+    "wings": "none"
   },
   "rating": {
     "checkedBy": "agent",

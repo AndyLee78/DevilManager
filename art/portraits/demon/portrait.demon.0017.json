@@ -17,7 +17,9 @@
     "hair": "black-short",
     "body": "solid",
     "mood": "stern",
-    "mark": "lord"
+    "mark": "lord",
+    "horns": "heavy forward curve",
+    "wings": "none"
   },
   "rating": {
     "checkedBy": "agent",
