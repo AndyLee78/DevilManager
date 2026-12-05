@@ -1,0 +1,6 @@
+[
+  { "id": "shield", "natural": "F", "mainStats": ["hp", "def", "thr"] },
+  { "id": "priest", "natural": "M", "mainStats": ["mind", "spd", "sup"] },
+  { "id": "archer", "natural": "B", "mainStats": ["atk", "crit", "spd"] },
+  { "id": "cavalry", "natural": "flank", "mainStats": ["thr", "spd", "atk"] }
+]

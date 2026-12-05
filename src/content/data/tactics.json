@@ -1,0 +1,41 @@
+{
+  "bulwark": [
+    { "cell": "F2", "troop": "shield" },
+    { "cell": "F3", "troop": "shield" },
+    { "cell": "F5", "troop": "shield" },
+    { "cell": "F6", "troop": "shield" },
+    { "cell": "M2", "troop": "priest" },
+    { "cell": "M3", "troop": "priest" },
+    { "cell": "M4", "troop": "priest" },
+    { "cell": "M5", "troop": "priest" },
+    { "cell": "M6", "troop": "priest" },
+    { "cell": "B3", "troop": "archer" },
+    { "cell": "B5", "troop": "archer" }
+  ],
+  "wedge": [
+    { "cell": "F2", "troop": "shield" },
+    { "cell": "F4", "troop": "shield" },
+    { "cell": "F6", "troop": "shield" },
+    { "cell": "M3", "troop": "priest" },
+    { "cell": "M4", "troop": "priest" },
+    { "cell": "M5", "troop": "priest" },
+    { "cell": "B1", "troop": "archer" },
+    { "cell": "B3", "troop": "archer" },
+    { "cell": "B4", "troop": "archer" },
+    { "cell": "B5", "troop": "archer" },
+    { "cell": "B7", "troop": "archer" }
+  ],
+  "wings": [
+    { "cell": "F1", "troop": "cavalry" },
+    { "cell": "F2", "troop": "cavalry" },
+    { "cell": "F4", "troop": "shield" },
+    { "cell": "F6", "troop": "cavalry" },
+    { "cell": "F7", "troop": "cavalry" },
+    { "cell": "M3", "troop": "priest" },
+    { "cell": "M4", "troop": "priest" },
+    { "cell": "M5", "troop": "priest" },
+    { "cell": "B2", "troop": "archer" },
+    { "cell": "B4", "troop": "archer" },
+    { "cell": "B6", "troop": "archer" }
+  ]
+}
