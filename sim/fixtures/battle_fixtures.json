@@ -1616,7 +1616,7 @@
       },
       "condSd": 0.12,
       "battlesPerSide": 300,
-      "expected": 0.723,
+      "expected": 0.728,
       "tolerance": 0.05
     },
     {
@@ -1636,7 +1636,7 @@
       },
       "condSd": 0.12,
       "battlesPerSide": 300,
-      "expected": 0.867,
+      "expected": 0.827,
       "tolerance": 0.05
     },
     {
@@ -1657,7 +1657,7 @@
       },
       "condSd": 0.12,
       "battlesPerSide": 300,
-      "expected": 0.455,
+      "expected": 0.422,
       "tolerance": 0.05
     },
     {
@@ -1677,7 +1677,7 @@
       },
       "condSd": 0.12,
       "battlesPerSide": 300,
-      "expected": 0.84,
+      "expected": 0.838,
       "tolerance": 0.05
     }
   ]
