@@ -27,7 +27,15 @@ import { useSaveStore } from "@ui/save/saveStore";
 const content = loadContent();
 
 export type CampaignScreen =
-  "hq" | "map" | "report" | "barracks" | "expedition" | "deploy" | "battle";
+  | "hq"
+  | "map"
+  | "report"
+  | "barracks"
+  | "expedition"
+  | "deploy"
+  | "battle"
+  /** 개발 빌드 전용 개발 도구(T23). */
+  | "dev";
 
 interface CampaignStore {
   game: GameState | null;
@@ -37,6 +45,8 @@ interface CampaignStore {
   /** 마지막 명령의 거부 코드(error.{code}). */
   error: string | null;
   start: (seed: number) => void;
+  /** 개발 도구(T23): 세월 넘기기 결과나 불러온 JSON으로 상태를 바꾼다. 자동 저장하지 않는다. */
+  replaceGame: (game: GameState) => void;
   continueAuto: () => Promise<boolean>;
   setScreen: (screen: CampaignScreen) => void;
   select: (id: string | null) => void;
@@ -83,6 +93,9 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
     error: null,
     start: (seed) => {
       set({ game: newGame(seed, content), screen: "hq", selected: null, error: null });
+    },
+    replaceGame: (game) => {
+      set({ game, error: null });
     },
     continueAuto: async () => {
       const loaded = await useSaveStore.getState().load(AUTO_SLOT);
