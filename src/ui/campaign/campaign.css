@@ -606,12 +606,75 @@
   padding-left: 1.2em;
 }
 
+/* 개발 도구(T23) */
+.dev-screen {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.dev-run,
+.dev-state {
+  grid-column: 1 / -1;
+}
+
+.dev-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.dev-row input[type="number"] {
+  width: 7em;
+}
+
+.dev-table-wrap {
+  overflow-x: auto;
+  margin-top: 8px;
+}
+
+.dev-compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  max-height: 420px;
+  overflow: auto;
+}
+
+.json-node {
+  margin-left: 12px;
+}
+
+.json-node > summary {
+  cursor: pointer;
+}
+
+.json-leaf {
+  margin-left: 24px;
+  word-break: break-all;
+}
+
+.dev-json {
+  width: 100%;
+  min-height: 120px;
+  font-family: monospace;
+  font-size: 11px;
+  background: rgb(0 0 0 / 30%);
+  color: inherit;
+  border: 1px solid rgb(255 255 255 / 15%);
+}
+
 @media (width <= 900px) {
   .hq,
   .map-screen,
   .report,
   .barracks,
-  .expedition {
+  .expedition,
+  .dev-screen,
+  .dev-compare {
     grid-template-columns: 1fr;
   }
 }

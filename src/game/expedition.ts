@@ -375,7 +375,11 @@ export function setExpeditionFormation(
 }
 
 /** 도착한 원정의 야전을 연다. 플레이어는 지금의 편성, 적은 왕국의 실제 편성이다(리포트가 아니다). */
-export function startExpeditionBattle(state: GameState, content: Content): BattleSession {
+export function startExpeditionBattle(
+  state: GameState,
+  content: Content,
+  opts: { recordEvents?: boolean } = {},
+): BattleSession {
   const exp = state.expedition;
   if (exp === null || exp.phase !== "battle" || exp.result !== undefined) {
     throw new Error("no expedition waiting for battle");
@@ -407,7 +411,12 @@ export function startExpeditionBattle(state: GameState, content: Content): Battl
   }
   const c = state.clock;
   const rng = createRng(state.rngState).fork(`battle:${c.year}.${c.season}.${c.week}`);
-  return startBattle({ a, b }, content, rng);
+  // 세월 넘기기(T23)는 이벤트를 기록하지 않는다. 결과는 같다.
+  return startBattle(
+    opts.recordEvents === false ? { a, b, recordEvents: false } : { a, b },
+    content,
+    rng,
+  );
 }
 
 /** 칸 배치가 가장 많이 겹치는 전술. 같으면 TACTIC_IDS 순서가 앞선 것. */

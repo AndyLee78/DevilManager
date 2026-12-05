@@ -1,3 +1,4 @@
+import { Suspense, lazy } from "react";
 import { t } from "@content/text";
 import { seasonForecast } from "@game/forecast";
 import type { GameState } from "@game/types";
@@ -15,7 +16,19 @@ import "./campaign.css";
 
 /** 캠페인 껍데기(2단계 T21): 위 띠, 화면 전환, 거부 사유 한 줄. */
 
-const NAV: Screen[] = ["hq", "map", "report", "barracks", "expedition"];
+/** 개발 빌드 전용(T23). 프로덕션에서는 청크째 빠진다. */
+const DevScreen = import.meta.env.DEV
+  ? lazy(() => import("./DevScreen").then((m) => ({ default: m.DevScreen })))
+  : null;
+
+const NAV: Screen[] = [
+  "hq",
+  "map",
+  "report",
+  "barracks",
+  "expedition",
+  ...(DevScreen === null ? [] : (["dev"] as Screen[])),
+];
 
 function Band({ game }: { game: GameState }) {
   const f = seasonForecast(game, campaignContent());
@@ -120,6 +133,11 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
         {screen === "barracks" && <BarracksScreen game={game} />}
         {screen === "expedition" && <ExpeditionScreen game={game} />}
         {screen === "deploy" && <DeployScreen game={game} />}
+        {DevScreen !== null && screen === "dev" && (
+          <Suspense fallback={null}>
+            <DevScreen game={game} />
+          </Suspense>
+        )}
       </div>
     </div>
   );
