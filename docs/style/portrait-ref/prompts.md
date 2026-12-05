@@ -1,4 +1,4 @@
-﻿# 초상 지시문 모음
+# 초상 지시문 모음
 
 **A2부터 참조 규칙:** `anchor/princess-test.png`는 쓰지 않는다. 같은 범주의 `ref-*.png` 한 장을 붙이고, 모든 지시문에 「참조는 화풍에만」 문장을 넣는다. 자세한 표는 아래 A1-d 절.
 
@@ -629,8 +629,9 @@ battle-worn ecclesiastical war vestments white and gold, scar on forehead, cold 
 
 ### portrait.general.0042 · theocracy f 20s
 ```text
-adult woman veteran commander, age 20s, serene beautiful face, very pale skin, blond long hair under white veil, blue eyes, slim lean build,
-battle-worn ecclesiastical war vestments white and gold holy symbols, no scar, regal expression
+adult woman veteran commander, age 20s, round full cheeks wide cheekbones soft round eyes short rounded chin serene beautiful face,
+very pale skin, ash-blond long hair under white veil mitre-like headdress, deep blue eyes, slim lean build,
+battle-worn ecclesiastical war vestments white and gold holy symbols, no fur no leather armor, no scar, regal expression
 ```
 
 ### portrait.general.0051 · merchant m 30s
@@ -641,8 +642,10 @@ battle-worn luxurious officer coat merchant-noble gold chains, gold earrings, no
 
 ### portrait.general.0052 · merchant f 20s
 ```text
-adult woman veteran commander, age 20s, fox-like beautiful face, golden tan skin, black jeweled updo, emerald eyes, slim lean build,
-battle-worn luxurious officer coat layered silks rich patterns, no scar, confident smile expression
+adult woman veteran commander, age 20s, square jaw wide-set round eyes fox-like beautiful face with broad cheekbones,
+golden tan skin, black jeweled updo, emerald eyes, slim lean build,
+luxurious merchant-noble attire layered purple and emerald silks many gold rings and chains rich patterns,
+no fur no leather armor no black plate, confident smile expression
 ```
 
 ### portrait.general.0061 · mountain m 40s
@@ -665,8 +668,10 @@ modest dark armor black-crimson simpler than a lord, small horns, ember-glowing 
 
 ### portrait.demon.0003 · ironhorn f
 ```text
-demon retainer, adult woman early thirties, beautiful demoness, slender build, elegant diamond face, deep ebony black skin, silver long loose wavy hair, ember eyes,
-light form-fitting dark armor iron-gold trim not bulky, stubby twin iron horns, no wings, no heavy pauldrons, defiant expression
+demon retainer, adult woman early thirties, beautiful demoness, slender build, round soft beautiful face with full lips,
+deep ebony black skin, black sleek short hair, ember orange eyes,
+massive curved iron-colored horns, heavy plate pauldrons, dark armor iron-gray and rusted gold, modest retainer grade,
+no green armor no fur collar no teal, no wings, defiant expression
 ```
 
 ### portrait.demon.0005 · shadow m far
@@ -677,6 +682,7 @@ modest dark hooded armor black-violet, thin multiple swept horns, shadowy wisps,
 
 ### portrait.demon.0007 · windmane f
 ```text
-demon retainer, adult woman early thirties, beautiful demoness, slender lean build, angular beautiful face, olive skin with teal undertone, wild teal-green mane-like hair, keen gold eyes,
-modest dark armor teal and faded gold, feathered collar, small feathered horns, no bat wings, lively keen expression
+demon retainer, adult woman early thirties, beautiful demoness, slender lean build, heart-shaped soft face with large round eyes,
+warm brown skin, long wild mane-like hair copper-brown and dark green streaks, keen amber eyes,
+modest dark armor deep teal-blue and faded gold, feathered collar, small thin antler-like horns, no bat wings, lively keen expression
 ```
