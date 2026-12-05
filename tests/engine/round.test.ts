@@ -175,7 +175,36 @@ describe("라운드 기준 동작", () => {
     expect(enemyMid.hp).toBeLessThan(enemyMid.maxHp);
   });
 
-  it("중열 치유는 공격 적용 뒤이며, 이번 라운드에 쓰러진 같은 레인 전열도 살릴 수 있다", () => {
+  it("중열 치유는 공격 적용 뒤에 들어가고, 살아 있는 전열만 고친다", () => {
+    const priest = unit("a-m", "a", "M4", {
+      troop: "priest",
+      eff: { sup: 80, mind: 40 },
+      maxHp: 200,
+    });
+    const front = unit("a-f", "a", "F4", {
+      maxHp: 200,
+      hp: 120,
+      morale: 200,
+      eff: { def: 40, thr: 1, mind: 300 },
+    });
+    const enemy = unit("b-f", "b", "F4", { eff: { thr: 60, def: 500 }, maxHp: 300, hp: 300 });
+    const roundState = state([priest, front, enemy]);
+    const hpBefore = front.hp;
+    runRound(roundState, { middleDirectives: { M4: "heal" } }, balance, createRng(1));
+
+    const clashHit = hits(roundState.events, "frontClash").find((event) => event.dst === "a-f");
+    const heal = roundState.events.find(
+      (event): event is Extract<BattleEvent, { t: "heal" }> =>
+        event.t === "heal" && event.dst === "a-f",
+    );
+    expect(clashHit).toBeDefined();
+    expect(heal).toBeDefined();
+    expect(front.hp).toBeCloseTo(hpBefore - (clashHit?.amount ?? 0) + (heal?.amount ?? 0), 4);
+    expect(front.hp).toBeGreaterThan(0);
+    expect(front.alive).toBe(true);
+  });
+
+  it("같은 라운드에 전열 hp가 0 이하가 되면 사제대가 치유하지 않고 사기 단계에서 이탈한다", () => {
     const priest = unit("a-m", "a", "M4", {
       troop: "priest",
       eff: { sup: 80, mind: 40 },
@@ -191,16 +220,19 @@ describe("라운드 기준 동작", () => {
     const roundState = state([priest, front, enemy]);
     runRound(roundState, { middleDirectives: { M4: "heal" } }, balance, createRng(1));
 
-    const heal = roundState.events.find(
-      (event): event is Extract<BattleEvent, { t: "heal" }> =>
-        event.t === "heal" && event.dst === "a-f",
-    );
-    expect(heal).toBeDefined();
-    expect(front.hp).toBeGreaterThan(0);
-    expect(front.alive).toBe(true);
     const clashHit = hits(roundState.events, "frontClash").find((event) => event.dst === "a-f");
     expect(clashHit).toBeDefined();
-    expect((clashHit?.amount ?? 0) > 100).toBe(true);
+    expect((clashHit?.amount ?? 0) >= 100).toBe(true);
+    expect(roundState.events.some((event) => event.t === "heal" && event.dst === "a-f")).toBe(
+      false,
+    );
+    expect(front.hp).toBeLessThanOrEqual(0);
+    expect(front.alive).toBe(false);
+    expect(
+      roundState.events.some(
+        (event) => event.t === "out" && event.unit === "a-f" && event.cause === "hp",
+      ),
+    ).toBe(true);
   });
 
   it("사기 하락은 치유 전의 받은 피해로 계산한다", () => {

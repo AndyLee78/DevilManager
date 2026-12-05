@@ -305,6 +305,10 @@ function runMiddle(
   }
   applyHits(hits, units, balance, events, round, taken);
   for (const heal of heals) {
+    // Q-001 B: 적용 시점에 hp가 0 이하면 치유하지 않는다.
+    if (heal.dst.hp <= 0) {
+      continue;
+    }
     const before = heal.dst.hp;
     heal.dst.hp = Math.min(heal.dst.maxHp, heal.dst.hp + heal.amount);
     const applied = heal.dst.hp - before;
@@ -345,7 +349,8 @@ function pickHealTarget(
   lane: number,
   front: BattleUnit | undefined,
 ): BattleUnit | undefined {
-  if (front && front.hp < front.maxHp) {
+  // Q-001 B: 같은 레인 전열도 0 < hp < maxHp 일 때만 치유 대상이다.
+  if (front && front.hp > 0 && front.hp < front.maxHp) {
     return front;
   }
   let best: BattleUnit | undefined;
