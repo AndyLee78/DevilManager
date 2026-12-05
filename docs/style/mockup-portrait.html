@@ -188,14 +188,14 @@ svg.px{shape-rendering:crispEdges;image-rendering:pixelated}
 
 <!-- 9. 장군 풀 (A2-b 70장) -->
 <section class="screen" id="s-generals">
-  <div class="title-band"><b>장군 풀</b><span>A2-b · 사람 장군 70</span><span class="dim">864×1152</span></div>
+  <div class="title-band"><b>장군 풀</b><span>A2-b·c · 장군 70 · 가신 8</span><span class="dim">864×1152</span></div>
   <div class="win" style="left:18px;top:52px;width:1244px;height:650px;overflow:auto;padding-top:10px">
     <div id="generalPoolSheet"></div>
   </div>
 </section>
 
 </div>
-<div class="tiny dim">초상 목업 · A1 · A2-b 장군 풀 · 1280×720 기준</div>
+<div class="tiny dim">초상 목업 · A1 · A2-b·c 장군·가신 · 1280×720 기준</div>
 
 <script>
 const $=s=>document.querySelector(s);
@@ -330,11 +330,11 @@ show(location.hash.slice(1)||"s-hq");
   const h2=document.createElement("div");
   h2.className="small gold";
   h2.style.cssText="margin:8px 0 6px";
-  h2.textContent="악마 가신 (A2-a 4장 · A2-c에서 8장 완성)";
+  h2.textContent="악마 가신 8 (혈족마다 남·여)";
   sheet.appendChild(h2);
   const row2=document.createElement("div");
-  row2.style.cssText="display:grid;grid-template-columns:repeat(7,1fr);gap:8px";
-  [["0001","잿불 남"],["0003","철뿔 여"],["0005","그림자 남"],["0007","바람갈기 여"]].forEach(([n,label])=>{
+  row2.style.cssText="display:grid;grid-template-columns:repeat(8,1fr);gap:8px";
+  [["0001","잿불 남"],["0002","잿불 여"],["0003","철뿔 여"],["0004","철뿔 남"],["0005","그림자 남"],["0006","그림자 여"],["0007","바람갈기 여"],["0008","바람갈기 남"]].forEach(([n,label])=>{
     const d=document.createElement("div");
     d.style.cssText="border:2px solid var(--edge-mid);background:#1b1628;padding:3px";
     d.innerHTML=`<div class="tiny gold">${label}</div><div class="tiny dim">${n}</div><img src="../../art/portraits/demon/portrait.demon.${n}.png" alt="${n}" style="width:100%;aspect-ratio:3/4;object-fit:cover;object-position:center top;display:block">`;
