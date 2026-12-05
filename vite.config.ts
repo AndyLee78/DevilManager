@@ -3,6 +3,8 @@ import { defineConfig } from "vitest/config";
 import { alias } from "./config/alias.ts";
 
 export default defineConfig({
+  // GitHub Pages는 https://<계정>.github.io/<저장소>/ 아래에 올라가므로 배포 빌드에서만 하위 경로를 쓴다.
+  base: process.env.PAGES_BASE ?? "/",
   plugins: [react()],
   resolve: { alias },
   test: {
