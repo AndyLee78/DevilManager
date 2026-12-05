@@ -340,6 +340,40 @@ function dungeonUnitId(dungeonId: string, cell: CellId): string {
   return `${dungeonId}:${cell}`;
 }
 
+/**
+ * 배치 화면의 결과를 받아들인다(2단계 T22). 도착해 전투를 기다릴 때만 된다.
+ * 칸 11개와 예비대는 모두 이 원정에 나온 부대(출전 + 예비) 안에서 고른다.
+ * 플레이어 편성과 원정의 출전·예비 목록을 함께 바꾼다(전투 뒤 연대가 이 목록을 따른다).
+ */
+export function setExpeditionFormation(
+  state: GameState,
+  cells: Partial<Record<CellId, string>>,
+  reserves: readonly string[],
+  content: Content,
+): Result<GameState> {
+  const exp = state.expedition;
+  if (exp === null || exp.phase !== "battle" || exp.result !== undefined) {
+    return fail("notArrived");
+  }
+  const fielded = Object.values(cells).filter((id): id is string => id !== undefined);
+  if (fielded.length !== SORTIE) return fail("sortieCount");
+  if (reserves.length > content.balance.substitution.maxReserves) return fail("reserveCount");
+  const all = [...fielded, ...reserves];
+  if (new Set(all).size !== all.length) return fail("duplicateUnit");
+  const pool = new Set([...exp.units, ...exp.reserves]);
+  if (!all.every((id) => pool.has(id))) return fail("unknownUnit");
+  for (const cell of Object.keys(cells)) {
+    if (!/^[FMB][1-7]$/.test(cell)) return fail("badCell");
+  }
+
+  const next = clone(state);
+  next.player.formation = { cells: { ...cells }, reserves: [...reserves] };
+  const e = next.expedition!;
+  e.units = fielded;
+  e.reserves = [...reserves];
+  return ok(next);
+}
+
 /** 도착한 원정의 야전을 연다. 플레이어는 지금의 편성, 적은 왕국의 실제 편성이다(리포트가 아니다). */
 export function startExpeditionBattle(state: GameState, content: Content): BattleSession {
   const exp = state.expedition;

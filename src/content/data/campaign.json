@@ -30,6 +30,9 @@
     "lossCoh": 1,
     "routCoh": -5
   },
+  "roster": {
+    "assignGeneralCoh": -12
+  },
   "intel": {
     "scout": {
       "cost": 10,

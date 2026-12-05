@@ -110,68 +110,37 @@ function Decisions({ game }: { game: GameState }) {
 }
 
 function ExpeditionBox({ game }: { game: GameState }) {
-  const advance = useCampaignStore((s) => s.advance);
+  const setScreen = useCampaignStore((s) => s.setScreen);
   const exp = game.expedition;
   if (exp === null) return null;
   const name = placeName(exp.targetId);
-  if (exp.phase === "done") {
-    const res =
-      exp.result === undefined
-        ? t("ui.exp.retreated")
-        : exp.result.won
-          ? t("ui.exp.won")
-          : t("ui.exp.lost");
-    return (
-      <div className="small exp-box">
-        <span className="pill">{t("ui.pill.expedition")}</span> {name} · {res}
-      </div>
-    );
-  }
-  const arrived = exp.phase === "battle";
+  const text =
+    exp.phase === "done"
+      ? `${name} · ${
+          exp.result === undefined
+            ? t("ui.exp.retreated")
+            : exp.result.won
+              ? t("ui.exp.won")
+              : t("ui.exp.lost")
+        }`
+      : t("ui.exp.status", {
+          target: name,
+          phase: t(`phase.${exp.phase}`),
+          n: exp.weeksLeftInPhase,
+        });
   return (
     <div className="small exp-box">
-      <span className="pill">{t("ui.pill.expedition")}</span>{" "}
-      {t("ui.exp.status", {
-        target: name,
-        phase: t(`phase.${exp.phase}`),
-        n: exp.weeksLeftInPhase,
-      })}
+      <span className="pill">{t("ui.pill.expedition")}</span> {text}
       <div className="exp-actions">
-        {!arrived && (
-          <button
-            type="button"
-            onClick={() => {
-              advance("continue");
-            }}
-          >
-            {t("ui.exp.continue")}
-          </button>
-        )}
-        {arrived && exp.targetKind === "kingdom" && (
-          <button
-            type="button"
-            onClick={() => {
-              advance("confirmScout");
-            }}
-          >
-            {t("ui.exp.confirm")}
-          </button>
-        )}
-        {arrived && (
-          <button type="button" disabled>
-            {t("ui.exp.fight")}
-          </button>
-        )}
         <button
           type="button"
           onClick={() => {
-            advance("retreat");
+            setScreen("expedition");
           }}
         >
-          {t("ui.exp.retreat")}
+          {t("ui.camp.nav.expedition")}
         </button>
       </div>
-      {arrived && <div className="tiny dim">{t("ui.exp.fightLater")}</div>}
     </div>
   );
 }

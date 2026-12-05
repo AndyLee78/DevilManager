@@ -60,6 +60,8 @@ interface BattleState {
   }) => void;
   /** 실험실처럼 군대·시드·콘텐츠를 직접 넘겨 한 전투를 연다. */
   beginFromInput: (args: { input: BattleInput; seed: number; content: Content }) => void;
+  /** 이미 연 세션을 재생한다(2단계 원정: startExpeditionBattle이 연다). */
+  beginFromSession: (session: BattleSession) => void;
   setWatchMode: (mode: WatchMode) => void;
   setSpeed: (speed: PlaybackSpeed) => void;
   togglePause: () => void;
@@ -221,14 +223,17 @@ export const useBattleStore = create<BattleState>((set, get) => ({
   },
 
   beginFromInput({ input, seed, content: battleContent }) {
-    const session = engineStart(input, battleContent, createRng(seed));
+    set({ seed });
+    get().beginFromSession(engineStart(input, battleContent, createRng(seed)));
+  },
+
+  beginFromSession(session) {
     const units = snapshotUnits(session.units);
 
     if (get().watchMode === "result") {
       runToEnd(session, {});
       set({
         session,
-        seed,
         displayUnits: snapshotUnits(session.units),
         timeline: null,
         scene: null,
@@ -246,7 +251,6 @@ export const useBattleStore = create<BattleState>((set, get) => ({
     const timeline = buildRoundTimeline(0, eventsForRound(session, 0), units);
     set({
       session,
-      seed,
       displayUnits: units,
       timeline,
       scene: "duels",

@@ -1,12 +1,22 @@
 import { create } from "zustand";
 import { loadContent } from "@content/load";
-import { advanceWeek, declareExpedition, type WeekChoice } from "@game/expedition";
+import type { BattleResult, CellId } from "@engine/battle/types";
+import { assignGeneral } from "@game/barracks";
+import {
+  advanceWeek,
+  declareExpedition,
+  resolveExpeditionBattle,
+  setExpeditionFormation,
+  startExpeditionBattle,
+  type WeekChoice,
+} from "@game/expedition";
 import type { ScoutMode } from "@game/intel";
 import { newGame } from "@game/newGame";
 import type { Result } from "@game/result";
 import { AUTO_SLOT, shouldAutosave } from "@game/save";
-import { applyDecision, endSeason } from "@game/season";
-import type { GameState } from "@game/types";
+import { applyDecision, endSeason, setDrill } from "@game/season";
+import type { DrillPolicy, GameState } from "@game/types";
+import { useBattleStore } from "@ui/battle/battleStore";
 import { useSaveStore } from "@ui/save/saveStore";
 
 /**
@@ -16,7 +26,8 @@ import { useSaveStore } from "@ui/save/saveStore";
 
 const content = loadContent();
 
-export type CampaignScreen = "hq" | "map" | "report";
+export type CampaignScreen =
+  "hq" | "map" | "report" | "barracks" | "expedition" | "deploy" | "battle";
 
 interface CampaignStore {
   game: GameState | null;
@@ -35,6 +46,12 @@ interface CampaignStore {
   declare: (kind: "kingdom" | "dungeon", id: string) => boolean;
   advance: (choice: WeekChoice) => void;
   endSeason: () => void;
+  setDrill: (unitId: string, policy: DrillPolicy | null) => void;
+  assignGeneral: (unitId: string, generalId: string | null) => void;
+  /** 배치를 확정하고 야전을 연다. 전투 화면으로 간다. */
+  fight: (cells: Partial<Record<CellId, string>>, reserves: string[]) => boolean;
+  /** 끝난 전투의 결과를 반영하고 원정 화면(회군)으로 돌아간다. */
+  resolveBattle: (result: BattleResult) => void;
 }
 
 export const useCampaignStore = create<CampaignStore>((set, get) => {
@@ -94,8 +111,8 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
     },
     scout: (kingdomId, mode) =>
       apply((g) => applyDecision(g, { kind: "scout", kingdomId, mode }, content)),
-    declare: (kind, id) =>
-      apply((g) =>
+    declare: (kind, id) => {
+      const done = apply((g) =>
         declareExpedition(
           g,
           { kind, id },
@@ -103,7 +120,10 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
           g.player.formation.reserves,
           content,
         ),
-      ),
+      );
+      if (done) set({ screen: "expedition" });
+      return done;
+    },
     advance: (choice) => {
       apply((g) => advanceWeek(g, choice, content));
     },
@@ -111,6 +131,25 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
       const game = get().game;
       if (game === null) return;
       commit(endSeason(game, content));
+    },
+    setDrill: (unitId, policy) => {
+      apply((g) => setDrill(g, unitId, policy, content));
+    },
+    assignGeneral: (unitId, generalId) => {
+      apply((g) => assignGeneral(g, unitId, generalId, content));
+    },
+    fight: (cells, reserves) => {
+      const done = apply((g) => setExpeditionFormation(g, cells, reserves, content));
+      if (!done) return false;
+      const session = startExpeditionBattle(get().game!, content);
+      useBattleStore.getState().beginFromSession(session);
+      set({ screen: "battle" });
+      return true;
+    },
+    resolveBattle: (result) => {
+      apply((g) => resolveExpeditionBattle(g, result, content));
+      useBattleStore.getState().reset();
+      set({ screen: "expedition" });
     },
   };
 });

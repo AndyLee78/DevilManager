@@ -208,6 +208,10 @@ export const campaignSchema = z.strictObject({
     lossCoh: z.number(),
     routCoh: z.number(),
   }),
+  /** 기획서 7.2절: 장군을 새로 배속하면 그 부대 연대가 바뀐다(−12). */
+  roster: z.strictObject({
+    assignGeneralCoh: z.number(),
+  }),
   intel: z.strictObject({
     scout: z.strictObject({
       cost: z.number(),

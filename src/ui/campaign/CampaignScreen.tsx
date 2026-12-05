@@ -1,8 +1,13 @@
 import { t } from "@content/text";
 import { seasonForecast } from "@game/forecast";
 import type { GameState } from "@game/types";
+import { BattleScreen } from "@ui/battle/BattleScreen";
+import { useBattleStore } from "@ui/battle/battleStore";
 import { campaignContent, useCampaignStore, type CampaignScreen as Screen } from "./campaignStore";
 import { clockText, money, placeName, signed } from "./format";
+import { BarracksScreen } from "./BarracksScreen";
+import { DeployScreen } from "./DeployScreen";
+import { ExpeditionScreen } from "./ExpeditionScreen";
 import { HqScreen } from "./HqScreen";
 import { MapScreen } from "./MapScreen";
 import { ReportPanel } from "./ReportPanel";
@@ -10,7 +15,7 @@ import "./campaign.css";
 
 /** 캠페인 껍데기(2단계 T21): 위 띠, 화면 전환, 거부 사유 한 줄. */
 
-const NAV: Screen[] = ["hq", "map", "report"];
+const NAV: Screen[] = ["hq", "map", "report", "barracks", "expedition"];
 
 function Band({ game }: { game: GameState }) {
   const f = seasonForecast(game, campaignContent());
@@ -65,7 +70,23 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
   const screen = useCampaignStore((s) => s.screen);
   const setScreen = useCampaignStore((s) => s.setScreen);
   const error = useCampaignStore((s) => s.error);
+  const resolveBattle = useCampaignStore((s) => s.resolveBattle);
   if (game === null) return null;
+  if (screen === "battle") {
+    // 전투 중에는 띠와 탭을 숨긴다. 결과를 반영해야 원정 화면으로 돌아간다.
+    return (
+      <BattleScreen
+        backLabel={t("ui.result.applyReturn")}
+        generalName={(id) =>
+          game.player.generals.find((g) => g.id === id)?.name ?? t("ui.result.enemyGeneral")
+        }
+        onBack={() => {
+          const result = useBattleStore.getState().result();
+          if (result !== undefined) resolveBattle(result);
+        }}
+      />
+    );
+  }
   return (
     <div className="campaign">
       <Band game={game} />
@@ -74,7 +95,7 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
           <button
             key={s}
             type="button"
-            className={s === screen ? "active" : ""}
+            className={s === screen || (s === "expedition" && screen === "deploy") ? "active" : ""}
             aria-current={s === screen ? "page" : undefined}
             onClick={() => {
               setScreen(s);
@@ -96,6 +117,9 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
         {screen === "hq" && <HqScreen game={game} />}
         {screen === "map" && <MapScreen game={game} />}
         {screen === "report" && <ReportScreen game={game} />}
+        {screen === "barracks" && <BarracksScreen game={game} />}
+        {screen === "expedition" && <ExpeditionScreen game={game} />}
+        {screen === "deploy" && <DeployScreen game={game} />}
       </div>
     </div>
   );

@@ -96,7 +96,6 @@ function DeclareConfirm({
   onDone: () => void;
 }) {
   const declare = useCampaignStore((s) => s.declare);
-  const setScreen = useCampaignStore((s) => s.setScreen);
   const content = campaignContent();
   const units = Object.keys(game.player.formation.cells).length;
   const reserves = game.player.formation.reserves.length;
@@ -125,10 +124,7 @@ function DeclareConfirm({
           autoFocus
           onClick={() => {
             if (node.kind === "home") return;
-            if (declare(node.kind, node.id)) {
-              onDone();
-              setScreen("hq");
-            }
+            if (declare(node.kind, node.id)) onDone();
           }}
         >
           {t("ui.declare.confirm")}
