@@ -1,0 +1,39 @@
+{
+  "id": "portrait.demon.0029",
+  "pool": "demon",
+  "role": "lord",
+  "sex": "m",
+  "ageBand": "30s",
+  "hair": "black-mid",
+  "eyes": "violet",
+  "skin": "ash",
+  "culture": ["shadow"],
+  "ornament": "none",
+  "expression": "proud",
+  "race": "demon",
+  "axes": {
+    "face": "near proud",
+    "skin": "ash",
+    "hair": "black-mid",
+    "body": "lean",
+    "mood": "proud",
+    "mark": "lord"
+  },
+  "rating": {
+    "checkedBy": "agent",
+    "date": "2026-12-05",
+    "pass": true,
+    "adult": true,
+    "under19Fail": false,
+    "notes": "A3-c demon lord"
+  },
+  "source": {
+    "tool": "cursor-generateimage",
+    "version": "Google Nano Banana Pro (not selectable)",
+    "date": "2026-12-05",
+    "referenceImage": "docs/style/portrait-ref/ref-6-demon-m.png",
+    "prompt": "1990s Japanese RPG character portrait illustration, retro anime style,\ncel shading with hard shadow edges, bold clean outlines, limited muted palette,\nbust shot from chest up, slight three-quarter view, facing viewer,\nvery dark near-black indigo background (#1b1628), flat with no pattern,\ndramatic torchlight from one side, cool rim light,\nmature adult character, detailed eyes, painted on cel, vintage game manual art,\nmatch only the art style of the reference (line weight, cel shading, lighting); the character must be a completely different person with a different face,\nno soft airbrush gradients, no photorealism, no text, no watermark, no signature, no frame,\nclearly adult face and body proportions not youthful not teen,\nopaque clothing not sheer, no nudity, no nipples,\ndemon lord man near ash-blue violet eyes twin horns wings, proud",
+    "pixels": [864, 1152],
+    "format": "webp q95"
+  }
+}

@@ -202,12 +202,20 @@ svg.px{shape-rendering:crispEdges;image-rendering:pixelated}
   </div>
 </section>
 
+<!-- 11. 악마 군주 (A3-c) -->
+<section class="screen" id="s-lords">
+  <div class="title-band"><b>악마 군주</b><span>A3-c · 28장 · 혈족마다 남4·여3</span><span class="dim">864×1152 WebP</span></div>
+  <div class="win" style="left:18px;top:52px;width:1244px;height:650px;overflow:auto;padding-top:10px">
+    <div id="lordPoolSheet"></div>
+  </div>
+</section>
+
 </div>
 <div class="tiny dim">초상 목업 · A1 · A2 · A3 · 1280×720 기준</div>
 
 <script>
 const $=s=>document.querySelector(s);
-const screens=[["s-hq","본부"],["s-map","지도"],["s-form","배치"],["s-battle","전투"],["s-family","가문"],["s-portraits","초상"],["s-diversity","다양성"],["s-refs","기준"],["s-generals","장군 풀"],["s-princess","공주"]];
+const screens=[["s-hq","본부"],["s-map","지도"],["s-form","배치"],["s-battle","전투"],["s-family","가문"],["s-portraits","초상"],["s-diversity","다양성"],["s-refs","기준"],["s-generals","장군 풀"],["s-princess","공주"],["s-lords","악마 군주"]];
 const tabs=$("#tabs");
 screens.forEach(([id,name],i)=>{const b=document.createElement("button");b.textContent=name;b.onclick=()=>show(id);b.dataset.id=id;tabs.appendChild(b);});
 function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id));tabs.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.id===id));location.hash=id;}
@@ -379,6 +387,38 @@ show(location.hash.slice(1)||"s-hq");
       const d=document.createElement("div");
       d.style.cssText="border:2px solid var(--edge-lo);background:#1b1628;padding:2px";
       d.innerHTML=`<div class="tiny dim">${id}</div><img src="../../art/portraits/princess/portrait.princess.${id}.webp" alt="${id}" style="width:100%;aspect-ratio:3/4;object-fit:cover;object-position:center top;display:block">`;
+      col.appendChild(d);
+    }
+    row.appendChild(col);
+  });
+  sheet.appendChild(row);
+})();
+
+(function(){
+  const sheet=$("#lordPoolSheet");
+  if(!sheet) return;
+  const bloods=[
+    ["잿불 ember",9],
+    ["철뿔 ironhorn",16],
+    ["그림자 shadow",23],
+    ["바람갈기 windmane",30]
+  ];
+  const h=document.createElement("div");
+  h.className="small gold";
+  h.style.cssText="margin:8px 0 6px";
+  h.textContent="악마 군주 28 (혈족마다 7 · 남4·여3 · role:lord)";
+  sheet.appendChild(h);
+  const row=document.createElement("div");
+  row.style.cssText="display:grid;grid-template-columns:repeat(4,1fr);gap:10px";
+  bloods.forEach(([label,start])=>{
+    const col=document.createElement("div");
+    col.style.cssText="display:flex;flex-direction:column;gap:4px";
+    col.innerHTML=`<div class="tiny gold">${label}</div>`;
+    for(let i=0;i<7;i++){
+      const n=String(start+i).padStart(4,"0");
+      const d=document.createElement("div");
+      d.style.cssText="border:2px solid var(--edge-lo);background:#1b1628;padding:2px";
+      d.innerHTML=`<div class="tiny dim">${n}</div><img src="../../art/portraits/demon/portrait.demon.${n}.webp" alt="${n}" style="width:100%;aspect-ratio:3/4;object-fit:cover;object-position:center top;display:block">`;
       col.appendChild(d);
     }
     row.appendChild(col);

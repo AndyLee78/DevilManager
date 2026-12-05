@@ -34,5 +34,6 @@
     "prompt": "1990s Japanese RPG character portrait illustration, retro anime style,\ncel shading with hard shadow edges, bold clean outlines, limited muted palette,\nbust shot from chest up, slight three-quarter view, facing viewer,\nvery dark near-black indigo background (#1b1628), flat with no pattern,\ndramatic torchlight from one side, cool rim light,\nmature adult character, detailed eyes, painted on cel, vintage game manual art,\nmatch only the art style of the reference (line weight, cel shading, lighting); the character must be a completely different person with a different face,\nno soft airbrush gradients, no photorealism, no text, no watermark, no signature, no frame,\nclearly adult face and body proportions not youthful not teen,\nopaque clothing not sheer, no nudity, no nipples,\ndemon retainer, adult man early thirties, FAR from human hawk-beast face, beak-like nose, feathered cheeks, keen amber eyes, feathered tan skin, long wild mane-like feathered hair deep teal and faded gold, lean build, feathered collar, small antler-like horns, modest dark armor deep teal-blue and faded gold, proud keen expression",
     "pixels": [864, 1152],
     "format": "webp q95"
-  }
+  },
+  "role": "retainer"
 }
