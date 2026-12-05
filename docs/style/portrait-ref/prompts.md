@@ -716,3 +716,8 @@ demon retainer woman early 30s slender fox beauty, pale blue-gray skin, black mi
 demon retainer man early 30s hawk-beast far from human, beak nose feathered cheeks, feathered mane teal and faded gold, feathered collar, modest teal-gold armor
 ```
 
+
+## A3-a 산악 장군 재지시문
+
+복식 고정: `heavy grey wool cloak, iron-banded charcoal leather, bear fur mantle, carved bone ornaments` · 색 `grey, iron, dark green`. 기마의 갈색·청동·붉은 끈 금지. 축 표는 A2 mountain 표 그대로. 인물별 전문은 각 JSON `source.prompt`.
+
