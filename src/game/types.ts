@@ -139,6 +139,8 @@ export interface Expedition {
   path: string[];
   result?: { won: boolean; reason: EndReason };
   crossedSeason: boolean;
+  /** 선포 뒤 흐른 주 수. 리포트 낡음(3주마다)에 쓴다(T19). */
+  weeksOut: number;
 }
 
 /** 공물 수입·지출 한 줄. 수입은 양수, 지출은 음수. */
@@ -149,7 +151,10 @@ export type LedgerKind =
   | "upkeep.facilities"
   | "intel.scout"
   | "intel.force"
-  | "intel.confirm";
+  | "intel.confirm"
+  | "expedition.upkeep"
+  | "reward.kingdom"
+  | "reward.dungeon";
 
 export interface LedgerEntry {
   when: Clock;

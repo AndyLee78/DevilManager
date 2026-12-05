@@ -1,0 +1,105 @@
+import type { Content } from "@content/schema";
+import type { CellId, TroopId } from "@engine/battle/types";
+import type { FormationState, GameState, IntelLevel, ReportL2, TacticId, UnitState } from "./types";
+import { unitAbility } from "./units";
+
+/**
+ * 원정 배치 화면에 넘기는 요약(2단계 T22).
+ * 적 쪽은 플레이어가 가진 리포트에서만 만든다. 왕국의 실제 편성(KingdomState)은 절대 담지 않는다.
+ * - 지금 믿을 등급 3 이상: 사진의 칸 배치를 실루엣으로.
+ * - 0~2: 안개. 등급 2면 부대 목록과 자주 쓰는 전술을 곁들인다.
+ * - 던전: 2단계에는 던전 정찰이 없어 안개다.
+ */
+
+export interface DeployUnit {
+  id: string;
+  name: string;
+  troop: TroopId;
+  /** 표시 능력(주 능력 3개 평균). */
+  ability: number;
+  cohesion: number;
+  generalId?: string;
+}
+
+export type EnemyView =
+  | { kind: "fog"; level: IntelLevel; list?: ReportL2["units"]; usualTactic?: TacticId }
+  | {
+      kind: "silhouette";
+      level: IntelLevel;
+      cells: Partial<Record<CellId, { troop: TroopId; hasGeneral: boolean }>>;
+      reserveCount: number;
+      /** 사진이 지금보다 높은 등급이거나 발각되어, 지금 배치와 다를 수 있다. */
+      stale: boolean;
+    };
+
+export interface DeployView {
+  targetKind: "kingdom" | "dungeon";
+  targetId: string;
+  /** 이 원정에 나온 부대(출전 + 예비). */
+  pool: DeployUnit[];
+  formation: FormationState;
+  generals: { id: string; name: string; ability: number }[];
+  enemy: EnemyView;
+}
+
+const SILHOUETTE_LEVEL = 3;
+const LIST_LEVEL = 2;
+
+function deployUnit(u: UnitState, ability: number): DeployUnit {
+  return {
+    id: u.id,
+    name: u.name,
+    troop: u.troop,
+    ability,
+    cohesion: u.cohesion,
+    ...(u.generalId === undefined ? {} : { generalId: u.generalId }),
+  };
+}
+
+function enemyView(state: GameState): EnemyView {
+  const exp = state.expedition!;
+  if (exp.targetKind !== "kingdom") return { kind: "fog", level: 0 };
+  const report = state.intel[exp.targetId];
+  if (report === undefined) return { kind: "fog", level: 0 };
+  const snap = report.snapshot;
+  if (report.level >= SILHOUETTE_LEVEL && (snap.level === 3 || snap.level === 4)) {
+    const cells: Partial<Record<CellId, { troop: TroopId; hasGeneral: boolean }>> = {};
+    for (const [cell, c] of Object.entries(snap.cells) as [
+      CellId,
+      { troop: TroopId; hasGeneral: boolean },
+    ][]) {
+      cells[cell] = { troop: c.troop, hasGeneral: c.hasGeneral };
+    }
+    return {
+      kind: "silhouette",
+      level: report.level,
+      cells,
+      reserveCount: snap.reserveCount,
+      stale: report.level < report.takenLevel || report.detected,
+    };
+  }
+  if (report.level >= LIST_LEVEL && snap.level >= LIST_LEVEL && "units" in snap) {
+    return { kind: "fog", level: report.level, list: snap.units, usualTactic: snap.usualTactic };
+  }
+  return { kind: "fog", level: report.level };
+}
+
+/** 원정이 도착해 전투를 기다릴 때만 만든다. 아니면 undefined. */
+export function deployView(state: GameState, content: Content): DeployView | undefined {
+  const exp = state.expedition;
+  if (exp === null || exp.phase !== "battle" || exp.result !== undefined) return undefined;
+  const pool = new Set([...exp.units, ...exp.reserves]);
+  const units = state.player.units.filter((u) => pool.has(u.id));
+  const cells: Partial<Record<CellId, string>> = {};
+  for (const [cell, id] of Object.entries(state.player.formation.cells) as [CellId, string][]) {
+    if (pool.has(id)) cells[cell] = id;
+  }
+  return {
+    targetKind: exp.targetKind,
+    targetId: exp.targetId,
+    pool: units.map((u) => deployUnit(u, unitAbility(u, content))),
+    formation: { cells, reserves: exp.reserves.filter((id) => pool.has(id)) },
+    generals: state.player.generals.map((g) => ({ id: g.id, name: g.name, ability: g.ability })),
+    enemy: enemyView(state),
+  };
+}

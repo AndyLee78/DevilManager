@@ -84,6 +84,21 @@ function troopCounts(kingdom: KingdomState, noisy: Rng | null) {
 }
 
 /**
+ * 리포트 부대 목록의 순서: 병종(troops.json 순), 같으면 이름. 칸 순서가 순서로 새지 않게 한다(작업 지시서 T21).
+ * 로캘에 따라 달라지지 않게 코드 단위로 비교한다.
+ */
+function listOrder<T extends { troop: TroopId; name: string }>(
+  units: readonly T[],
+  content: Content,
+): T[] {
+  const rank = new Map(content.troops.map((t, i) => [t.id, i]));
+  return [...units].sort(
+    (a, b) =>
+      rank.get(a.troop)! - rank.get(b.troop)! || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0),
+  );
+}
+
+/**
  * 데이터 명세 8.5. 등급보다 높은 정보는 결과에 절대 넣지 않는다.
  * 오차(등급 0의 눈금, 등급 1의 병종 수)는 rng로 넣는다. 같은 사진은 다시 투영하지 않는다.
  */
@@ -108,7 +123,7 @@ export function projectReport(
   const width = level === 2 ? BAND_WIDE : BAND_NARROW;
   const base2 = {
     ...base1,
-    units: kingdom.units.map((u) => ({
+    units: listOrder(kingdom.units, content).map((u) => ({
       name: u.name,
       troop: u.troop,
       cohesionBand: band(u.cohesion, width),
