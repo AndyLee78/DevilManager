@@ -1,0 +1,94 @@
+import eslint from "@eslint/js";
+import prettier from "eslint-config-prettier";
+import reactHooks from "eslint-plugin-react-hooks";
+import reactRefresh from "eslint-plugin-react-refresh";
+import globals from "globals";
+import tseslint from "typescript-eslint";
+
+const engineImportMessage = {
+  react: "engine은 React를 import할 수 없다.",
+  "pixi.js": "engine은 PixiJS를 import할 수 없다.",
+  zustand: "engine은 Zustand를 import할 수 없다.",
+};
+
+export default tseslint.config(
+  {
+    ignores: ["dist", "coverage", "node_modules", "sim", "platforms"],
+  },
+  eslint.configs.recommended,
+  ...tseslint.configs.recommended,
+  prettier,
+  {
+    files: ["src/**/*.{ts,tsx}", "tests/**/*.ts", "tools/**/*.ts", "config/**/*.ts"],
+    languageOptions: {
+      globals: globals.browser,
+    },
+  },
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    plugins: {
+      "react-hooks": reactHooks,
+      "react-refresh": reactRefresh,
+    },
+    rules: {
+      ...reactHooks.configs.recommended.rules,
+      "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
+    },
+  },
+  {
+    files: ["src/engine/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            { name: "react", message: engineImportMessage.react },
+            { name: "pixi.js", message: engineImportMessage["pixi.js"] },
+            { name: "zustand", message: engineImportMessage.zustand },
+          ],
+          patterns: [
+            {
+              group: ["@ui", "@ui/*"],
+              message: "engine은 ui를 import할 수 없다.",
+            },
+            {
+              group: ["@render", "@render/*"],
+              message: "engine은 render를 import할 수 없다.",
+            },
+            {
+              group: ["@game", "@game/*"],
+              message: "engine은 game을 import할 수 없다.",
+            },
+            {
+              group: ["@platform", "@platform/*"],
+              message: "engine은 platform을 import할 수 없다.",
+            },
+          ],
+        },
+      ],
+      "no-restricted-properties": [
+        "error",
+        {
+          object: "Math",
+          property: "random",
+          message: "engine의 무작위는 Rng에서만 나온다.",
+        },
+        {
+          object: "Date",
+          property: "now",
+          message: "engine은 Date.now를 쓸 수 없다.",
+        },
+        {
+          object: "performance",
+          property: "now",
+          message: "engine은 performance.now를 쓸 수 없다.",
+        },
+      ],
+      "no-restricted-globals": [
+        "error",
+        { name: "window", message: "engine은 window를 쓸 수 없다." },
+        { name: "document", message: "engine은 document를 쓸 수 없다." },
+      ],
+    },
+  },
+);
