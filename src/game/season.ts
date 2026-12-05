@@ -1,0 +1,194 @@
+import type { Content } from "@content/schema";
+import type { StatId } from "@engine/battle/types";
+import { fail, ok, type Result } from "./result";
+import type {
+  Clock,
+  DrillPolicy,
+  GameState,
+  LedgerEntry,
+  LedgerKind,
+  Season,
+  UnitState,
+} from "./types";
+
+/**
+ * 계절 턴 엔진(2단계 T15). 기획서 4장, 4.1, 8.1, 20.1절.
+ * 모든 함수는 입력 상태를 바꾸지 않고 새 상태를 돌려준다.
+ */
+
+/** 연대 눈금의 끝. 구조 상수다. */
+const COHESION_MAX = 100;
+
+/** 2단계의 큰 결정. 정찰(T17)과 원정 선포(T19)는 그 작업에서 더한다. */
+export type Decision = { kind: "pass" };
+
+/** 방침마다 오르는 능력(기획서 8.1절 표). */
+const DRILL_STATS: Record<DrillPolicy, readonly StatId[]> = {
+  front: ["hp", "def", "thr"],
+  middle: ["mind", "sup"],
+  back: ["atk", "crit"],
+  formation: [],
+  joint: [],
+};
+
+function clone(state: GameState): GameState {
+  return structuredClone(state);
+}
+
+export function drillLimit(state: GameState, content: Content): number {
+  return state.player.facilities.training * content.campaign.growth.unitsPerFacility;
+}
+
+export function applyDecision(state: GameState, decision: Decision): Result<GameState> {
+  if (state.decisionsLeft <= 0) {
+    return fail("noDecisionsLeft");
+  }
+  const next = clone(state);
+  switch (decision.kind) {
+    case "pass":
+      next.decisionsLeft -= 1;
+      return ok(next);
+  }
+}
+
+/** 훈련 방침을 주거나 거둔다. 방침을 받는 부대 수는 훈련 시설 수 × unitsPerFacility까지다. */
+export function setDrill(
+  state: GameState,
+  unitId: string,
+  policy: DrillPolicy | null,
+  content: Content,
+): Result<GameState> {
+  const unit = state.player.units.find((u) => u.id === unitId);
+  if (unit === undefined) {
+    return fail("unknownUnit");
+  }
+  if (policy !== null && unit.drill === null) {
+    const used = state.player.units.filter((u) => u.drill !== null).length;
+    if (used >= drillLimit(state, content)) {
+      return fail("drillLimit");
+    }
+  }
+  const next = clone(state);
+  next.player.units.find((u) => u.id === unitId)!.drill = policy;
+  return ok(next);
+}
+
+/** 한 주 상승량에 상한 규칙을 건다: 상한 nearCapRange 이내면 nearCapMult배, 상한은 넘지 않는다. */
+function raiseStat(value: number, gain: number, cap: number, content: Content): number {
+  const g = content.campaign.growth;
+  if (value >= cap) {
+    return value;
+  }
+  const step = value >= cap - g.nearCapRange ? gain * g.nearCapMult : gain;
+  return Math.min(cap, value + step);
+}
+
+function raiseCohesion(unit: UnitState, gain: number) {
+  unit.cohesion = Math.min(COHESION_MAX, unit.cohesion + gain);
+}
+
+/**
+ * 한 부대를 weeks주 훈련한다(기획서 8.1절).
+ * - 대형 훈련의 적성 진척은 2단계에서 쓰지 않는다(데이터 명세 8.4: aptitudeBonus는 비워 둔다).
+ * - 합동 훈련은 방침을 받은 부대에만 적용한다(Q-010).
+ */
+export function trainUnit(unit: UnitState, weeks: number, content: Content) {
+  const policy = unit.drill;
+  if (policy === null || weeks <= 0) {
+    return;
+  }
+  const g = content.campaign.growth;
+  const cap = unit.foundStat + g.capOverFound;
+  const mains = content.troops.find((t) => t.id === unit.troop)!.mainStats;
+  for (let w = 0; w < weeks; w += 1) {
+    if (policy === "joint") {
+      raiseCohesion(unit, g.jointCohPerWeek);
+      for (const s of mains)
+        unit.stats[s] = raiseStat(unit.stats[s], g.jointStatPerWeek, cap, content);
+    } else if (policy === "formation") {
+      raiseCohesion(unit, g.formationCohPerWeek);
+    } else {
+      raiseCohesion(unit, g.drillCohPerWeek);
+      for (const s of DRILL_STATS[policy]) {
+        unit.stats[s] = raiseStat(unit.stats[s], g.drillStatPerWeek, cap, content);
+      }
+    }
+  }
+}
+
+function addLedger(
+  state: GameState,
+  when: Clock,
+  kind: LedgerKind,
+  amount: number,
+): LedgerEntry | undefined {
+  if (amount === 0) {
+    return undefined;
+  }
+  const entry = { when: { ...when }, kind, amount };
+  state.log.push(entry);
+  state.tribute += amount;
+  return entry;
+}
+
+/** 계절 정산(기획서 20.1절). 원정 유지비는 원정 중 주마다 이미 뺐다. */
+function settleTribute(state: GameState, content: Content) {
+  const e = content.campaign.economy;
+  const p = state.player;
+  const when = state.clock;
+  addLedger(state, when, "income.home", e.homeIncome);
+  addLedger(state, when, "upkeep.units", -e.unitUpkeep * p.units.length);
+  addLedger(state, when, "upkeep.salary", -e.salary * p.generals.length);
+  addLedger(state, when, "upkeep.facilities", -e.facilityUpkeep * p.facilities.training);
+}
+
+function seasonIndex(c: Clock): number {
+  return c.year * 4 + c.season;
+}
+
+export function nextClock(c: Clock): Clock {
+  return c.season === 3
+    ? { year: c.year + 1, season: 0, week: 0 }
+    : { year: c.year, season: (c.season + 1) as Season, week: 0 };
+}
+
+/** 계절 끝. 순서는 작업 지시서 T15에 고정되어 있다. */
+export function endSeason(state: GameState, content: Content): GameState {
+  const next = clone(state);
+  const weeks = content.campaign.season.weeks;
+
+  // 1. 남은 주(clock.week ~ weeks)의 정찰 결과 도착: T17.
+
+  // 2. 훈련. 원정에 나간 주는 빼고.
+  for (const unit of next.player.units) {
+    trainUnit(unit, weeks - (next.awayWeeks[unit.id] ?? 0), content);
+  }
+
+  // 3. 공물 정산. 파산이면 모든 부대 연대가 떨어진다.
+  settleTribute(next, content);
+  if (next.tribute < 0) {
+    for (const unit of next.player.units) {
+      unit.cohesion = Math.max(0, unit.cohesion + content.campaign.economy.bankruptCohPerSeason);
+    }
+  }
+
+  // 4. 왕국 AI 계절 처리: T16. 5. 소식: T18. 6. 리포트 등급 낡음: T17.
+
+  // 7. 시계와 결정 수. 원정이 계절을 넘기면 다음 계절 결정이 하나 적다(기획서 4.1절).
+  const crossing = next.expedition !== null && next.expedition.phase !== "done";
+  if (crossing) {
+    next.expedition!.crossedSeason = true;
+  }
+  next.clock = nextClock(next.clock);
+  next.decisionsLeft = content.campaign.season.decisions - (crossing ? 1 : 0);
+  next.awayWeeks = {};
+
+  // 공물 내역은 최근 4계절분만 둔다(데이터 명세 8.4).
+  const now = seasonIndex(next.clock);
+  next.log = next.log.filter((entry) => now - seasonIndex(entry.when) <= 4);
+  return next;
+}
+
+export function isBankrupt(state: GameState): boolean {
+  return state.tribute < 0;
+}

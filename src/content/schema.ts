@@ -180,6 +180,8 @@ export const campaignSchema = z.strictObject({
     expeditionPerUnitWeek: z.number(),
     foundBase: z.number(),
     foundPerBarracks: z.number(),
+    /** 작업 지시서 T15: 파산 중 계절마다 모든 부대 연대 변화. */
+    bankruptCohPerSeason: z.number(),
   }),
   growth: z.strictObject({
     drillStatPerWeek: z.number(),
