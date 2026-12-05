@@ -56,6 +56,19 @@ export interface BattleUnit {
 
 export type Phase = "initiativeFire" | "rangedFire" | "frontClash" | "middle" | "morale";
 export type EndReason = "rout" | "frontLanes" | "hpSum" | "defenderTie";
+export type MiddleDirective = "auto" | "heal" | "attack";
+
+export interface Substitution {
+  side: Side;
+  outUnitId?: string;
+  emptyCell?: CellId;
+  inReserveId: string;
+}
+
+export interface RoundOrders {
+  substitutions?: Substitution[];
+  middleDirectives?: Partial<Record<CellId, MiddleDirective>>;
+}
 
 export type BattleEvent =
   | {
@@ -91,3 +104,10 @@ export type BattleEvent =
   | { t: "out"; round: number; unit: string; cause: "hp" | "morale" }
   | { t: "sub"; round: number; side: Side; outUnit?: string; inUnit: string; cell: CellId }
   | { t: "end"; round: number; winner: Side; reason: EndReason };
+
+export interface RoundState {
+  round: number;
+  units: BattleUnit[];
+  events: BattleEvent[];
+  recordEvents: boolean;
+}

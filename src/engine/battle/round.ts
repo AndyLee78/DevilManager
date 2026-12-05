@@ -1,0 +1,511 @@
+import type { Content } from "@content/schema";
+import type { Rng } from "../rng";
+import { record } from "./events";
+import type {
+  BattleEvent,
+  BattleUnit,
+  CellId,
+  MiddleDirective,
+  Phase,
+  RoundOrders,
+  RoundState,
+  Row,
+  Side,
+} from "./types";
+
+type Balance = Content["balance"];
+
+interface PendingHit {
+  src: BattleUnit;
+  dst: BattleUnit;
+  amount: number;
+  crit: boolean;
+  bypass: boolean;
+  phase: Phase;
+}
+
+interface PendingHeal {
+  src: BattleUnit;
+  dst: BattleUnit;
+  amount: number;
+}
+
+const ROWS: readonly Row[] = ["F", "M", "B"];
+const SIDES: readonly Side[] = ["a", "b"];
+
+export function damage(attack: number, defense: number, defMult: number, balance: Balance): number {
+  const scaledDefense = defense * defMult;
+  return (balance.damage.k * attack * attack) / (attack + scaledDefense);
+}
+
+export function coverRatio(neighborCohesions: readonly number[], balance: Balance): number {
+  if (neighborCohesions.length === 0) {
+    return 0;
+  }
+  const average =
+    neighborCohesions.reduce((sum, value) => sum + value, 0) / neighborCohesions.length;
+  return Math.min(balance.cohesion.coverCap, average / balance.cohesion.coverDivisor);
+}
+
+export function runRound(state: RoundState, orders: RoundOrders, balance: Balance, rng: Rng): void {
+  const round = state.round + 1;
+  state.round = round;
+  const events = state.recordEvents ? state.events : undefined;
+  const units = state.units;
+  const taken = new Map<BattleUnit, number>();
+
+  runInitiativeFire(units, balance, rng, events, round, taken);
+  runRangedFire(units, balance, rng, events, round, taken);
+  runFrontClash(units, balance, rng, events, round, taken);
+  runMiddle(units, orders, balance, rng, events, round, taken);
+  runMorale(units, balance, events, round, taken);
+}
+
+function runInitiativeFire(
+  units: BattleUnit[],
+  balance: Balance,
+  rng: Rng,
+  events: BattleEvent[] | undefined,
+  round: number,
+  taken: Map<BattleUnit, number>,
+): void {
+  record(events, { t: "phase", round, phase: "initiativeFire" });
+  const hits: PendingHit[] = [];
+  for (const side of SIDES) {
+    const own = sideUnits(units, side);
+    const enemy = sideUnits(units, opposite(side));
+    for (const unit of own) {
+      if (unit.cell[0] !== "B" || !unit.alive || unit.stunned) {
+        continue;
+      }
+      if (
+        !own.some(
+          (ally) => ally.alive && ally.initiative && laneOf(ally.cell) === laneOf(unit.cell),
+        )
+      ) {
+        continue;
+      }
+      const shot = planShot(unit, own, enemy, balance, rng, "initiativeFire");
+      if (shot) {
+        hits.push(shot);
+      }
+    }
+  }
+  applyHits(hits, units, balance, events, round, taken);
+}
+
+function runRangedFire(
+  units: BattleUnit[],
+  balance: Balance,
+  rng: Rng,
+  events: BattleEvent[] | undefined,
+  round: number,
+  taken: Map<BattleUnit, number>,
+): void {
+  record(events, { t: "phase", round, phase: "rangedFire" });
+  const hits: PendingHit[] = [];
+  for (const side of SIDES) {
+    const own = sideUnits(units, side);
+    const enemy = sideUnits(units, opposite(side));
+    for (const unit of own) {
+      if (unit.cell[0] !== "B" || !unit.alive || unit.hp <= 0 || unit.stunned) {
+        continue;
+      }
+      const shot = planShot(unit, own, enemy, balance, rng, "rangedFire");
+      if (shot) {
+        hits.push(shot);
+      }
+    }
+  }
+  applyHits(hits, units, balance, events, round, taken);
+}
+
+function planShot(
+  unit: BattleUnit,
+  own: BattleUnit[],
+  enemy: BattleUnit[],
+  balance: Balance,
+  rng: Rng,
+  phase: Phase,
+): PendingHit | undefined {
+  const lane = laneOf(unit.cell);
+  for (const row of ROWS) {
+    const target = at(enemy, lane, row);
+    if (!target) {
+      continue;
+    }
+    let mult = 1;
+    if (!at(own, lane, "F") && at(enemy, lane, "F")) {
+      mult *= balance.ranged.harassEff;
+    }
+    if (unit.initiative) {
+      mult *= 1 + balance.duel.initiativeBonus;
+    }
+    const rolled = rollRangedDamage(unit, target, balance, rng);
+    return {
+      src: unit,
+      dst: target,
+      amount: rolled.amount * mult,
+      crit: rolled.crit,
+      bypass: false,
+      phase,
+    };
+  }
+  for (const delta of [-1, 1] as const) {
+    for (const row of ROWS) {
+      const target = at(enemy, lane + delta, row);
+      if (!target) {
+        continue;
+      }
+      const bypass = isHybridLane(lane, balance)
+        ? balance.ranged.mobileBypassEff
+        : balance.ranged.bypassEff;
+      const rolled = rollRangedDamage(unit, target, balance, rng);
+      return {
+        src: unit,
+        dst: target,
+        amount: rolled.amount * bypass,
+        crit: rolled.crit,
+        bypass: true,
+        phase,
+      };
+    }
+  }
+  return undefined;
+}
+
+function rollRangedDamage(
+  attacker: BattleUnit,
+  target: BattleUnit,
+  balance: Balance,
+  rng: Rng,
+): { amount: number; crit: boolean } {
+  let amount = damage(attacker.eff.atk, target.eff.def, 1, balance);
+  const crit = rng.chance(attacker.eff.crit / balance.damage.critDivisor);
+  if (crit) {
+    amount *= balance.damage.critMult;
+  }
+  amount *= rng.uniform(1 - balance.damage.hitSpread, 1 + balance.damage.hitSpread);
+  return { amount, crit };
+}
+
+function runFrontClash(
+  units: BattleUnit[],
+  balance: Balance,
+  rng: Rng,
+  events: BattleEvent[] | undefined,
+  round: number,
+  taken: Map<BattleUnit, number>,
+): void {
+  record(events, { t: "phase", round, phase: "frontClash" });
+  const hits: PendingHit[] = [];
+  for (const side of SIDES) {
+    const own = sideUnits(units, side);
+    const enemy = sideUnits(units, opposite(side));
+    for (const unit of own) {
+      if (unit.cell[0] !== "F" || !unit.alive || unit.hp <= 0 || unit.stunned) {
+        continue;
+      }
+      const lane = laneOf(unit.cell);
+      const mult = unit.initiative ? 1 + balance.duel.initiativeBonus : 1;
+      const charge = isHybridLane(lane, balance) && !ROWS.some((row) => at(enemy, lane, row));
+      const lanes = charge ? [lane + centerDelta(lane, balance.grid.lanes)] : [lane];
+      for (const targetLane of lanes) {
+        const rows: { row: Row; defMult: number }[] =
+          targetLane === lane
+            ? [
+                { row: "F", defMult: 1 },
+                { row: "M", defMult: 1 },
+                { row: "B", defMult: balance.melee.backRowDefMult },
+              ]
+            : [
+                { row: "M", defMult: 1 },
+                { row: "B", defMult: balance.melee.backRowDefMult },
+              ];
+        let struck = false;
+        for (const entry of rows) {
+          const target = at(enemy, targetLane, entry.row);
+          if (!target) {
+            continue;
+          }
+          const amount =
+            damage(unit.eff.thr, target.eff.def, entry.defMult, balance) *
+            mult *
+            rng.uniform(1 - balance.damage.hitSpread, 1 + balance.damage.hitSpread);
+          hits.push({
+            src: unit,
+            dst: target,
+            amount,
+            crit: false,
+            bypass: false,
+            phase: "frontClash",
+          });
+          struck = true;
+          break;
+        }
+        if (struck) {
+          break;
+        }
+      }
+    }
+  }
+  applyHits(hits, units, balance, events, round, taken);
+}
+
+function runMiddle(
+  units: BattleUnit[],
+  orders: RoundOrders,
+  balance: Balance,
+  rng: Rng,
+  events: BattleEvent[] | undefined,
+  round: number,
+  taken: Map<BattleUnit, number>,
+): void {
+  record(events, { t: "phase", round, phase: "middle" });
+  const hits: PendingHit[] = [];
+  const heals: PendingHeal[] = [];
+  for (const side of SIDES) {
+    const own = sideUnits(units, side);
+    const enemy = sideUnits(units, opposite(side));
+    for (const unit of own) {
+      if (unit.cell[0] !== "M" || !unit.alive || unit.hp <= 0 || unit.stunned) {
+        continue;
+      }
+      const lane = laneOf(unit.cell);
+      const front = at(own, lane, "F");
+      const directive = orders.middleDirectives?.[unit.cell] ?? "auto";
+      const shouldHeal = decideHeal(directive, lane, front, balance);
+      if (shouldHeal) {
+        const target = pickHealTarget(own, lane, front);
+        if (target) {
+          heals.push({ src: unit, dst: target, amount: unit.eff.sup * balance.middle.healK });
+        }
+      } else {
+        for (const row of ROWS) {
+          const target = at(enemy, lane, row);
+          if (!target) {
+            continue;
+          }
+          const amount =
+            damage(unit.eff.mind, target.eff.def, 1, balance) *
+            balance.middle.attackMult *
+            rng.uniform(1 - balance.damage.hitSpread, 1 + balance.damage.hitSpread);
+          hits.push({
+            src: unit,
+            dst: target,
+            amount,
+            crit: false,
+            bypass: false,
+            phase: "middle",
+          });
+          break;
+        }
+      }
+    }
+  }
+  applyHits(hits, units, balance, events, round, taken);
+  for (const heal of heals) {
+    const before = heal.dst.hp;
+    heal.dst.hp = Math.min(heal.dst.maxHp, heal.dst.hp + heal.amount);
+    const applied = heal.dst.hp - before;
+    record(events, {
+      t: "heal",
+      round,
+      src: heal.src.id,
+      dst: heal.dst.id,
+      amount: applied,
+    });
+  }
+}
+
+function decideHeal(
+  directive: MiddleDirective,
+  lane: number,
+  front: BattleUnit | undefined,
+  balance: Balance,
+): boolean {
+  if (directive === "heal") {
+    return true;
+  }
+  if (directive === "attack") {
+    return false;
+  }
+  const pure = !isHybridLane(lane, balance);
+  return (
+    pure || (front !== undefined && front.hp < front.maxHp * balance.middle.hybridHealBelowHpRatio)
+  );
+}
+
+function isHybridLane(lane: number, balance: Balance): boolean {
+  return (balance.grid.hybridLanes as readonly number[]).includes(lane);
+}
+
+function pickHealTarget(
+  own: BattleUnit[],
+  lane: number,
+  front: BattleUnit | undefined,
+): BattleUnit | undefined {
+  if (front && front.hp < front.maxHp) {
+    return front;
+  }
+  let best: BattleUnit | undefined;
+  let bestRatio = Number.POSITIVE_INFINITY;
+  for (const ally of own) {
+    if (!ally.alive || ally.hp <= 0 || Math.abs(laneOf(ally.cell) - lane) !== 1) {
+      continue;
+    }
+    const ratio = ally.hp / ally.maxHp;
+    if (ratio < bestRatio) {
+      best = ally;
+      bestRatio = ratio;
+    }
+  }
+  return best;
+}
+
+function runMorale(
+  units: BattleUnit[],
+  balance: Balance,
+  events: BattleEvent[] | undefined,
+  round: number,
+  taken: Map<BattleUnit, number>,
+): void {
+  record(events, { t: "phase", round, phase: "morale" });
+  for (const side of SIDES) {
+    const own = sideUnits(units, side);
+    const outLanes: number[] = [];
+    const genLanes: number[] = [];
+    for (const unit of own) {
+      if (!unit.alive) {
+        continue;
+      }
+      const received = taken.get(unit) ?? 0;
+      let loss =
+        (received / unit.maxHp) *
+        balance.morale.k *
+        Math.max(balance.morale.mindFloor, 1 - unit.eff.mind / balance.morale.mindDivisor);
+      if (unit.cohesion >= balance.cohesion.veteranThreshold) {
+        loss *= balance.cohesion.veteranMoraleMult;
+      }
+      unit.morale -= loss;
+      if (loss !== 0) {
+        record(events, {
+          t: "morale",
+          round,
+          unit: unit.id,
+          delta: -loss,
+          cause: "damage",
+        });
+      }
+      if (unit.hp <= 0 || unit.morale <= 0) {
+        const cause = unit.hp <= 0 ? "hp" : "morale";
+        unit.alive = false;
+        outLanes.push(laneOf(unit.cell));
+        if (unit.generalId !== undefined) {
+          genLanes.push(laneOf(unit.cell));
+        }
+        record(events, { t: "out", round, unit: unit.id, cause });
+      }
+    }
+    for (const lane of outLanes) {
+      for (const unit of own) {
+        if (!unit.alive || laneOf(unit.cell) !== lane) {
+          continue;
+        }
+        unit.morale -= balance.morale.sameLaneOut;
+        record(events, {
+          t: "morale",
+          round,
+          unit: unit.id,
+          delta: -balance.morale.sameLaneOut,
+          cause: "sameLaneOut",
+        });
+      }
+    }
+    for (const lane of genLanes) {
+      for (const unit of own) {
+        if (!unit.alive || Math.abs(laneOf(unit.cell) - lane) !== 1) {
+          continue;
+        }
+        unit.morale -= balance.morale.generalFallAdjacent;
+        record(events, {
+          t: "morale",
+          round,
+          unit: unit.id,
+          delta: -balance.morale.generalFallAdjacent,
+          cause: "generalFall",
+        });
+      }
+    }
+    for (const unit of own) {
+      if (unit.alive && unit.morale <= 0) {
+        unit.alive = false;
+        record(events, { t: "out", round, unit: unit.id, cause: "morale" });
+      }
+    }
+    for (const unit of own) {
+      unit.stunned = false;
+    }
+  }
+}
+
+function applyHits(
+  hits: PendingHit[],
+  units: BattleUnit[],
+  balance: Balance,
+  events: BattleEvent[] | undefined,
+  round: number,
+  taken: Map<BattleUnit, number>,
+): void {
+  for (const hit of hits) {
+    let amount = hit.amount;
+    let covered = 0;
+    if (hit.bypass) {
+      const neighbors = sideUnits(units, hit.dst.side)
+        .filter(
+          (ally) =>
+            ally.alive &&
+            ally !== hit.dst &&
+            Math.abs(laneOf(ally.cell) - laneOf(hit.dst.cell)) === 1,
+        )
+        .map((ally) => ally.cohesion);
+      const cover = coverRatio(neighbors, balance);
+      const reduced = amount * cover;
+      amount *= 1 - cover;
+      covered = reduced;
+    }
+    hit.dst.hp -= amount;
+    taken.set(hit.dst, (taken.get(hit.dst) ?? 0) + amount);
+    record(events, {
+      t: "hit",
+      round,
+      phase: hit.phase,
+      src: hit.src.id,
+      dst: hit.dst.id,
+      amount,
+      crit: hit.crit,
+      bypass: hit.bypass,
+      covered,
+    });
+  }
+}
+
+function at(side: BattleUnit[], lane: number, row: Row): BattleUnit | undefined {
+  return side.find((unit) => unit.alive && laneOf(unit.cell) === lane && unit.cell[0] === row);
+}
+
+function sideUnits(units: BattleUnit[], side: Side): BattleUnit[] {
+  return units.filter((unit) => unit.side === side);
+}
+
+function opposite(side: Side): Side {
+  return side === "a" ? "b" : "a";
+}
+
+function laneOf(cell: CellId): number {
+  return Number(cell.slice(1));
+}
+
+function centerDelta(lane: number, lanes: number): number {
+  return lane < (lanes + 1) / 2 ? 1 : -1;
+}
