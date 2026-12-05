@@ -16,6 +16,8 @@ import {
   CELL_SELECTED,
   DUEL_MARK,
   FLAG_SIDE,
+  FOG_DITHER,
+  FOG_FILL,
   PAL_BASE,
   TROOP_COLORS,
 } from "@render/palette";
@@ -35,6 +37,8 @@ export interface FormationCanvasProps {
   units: CanvasUnit[];
   backdrop: BackdropId;
   hideEnemy: boolean;
+  /** 이 진영의 칸 전체를 안개로 덮는다(2단계 원정 배치: 정보 등급 0~2). */
+  fogSide?: Side;
   interactive: boolean;
   selectedId: string | null;
   hover: { side: Side; cell: CellId } | null;
@@ -235,6 +239,15 @@ export function FormationCanvas(props: FormationCanvasProps) {
     }
 
     overlays.clear();
+    if (p.fogSide !== undefined) {
+      for (const cell of allCells()) {
+        const b = cellBounds(p.fogSide, cell);
+        overlays.rect(b.x, b.y, b.w, b.h).fill(FOG_FILL);
+        for (let y = b.y; y < b.y + b.h; y += 4) {
+          overlays.rect(b.x + ((y / 4) % 2) * 2, y, b.w - 2, 1).fill(FOG_DITHER);
+        }
+      }
+    }
     for (const cell of p.duelCells) {
       for (const side of ["a", "b"] as const) {
         const { x, y } = cellAnchor(side, cell);

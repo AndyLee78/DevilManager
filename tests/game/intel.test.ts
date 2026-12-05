@@ -80,11 +80,37 @@ describe("리포트 투영 (데이터 명세 8.5)", () => {
     }
   });
 
+  it("부대 목록은 병종·이름 순이고, 칸과 부대 순서를 섞어도 같은 목록이 나온다 (T21)", () => {
+    const rank = new Map(content.troops.map((t, i) => [t.id, i]));
+    for (let i = 0; i < 20; i += 1) {
+      const k = randomKingdom(i);
+      const shuffled: KingdomState = structuredClone(k);
+      shuffled.units.reverse();
+      const ids = Object.values(shuffled.formation.cells) as string[];
+      const cells = Object.keys(shuffled.formation.cells);
+      shuffled.formation.cells = Object.fromEntries(
+        cells.map((c, j) => [c, ids[(j + 3) % ids.length]!]),
+      );
+      for (const level of [2, 3] as const) {
+        const a = projectReport(k, level, content, createRng(1)) as ReportL3;
+        const b = projectReport(shuffled, level, content, createRng(1)) as ReportL3;
+        expect(b.units).toEqual(a.units);
+        for (let j = 1; j < a.units.length; j += 1) {
+          const p = a.units[j - 1]!;
+          const q = a.units[j]!;
+          const order = rank.get(p.troop)! - rank.get(q.troop)! || (p.name <= q.name ? -1 : 1);
+          expect(order).toBeLessThan(0);
+        }
+      }
+    }
+  });
+
   it("구간은 실제 값을 담는다", () => {
     const k = randomKingdom(3);
     const view = projectReport(k, 3, content, createRng(1)) as ReportL3;
-    view.units.forEach((u, i) => {
-      const c = k.units[i]!.cohesion;
+    const byName = new Map(k.units.map((u) => [u.name, u.cohesion]));
+    view.units.forEach((u) => {
+      const c = byName.get(u.name)!;
       expect(c).toBeGreaterThanOrEqual(u.cohesionBand[0]);
       expect(c).toBeLessThan(u.cohesionBand[1]);
     });
