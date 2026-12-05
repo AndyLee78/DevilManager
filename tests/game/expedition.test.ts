@@ -149,6 +149,16 @@ describe("원정 (작업 지시서 T19)", () => {
     expect(s.expedition!.weeksOut).toBe(6);
   });
 
+  it("확인 정찰 사진은 그 주 끝에 찍혀, 같은 주의 원정 낡음을 맞지 않는다", () => {
+    // 베른: 집결 1 + 이동 1 = 2주. 확인 정찰 주가 3주째라 원정 낡음(3주마다)과 겹친다.
+    let s = marchToBattle(declare(newGame(5, content), { kind: "kingdom", id: "bern" }));
+    expect(s.expedition!.weeksOut).toBe(2);
+    s = must(advanceWeek(s, "confirmScout", content));
+    expect(s.expedition!.weeksOut).toBe(3);
+    expect(s.intel.bern).toMatchObject({ takenLevel: 3, takenAt: s.clock });
+    if (!s.intel.bern!.detected) expect(s.intel.bern!.level).toBe(3);
+  });
+
   it("이동 중 회군은 간 만큼만 돌아오고, 집결 중 회군은 바로 끝난다", () => {
     const s = declare(newGame(5, content), { kind: "kingdom", id: "kron" });
     const gathered = must(advanceWeek(s, "retreat", content));
