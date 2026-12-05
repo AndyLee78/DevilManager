@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>데빌 매니저 — 스타일 목업</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
+<style>
+:root{
+  --ink:#08070c; --night:#120f1c; --panel:#1b1628; --panel2:#251d36;
+  --edge-hi:#d8c79a; --edge-lo:#5d4a35; --edge-mid:#9a8458;
+  --text:#ece3cf; --dim:#9d927e; --gold:#e8b84a; --blood:#c2383a; --ember:#e0703a;
+  --azure:#4f74c8; --moss:#4f9a5f; --violet:#7a52a8; --bone:#cfc4a8; --parch:#c9b07a; --parch-d:#8e7448;
+  --shield:#4f74c8; --priest:#4fa88a; --archer:#c2583a; --cavalry:#d0a040;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;color:var(--text);font-family:"Galmuri11","DotGothic16",monospace;}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:10px}
+.tabs{display:flex;gap:6px}
+.tabs button{font:inherit;font-size:13px;background:var(--panel);color:var(--dim);border:2px solid var(--edge-lo);padding:4px 12px;cursor:pointer}
+.tabs button.on{color:var(--gold);border-color:var(--edge-hi)}
+#stage{width:1280px;height:720px;position:relative;background:var(--ink);overflow:hidden;transform-origin:top center;image-rendering:pixelated}
+.screen{position:absolute;inset:0;display:none}
+.screen.on{display:block}
+/* 창 틀: 이중 테두리 */
+.win{position:absolute;background:var(--panel);border:3px solid var(--edge-hi);box-shadow:inset 0 0 0 3px var(--ink),inset 0 0 0 5px var(--edge-lo);padding:14px 16px;}
+.win h3{margin:0 0 10px;font-size:14px;color:var(--gold);font-weight:normal;letter-spacing:1px}
+.win h3::before{content:"◆ ";color:var(--blood)}
+.dim{color:var(--dim)} .gold{color:var(--gold)} .red{color:var(--blood)}
+.small{font-size:12px} .tiny{font-size:11px}
+.dither{background-image:conic-gradient(var(--c1) 25%,var(--c2) 0 50%,var(--c1) 0 75%,var(--c2) 0);background-size:4px 4px}
+.bar{height:8px;background:#000;border:1px solid var(--edge-lo);position:relative}
+.bar i{position:absolute;left:0;top:0;bottom:0;display:block}
+.menu{display:flex;flex-direction:column;gap:6px;font-size:15px}
+.menu div{padding:2px 0 2px 18px;position:relative}
+.menu div.sel{color:var(--gold)}
+.menu div.sel::before{content:"▶";position:absolute;left:0;color:var(--gold);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+.title-band{position:absolute;left:0;right:0;top:0;height:34px;background:var(--night);border-bottom:2px solid var(--edge-lo);display:flex;align-items:center;gap:22px;padding:0 18px;font-size:13px}
+.title-band b{color:var(--gold);font-weight:normal}
+svg.px{shape-rendering:crispEdges;image-rendering:pixelated}
+.pill{display:inline-block;padding:0 6px;border:1px solid var(--edge-mid);font-size:11px;color:var(--bone)}
+</style>
+</head>
+<body>
+<div class="tabs" id="tabs"></div>
+<div id="stage">
+
+<!-- 1. 본부 -->
+<section class="screen" id="s-hq">
+  <div class="title-band"><b>데빌 매니저</b><span>12년 차 · 가을 · 3주</span><span>공물 <b>412</b></span><span>위협도 <span class="red">38</span></span><span class="dim">등급: 악마 (Lv 19)</span></div>
+  <div class="win" style="left:18px;top:52px;width:300px;height:470px">
+    <h3>군주</h3>
+    <div id="lordBust" style="width:256px;height:288px;margin:0 auto;border:2px solid var(--edge-lo)"></div>
+    <div style="margin-top:10px;font-size:15px">잿불 혈족의 군주 <span class="gold">아자르</span></div>
+    <div class="small dim" style="margin-top:4px">혈통 특성: 창성 · 권능 2/2 장전</div>
+    <div class="small" style="margin-top:8px">경험 <span class="dim">2,710 / 2,844</span></div>
+    <div class="bar" style="margin-top:3px"><i style="width:82%;background:var(--gold)"></i></div>
+  </div>
+  <div class="win" style="left:336px;top:52px;width:560px;height:300px">
+    <h3>소식</h3>
+    <div class="small" style="line-height:1.9">
+      <div><span class="pill">이적</span> 북방 제3창병대가 <span class="gold">에델</span>로 이적했다. <span class="dim">— 소문</span></div>
+      <div><span class="pill">경향</span> 베른이 측면 기병을 늘리고 있다. <span class="dim">— 확인됨</span></div>
+      <div><span class="pill">인물</span> 크론의 노장 하겔이 은퇴했다.</div>
+      <div><span class="pill">가문</span> 리아와의 사이에 아이가 태어났다.</div>
+      <div><span class="pill">평의회</span> 이번 계절 과제: 정보 등급 3 확보 1회</div>
+      <div><span class="pill" style="color:var(--blood);border-color:var(--blood)">예외</span> 속국 베른의 불만이 <span class="red">72</span>에 이르렀다.</div>
+    </div>
+  </div>
+  <div class="win" style="left:336px;top:368px;width:560px;height:154px">
+    <h3>이번 계절의 큰 결정 <span class="dim small">2 / 3 남음</span></h3>
+    <div style="display:flex;gap:12px">
+      <div style="flex:1;border:2px solid var(--edge-mid);padding:8px;font-size:13px"><span class="gold">1</span> 정찰 강행<div class="tiny dim">에델 · 7주째 도착</div></div>
+      <div style="flex:1;border:2px dashed var(--edge-lo);padding:8px;font-size:13px" class="dim">2 — 비어 있음</div>
+      <div style="flex:1;border:2px dashed var(--edge-lo);padding:8px;font-size:13px" class="dim">3 — 비어 있음</div>
+    </div>
+  </div>
+  <div class="win" style="left:914px;top:52px;width:348px;height:470px">
+    <h3>명령</h3>
+    <div class="menu">
+      <div class="sel">정찰</div><div>원정 선포</div><div>가문</div><div>병영</div><div>영지</div><div>시장</div><div>평의회</div><div class="dim">계절 끝내기</div>
+    </div>
+    <div style="position:absolute;left:16px;right:16px;bottom:14px" class="small">
+      <div class="dim">계절 수지 예상</div>
+      <div>수입 <span class="gold">+214</span> · 지출 <span class="red">-168</span></div>
+    </div>
+  </div>
+  <div class="win" style="left:18px;top:540px;width:1244px;height:162px">
+    <div style="font-size:16px;line-height:1.8">첩보관 <span class="gold">벨로크</span>가 아뢴다.<br>「에델 놈들이 창병대를 사들였답니다. 지난 계절의 배치도는 이제 믿을 수 없습니다. 다시 보내시겠습니까?」</div>
+    <div style="position:absolute;right:22px;bottom:14px;color:var(--gold);animation:blink 1s steps(2) infinite">▼</div>
+  </div>
+</section>
+
+<!-- 2. 지도 -->
+<section class="screen" id="s-map">
+  <div class="title-band"><b>대륙 지도</b><span>12년 차 · 가을</span><span class="dim">노드를 고르면 리포트가 열린다</span></div>
+  <div style="position:absolute;left:18px;top:52px;width:860px;height:650px;border:3px solid var(--edge-hi);box-shadow:inset 0 0 0 3px var(--ink)">
+    <svg id="mapSvg" class="px" width="854" height="644" viewBox="0 0 427 322"></svg>
+  </div>
+  <div class="win" style="left:896px;top:52px;width:366px;height:650px">
+    <h3>에델 <span class="dim small">약소국 · 기마</span></h3>
+    <div class="small">정보 등급 <span class="gold">3</span> <span class="dim">→ 지금 믿을 수 있는 등급 2</span></div>
+    <div class="tiny dim">사진: 12년 차 여름 9주 · 발각되지 않음</div>
+    <div style="margin:12px 0 6px" class="small">전력 눈금</div>
+    <div id="gauge" style="display:flex;gap:3px"></div>
+    <div class="small" style="margin-top:14px">자주 쓰는 전술: <span class="gold">날개</span></div>
+    <div class="small" style="margin-top:10px">배치 (실루엣)</div>
+    <div id="miniGrid" style="margin-top:6px"></div>
+    <div class="small" style="margin-top:14px">왕족: 성년 공주 1 · 성년 전 2</div>
+    <div class="small">성벽 10 · 재정 보통</div>
+    <div style="position:absolute;left:16px;right:16px;bottom:14px" class="menu"><div class="sel">확인 정찰 (원정 중)</div><div>원정 선포</div><div>구애 착수</div></div>
+  </div>
+</section>
+
+<!-- 3. 배치 -->
+<section class="screen" id="s-form">
+  <div class="title-band"><b>배치</b><span>원정: 에델 야전</span><span>적 정보 등급 <span class="gold">3</span> <span class="dim">(확인 정찰 1주 전)</span></span><span class="dim">칸을 누르면 적성과 결투 상대</span></div>
+  <div class="win" style="left:18px;top:52px;width:1244px;height:430px;padding:10px">
+    <svg id="formSvg" class="px" width="1218" height="404"></svg>
+  </div>
+  <div class="win" style="left:18px;top:498px;width:820px;height:204px">
+    <h3>부대</h3>
+    <div id="unitList" class="small" style="display:grid;grid-template-columns:repeat(2,1fr);gap:4px 22px"></div>
+  </div>
+  <div class="win" style="left:856px;top:498px;width:406px;height:204px">
+    <h3>선택: 잿불 근위궁대 <span class="dim small">B3</span></h3>
+    <div class="small" style="line-height:1.8">
+      능력 68 · 연대 <span class="gold">84</span> · 적성 <span class="gold">자연</span><br>
+      장군 <span class="gold">카이렌</span> (자식, 24세) · 적응 완료<br>
+      겹침: 없음 · 이 레인 적: 궁대 (연대 60~70)<br>
+      <span class="dim">전술: 방벽 변형 · 예비대 3 / 5</span>
+    </div>
+  </div>
+</section>
+
+<!-- 4. 전투 -->
+<section class="screen" id="s-battle">
+  <div class="title-band"><b>야전 — 에델</b><span id="roundLbl">라운드 3 / 8</span>
+    <div style="width:340px" class="bar"><i id="roundBar" style="width:30%;background:var(--gold)"></i></div>
+    <span class="dim">시청: 전체 · 2×</span><span>교체 <b>2</b>/3</span></div>
+  <div style="position:absolute;left:18px;top:52px;width:1244px;height:540px;border:3px solid var(--edge-hi);box-shadow:inset 0 0 0 3px var(--ink);background:#14110d">
+    <svg id="battleSvg" class="px" width="1238" height="534"></svg>
+  </div>
+  <div class="win" style="left:18px;top:604px;width:900px;height:98px;padding:10px 14px">
+    <div id="battleLog" class="small" style="line-height:1.7"></div>
+  </div>
+  <div class="win" style="left:934px;top:604px;width:328px;height:98px;padding:10px 14px">
+    <div class="menu" style="flex-direction:row;gap:18px;font-size:14px;flex-wrap:wrap"><div class="sel">교체</div><div>중열 지시</div><div>권능</div><div class="dim">일시정지</div></div>
+    <div class="tiny dim" style="margin-top:8px">대기 중: 다음 라운드에 M2 → 예비 사제대</div>
+  </div>
+</section>
+
+<!-- 5. 가문 -->
+<section class="screen" id="s-family">
+  <div class="title-band"><b>가문</b><span>저택 2단계 · 배우자 2 / 3 · 아이 4 / 8</span><span class="dim">이번 계절 가문 지출 -38</span></div>
+  <div id="spouses"></div>
+  <div class="win" style="left:18px;top:420px;width:1244px;height:282px">
+    <h3>아이들 <span class="dim small">교육 슬롯 4 / 4 사용</span></h3>
+    <div id="children" style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px"></div>
+  </div>
+</section>
+
+</div>
+<div class="tiny dim">스타일 목업 · 그림은 모두 자리표시용 도형입니다 · 1280×720 기준</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const screens=[["s-hq","본부"],["s-map","지도"],["s-form","배치"],["s-battle","전투"],["s-family","가문"]];
+const tabs=$("#tabs");
+screens.forEach(([id,name],i)=>{const b=document.createElement("button");b.textContent=name;b.onclick=()=>show(id);b.dataset.id=id;tabs.appendChild(b);});
+function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id));tabs.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.id===id));location.hash=id;}
+function fit(){const s=Math.min(1,(innerWidth-20)/1280,(innerHeight-80)/720);const st=$("#stage");st.style.transform=`scale(${s})`;st.style.marginBottom=`${(s-1)*720}px`;}
+addEventListener("resize",fit);fit();
+show(location.hash.slice(1)||"s-hq");
+
+/* ---------- 픽셀 그리기 도구 ---------- */
+const NS="http://www.w3.org/2000/svg";
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);parent&&parent.appendChild(e);return e;}
+function sprite(parent,map,pal,x,y,px,flip){const g=el("g",{},parent);const w=map[0].length;
+  map.forEach((row,j)=>[...row].forEach((ch,i)=>{if(ch==="."||!pal[ch])return;el("rect",{x:x+(flip?(w-1-i):i)*px,y:y+j*px,width:px,height:px,fill:pal[ch]},g);}));return g;}
+/* 흉상: 32x36 격자, 디더 음영 */
+function bust(container,opt){
+  const W=32,H=36,P=8;const svg=el("svg",{class:"px",width:W*P,height:H*P,viewBox:`0 0 ${W} ${H}`},null);
+  el("rect",{x:0,y:0,width:W,height:H,fill:opt.bg},svg);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){if((x+y)%2===0&&y>H*0.55)el("rect",{x,y,width:1,height:1,fill:opt.bg2},svg);}
+  const cx=16;
+  const head=(x,y)=>((x-cx)**2)/30+((y-13)**2)/42<1;
+  const neck=(x,y)=>y>=18&&y<23&&Math.abs(x-cx)<3;
+  const body=(x,y)=>y>=22&&Math.abs(x-cx)<(y-18)*1.6+4;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    let c=null;
+    if(body(x,y))c=((x+y)%2===0&&x>cx+3)?opt.cloth2:opt.cloth;
+    else if(neck(x,y))c=opt.skin2;
+    else if(head(x,y))c=(x>cx+2&&(x+y)%2===0)?opt.skin2:opt.skin;
+    if(opt.hair&&head(x,y)&&(y<10||(y<17&&Math.abs(x-cx)>3)))c=(x+y)%3===0?opt.hair2:opt.hair;
+    if(opt.horns&&((y>=2&&y<9&&(x===cx-5-(8-y>>1)||x===cx-6-(8-y>>1)||x===cx+5+(8-y>>1)||x===cx+6+(8-y>>1)))))c=opt.horn;
+    if(c)el("rect",{x,y,width:1,height:1,fill:c},svg);
+  }
+  if(opt.eyes){el("rect",{x:cx-3,y:13,width:2,height:1,fill:opt.eyes},svg);el("rect",{x:cx+2,y:13,width:2,height:1,fill:opt.eyes},svg);}
+  if(opt.collar)for(let x=cx-6;x<=cx+6;x++)el("rect",{x,y:23,width:1,height:1,fill:opt.collar},svg);
+  const cw=opt.w||container.clientWidth||256;svg.setAttribute("width",cw);svg.setAttribute("height",cw*H/W);svg.style.display="block";
+  container.appendChild(svg);
+}
+bust($("#lordBust"),{bg:"#1d1430",bg2:"#2a1d44",skin:"#b46a5a",skin2:"#8a4a44",cloth:"#3a1a2a",cloth2:"#5a2434",hair:"#1a1020",hair2:"#2a1a34",horns:true,horn:"#d8c79a",eyes:"#e8b84a",collar:"#e8b84a"});
+
+/* ---------- 지도 ---------- */
+(function(){
+  const svg=$("#mapSvg");
+  el("rect",{x:0,y:0,width:427,height:322,fill:"#c9b07a"},svg);
+  for(let y=0;y<322;y+=2)for(let x=(y/2)%2*2;x<427;x+=4){if(Math.sin(x*0.07)+Math.cos(y*0.05)>1.2)el("rect",{x,y,width:1,height:1,fill:"#a88d58"},svg);}
+  // 산과 숲 점
+  for(let i=0;i<60;i++){const x=(i*73)%410+8,y=(i*41)%300+10;el("path",{d:`M${x} ${y+5}L${x+3} ${y}L${x+6} ${y+5}Z`,fill:"#8e7448"},svg);}
+  const nodes={home:[200,170,"본거지","#c2383a"],edel:[110,150,"에델","#d0a040"],bern:[280,150,"베른","#7a52a8"],kron:[370,110,"크론","#4f74c8"],dA:[200,90,"변방 던전 A","#4a3a2a"],dB:[200,250,"변방 던전 B","#4a3a2a"],sup:[320,220,"보급로 던전","#4a3a2a"],strong:[70,60,"강국 아르덴","#5a5a5a"]};
+  const roads=[["home","edel",2],["home","bern",1],["bern","kron",2],["home","dA",1],["home","dB",2],["bern","sup",1],["sup","kron",1],["edel","strong",3]];
+  roads.forEach(([a,b,w])=>{const A=nodes[a],B=nodes[b];el("line",{x1:A[0],y1:A[1],x2:B[0],y2:B[1],stroke:"#5d4a35","stroke-width":1,"stroke-dasharray":"3 2"},svg);
+    const t=el("text",{x:(A[0]+B[0])/2+3,y:(A[1]+B[1])/2-2,fill:"#5d4a35","font-size":8,"font-family":"Galmuri9,monospace"},svg);t.textContent=w+"주";});
+  Object.entries(nodes).forEach(([k,[x,y,name,c]])=>{
+    if(k.startsWith("d")||k==="sup"){el("rect",{x:x-4,y:y-4,width:8,height:8,fill:"#2a1d14"},svg);el("rect",{x:x-2,y:y-2,width:4,height:4,fill:"#8e7448"},svg);}
+    else{el("rect",{x:x-7,y:y-7,width:14,height:14,fill:"#2a1d14"},svg);el("rect",{x:x-5,y:y-5,width:10,height:10,fill:c},svg);el("rect",{x:x-5,y:y-8,width:2,height:3,fill:c},svg);el("rect",{x:x+3,y:y-8,width:2,height:3,fill:c},svg);}
+    const t=el("text",{x:x+10,y:y+3,fill:"#2a1d14","font-size":9,"font-family":"Galmuri9,monospace"},svg);t.textContent=name;
+  });
+  // 안개: 강국
+  el("rect",{x:20,y:20,width:110,height:80,fill:"#2a1d14",opacity:0.35},svg);
+  const ft=el("text",{x:30,y:95,fill:"#2a1d14","font-size":8,"font-family":"Galmuri9,monospace"},svg);ft.textContent="정보 등급 0";
+  // 선택 표시
+  el("rect",{x:100,y:140,width:20,height:20,fill:"none",stroke:"#c2383a","stroke-width":1},svg);
+  const g=$("#gauge");for(let i=1;i<=10;i++){const s=document.createElement("span");s.style.cssText=`width:22px;height:14px;border:1px solid var(--edge-lo);background:${i<=6?"var(--gold)":"#000"}`;g.appendChild(s);}
+  const mg=$("#miniGrid");const cells={F1:"c",F2:"c",F4:"s",F6:"c",F7:"c",M3:"p",M4:"p",M5:"p",B2:"a",B4:"a",B6:"a"};
+  const col={s:"var(--shield)",p:"var(--priest)",a:"var(--archer)",c:"var(--cavalry)"};
+  let h='<div style="display:grid;grid-template-columns:repeat(3,22px);gap:3px">';
+  for(let l=1;l<=7;l++)for(const r of["F","M","B"]){const t=cells[r+l];h+=`<span style="height:16px;border:1px solid var(--edge-lo);background:${t?col[t]:"#000"};opacity:${t?0.85:1}"></span>`;}
+  mg.innerHTML=h+'</div><div class="tiny dim" style="margin-top:4px">레인 1~7 (위→아래) · 열 F M B</div>';
+})();
+
+/* ---------- 부대 스프라이트 ---------- */
+const SPR={
+ s:["....kk......","...kkkk.....","...kssk.....","....kk......","..aaaacc....",".aaaaaccc...",".aaaaaccc...","..aaaacc....","..a..a......","..a..a......",".kk..kk.....","............"],
+ p:["....hh......","...hhhh.....","...hssh.....","....aa..c...","...aaaa.c...","..aaaaaac...","..aaaaa.c...","..aaaaa.c...","..aaaaa.....","..aaaaa.....","..kk.kk.....","............"],
+ a:["....kk......","...kkkk.....","...kss...c..","....kk...c..","...aaaa...c.","..aaaaaa..c.","..aaaaa...c.","...aaaa..c..","...a..a.c...","...a..a.....","..kk..kk....","............"],
+ c:["....kk..........","...kkss.........","....aa..........","...aaaa.........","..bbbbbbbbbb....",".bbbbbbbbbbbb...",".bbbbbbbbbbbbb..",".b.b......b.b...",".b.b......b.b...",".k.k......k.k...","................","................"],
+};
+function pal(t,side){const base={s:"#4f74c8",p:"#4fa88a",a:"#c2583a",c:"#d0a040"}[t];const enemy=side==="e";
+  return {a:enemy?shade(base,-0.25):base,k:enemy?"#3a3a44":"#8a8a9a",s:"#c89070",c:"#d8c79a",h:"#e8e0c8",b:enemy?"#4a3020":"#6a4a2a"};}
+function shade(hex,f){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;r=Math.max(0,Math.min(255,r+r*f));g=Math.max(0,Math.min(255,g+g*f));b=Math.max(0,Math.min(255,b+b*f));return "#"+((1<<24)+(r<<16)+(g<<8)+b|0).toString(16).slice(1);}
+
+const ALLY={F2:["s","철벽 방패대",0.9,0.85,1],F3:["s","잿불 근위방패대",0.7,0.8],F5:["s","제2방패대",0.85,0.7],F6:["s","제3방패대",0.6,0.55],M2:["p","검은 사제대",0.9,0.8],M3:["p","제1사제대",0.8,0.85],M4:["p","재의 사제대",1,0.9,1],M5:["p","제3사제대",0.75,0.7],M6:["p","제4사제대",0.9,0.75],B3:["a","잿불 근위궁대",0.95,0.95,1],B5:["a","제2궁대",0.8,0.8]};
+const ENEMY={F1:["c",0.7,0.6],F2:["c",0.5,0.45],F4:["s",0.8,0.75,1],F6:["c",0.65,0.6],F7:["c",0.85,0.8],M3:["p",0.8,0.7],M4:["p",0.9,0.85],M5:["p",0.7,0.6],B2:["a",0.9,0.8],B4:["a",0.85,0.8,1],B6:["a",0.9,0.85]};
+
+/* 옆모습 대치 격자: 아군 B M F | F M B 적 */
+function sideGrid(svg,W,H,opts){
+  const laneH=(H-40)/7, colW=(W-80)/6.4, mid=W/2;
+  const xs={aB:40,aM:40+colW,aF:40+colW*2,eF:mid+colW*0.2,eM:mid+colW*1.2,eB:mid+colW*2.2};
+  const lab=(x,t)=>{const e=el("text",{x:x+colW/2-14,y:16,fill:"#9d927e","font-size":12,"font-family":"Galmuri11,monospace"},svg);e.textContent=t;};
+  lab(xs.aB,"아군 B");lab(xs.aM,"M");lab(xs.aF,"F");lab(xs.eF,"적 F");lab(xs.eM,"M");lab(xs.eB,"B");
+  for(let l=1;l<=7;l++){const y=24+(l-1)*laneH;
+    el("rect",{x:20,y,width:W-40,height:laneH-2,fill:l%2?"#1a1520":"#16121c"},svg);
+    const t=el("text",{x:4,y:y+laneH/2+4,fill:"#5d4a35","font-size":12,"font-family":"Galmuri11,monospace"},svg);t.textContent=l;
+    for(const k in xs){el("rect",{x:xs[k]+4,y:y+3,width:colW-8,height:laneH-8,fill:"none",stroke:"#2e2638","stroke-width":1},svg);}
+  }
+  el("line",{x1:mid,y1:24,x2:mid,y2:H-16,stroke:"#5d4a35","stroke-dasharray":"4 4"},svg);
+  return {laneH,colW,xs,mid};
+}
+function drawUnit(svg,g,side,cell,u,opts){
+  const r=cell[0],l=+cell[1];const key=(side==="a"?"a":"e")+r;const x=g.xs[key],y=24+(l-1)*g.laneH;
+  const grp=el("g",{"data-cell":side+cell},svg);
+  const t=u[0];const map=SPR[t];const px=3;const flip=side==="e";
+  const sw=map[0].length*px;
+  if(opts.silhouette){sprite(grp,map,{a:"#2a2434",k:"#2a2434",s:"#2a2434",c:"#2a2434",h:"#2a2434",b:"#2a2434"},x+g.colW/2-sw/2,y+6,px,flip);}
+  else{ // 3명짜리 부대
+    for(let i=0;i<3;i++)sprite(grp,map,pal(t,side==="a"?"a":"e"),x+8+i*(g.colW-24-sw)/2,y+4+(i%2)*4,px,flip);
+  }
+  const gen=side==="a"?u[4]:u[3];
+  if(gen){el("rect",{x:x+5,y:y+3,width:g.colW-10,height:g.laneH-8,fill:"none",stroke:"#e8b84a","stroke-width":2},grp);}
+  if(!opts.silhouette){
+    const hp=side==="a"?u[2]:u[1],mo=side==="a"?u[3]:u[2];const bw=g.colW-20,by=y+g.laneH-14;
+    el("rect",{x:x+10,y:by,width:bw,height:4,fill:"#000"},grp);el("rect",{x:x+10,y:by,width:bw*hp,height:4,fill:"#c2383a","data-hp":1},grp);
+    el("rect",{x:x+10,y:by+5,width:bw,height:3,fill:"#000"},grp);el("rect",{x:x+10,y:by+5,width:bw*mo,height:3,fill:"#4f74c8","data-mo":1},grp);
+  }
+  return grp;
+}
+
+/* 배치 화면 */
+(function(){
+  const svg=$("#formSvg");const g=sideGrid(svg,1218,404,{});
+  for(const c in ALLY)drawUnit(svg,g,"a",c,ALLY[c],{});
+  for(const c in ENEMY)drawUnit(svg,g,"e",c,ENEMY[c],{silhouette:true});
+  // 겹침 표시
+  ["F2","F6"].forEach(c=>{const l=+c[1];const y=24+(l-1)*g.laneH;el("rect",{x:g.mid-14,y:y+g.laneH/2-9,width:28,height:16,fill:"#e8b84a"},svg);const t=el("text",{x:g.mid-9,y:y+g.laneH/2+3,fill:"#2a1d14","font-size":11,"font-family":"Galmuri11,monospace"},svg);t.textContent="결투";});
+  // 선택 칸
+  el("rect",{x:g.xs.aB+2,y:24+2*g.laneH+1,width:g.colW-4,height:g.laneH-4,fill:"none",stroke:"#ece3cf","stroke-width":2,"stroke-dasharray":"4 2"},svg);
+  const list=$("#unitList");let h="";
+  for(const c in ALLY){const u=ALLY[c];h+=`<div><span style="display:inline-block;width:10px;height:10px;background:${pal(u[0],"a").a};margin-right:6px"></span>${c} ${u[1]} <span class="dim">연대 ${Math.round(40+u[3]*50)}</span>${u[4]?' <span class="gold">★</span>':''}</div>`;}
+  list.innerHTML=h;
+})();
+
+/* 전투 화면: 간단한 연속 재생 */
+(function(){
+  const svg=$("#battleSvg");const W=1238,H=534;const g=sideGrid(svg,W,H,{});
+  const units=[];
+  for(const c in ALLY)units.push({side:"a",cell:c,u:ALLY[c].slice(),node:drawUnit(svg,g,"a",c,ALLY[c],{})});
+  for(const c in ENEMY)units.push({side:"e",cell:c,u:ENEMY[c].slice(),node:drawUnit(svg,g,"e",c,ENEMY[c],{})});
+  const fx=el("g",{},svg);
+  const log=$("#battleLog");const lines=["F2 결투: 아군 장군 <span class='gold'>카이렌</span> 승리 — 레인 2 주도권","<span class='dim'>후열 사격</span> 잿불 근위궁대 → 적 F2 경기병 <span class='red'>치명 41</span>","<span class='dim'>전열 충돌</span> 레인 4 방패대끼리 맞붙는다","<span class='dim'>중열</span> 재의 사제대가 F3을 치유 +38","<span class='dim'>사기</span> 적 F2 경기병대가 무너져 흩어진다"];
+  let li=0;function pushLog(){log.innerHTML=lines.slice(Math.max(0,li-2),li+1).join("<br>");li=(li+1)%lines.length;}
+  pushLog();setInterval(pushLog,1800);
+  const center=(s)=>{const r=s.cell[0],l=+s.cell[1];const k=(s.side==="a"?"a":"e")+r;return [g.xs[k]+g.colW/2,24+(l-1)*g.laneH+g.laneH/2];};
+  let t=0;
+  function arrow(from,to,color){const [x1,y1]=center(from),[x2,y2]=center(to);const p=el("rect",{width:6,height:2,fill:color},fx);const t0=performance.now(),d=700;
+    (function step(now){const k=Math.min(1,(now-t0)/d);const x=x1+(x2-x1)*k,y=y1+(y2-y1)*k-Math.sin(k*Math.PI)*60;p.setAttribute("x",x);p.setAttribute("y",y);
+      if(k<1)requestAnimationFrame(step);else{p.remove();hit(to,color==="#e8b84a");}})(t0);}
+  function hit(target,crit){const [x,y]=center(target);const n=el("text",{x:x-10,y:y-18,fill:crit?"#e8b84a":"#ece3cf","font-size":crit?16:13,"font-family":"Galmuri11,monospace"},fx);n.textContent=crit?"41!":String(12+Math.floor(Math.random()*18));
+    const t0=performance.now();(function s(now){const k=(now-t0)/800;n.setAttribute("y",y-18-k*20);n.setAttribute("opacity",1-k);if(k<1)requestAnimationFrame(s);else n.remove();})(t0);
+    const bar=target.node.querySelector("[data-hp]");if(bar){const w=+bar.getAttribute("width");bar.setAttribute("width",Math.max(4,w-3));}
+    target.node.animate([{transform:"translate(0,0)"},{transform:"translate(3px,0)"},{transform:"translate(-3px,0)"},{transform:"translate(0,0)"}],{duration:200});}
+  const by=(side,row)=>units.filter(u=>u.side===side&&u.cell[0]===row);
+  function frontPush(){by("a","F").concat(by("e","F")).forEach(u=>{const dx=u.side==="a"?18:-18;u.node.animate([{transform:"translate(0,0)"},{transform:`translate(${dx}px,0)`},{transform:"translate(0,0)"}],{duration:900,easing:"steps(6)"});});}
+  function heal(){const h=by("a","M")[3];const tgt=units.find(u=>u.side==="a"&&u.cell==="F3");const [x1,y1]=center(h),[x2,y2]=center(tgt);
+    const line=el("line",{x1,y1,x2,y2,stroke:"#7fe0a0","stroke-width":3,"stroke-dasharray":"2 3"},fx);setTimeout(()=>line.remove(),600);}
+  function tick(){t++;
+    const ab=by("a","B"),eb=by("e","B");
+    ab.forEach((u,i)=>setTimeout(()=>arrow(u,units.find(v=>v.side==="e"&&v.cell[0]==="F"&&Math.abs(+v.cell[1]-+u.cell[1])<=1)||eb[0],i===0&&t%3===0?"#e8b84a":"#ece3cf"),i*150));
+    eb.forEach((u,i)=>setTimeout(()=>arrow(u,units.find(v=>v.side==="a"&&v.cell[0]==="F"&&Math.abs(+v.cell[1]-+u.cell[1])<=1)||ab[0],"#c8b0a0"),300+i*170));
+    setTimeout(frontPush,900);setTimeout(heal,1500);
+    const r=3+(t%6);$("#roundLbl").textContent=`라운드 ${r} / 8`;$("#roundBar").style.width=`${r/8*100}%`;
+  }
+  tick();setInterval(tick,2400);
+})();
+
+/* 가문 화면 */
+(function(){
+  const spouses=[["리아","베른 출신 · 24세","구애",88,"재정 오라","창성",false,"#c89070","#a06a50","#6a2a3a","#8a3a4a","#3a2418"],
+                 ["세라핀","크론 출신 · 21세","볼모",34,"훈련 오라 (원한: -8%)","비술",true,"#d8b090","#b08a70","#2a2a4a","#3a3a6a","#c8c0a8"],
+                 ["","","",0,"","",null]];
+  const box=$("#spouses");
+  spouses.forEach((s,i)=>{const w=document.createElement("div");w.className="win";w.style.cssText=`left:${18+i*420}px;top:52px;width:404px;height:352px`;
+    if(!s[0]){w.innerHTML='<h3>빈 자리</h3><div class="dim small" style="margin-top:120px;text-align:center">저택 2단계 · 배우자 정원 3<br><br>구애 착수: 에델의 성년 공주 1</div>';box.appendChild(w);return;}
+    w.innerHTML=`<h3>${s[0]} <span class="dim small">${s[1]}</span></h3><div style="display:flex;gap:14px"><div class="bust" style="width:150px;height:169px;flex:none;overflow:hidden;border:2px solid var(--edge-lo)"></div>
+    <div class="small" style="line-height:1.9;flex:1">들인 방법: ${s[2]==="볼모"?'<span class="red">볼모</span>':'구애'}<br>혈통: <span class="gold">${s[5]}</span><br>${s[4]}<br>${s[6]?'<span class="red">원한</span>':'<span class="gold">혼인함</span> · 아이 2'}</div></div>
+    <div class="small" style="margin-top:12px">친밀 <span class="${s[3]>=85?'gold':s[3]<40?'red':''}">${s[3]}</span> <span class="dim tiny">${s[3]<40?'혼인까지 40':'좋은 자식 85+'}</span></div>
+    <div class="bar" style="margin-top:4px"><i style="width:${s[3]}%;background:${s[3]>=85?'var(--gold)':s[3]<40?'var(--blood)':'var(--moss)'}"></i></div>
+    <div class="menu" style="flex-direction:row;gap:16px;margin-top:12px;font-size:13px"><div class="sel">선물</div><div>공동 행사</div><div class="dim">머무름</div></div>`;
+    box.appendChild(w);
+    bust(w.querySelector(".bust"),{bg:"#1d1430",bg2:"#2a1d44",skin:s[7],skin2:s[8],cloth:s[9],cloth2:s[10],hair:s[11],hair2:shade(s[11],0.3),eyes:"#2a1d14",collar:"#d8c79a",w:150});
+  });
+  const kids=[["카이렌","18세 · 성년","후열 자연","장군 · 잿불 근위궁대",null],["미라","14세","전열","전열 교육 9년","62~74"],["오렌","9세","미정 (12세 발현)","후열 교육 4년","55~83"],["(이름 없음)","1세","미정","교육 전","40~80"]];
+  const kb=$("#children");
+  kids.forEach(k=>{const d=document.createElement("div");d.style.cssText="border:2px solid var(--edge-mid);padding:10px;height:206px;position:relative";
+    const crest=k[1].includes("성년")?'<div style="width:56px;height:56px;border:2px solid var(--gold);display:flex;align-items:center;justify-content:center;color:var(--gold);font-size:22px">◆</div>':'<div style="width:56px;height:56px;border:2px solid var(--edge-lo);display:flex;align-items:center;justify-content:center;color:var(--edge-mid);font-size:22px">◇</div>';
+    d.innerHTML=`<div style="display:flex;gap:10px;align-items:center">${crest}<div><div>${k[0]}</div><div class="tiny dim">${k[1]}</div></div></div>
+    <div class="small" style="margin-top:12px;line-height:1.8">적성: ${k[2]}<br>${k[3]}<br>${k[4]?`예상 능력 <span class="gold">${k[4]}</span>`:'<span class="gold">능력 91 · 통솔 78</span>'}</div>
+    ${k[4]?'<div class="menu" style="position:absolute;bottom:10px;left:10px;font-size:12px;flex-direction:row;gap:10px"><div class="sel">교육 방침</div></div>':''}`;
+    kb.appendChild(d);});
+})();
+</script>
+</body>
+</html>
