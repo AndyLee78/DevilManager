@@ -210,12 +210,20 @@ svg.px{shape-rendering:crispEdges;image-rendering:pixelated}
   </div>
 </section>
 
+<!-- 12. 혼혈 장군 (A3-d) -->
+<section class="screen" id="s-halfdemon">
+  <div class="title-band"><b>혼혈 장군</b><span>A3-d · 60장 · race:half-demon</span><span class="dim">864×1152 WebP</span></div>
+  <div class="win" style="left:18px;top:52px;width:1244px;height:650px;overflow:auto;padding-top:10px">
+    <div id="halfdemonPoolSheet"></div>
+  </div>
+</section>
+
 </div>
 <div class="tiny dim">초상 목업 · A1 · A2 · A3 · 1280×720 기준</div>
 
 <script>
 const $=s=>document.querySelector(s);
-const screens=[["s-hq","본부"],["s-map","지도"],["s-form","배치"],["s-battle","전투"],["s-family","가문"],["s-portraits","초상"],["s-diversity","다양성"],["s-refs","기준"],["s-generals","장군 풀"],["s-princess","공주"],["s-lords","악마 군주"]];
+const screens=[["s-hq","본부"],["s-map","지도"],["s-form","배치"],["s-battle","전투"],["s-family","가문"],["s-portraits","초상"],["s-diversity","다양성"],["s-refs","기준"],["s-generals","장군 풀"],["s-princess","공주"],["s-lords","악마 군주"],["s-halfdemon","혼혈 장군"]];
 const tabs=$("#tabs");
 screens.forEach(([id,name],i)=>{const b=document.createElement("button");b.textContent=name;b.onclick=()=>show(id);b.dataset.id=id;tabs.appendChild(b);});
 function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id));tabs.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.id===id));location.hash=id;}
@@ -419,6 +427,41 @@ show(location.hash.slice(1)||"s-hq");
       const d=document.createElement("div");
       d.style.cssText="border:2px solid var(--edge-lo);background:#1b1628;padding:2px";
       d.innerHTML=`<div class="tiny dim">${n}</div><img src="../../art/portraits/demon/portrait.demon.${n}.webp" alt="${n}" style="width:100%;aspect-ratio:3/4;object-fit:cover;object-position:center top;display:block">`;
+      col.appendChild(d);
+    }
+    row.appendChild(col);
+  });
+  sheet.appendChild(row);
+})();
+
+(function(){
+  const sheet=$("#halfdemonPoolSheet");
+  if(!sheet) return;
+  const cultures=[
+    ["기사 knight",141,149],
+    ["마도 arcane",150,157],
+    ["기마 horse",158,166],
+    ["해상 sea",167,175],
+    ["신정 theocracy",176,183],
+    ["상업 merchant",184,191],
+    ["산악 mountain",192,200]
+  ];
+  const h=document.createElement("div");
+  h.className="small gold";
+  h.style.cssText="margin:8px 0 6px";
+  h.textContent="혼혈 장군 60 (문화별 · 표식 하나 · race:half-demon)";
+  sheet.appendChild(h);
+  const row=document.createElement("div");
+  row.style.cssText="display:grid;grid-template-columns:repeat(7,1fr);gap:8px";
+  cultures.forEach(([label,a,b])=>{
+    const col=document.createElement("div");
+    col.style.cssText="display:flex;flex-direction:column;gap:4px";
+    col.innerHTML=`<div class="tiny gold">${label} · ${b-a+1}</div>`;
+    for(let n=a;n<=b;n++){
+      const id=String(n).padStart(4,"0");
+      const d=document.createElement("div");
+      d.style.cssText="border:2px solid var(--edge-lo);background:#1b1628;padding:2px";
+      d.innerHTML=`<div class="tiny dim">${id}</div><img src="../../art/portraits/general/portrait.general.${id}.webp" alt="${id}" style="width:100%;aspect-ratio:3/4;object-fit:cover;object-position:center top;display:block">`;
       col.appendChild(d);
     }
     row.appendChild(col);
