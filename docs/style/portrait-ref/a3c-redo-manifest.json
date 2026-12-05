@@ -1,0 +1,294 @@
+{
+  "redraw": [
+    {
+      "id": "0009",
+      "bloodline": "ember",
+      "sex": "m",
+      "face": "ash-scarred stern human near",
+      "skin": "ash-gray",
+      "hair": "short ash undercut",
+      "horns": "two short forward stubs",
+      "wings": "none",
+      "beast": false,
+      "expression": "proud",
+      "ref": "ref-6-demon-m.png",
+      "reason": "same-face cluster with 10/12/15"
+    },
+    {
+      "id": "0010",
+      "bloodline": "ember",
+      "sex": "f",
+      "face": "ember beauty sharp cheekbones",
+      "skin": "warm ember-bronze",
+      "hair": "long black with ember tips",
+      "horns": "elegant curved back pair",
+      "wings": "small bat wings",
+      "beast": false,
+      "expression": "cold",
+      "ref": "ref-3-demon-f.png",
+      "reason": "gender fix m→f + distinct from 0009"
+    },
+    {
+      "id": "0011",
+      "bloodline": "ember",
+      "sex": "f",
+      "face": "regal beauty different from retainer0002",
+      "skin": "pale with crimson cracks",
+      "hair": "white-ash high braid",
+      "horns": "thin spiral pair",
+      "wings": "none",
+      "beast": false,
+      "expression": "sly",
+      "ref": "ref-3-demon-f.png",
+      "reason": "too similar to retainer demon.0002"
+    },
+    {
+      "id": "0012",
+      "bloodline": "ember",
+      "sex": "m",
+      "face": "TRUE beast: wolf-ember muzzle snout fangs NOT human face",
+      "skin": "charcoal scaled",
+      "hair": "mane of cinders",
+      "horns": "four horn crown",
+      "wings": "tattered ash wings",
+      "beast": true,
+      "expression": "fierce",
+      "ref": "ref-6-demon-m.png",
+      "reason": "beast muzzle was still humanoid — push non-human"
+    },
+    {
+      "id": "0015",
+      "bloodline": "ember",
+      "sex": "m",
+      "face": "tired older near unique jaw",
+      "skin": "deep soot-black",
+      "hair": "bald with ember tattoos",
+      "horns": "single broken left horn",
+      "wings": "none",
+      "beast": false,
+      "expression": "weary",
+      "ref": "ref-6-demon-m.png",
+      "reason": "same-face cluster"
+    },
+    {
+      "id": "0024",
+      "bloodline": "shadow",
+      "sex": "f",
+      "face": "fox beauty violet gaze",
+      "skin": "lavender-gray",
+      "hair": "black mid bob",
+      "horns": "tiny shadow nubs",
+      "wings": "none",
+      "beast": false,
+      "expression": "sly",
+      "ref": "ref-3-demon-f.png",
+      "reason": "skin diversity"
+    },
+    {
+      "id": "0025",
+      "bloodline": "shadow",
+      "sex": "m",
+      "face": "hooded near angular",
+      "skin": "deep indigo",
+      "hair": "black short",
+      "horns": "back-swept ram",
+      "wings": "shadow cloak wings",
+      "beast": false,
+      "expression": "cold",
+      "ref": "ref-6-demon-m.png",
+      "reason": "skin diversity"
+    },
+    {
+      "id": "0026",
+      "bloodline": "shadow",
+      "sex": "f",
+      "face": "slender beauty moon eyes",
+      "skin": "pale",
+      "hair": "black long",
+      "horns": "crescent pair",
+      "wings": "none",
+      "beast": false,
+      "expression": "proud",
+      "ref": "ref-3-demon-f.png",
+      "reason": "keep pale but new unique face + horns axis"
+    },
+    {
+      "id": "0027",
+      "bloodline": "shadow",
+      "sex": "m",
+      "face": "insect-chitin plate head NOT human",
+      "skin": "obsidian black",
+      "hair": "none",
+      "horns": "mandible crest horns",
+      "wings": "none",
+      "beast": true,
+      "expression": "alien",
+      "ref": "ref-6-demon-m.png",
+      "reason": "far-from-human + skin diversity"
+    },
+    {
+      "id": "0029",
+      "bloodline": "shadow",
+      "sex": "m",
+      "face": "proud near unique brow",
+      "skin": "ash-violet",
+      "hair": "black mid",
+      "horns": "asymmetric long right",
+      "wings": "none",
+      "beast": false,
+      "expression": "proud",
+      "ref": "ref-6-demon-m.png",
+      "reason": "skin diversity"
+    },
+    {
+      "id": "0030",
+      "bloodline": "windmane",
+      "sex": "f",
+      "face": "angular beauty wind-cut",
+      "skin": "cool seafoam",
+      "hair": "teal wild mane",
+      "horns": "swept feather-horns",
+      "wings": "none",
+      "beast": false,
+      "expression": "keen",
+      "ref": "ref-3-demon-f.png",
+      "reason": "skin diversity"
+    },
+    {
+      "id": "0031",
+      "bloodline": "windmane",
+      "sex": "m",
+      "face": "TRUE hawk head: beak feathers NOT human face",
+      "skin": "golden-tan feathered",
+      "hair": "feather crest",
+      "horns": "none — beak and crest instead",
+      "wings": "folded feathered wings",
+      "beast": true,
+      "expression": "fierce",
+      "ref": "ref-6-demon-m.png",
+      "reason": "bird head was too human — push beak/feathers"
+    },
+    {
+      "id": "0032",
+      "bloodline": "windmane",
+      "sex": "m",
+      "face": "stern near unique",
+      "skin": "pale wind-bleached",
+      "hair": "teal mane long",
+      "horns": "antler-like twin",
+      "wings": "none",
+      "beast": false,
+      "expression": "stern",
+      "ref": "ref-6-demon-m.png",
+      "reason": "skin diversity"
+    },
+    {
+      "id": "0034",
+      "bloodline": "windmane",
+      "sex": "m",
+      "face": "defiant near scarred",
+      "skin": "deep bronze",
+      "hair": "brown short under mane collar",
+      "horns": "small side hooks",
+      "wings": "half-spread teal wings",
+      "beast": false,
+      "expression": "defiant",
+      "ref": "ref-6-demon-m.png",
+      "reason": "skin diversity"
+    },
+    {
+      "id": "0036",
+      "bloodline": "windmane",
+      "sex": "m",
+      "face": "TRUE owl-beast: round owl face beak big eyes feathers NOT human",
+      "skin": "dusk-gray feathered",
+      "hair": "owl feather ruff",
+      "horns": "ear-tuft horns",
+      "wings": "broad silent wings",
+      "beast": true,
+      "expression": "cold",
+      "ref": "ref-6-demon-m.png",
+      "reason": "owl head was too human"
+    }
+  ],
+  "patch_axes_only": [
+    {
+      "id": "0013",
+      "horns": "graceful upswept",
+      "wings": "small membrane",
+      "skin_note": "ash"
+    },
+    {
+      "id": "0014",
+      "horns": "thick lateral pair",
+      "wings": "none",
+      "skin_note": "crimson"
+    },
+    {
+      "id": "0016",
+      "horns": "massive spiral",
+      "wings": "none",
+      "skin_note": "brown"
+    },
+    {
+      "id": "0017",
+      "horns": "heavy forward curve",
+      "wings": "none",
+      "skin_note": "ash"
+    },
+    {
+      "id": "0018",
+      "horns": "multi-prong crown",
+      "wings": "small",
+      "skin_note": "brown"
+    },
+    {
+      "id": "0019",
+      "horns": "elegant high arc",
+      "wings": "none",
+      "skin_note": "brown"
+    },
+    {
+      "id": "0020",
+      "horns": "mask-integrated spikes",
+      "wings": "none",
+      "skin_note": "ash"
+    },
+    {
+      "id": "0021",
+      "horns": "low elegant",
+      "wings": "none",
+      "skin_note": "ash"
+    },
+    {
+      "id": "0022",
+      "horns": "single great curve",
+      "wings": "tattered",
+      "skin_note": "pale"
+    },
+    {
+      "id": "0023",
+      "horns": "plate ridges",
+      "wings": "none",
+      "skin_note": "pale"
+    },
+    {
+      "id": "0028",
+      "horns": "slim back curve",
+      "wings": "none",
+      "skin_note": "pale"
+    },
+    {
+      "id": "0033",
+      "horns": "slender swept",
+      "wings": "none",
+      "skin_note": "tan"
+    },
+    {
+      "id": "0035",
+      "horns": "silver spiral thin",
+      "wings": "small teal",
+      "skin_note": "ash"
+    }
+  ]
+}

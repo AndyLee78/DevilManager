@@ -17,7 +17,9 @@
     "hair": "black-short",
     "body": "slender",
     "mood": "smile",
-    "mark": "lord"
+    "mark": "lord",
+    "horns": "low elegant",
+    "wings": "none"
   },
   "rating": {
     "checkedBy": "agent",
