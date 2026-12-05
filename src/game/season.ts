@@ -3,6 +3,7 @@ import type { StatId } from "@engine/battle/types";
 import { createRng } from "@engine/rng";
 import { arriveScouts, decayReport, sendScout, type ScoutMode } from "./intel";
 import { kingdomContext, seasonTick } from "./kingdomAi";
+import { addNews, generateNews } from "./news";
 import { fail, ok, type Result } from "./result";
 import type {
   Clock,
@@ -203,7 +204,13 @@ export function endSeason(state: GameState, content: Content): GameState {
   rng.next();
   next.rngState = rng.getState();
 
-  // 5. 소식: T18.
+  // 5. 소식. 다음 계절 시작에 들어온다.
+  {
+    const rng = createRng(next.rngState);
+    const arrives = nextClock(next.clock);
+    addNews(next, generateNews(next, content, rng, arrives), arrives);
+    next.rngState = rng.getState();
+  }
 
   // 6. 리포트 등급 낡음.
   for (const id of Object.keys(next.intel)) {

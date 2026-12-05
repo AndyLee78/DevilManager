@@ -150,5 +150,10 @@
   "kingdom.kron": "크론",
   "dungeon.ruinedWatch": "무너진 망루",
   "dungeon.jackalDen": "들개 굴",
-  "dungeon.kronCanal": "크론 수로"
+  "dungeon.kronCanal": "크론 수로",
+  "news.trend": "{kingdom} 군이 {tactic} 편성을 즐겨 쓴다는 소문이 돈다.",
+  "news.war.playerWon": "{kingdom} 군이 군단에 밀려 물러났다는 소문이 돈다.",
+  "news.war.playerLost": "{kingdom} 군이 군단을 막아 냈다는 소문이 돈다.",
+  "news.dungeon.cleared": "{dungeon}의 우두머리가 쓰러졌다는 소문이 돈다.",
+  "news.dungeon.held": "{dungeon}의 우두머리가 아직 버티고 있다는 소문이 돈다."
 }
