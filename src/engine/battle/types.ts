@@ -30,6 +30,8 @@ export interface UnitInput {
 export interface ArmyInput {
   units: UnitInput[];
   reserves?: UnitInput[];
+  /** 데이터 명세 8.2: 던전 우두머리 부대 id. 라운드 끝에 이 부대가 alive가 아니면 이 진영이 진다. */
+  bossUnitId?: string;
 }
 
 export interface BattleInput {
@@ -58,7 +60,7 @@ export interface BattleUnit {
 }
 
 export type Phase = "initiativeFire" | "rangedFire" | "frontClash" | "middle" | "morale";
-export type EndReason = "rout" | "frontLanes" | "hpSum" | "defenderTie";
+export type EndReason = "bossDown" | "rout" | "frontLanes" | "hpSum" | "defenderTie";
 export type MiddleDirective = "auto" | "heal" | "attack";
 
 export interface Substitution {

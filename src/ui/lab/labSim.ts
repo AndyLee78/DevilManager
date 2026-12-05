@@ -126,7 +126,7 @@ export function runLabBattle(
 }
 
 function emptyReasons(): Record<EndReason, number> {
-  return { rout: 0, frontLanes: 0, hpSum: 0, defenderTie: 0 };
+  return { bossDown: 0, rout: 0, frontLanes: 0, hpSum: 0, defenderTie: 0 };
 }
 
 /**

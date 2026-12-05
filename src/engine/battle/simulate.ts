@@ -4,7 +4,13 @@ import { createRng } from "../rng";
 import { applyCondition, buildArmy } from "./build";
 import { resolveDuels } from "./duel";
 import { record } from "./events";
-import { lateOutcome, routWinner, shouldStopForEqualRout, type OutcomeDecision } from "./outcome";
+import {
+  bossWinner,
+  lateOutcome,
+  routWinner,
+  shouldStopForEqualRout,
+  type OutcomeDecision,
+} from "./outcome";
 import { runRound } from "./round";
 import { applySubstitutions } from "./substitution";
 import type {
@@ -123,7 +129,15 @@ export function simulateBattle(input: BattleInput, content: Content, rng: Rng): 
   return finishBattle(session);
 }
 
-function decideAfterRound(session: BattleSession): OutcomeDecision | undefined {
+/** 라운드 끝 승패 판정. 우두머리(8.2) → 패주 → 동수 패주 → 마지막 라운드 순서다. */
+export function decideAfterRound(session: BattleSession): OutcomeDecision | undefined {
+  const boss = bossWinner(session.units, {
+    a: session.input.a.bossUnitId,
+    b: session.input.b.bossUnitId,
+  });
+  if (boss) {
+    return boss;
+  }
   const immediate = routWinner(session.units, session.balance);
   if (immediate) {
     return immediate;

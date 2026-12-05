@@ -6,6 +6,30 @@ export interface OutcomeDecision {
   survivors: Record<Side, number>;
 }
 
+/**
+ * 데이터 명세 8.2: 우두머리가 있는 진영은 그 부대가 alive가 아니면 진다. 패주 판정보다 먼저다.
+ * 교체로 빠진 우두머리도 alive가 아니므로 진다. 양쪽 우두머리가 함께 쓰러지면 늦은 판정으로 넘긴다(Q-004).
+ */
+export function bossWinner(
+  units: readonly BattleUnit[],
+  bossIds: Partial<Record<Side, string>>,
+): OutcomeDecision | undefined {
+  const down = (side: Side): boolean => {
+    const id = bossIds[side];
+    if (id === undefined) {
+      return false;
+    }
+    const boss = units.find((unit) => unit.id === id && unit.side === side);
+    return boss === undefined || !boss.alive;
+  };
+  const aDown = down("a");
+  const bDown = down("b");
+  if (aDown === bDown) {
+    return aDown ? lateOutcome(units) : undefined;
+  }
+  return { winner: aDown ? "b" : "a", reason: "bossDown", survivors: countAlive(units) };
+}
+
 /** 패주 인원 차로 즉시 끝나는 경우. 동수이거나 임계 밖이면 undefined. */
 export function routWinner(
   units: readonly BattleUnit[],
