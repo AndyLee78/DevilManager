@@ -1,0 +1,202 @@
+/* T11 전투 실험실 (개발 빌드 전용) */
+.lab-screen {
+  width: min(100vw, 1280px);
+  height: 100%;
+  box-sizing: border-box;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.lab-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.lab-header h2 {
+  margin: 0;
+  color: #e8b84a;
+  font-size: 1.15rem;
+}
+
+.lab-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 10px;
+}
+
+.lab-column {
+  overflow: auto;
+  background: #0e0b14;
+  border: 1px solid #3a3324;
+  padding: 10px 12px;
+}
+
+.lab-column h3,
+.lab-column h4 {
+  margin: 8px 0 6px;
+  color: #b89ad0;
+  font-size: 0.9rem;
+}
+
+.lab-sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.lab-side {
+  border: 1px solid #3a3324;
+  margin: 8px 0 0;
+  padding: 6px 10px 10px;
+}
+
+.lab-side legend {
+  color: #e8b84a;
+  padding: 0 4px;
+}
+
+.lab-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 4px 0;
+}
+
+.lab-field input,
+.lab-field select,
+.lab-row input {
+  width: 96px;
+  background: #1b1628;
+  color: #ece3cf;
+  border: 1px solid #5a4a38;
+  padding: 4px 6px;
+  font: inherit;
+}
+
+.lab-wide select {
+  width: auto;
+  flex: 1 1 auto;
+}
+
+.lab-changed span {
+  color: #e8b84a;
+}
+
+.lab-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0;
+}
+
+.lab-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 6px 0;
+}
+
+.lab-row input[type="search"] {
+  flex: 1 1 auto;
+  width: auto;
+}
+
+.lab-screen button {
+  background: #1e1630;
+  color: #ece3cf;
+  border: 1px solid #5a4a38;
+  padding: 6px 10px;
+  min-height: 32px;
+  cursor: pointer;
+  font: inherit;
+}
+
+.lab-screen button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.lab-screen button.lab-primary {
+  border-color: #e8b84a;
+  color: #e8b84a;
+}
+
+.lab-progress {
+  margin-top: 6px;
+}
+
+.lab-balance {
+  margin-top: 10px;
+}
+
+.lab-balance summary {
+  cursor: pointer;
+  color: #b89ad0;
+}
+
+.lab-balance-list {
+  columns: 2;
+  column-gap: 16px;
+}
+
+.lab-balance-list .lab-field {
+  break-inside: avoid;
+}
+
+.lab-balance-list .lab-field span {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.lab-note {
+  color: #9a8f7c;
+  margin: 4px 0;
+}
+
+.lab-error,
+.lab-bad {
+  color: #c2383a;
+}
+
+.lab-ok {
+  color: #e8b84a;
+}
+
+.lab-table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.lab-table th,
+.lab-table td {
+  text-align: left;
+  padding: 3px 6px;
+  border-bottom: 1px solid #2a2234;
+}
+
+.lab-table th {
+  color: #9a8f7c;
+  font-weight: normal;
+}
+
+.lab-big {
+  font-size: 1.3rem;
+  color: #ece3cf;
+}
+
+.lab-samples ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.lab-samples li {
+  margin: 3px 0;
+}
