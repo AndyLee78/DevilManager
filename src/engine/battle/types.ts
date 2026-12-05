@@ -1,9 +1,12 @@
+import type { Content } from "@content/schema";
+
 export type StatId = "hp" | "def" | "thr" | "atk" | "crit" | "mind" | "spd" | "sup";
 export type Row = "F" | "M" | "B";
 export type CellId = `${Row}${1 | 2 | 3 | 4 | 5 | 6 | 7}`;
 export type Side = "a" | "b";
 export type TroopId = "shield" | "priest" | "archer" | "cavalry" | "scout" | "band" | "mage";
 export type StatBlock = Record<StatId, number>;
+export type Balance = Content["balance"];
 
 export interface GeneralInput {
   id: string;
@@ -110,4 +113,42 @@ export interface RoundState {
   units: BattleUnit[];
   events: BattleEvent[];
   recordEvents: boolean;
+}
+
+export interface DuelSummary {
+  cell: CellId;
+  result: "aWin" | "bWin" | "draw";
+  rout: boolean;
+}
+
+export interface FallenGeneral {
+  generalId: string;
+  side: Side;
+  diedRoll?: boolean;
+}
+
+export interface BattleResult {
+  winner: Side;
+  endRound: number;
+  reason: EndReason;
+  duels: DuelSummary[];
+  survivors: Record<Side, number>;
+  fallenGenerals: FallenGeneral[];
+  events: BattleEvent[];
+}
+
+export interface BattleSession {
+  input: BattleInput;
+  round: number;
+  units: BattleUnit[];
+  reserves: Record<Side, UnitInput[]>;
+  subsUsed: Record<Side, number>;
+  rngState: number[];
+  events: BattleEvent[];
+  finished: boolean;
+  result?: BattleResult;
+  /** stepRound가 balance를 다시 받지 않도록 세션에 둔다. */
+  balance: Balance;
+  duels: DuelSummary[];
+  fallenGenerals: FallenGeneral[];
 }
