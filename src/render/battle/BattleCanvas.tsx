@@ -15,12 +15,13 @@ import {
 } from "@render/layout";
 import { CELL_SELECTED, DUEL_MARK, FLAG_SIDE, PAL_BASE, TROOP_COLORS } from "@render/palette";
 import { cachedSpriteCanvas, squadCount, squadStep } from "@render/sprites";
-import { bakeGroundCanvas } from "@render/formation/ground";
+import { setBackdropTexture, type BackdropId } from "@render/art/backdrop";
 import { destroyOwnedTextures, textureFromCanvas } from "@render/textureFromCanvas";
 import { duelStageX, type BattleTimeline, type TimelineCue, type UnitSnapshot } from "./timeline";
 
 export interface BattleCanvasProps {
   units: UnitSnapshot[];
+  backdrop: BackdropId;
   timeline: BattleTimeline | null;
   timeMs: number;
   playing: boolean;
@@ -172,9 +173,8 @@ export function BattleCanvas(props: BattleCanvasProps) {
       app.canvas.style.imageRendering = "pixelated";
       host.appendChild(app.canvas);
 
-      const groundTexture = textureFromCanvas(bakeGroundCanvas());
-      ctx.textures.set("__ground", groundTexture);
-      const ground = new Sprite(groundTexture);
+      const ground = new Sprite();
+      setBackdropTexture(ground, ctx.textures, propsRef.current.backdrop);
       const highlights = new Graphics();
       const tokens = new Container();
       const fx = new Graphics();
@@ -227,6 +227,13 @@ export function BattleCanvas(props: BattleCanvasProps) {
       host.replaceChildren();
     };
   }, []);
+
+  useEffect(() => {
+    const layers = ctxRef.current.layers;
+    if (layers !== null) {
+      setBackdropTexture(layers.ground, ctxRef.current.textures, props.backdrop);
+    }
+  }, [props.backdrop]);
 
   // Rebuild tokens when unit set identity changes
   useEffect(() => {

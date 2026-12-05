@@ -4,6 +4,7 @@ import type { CellId } from "@engine/battle/types";
 import { FormationCanvas } from "@render/formation/FormationCanvas";
 import { moveFocus } from "@render/layout";
 import { useBattleStore } from "@ui/battle/battleStore";
+import { useSettings } from "@ui/theme/settings";
 import { FormationPanel } from "./FormationPanel";
 import { useFormationStore } from "./store";
 
@@ -27,6 +28,7 @@ export function FormationScreen() {
   const startFormationBattle = useFormationStore((s) => s.startBattle);
   const beginBattle = useBattleStore((s) => s.beginFromFormation);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const backdrop = useSettings((s) => s.backdrop);
 
   const canvasUnits = useMemo(() => {
     const from = (side: "a" | "b", list: typeof aField) =>
@@ -82,6 +84,7 @@ export function FormationScreen() {
     >
       <FormationCanvas
         units={canvasUnits}
+        backdrop={backdrop}
         hideEnemy={hideEnemy}
         interactive={phase === "formation"}
         selectedId={selectedId}

@@ -127,5 +127,8 @@
   "ui.lab.openPass": "수비",
   "ui.lab.open": "전투 화면으로 열기",
   "ui.drawer.open": "메뉴",
-  "ui.drawer.close": "닫기"
+  "ui.drawer.close": "닫기",
+  "ui.formation.backdrop": "전장",
+  "ui.backdrop.field": "들판",
+  "ui.backdrop.dungeon": "던전"
 }

@@ -21,7 +21,7 @@ import {
 } from "@render/palette";
 import { cachedSpriteCanvas, squadCount, squadStep } from "@render/sprites";
 import { destroyOwnedTextures, textureFromCanvas } from "@render/textureFromCanvas";
-import { bakeGroundCanvas } from "./ground";
+import { setBackdropTexture, type BackdropId } from "@render/art/backdrop";
 
 export interface CanvasUnit {
   id: string;
@@ -33,6 +33,7 @@ export interface CanvasUnit {
 
 export interface FormationCanvasProps {
   units: CanvasUnit[];
+  backdrop: BackdropId;
   hideEnemy: boolean;
   interactive: boolean;
   selectedId: string | null;
@@ -130,11 +131,18 @@ export function FormationCanvas(props: FormationCanvasProps) {
   const dragRef = useRef<DragState | null>(null);
   const scaleRef = useRef(1);
   const propsRef = useRef(props);
+  const groundRef = useRef<Sprite | null>(null);
   const [display, setDisplay] = useState({ scale: 1, width: LOGICAL_W, height: LOGICAL_H });
 
   useEffect(() => {
     propsRef.current = props;
   });
+
+  useEffect(() => {
+    if (groundRef.current !== null) {
+      setBackdropTexture(groundRef.current, texturesRef.current, props.backdrop);
+    }
+  }, [props.backdrop]);
 
   useEffect(() => {
     const slot = slotRef.current;
@@ -266,9 +274,9 @@ export function FormationCanvas(props: FormationCanvasProps) {
       app.canvas.style.touchAction = "none";
       host.appendChild(app.canvas);
 
-      const groundTexture = textureFromCanvas(bakeGroundCanvas());
-      texturesRef.current.set("__ground", groundTexture);
-      const ground = new Sprite(groundTexture);
+      const ground = new Sprite();
+      setBackdropTexture(ground, texturesRef.current, propsRef.current.backdrop);
+      groundRef.current = ground;
       const highlights = new Graphics();
       const tokens = new Container();
       const overlays = new Graphics();
@@ -328,6 +336,7 @@ export function FormationCanvas(props: FormationCanvasProps) {
     return () => {
       destroyed = true;
       layersRef.current = null;
+      groundRef.current = null;
       // Do not destroy before init completes — unfinished Application lacks resize hooks.
       if (appRef.current !== null) {
         appRef.current.destroy(true);

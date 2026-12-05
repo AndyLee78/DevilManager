@@ -86,3 +86,41 @@ export const UI = {
 export function uiCssVar(key: keyof typeof UI): string {
   return `--${key.replace(/[A-Z0-9]/g, (c) => `-${c.toLowerCase()}`)}`;
 }
+
+/** 전투 배경 「field」 팔레트(16색 이내). 어두운 들판, 먼 산과 성 실루엣. */
+export const FIELD_PAL = {
+  ink: "#08070c",
+  sky0: "#0c0a16",
+  sky1: "#140f22",
+  sky2: "#1e1630",
+  star: "#9d927e",
+  moon: "#cfc4a8",
+  ridge: "#2a2140",
+  castle: "#0e0a14",
+  window: "#c2383a",
+  grassDeep: "#12150e",
+  grassA: "#1d2218",
+  grassB: "#1a1f16",
+  grassDot: "#262c1e",
+  tuft: "#34402a",
+  line: "#3a3324",
+} as const;
+
+/** 전투 배경 「dungeon」 팔레트(16색 이내). 돌바닥과 벽, 횃불 빛 웅덩이. */
+export const DUNGEON_PAL = {
+  ink: "#08070c",
+  wallDark: "#16121c",
+  wall: "#241e2a",
+  wallHi: "#322a36",
+  mortar: "#0e0b12",
+  floorA: "#1c1820",
+  floorB: "#201b24",
+  floorEdge: "#121016",
+  floorHi: "#2c2530",
+  glow1: "#2e2228",
+  glow2: "#4a3022",
+  flame: "#e0703a",
+  flameHi: "#f4d060",
+  iron: "#5c5a70",
+  line: "#5d4a35",
+} as const;

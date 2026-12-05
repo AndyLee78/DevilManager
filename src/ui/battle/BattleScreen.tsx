@@ -3,6 +3,7 @@ import { loadContent } from "@content/load";
 import { t } from "@content/text";
 import type { CellId, EndReason, MiddleDirective, Side } from "@engine/battle/types";
 import { BattleCanvas } from "@render/battle/BattleCanvas";
+import { useSettings } from "@ui/theme/settings";
 import { Win } from "@ui/theme/Win";
 import { useBattleStore, type PlaybackSpeed, type WatchMode } from "./battleStore";
 
@@ -47,6 +48,7 @@ export function BattleScreen({ onBack }: { onBack: () => void }) {
   const queueMiddle = useBattleStore((s) => s.queueMiddle);
   const subsRemaining = useBattleStore((s) => s.subsRemaining);
   const result = useBattleStore((s) => s.result);
+  const backdrop = useSettings((s) => s.backdrop);
 
   const battleBalance = session?.content.balance ?? content.balance;
   const maxRounds = battleBalance.outcome.maxRounds;
@@ -137,6 +139,7 @@ export function BattleScreen({ onBack }: { onBack: () => void }) {
 
       <BattleCanvas
         units={displayUnits}
+        backdrop={backdrop}
         timeline={timeline}
         timeMs={timeMs}
         playing={phase === "playing"}

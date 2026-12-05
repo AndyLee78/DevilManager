@@ -2,6 +2,8 @@ import { loadContent } from "@content/load";
 import { t } from "@content/text";
 import type { CellId, Side } from "@engine/battle/types";
 import { useBattleStore, type WatchMode } from "@ui/battle/battleStore";
+import { BACKDROPS } from "@render/art/backdrop";
+import { useSettings } from "@ui/theme/settings";
 import { Win } from "@ui/theme/Win";
 import { aptitudeKeyForTroopCell } from "./aptitudeDisplay";
 import { type FormationUnit, type TacticId, useFormationStore } from "./store";
@@ -59,6 +61,8 @@ export function FormationPanel({ onStartBattle }: { onStartBattle: () => void })
   const startGate = useFormationStore((s) => s.startGate);
   const watchMode = useBattleStore((s) => s.watchMode);
   const setWatchMode = useBattleStore((s) => s.setWatchMode);
+  const backdrop = useSettings((s) => s.backdrop);
+  const setBackdrop = useSettings((s) => s.setBackdrop);
 
   const tipTarget = hover ?? focus;
   const gate = startGate();
@@ -98,6 +102,22 @@ export function FormationPanel({ onStartBattle }: { onStartBattle: () => void })
             }}
           >
             {t(`tactic.${id}`)}
+          </button>
+        ))}
+      </div>
+
+      <h3 className="win-sub-title">{t("ui.formation.backdrop")}</h3>
+      <div className="formation-tactics">
+        {BACKDROPS.map((id) => (
+          <button
+            key={id}
+            type="button"
+            className={backdrop === id ? "active" : undefined}
+            onClick={() => {
+              setBackdrop(id);
+            }}
+          >
+            {t(`ui.backdrop.${id}`)}
           </button>
         ))}
       </div>
