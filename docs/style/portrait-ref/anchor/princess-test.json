@@ -1,0 +1,11 @@
+{
+  "id": "portrait-ref.anchor.princess-test",
+  "role": "style-anchor",
+  "tool": "cursor-generateimage",
+  "backend": "Google Nano Banana Pro (Cursor changelog; not selectable)",
+  "date": "2026-12-05",
+  "pixels": [864, 1152],
+  "aspectRatio": "3:4",
+  "prompt": "1990s Japanese RPG character portrait illustration, retro anime style, cel shading with hard shadow edges, bold clean outlines, limited muted palette, no soft airbrush gradients, bust shot from chest up, slight three-quarter view facing viewer, dark solid indigo background hex #1b1628 with soft candlelight from one side, mature adult woman in her late twenties clearly adult face and body proportions not youthful not teen, noble princess, elegant deep wine-colored court dress with off-shoulder neckline and one strap slightly slipped, deep neckline remaining modestly covered fabric not sheer not see-through, collarbone and shoulder line emphasized, relaxed gaze and slight smile alluring but tasteful, vintage game manual art painted on cel, no text no watermark no signature no frame, no photorealism, no nudity, no nipples, clothing fully covers chest",
+  "notes": "Temporary style anchor for A1-b. All later generations must attach this image as reference. test-demon.png is not an anchor."
+}
