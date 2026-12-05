@@ -1,0 +1,41 @@
+{
+  "id": "portrait.demon.0026",
+  "pool": "demon",
+  "role": "lord",
+  "sex": "f",
+  "ageBand": "30s",
+  "hair": "black-long",
+  "eyes": "violet",
+  "skin": "pale",
+  "culture": ["shadow"],
+  "ornament": "none",
+  "expression": "proud",
+  "race": "demon",
+  "axes": {
+    "face": "slender beauty moon eyes",
+    "skin": "pale",
+    "hair": "black long",
+    "body": "slender",
+    "mood": "proud",
+    "mark": "lord",
+    "horns": "crescent pair",
+    "wings": "none"
+  },
+  "rating": {
+    "checkedBy": "agent",
+    "date": "2026-12-06",
+    "pass": true,
+    "adult": true,
+    "under19Fail": false,
+    "notes": "A3-c review redo: keep pale but new unique face + horns axis"
+  },
+  "source": {
+    "tool": "cursor-generateimage",
+    "version": "Google Nano Banana Pro (not selectable)",
+    "date": "2026-12-06",
+    "referenceImage": "docs/style/portrait-ref/ref-3-demon-f.png",
+    "prompt": "1990s Japanese RPG character portrait illustration, retro anime style,\ncel shading with hard shadow edges, bold clean outlines, limited muted palette,\nbust shot from chest up, slight three-quarter view, facing viewer,\nvery dark near-black indigo background (#1b1628), flat with no pattern,\ndramatic torchlight from one side, cool rim light,\nmature adult character, detailed eyes, painted on cel, vintage game manual art,\nmatch only the art style of the reference (line weight, cel shading, lighting); the character must be a completely different person with a different face,\nno soft airbrush gradients, no photorealism, no text, no watermark, no signature, no frame,\nclearly adult face and body proportions not youthful not teen,\nopaque clothing not sheer, no nudity, no nipples,\ndemon lord woman, slender beauty demonized, bloodline shadow: shadowy wisps around shoulders, hooded mantle accents, sly eyes, black-violet regal armor,\nFACE FIRST: humanoid face: slender beauty moon eyes, skin pale, hair black long,\nhorns: crescent pair, wings: none,\nimposing lord armor one step more ornate than retainers, proud expression",
+    "pixels": [864, 1152],
+    "format": "webp q95"
+  }
+}
