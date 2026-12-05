@@ -1,0 +1,34 @@
+{
+    "id":  "portrait-ref.diversity.princess-01",
+    "pool":  "princess",
+    "tool":  "cursor-generateimage",
+    "backend":  "Google Nano Banana Pro (Cursor changelog; not selectable)",
+    "date":  "2026-12-05",
+    "pixels":  [
+                   864,
+                   1152
+               ],
+    "aspectRatio":  "3:4",
+    "referenceImage":  "docs/style/portrait-ref/anchor/princess-test.png",
+    "referenceUsage":  "style-only",
+    "sex":  "f",
+    "ageBand":  "20s",
+    "axes":  {
+                 "face":  "wide soft oval with beauty mark",
+                 "skin":  "fair freckled",
+                 "hair":  "jet-black long blunt bangs",
+                 "body":  "slim",
+                 "mood":  "regal elegant"
+             },
+    "prompt":  "1990s Japanese RPG character portrait illustration, retro anime style,\ncel shading with hard shadow edges, bold clean outlines, limited muted palette,\nbust shot from chest up, slight three-quarter view, facing viewer,\nvery dark near-black indigo background (#1b1628), flat with no pattern,\ndramatic torchlight from one side, cool rim light,\nmature adult character, detailed eyes, painted on cel, vintage game manual art,\nmatch only the art style of the reference (line weight, cel shading, lighting); the character must be a completely different person with a different face,\nno soft airbrush gradients, no photorealism, no text, no watermark, no signature, no frame,\nclearly adult face and body proportions not youthful not teen,\nopaque clothing not sheer, no nudity, no nipples,\nadult woman in her late twenties clearly mature face, beautiful noble princess, wide soft oval face with beauty mark beside mouth, fair freckled skin, jet-black long straight hair with blunt bangs, honey-amber eyes, slim build, elegant court dress, knightly heraldic surcoat white and blue with rose crest, simple silver circlet, regal elegant expression, low neckline only one allure cue, different face from any reference person",
+    "rating":  {
+                   "inspector":  "agent",
+                   "date":  "2026-12-05",
+                   "adult":  true,
+                   "under19Fail":  false,
+                   "generationErrors":  false,
+                   "pass":  true,
+                   "notes":  "A1-c diversity sheet. Style-only reference. Output 864x1152 below guideline archive size."
+               },
+    "culture":  "knight"
+}
