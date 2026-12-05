@@ -14,6 +14,7 @@ import type {
   UnitInput,
 } from "@engine/battle/types";
 import { createRng } from "@engine/rng";
+import type { Content } from "@content/schema";
 import {
   buildRoundTimeline,
   snapshotUnits,
@@ -57,6 +58,8 @@ interface BattleState {
     bReserves: FormationUnit[];
     generals: GeneralSlot[];
   }) => void;
+  /** 실험실처럼 군대·시드·콘텐츠를 직접 넘겨 한 전투를 연다. */
+  beginFromInput: (args: { input: BattleInput; seed: number; content: Content }) => void;
   setWatchMode: (mode: WatchMode) => void;
   setSpeed: (speed: PlaybackSpeed) => void;
   togglePause: () => void;
@@ -210,9 +213,15 @@ export const useBattleStore = create<BattleState>((set, get) => ({
   seed: content.devPresets.battleSeed,
 
   beginFromFormation(args) {
-    const input = buildInput(args);
-    const seed = content.devPresets.battleSeed;
-    const session = engineStart(input, content, createRng(seed));
+    get().beginFromInput({
+      input: buildInput(args),
+      seed: content.devPresets.battleSeed,
+      content,
+    });
+  },
+
+  beginFromInput({ input, seed, content: battleContent }) {
+    const session = engineStart(input, battleContent, createRng(seed));
     const units = snapshotUnits(session.units);
 
     if (get().watchMode === "result") {
@@ -323,7 +332,7 @@ export const useBattleStore = create<BattleState>((set, get) => ({
             (target.emptyCell !== undefined && s.emptyCell === target.emptyCell))
         ),
     );
-    const max = content.balance.substitution.maxSubs;
+    const max = state.session.content.balance.substitution.maxSubs;
     const pendingForSide = others.filter((s) => s.side === target.side).length;
     // Cap the queue by applied + already-queued; display remaining uses applied only.
     if (state.session.subsUsed[target.side] + pendingForSide >= max) {
@@ -447,7 +456,7 @@ export const useBattleStore = create<BattleState>((set, get) => ({
       return content.balance.substitution.maxSubs;
     }
     // Only count substitutions the engine actually applied.
-    return Math.max(0, content.balance.substitution.maxSubs - session.subsUsed[side]);
+    return Math.max(0, session.content.balance.substitution.maxSubs - session.subsUsed[side]);
   },
 
   reset() {

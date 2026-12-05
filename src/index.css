@@ -333,3 +333,17 @@ main.app-shell {
     max-height: none;
   }
 }
+
+/* 개발 빌드에서만 보이는 실험실 링크 */
+.lab-open-link {
+  position: fixed;
+  right: 8px;
+  bottom: 8px;
+  background: #1e1630;
+  color: #b89ad0;
+  border: 1px dashed #5a4a38;
+  padding: 4px 10px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}

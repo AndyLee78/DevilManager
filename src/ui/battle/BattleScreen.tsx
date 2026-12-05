@@ -47,7 +47,8 @@ export function BattleScreen({ onBack }: { onBack: () => void }) {
   const subsRemaining = useBattleStore((s) => s.subsRemaining);
   const result = useBattleStore((s) => s.result);
 
-  const maxRounds = content.balance.outcome.maxRounds;
+  const battleBalance = session?.content.balance ?? content.balance;
+  const maxRounds = battleBalance.outcome.maxRounds;
   const round = session?.round ?? 0;
   const progress = timeline ? Math.min(1, timeMs / timeline.durationMs) : 0;
 
@@ -71,7 +72,7 @@ export function BattleScreen({ onBack }: { onBack: () => void }) {
   const canQueueMore =
     session !== null &&
     session.subsUsed.a + pendingSubs.filter((s) => s.side === "a").length <
-      content.balance.substitution.maxSubs;
+      battleBalance.substitution.maxSubs;
 
   return (
     <div className="battle-screen">
