@@ -145,6 +145,7 @@
   "ui.settings.shake": "화면 흔들림",
   "ui.title.start": "전투 시작",
   "ui.title.lab": "실험실",
+  "ui.save.unavailable": "이 브라우저에서는 저장할 수 없습니다. 게임은 계속되지만 창을 닫으면 진행이 사라집니다.",
   "kingdom.edel": "에델",
   "kingdom.bern": "베른",
   "kingdom.kron": "크론",

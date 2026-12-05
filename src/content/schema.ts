@@ -1,7 +1,15 @@
 import { z } from "zod";
 
-const statIdSchema = z.enum(["hp", "def", "thr", "atk", "crit", "mind", "spd", "sup"]);
-const troopIdSchema = z.enum(["shield", "priest", "archer", "cavalry", "scout", "band", "mage"]);
+export const statIdSchema = z.enum(["hp", "def", "thr", "atk", "crit", "mind", "spd", "sup"]);
+export const troopIdSchema = z.enum([
+  "shield",
+  "priest",
+  "archer",
+  "cavalry",
+  "scout",
+  "band",
+  "mage",
+]);
 
 export const balanceSchema = z.strictObject({
   version: z.literal(1),
@@ -98,7 +106,7 @@ export const troopsSchema = z.array(
   }),
 );
 
-const cellIdSchema = z.string().regex(/^[FMB][1-7]$/);
+export const cellIdSchema = z.string().regex(/^[FMB][1-7]$/);
 
 export const tacticSchema = z
   .array(
@@ -149,8 +157,8 @@ export const devPresetsSchema = z.strictObject({
 const intRange = z
   .tuple([z.number().int(), z.number().int()])
   .refine(([lo, hi]) => lo <= hi, "lo > hi");
-const rowSchema = z.enum(["F", "M", "B"]);
-const tacticIdSchema = z.enum(["bulwark", "wedge", "wings"]);
+export const rowSchema = z.enum(["F", "M", "B"]);
+export const tacticIdSchema = z.enum(["bulwark", "wedge", "wings"]);
 export const cultureIdSchema = z.enum([
   "knight",
   "arcane",

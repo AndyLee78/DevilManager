@@ -4,6 +4,7 @@ import { BattleScreen } from "@ui/battle/BattleScreen";
 import { useBattleStore } from "@ui/battle/battleStore";
 import { FormationScreen } from "@ui/formation/FormationScreen";
 import { useFormationStore } from "@ui/formation/store";
+import { useSaveStore } from "@ui/save/saveStore";
 import { TitleScreen, type TitleMenuEntry } from "@ui/title/TitleScreen";
 
 const title = t("app.title");
@@ -24,10 +25,13 @@ export function App() {
   const backToFormation = useFormationStore((s) => s.backToFormation);
   const resetBattle = useBattleStore((s) => s.reset);
   const [view, setView] = useState<View>(initialView);
+  const saveStatus = useSaveStore((s) => s.status);
+  const initSave = useSaveStore((s) => s.init);
 
   useEffect(() => {
     document.title = title;
-  }, []);
+    void initSave();
+  }, [initSave]);
 
   const openLab = () => {
     window.location.hash = "lab";
@@ -51,7 +55,10 @@ export function App() {
     }
     return (
       <main className="app-shell">
-        <TitleScreen entries={entries} />
+        <TitleScreen
+          entries={entries}
+          {...(saveStatus === "unavailable" ? { notice: t("ui.save.unavailable") } : {})}
+        />
       </main>
     );
   }
