@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>데빌 매니저 — 초상 목업 (A1-b / A1-c)</title>
+<title>데빌 매니저 — 초상 목업 (A1-b / A1-c / A1-d)</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
 <style>
 :root{
@@ -170,20 +170,28 @@ svg.px{shape-rendering:crispEdges;image-rendering:pixelated}
   </div>
 </section>
 
-<!-- 7. 다양성 시트 (A1-c) -->
+<!-- 7. 다양성 시트 (A1-c + A1-d 교정) -->
 <section class="screen" id="s-diversity">
-  <div class="title-band"><b>다양성</b><span>A1-c · 34장 · 화풍만 참조</span><span class="dim">864×1152</span></div>
+  <div class="title-band"><b>다양성</b><span>A1-c/d · 36장 · 화풍만 참조</span><span class="dim">864×1152</span></div>
   <div class="win" style="left:18px;top:52px;width:1244px;height:650px;overflow:auto;padding-top:10px">
     <div id="diversitySheet"></div>
   </div>
 </section>
 
+<!-- 8. 화풍 기준 (A1-d) -->
+<section class="screen" id="s-refs">
+  <div class="title-band"><b>기준</b><span>A1-d · 기준 6 + 나이 시험 2</span><span class="dim">864×1152</span></div>
+  <div class="win" style="left:18px;top:52px;width:1244px;height:650px;overflow:auto;padding-top:10px">
+    <div id="refSheet"></div>
+  </div>
+</section>
+
 </div>
-<div class="tiny dim">초상 목업 · A1-b 후보 · A1-c 다양성 · 1280×720 기준</div>
+<div class="tiny dim">초상 목업 · A1-b 후보 · A1-c/d 다양성 · 기준 · 1280×720 기준</div>
 
 <script>
 const $=s=>document.querySelector(s);
-const screens=[["s-hq","본부"],["s-map","지도"],["s-form","배치"],["s-battle","전투"],["s-family","가문"],["s-portraits","초상"],["s-diversity","다양성"]];
+const screens=[["s-hq","본부"],["s-map","지도"],["s-form","배치"],["s-battle","전투"],["s-family","가문"],["s-portraits","초상"],["s-diversity","다양성"],["s-refs","기준"]];
 const tabs=$("#tabs");
 screens.forEach(([id,name],i)=>{const b=document.createElement("button");b.textContent=name;b.onclick=()=>show(id);b.dataset.id=id;tabs.appendChild(b);});
 function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id));tabs.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.id===id));location.hash=id;}
@@ -214,7 +222,7 @@ show(location.hash.slice(1)||"s-hq");
 
 (function(){
   const groups=[
-    ["공주 12",["princess-01","princess-02","princess-03","princess-04","princess-05","princess-06","princess-07","princess-08","princess-09","princess-10","princess-11","princess-12"]],
+    ["공주 12 + 나이 시험 2",["princess-01","princess-02","princess-03","princess-04","princess-05","princess-06","princess-07","princess-08","princess-09","princess-10","princess-11","princess-12","princess-13","princess-14"]],
     ["젊은 여성 악마 8",["demon-f-01","demon-f-02","demon-f-03","demon-f-04","demon-f-05","demon-f-06","demon-f-07","demon-f-08"]],
     ["남자 10",["general-m-01","general-m-02","general-m-03","general-m-04","general-m-05","general-m-06","demon-m-01","demon-m-02","demon-m-03","demon-m-04"]],
     ["여성 장군 4",["general-f-01","general-f-02","general-f-03","general-f-04"]]
@@ -227,7 +235,7 @@ show(location.hash.slice(1)||"s-hq");
     h.textContent=title;
     sheet.appendChild(h);
     const row=document.createElement("div");
-    row.style.cssText="display:grid;grid-template-columns:repeat(12,1fr);gap:6px;margin-bottom:12px";
+    row.style.cssText="display:grid;grid-template-columns:repeat(14,1fr);gap:6px;margin-bottom:12px";
     ids.forEach(id=>{
       const d=document.createElement("div");
       d.style.cssText="border:2px solid var(--edge-lo);background:#1b1628;padding:3px";
@@ -236,6 +244,46 @@ show(location.hash.slice(1)||"s-hq");
     });
     sheet.appendChild(row);
   });
+})();
+
+(function(){
+  const sheet=$("#refSheet");
+  const refs=[
+    ["ref-1-princess","공주 · princess-07"],
+    ["ref-2-princess","공주 · princess-08"],
+    ["ref-3-demon-f","여악마 · demon-f-07"],
+    ["ref-4-general-f","여장군 · general-f-03"],
+    ["ref-5-general-m","남장군 · general-m-04"],
+    ["ref-6-demon-m","남악마 · demon-m-01"]
+  ];
+  const h1=document.createElement("div");
+  h1.className="small gold";
+  h1.style.cssText="margin:8px 0 6px";
+  h1.textContent="화풍 기준 6장";
+  sheet.appendChild(h1);
+  const row1=document.createElement("div");
+  row1.style.cssText="display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:16px";
+  refs.forEach(([id,label])=>{
+    const d=document.createElement("div");
+    d.style.cssText="border:2px solid var(--edge-hi);background:#1b1628;padding:6px";
+    d.innerHTML=`<div class="tiny gold" style="margin-bottom:4px">${id}</div><div class="tiny dim" style="margin-bottom:4px">${label}</div><img src="portrait-ref/${id}.png" alt="${id}" style="width:100%;aspect-ratio:3/4;object-fit:cover;object-position:center top;display:block">`;
+    row1.appendChild(d);
+  });
+  sheet.appendChild(row1);
+  const h2=document.createElement("div");
+  h2.className="small gold";
+  h2.style.cssText="margin:8px 0 6px";
+  h2.textContent="공주 나이 시험 (20세 전후)";
+  sheet.appendChild(h2);
+  const row2=document.createElement("div");
+  row2.style.cssText="display:grid;grid-template-columns:repeat(6,1fr);gap:10px";
+  [["princess-13","청초"],["princess-14","관능"]].forEach(([id,label])=>{
+    const d=document.createElement("div");
+    d.style.cssText="border:2px solid var(--edge-mid);background:#1b1628;padding:6px";
+    d.innerHTML=`<div class="tiny gold" style="margin-bottom:4px">${id} · ${label}</div><img src="portrait-ref/diversity/${id}.png" alt="${id}" style="width:100%;aspect-ratio:3/4;object-fit:cover;object-position:center top;display:block">`;
+    row2.appendChild(d);
+  });
+  sheet.appendChild(row2);
 })();
 
 /* ---------- 픽셀 그리기 도구 ---------- */

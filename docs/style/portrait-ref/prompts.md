@@ -1,4 +1,10 @@
-﻿# A1-b 화풍 기준 후보 지시문
+﻿# 초상 지시문 모음
+
+**A2부터 참조 규칙:** `anchor/princess-test.png`는 쓰지 않는다. 같은 범주의 `ref-*.png` 한 장을 붙이고, 모든 지시문에 「참조는 화풍에만」 문장을 넣는다. 자세한 표는 아래 A1-d 절.
+
+---
+
+# A1-b 화풍 기준 후보 지시문
 
 모든 칸은 [앵커](anchor/princess-test.png)를 참조 이미지로 붙인다. 공통 앞부분은 지침 4절과 지시서 A1-b의 추가 문장을 합친 것이다. 특정 작품·작가·게임 이름은 넣지 않는다.
 
@@ -317,3 +323,107 @@ adult woman veteran commander, age 30s, weathered beautiful face, tan skin, shor
 ```text
 adult woman veteran commander, age 30s, sharp beautiful face, pale skin, silver short bob hair, violet eyes, lean build, battle-worn arcane commander coat with sigils violet and black, no scar, wary expression
 ```
+
+---
+
+# A1-d 다시 뽑기 · 화풍 기준 6장
+
+## 참조 규칙 (A2부터)
+
+- `anchor/princess-test.png`는 더 이상 생성 참조로 쓰지 않는다.
+- **같은 범주의 기준 한 장**을 참조로 붙인다: 공주는 `ref-1-princess.png` 또는 `ref-2-princess.png`, 젊은 여성 악마는 `ref-3-demon-f.png`, 여성 장군은 `ref-4-general-f.png`, 남자 장군은 `ref-5-general-m.png`, 남자 악마는 `ref-6-demon-m.png`.
+- 모든 지시문에 「참조는 화풍에만」 문장을 그대로 넣는다: `match only the art style of the reference (line weight, cel shading, lighting); the character must be a completely different person with a different face`
+
+## 공통 앞부분 (A1-d)
+
+A1-c와 같다(지침 4절 새 판). 공주·여자 악마에는 지침 5.1·5.4의 `young adult woman around twenty years old, clearly adult` / `slim build` / `slender build`를 더한다.
+
+```text
+1990s Japanese RPG character portrait illustration, retro anime style,
+cel shading with hard shadow edges, bold clean outlines, limited muted palette,
+bust shot from chest up, slight three-quarter view, facing viewer,
+very dark near-black indigo background (#1b1628), flat with no pattern,
+dramatic torchlight from one side, cool rim light,
+mature adult character, detailed eyes, painted on cel, vintage game manual art,
+match only the art style of the reference (line weight, cel shading, lighting); the character must be a completely different person with a different face,
+no soft airbrush gradients, no photorealism, no text, no watermark, no signature, no frame,
+clearly adult face and body proportions not youthful not teen,
+opaque clothing not sheer, no nudity, no nipples
+```
+
+## 다시 뽑기 4장 (체형·나이 교정)
+
+뺀 장: princess-04, princess-11, demon-f-04, demon-f-06 (통통한 체형). 문화·혈족은 유지, 얼굴은 새 사람.
+
+| id | culture/blood | face | skin | hair | body | mood | allure/notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| princess-04 | arcane | sharp heart | warm light-brown | copper-auburn short bob | slim | sensual young | low neckline; not like princess-10 |
+| princess-11 | mountain | soft oval fresh | fair cool | dark-red mid half-up | slim lean | quiet wary | off-shoulder; not weathered middle-aged |
+| demon-f-04 | ironhorn | elegant diamond | deep ebony | silver long loose waves | slender | defiant | light form-fitting armor, stubby twin iron horns, no heavy plate |
+| demon-f-06 | shadow | delicate oval | pale lavender | indigo long soft waves | slender | melancholy | light fitted black-violet garb, large wings, no horns, no bulky armor |
+
+### princess-04
+```text
+young adult woman around twenty years old, clearly adult, beautiful noble princess,
+slim build, sharp heart-shaped face, warm light-brown skin, copper-auburn short bob hair, amber eyes,
+elegant court dress, arcane robes with embroidered sigils gem circlet violet and black,
+sensual expression, low neckline only one allure cue
+```
+
+### princess-11
+```text
+young adult woman around twenty years old, clearly adult, beautiful noble princess,
+slim lean build, soft oval fresh face, fair cool skin, dark-red mid hair half-up with bone pin, gray-green eyes,
+elegant court dress, heavy wool cloak iron-banded leather light fur trim carved bone ornaments,
+quiet wary expression, off-shoulder only one allure cue
+```
+
+### demon-f-04
+```text
+demon lord, adult woman early thirties, beautiful demoness, slender build,
+elegant diamond face, deep ebony black skin, silver long loose wavy hair, ember eyes,
+light form-fitting dark regal armor iron and gold trim not bulky plate, stubby twin iron horns, no wings, no heavy pauldrons,
+defiant expression
+```
+
+### demon-f-06
+```text
+demon lord, adult woman early thirties, beautiful demoness, slender build,
+delicate oval face, pale lavender skin, indigo long soft wavy hair, violet eyes,
+light fitted black-violet garb showing silhouette not bulky armor, no horns, large membrane bat wings, faint neck markings,
+melancholy expression
+```
+
+## 공주 나이 시험 2장
+
+| id | face | skin | hair | body | mood | allure |
+| --- | --- | --- | --- | --- | --- | --- |
+| princess-13 | soft oval fresh | porcelain fair | honey-blond long straight | slim | serene innocent | slipping strap |
+| princess-14 | almond sharp | warm olive | black long loose | slim hourglass waist | sensual confident | low neckline |
+
+### princess-13 · 청초
+```text
+young adult woman around twenty years old, clearly adult, beautiful noble princess,
+slim build, soft oval fresh face, porcelain fair skin, honey-blond long straight hair, blue eyes,
+elegant court dress, knightly heraldic surcoat white and soft blue rose crest, delicate circlet,
+serene innocent expression, slipping strap only one allure cue
+```
+
+### princess-14 · 관능
+```text
+young adult woman around twenty years old, clearly adult, beautiful noble princess,
+slim build narrow waist, almond sharp face, warm olive skin, black long loose hair, green eyes,
+elegant court dress, luxurious merchant-noble layered silks ruby and gold not purple, many thin chains,
+sensual confident expression, low neckline only one allure cue
+```
+
+## 화풍 기준 6장 (복사 출처)
+
+| 파일 | 출처 |
+| --- | --- |
+| ref-1-princess.png | diversity/princess-07 |
+| ref-2-princess.png | diversity/princess-08 |
+| ref-3-demon-f.png | diversity/demon-f-07 |
+| ref-4-general-f.png | diversity/general-f-03 |
+| ref-5-general-m.png | diversity/general-m-04 |
+| ref-6-demon-m.png | diversity/demon-m-01 |

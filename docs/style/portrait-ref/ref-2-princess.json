@@ -1,0 +1,17 @@
+{
+    "id":  "portrait-ref.ref-2-princess",
+    "role":  "style-reference",
+    "category":  "princess",
+    "tool":  "cursor-generateimage",
+    "backend":  "Google Nano Banana Pro (Cursor changelog; not selectable)",
+    "date":  "2026-12-05",
+    "pixels":  [
+                   864,
+                   1152
+               ],
+    "aspectRatio":  "3:4",
+    "source":  "docs/style/portrait-ref/diversity/princess-08.png",
+    "sourceJson":  "docs/style/portrait-ref/diversity/princess-08.json",
+    "chosenReason":  "A1-d human-approved pick from diversity sheet",
+    "notes":  "Use as category style reference for A2+. Style-only; do not copy the face."
+}
