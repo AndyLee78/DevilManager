@@ -11,7 +11,7 @@
   "expression": "cold",
   "race": "human",
   "axes": {
-    "face": "soft-square mature",
+    "face": "stern grandmotherly strong",
     "skin": "dark",
     "hair": "blond-short",
     "body": "athletic",
@@ -20,18 +20,18 @@
   },
   "rating": {
     "checkedBy": "agent",
-    "date": "2026-12-05",
-    "pass": true,
+    "date": "2026-12-06",
+    "pass": false,
     "adult": true,
     "under19Fail": false,
-    "notes": "A3-e human general remainder"
+    "notes": "excluded 2026-12-06: same person as general.0122 (redraw later in the same art style)"
   },
   "source": {
     "tool": "cursor-generateimage",
     "version": "Google Nano Banana Pro (not selectable)",
-    "date": "2026-12-05",
+    "date": "2026-12-06",
     "referenceImage": "docs/style/portrait-ref/ref-4-general-f.png",
-    "prompt": "1990s Japanese RPG character portrait illustration, retro anime style,\ncel shading with hard shadow edges, bold clean outlines, limited muted palette,\nbust shot from chest up, slight three-quarter view, facing viewer,\nvery dark near-black indigo background (#1b1628), flat with no pattern,\ndramatic torchlight from one side, cool rim light,\nmature adult character, detailed eyes, painted on cel, vintage game manual art,\nmatch only the art style of the reference (line weight, cel shading, lighting); the character must be a completely different person with a different face,\nno soft airbrush gradients, no photorealism, no text, no watermark, no signature, no frame,\nclearly adult face and body proportions not youthful not teen,\nopaque clothing not sheer, no nudity, no nipples,\nadult woman veteran commander, age 40s, soft-square mature face, dark skin, blond-short hair, amber eyes, athletic build, battle-worn luxurious merchant-noble attire layered silks many rings and chains rich patterns purple emerald gold NO fur, ornament earrings, no scar, cold expression, fully human NO horns NO demon marks",
+    "prompt": "1990s Japanese RPG character portrait illustration, retro anime style,\ncel shading with hard shadow edges, bold clean outlines, limited muted palette,\nbust shot from chest up, slight three-quarter view, facing viewer,\nvery dark near-black indigo background (#1b1628), flat with no pattern,\ndramatic torchlight from one side, cool rim light,\nmature adult character, detailed eyes, painted on cel, vintage game manual art,\nmatch only the art style of the reference (line weight, cel shading, lighting); the character must be a completely different person with a different face,\nno soft airbrush gradients, no photorealism, no text, no watermark, no signature, no frame,\nclearly adult face and body proportions not youthful not teen,\nopaque clothing not sheer, no nudity, no nipples,\nadult woman athletic lean build veteran commander age 40s, FACE FIRST UNIQUE GEOMETRY: stern grandmotherly strong, dark skin, blond-short hair, amber eyes, athletic build,\nbattle-worn luxurious merchant-noble layered silks rings chains rich patterns NO fur, earrings, scar:no scar, cold expression",
     "pixels": [864, 1152],
     "format": "webp q95"
   }

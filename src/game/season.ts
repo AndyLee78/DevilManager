@@ -23,7 +23,7 @@ import type {
 /** 연대 눈금의 끝. 구조 상수다. */
 const COHESION_MAX = 100;
 
-/** 2단계의 큰 결정. 원정 선포는 T19에서 더한다. */
+/** 2단계의 큰 결정. 원정 선포는 expedition.ts의 declareExpedition이 따로 받는다. */
 export type Decision = { kind: "pass" } | { kind: "scout"; kingdomId: string; mode: ScoutMode };
 
 /** 방침마다 오르는 능력(기획서 8.1절 표). */

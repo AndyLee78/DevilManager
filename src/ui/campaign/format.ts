@@ -1,0 +1,25 @@
+import { t } from "@content/text";
+import type { Clock } from "@game/types";
+import { campaignContent } from "./campaignStore";
+
+/** 「2년 차 · 봄 · 1주」. 주는 0부터 세므로 화면에는 1을 더한다. */
+export function clockText(c: Clock): string {
+  return t("ui.clock", { year: c.year, season: t(`season.${c.season}`), week: c.week + 1 });
+}
+
+/** 왕국·던전·본거지 이름. */
+export function placeName(id: string): string {
+  const kind = campaignContent().map.nodes.find((n) => n.id === id)?.kind;
+  if (kind === "home") return t("ui.map.home");
+  return kind === "dungeon" ? t(`dungeon.${id}`) : t(`kingdom.${id}`);
+}
+
+export function signed(n: number): string {
+  const r = Math.round(n * 10) / 10;
+  return r > 0 ? `+${r}` : r < 0 ? `−${Math.abs(r)}` : "0";
+}
+
+/** 공물 표시: 소수 첫째 자리까지. */
+export function money(n: number): string {
+  return String(Math.round(n * 10) / 10);
+}

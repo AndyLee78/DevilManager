@@ -1,0 +1,202 @@
+import { z } from "zod";
+import {
+  cellIdSchema,
+  rowSchema,
+  statIdSchema,
+  tacticIdSchema,
+  troopIdSchema,
+} from "@content/schema";
+import { CURRENT_SAVE_VERSION, migrate } from "./migrations";
+import { fail, ok, type Result } from "./result";
+import type { Clock, GameState } from "./types";
+
+/**
+ * 세이브(2단계 T20). 기술 설계서 8절.
+ * GameState는 순수 JSON이라 JSON.stringify가 그대로 세이브 파일이다. 난수 상태(rngState)도 들어 있다.
+ * 저장소 접근은 platform/storage.ts가 한다. 여기는 순수 함수만 둔다.
+ */
+
+/** 슬롯은 자동 1개와 수동 3개다. */
+export const AUTO_SLOT = "auto";
+export const MANUAL_SLOTS = ["manual1", "manual2", "manual3"] as const;
+export const SAVE_SLOTS = [AUTO_SLOT, ...MANUAL_SLOTS] as const;
+export type SaveSlot = (typeof SAVE_SLOTS)[number];
+
+const intelLevel = z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3), z.literal(4)]);
+const clock = z.object({
+  year: z.number().int(),
+  season: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]),
+  week: z.number().int().min(0),
+});
+const statBlock = z.record(statIdSchema, z.number());
+const drill = z.enum(["front", "middle", "back", "formation", "joint"]);
+
+const unit = z.object({
+  id: z.string(),
+  name: z.string(),
+  troop: troopIdSchema,
+  stats: statBlock,
+  foundStat: z.number(),
+  cohesion: z.number(),
+  aptitudeBonus: z.partialRecord(cellIdSchema, z.number()),
+  drill: drill.nullable(),
+  generalId: z.string().optional(),
+});
+const general = z.object({
+  id: z.string(),
+  name: z.string(),
+  ability: z.number(),
+  naturalRow: rowSchema,
+});
+const formation = z.object({
+  cells: z.partialRecord(cellIdSchema, z.string()),
+  reserves: z.array(z.string()),
+});
+
+/** 리포트 스냅샷 안쪽은 등급마다 모양이 달라 겉(등급, 전력 눈금)만 본다. */
+const reportBase = z.object({ level: intelLevel, powerGauge: z.number() }).loose();
+
+const gameStateSchema = z.object({
+  saveVersion: z.literal(CURRENT_SAVE_VERSION),
+  seed: z.number(),
+  rngState: z.array(z.number()).min(1),
+  clock,
+  decisionsLeft: z.number().int(),
+  tribute: z.number(),
+  player: z.object({
+    units: z.array(unit),
+    generals: z.array(general),
+    formation,
+    facilities: z.object({ training: z.number().int(), barracks: z.number().int() }),
+  }),
+  kingdoms: z.record(
+    z.string(),
+    z.object({
+      id: z.string(),
+      units: z.array(unit),
+      generals: z.array(general),
+      formation,
+      lastTactic: tacticIdSchema,
+      supplyCutUntil: clock.optional(),
+    }),
+  ),
+  dungeons: z.record(z.string(), z.object({ id: z.string(), lastRewardAt: clock.nullable() })),
+  intel: z.record(
+    z.string(),
+    z.object({
+      kingdomId: z.string(),
+      level: intelLevel,
+      takenAt: clock,
+      takenLevel: intelLevel,
+      detected: z.boolean(),
+      snapshot: reportBase,
+    }),
+  ),
+  pendingScouts: z.array(
+    z.object({
+      kingdomId: z.string(),
+      kind: z.enum(["scout", "force"]),
+      arriveWeek: z.number().int(),
+      detected: z.boolean(),
+    }),
+  ),
+  news: z.array(
+    z.object({
+      id: z.string(),
+      when: clock,
+      kind: z.enum(["transfer", "trend", "person", "war", "dungeon"]),
+      textKey: z.string(),
+      params: z.record(z.string(), z.union([z.string(), z.number()])),
+      confirmed: z.boolean(),
+      wrong: z.boolean(),
+    }),
+  ),
+  expedition: z
+    .object({
+      targetKind: z.enum(["kingdom", "dungeon"]),
+      targetId: z.string(),
+      units: z.array(z.string()),
+      reserves: z.array(z.string()),
+      phase: z.enum(["gather", "march", "confirm", "battle", "return", "done"]),
+      weeksLeftInPhase: z.number().int(),
+      path: z.array(z.string()),
+      result: z
+        .object({
+          won: z.boolean(),
+          reason: z.enum(["bossDown", "rout", "frontLanes", "hpSum", "defenderTie"]),
+        })
+        .optional(),
+      crossedSeason: z.boolean(),
+      weeksOut: z.number().int(),
+    })
+    .nullable(),
+  battleHistory: z.array(
+    z.object({ kingdomId: z.string(), tactic: tacticIdSchema, won: z.boolean(), when: clock }),
+  ),
+  log: z.array(z.object({ when: clock, kind: z.string(), amount: z.number() })),
+  awayWeeks: z.record(z.string(), z.number()),
+});
+
+export function serializeGame(state: GameState): string {
+  return JSON.stringify(state);
+}
+
+/** 세이브 문자열을 읽는다: JSON 해석 → 마이그레이션 → 구조 검증. */
+export function parseSave(text: string): Result<GameState> {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return fail("saveCorrupt");
+  }
+  const migrated = migrate(raw);
+  if (!migrated.ok) {
+    return fail(migrated.error);
+  }
+  const checked = gameStateSchema.safeParse(migrated.state);
+  if (!checked.success) {
+    return fail("saveCorrupt");
+  }
+  // 스키마는 구조를 본다. 리포트 스냅샷처럼 겉만 본 부분은 원본 그대로 둔다.
+  return ok(migrated.state as unknown as GameState);
+}
+
+/** 세이브 목록에 보일 요약. 화면이 문자열로 옮긴다. */
+export interface SaveSummary {
+  clock: Clock;
+  tribute: number;
+  units: number;
+}
+
+export function saveSummary(state: GameState): SaveSummary {
+  return { clock: { ...state.clock }, tribute: state.tribute, units: state.player.units.length };
+}
+
+function sameSeason(a: Clock, b: Clock): boolean {
+  return a.year === b.year && a.season === b.season;
+}
+
+/**
+ * 자동 저장할 때인가(작업 지시서 T20). prev → next로 상태가 바뀐 직후에 부른다.
+ * - 계절이 끝났을 때.
+ * - 원정이 끝났을 때(phase가 done이 됨).
+ * - 원정이 도착해 전투를 기다릴 때(phase가 battle이 됨). 전투 도중에는 저장하지 않으므로,
+ *   전투 중 종료하면 이 세이브, 곧 그 주의 시작으로 돌아간다.
+ */
+export function shouldAutosave(prev: GameState, next: GameState): boolean {
+  if (!sameSeason(prev.clock, next.clock)) {
+    return true;
+  }
+  const before = prev.expedition;
+  const after = next.expedition;
+  if (after === null) {
+    return false;
+  }
+  if (after.phase === "done") {
+    return before?.phase !== "done";
+  }
+  // 도착한 주, 또는 확인 정찰로 한 주가 지나 다시 전투를 기다리는 주.
+  return (
+    after.phase === "battle" && (before?.phase !== "battle" || before.weeksOut !== after.weeksOut)
+  );
+}

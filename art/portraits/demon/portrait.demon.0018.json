@@ -17,7 +17,9 @@
     "hair": "black-short",
     "body": "solid",
     "mood": "proud",
-    "mark": "lord"
+    "mark": "lord",
+    "horns": "multi-prong crown",
+    "wings": "small"
   },
   "rating": {
     "checkedBy": "agent",

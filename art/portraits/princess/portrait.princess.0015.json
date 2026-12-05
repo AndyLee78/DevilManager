@@ -3,35 +3,35 @@
   "pool": "princess",
   "sex": "f",
   "ageBand": "20s",
-  "hair": "emerald-mid",
-  "eyes": "amber",
-  "skin": "tan",
+  "hair": "chestnut-cascading-curls",
+  "eyes": "hazel",
+  "skin": "pale-ivory",
   "culture": ["knight"],
-  "ornament": "circlet",
-  "expression": "wary",
+  "ornament": "silver circlet",
+  "expression": "regal",
   "race": "human",
   "axes": {
-    "face": "cool sleek jaw beautiful",
-    "skin": "golden-tan",
-    "hair": "emerald-mid",
-    "body": "slim",
-    "mood": "wary",
-    "mark": "low neckline"
+    "face": "extreme UNIQUE: very wide-set huge round eyes tiny nose button chin heart forehead, NOT oval standard beauty",
+    "skin": "pale-ivory",
+    "hair": "chestnut cascading curls",
+    "body": "slim lean",
+    "mood": "regal",
+    "mark": "off-shoulder"
   },
   "rating": {
     "checkedBy": "agent",
-    "date": "2026-12-05",
+    "date": "2026-12-06",
     "pass": true,
     "adult": true,
     "under19Fail": false,
-    "notes": "A3-b princess"
+    "notes": "A3-b review redo: wardrobe+expression redo"
   },
   "source": {
     "tool": "cursor-generateimage",
     "version": "Google Nano Banana Pro (not selectable)",
-    "date": "2026-12-05",
-    "referenceImage": "docs/style/portrait-ref/ref-1-princess.png",
-    "prompt": "1990s Japanese RPG character portrait illustration, retro anime style,\ncel shading with hard shadow edges, bold clean outlines, limited muted palette,\nbust shot from chest up, slight three-quarter view, facing viewer,\nvery dark near-black indigo background (#1b1628), flat with no pattern,\ndramatic torchlight from one side, cool rim light,\nmature adult character, detailed eyes, painted on cel, vintage game manual art,\nmatch only the art style of the reference (line weight, cel shading, lighting); the character must be a completely different person with a different face,\nno soft airbrush gradients, no photorealism, no text, no watermark, no signature, no frame,\nclearly adult face and body proportions not youthful not teen,\nopaque clothing not sheer, no nudity, no nipples,\nyoung adult woman around twenty years old clearly adult noble princess, FACE FIRST: cool sleek jaw beautiful, golden-tan skin, emerald-mid, honey eyes, slim build, elegant court dress knightly heraldic surcoat white and blue crest polished steel accents NO fur, circlet, wary expression, low neckline only one allure cue",
+    "date": "2026-12-06",
+    "referenceImage": "docs/style/portrait-ref/ref-2-princess.png",
+    "prompt": "1990s Japanese RPG character portrait illustration, retro anime style,\ncel shading with hard shadow edges, bold clean outlines, limited muted palette,\nbust shot from chest up, slight three-quarter view, facing viewer,\nvery dark near-black indigo background (#1b1628), flat with no pattern,\ndramatic torchlight from one side, cool rim light,\nmature adult character, detailed eyes, painted on cel, vintage game manual art,\nmatch only the art style of the reference (line weight, cel shading, lighting); the character must be a completely different person with a different face,\nno soft airbrush gradients, no photorealism, no text, no watermark, no signature, no frame,\nclearly adult face and body proportions not youthful not teen,\nopaque clothing not sheer, no nudity, no nipples,\nyoung adult woman around twenty years old clearly adult noble princess, FACE FIRST: extreme UNIQUE: very wide-set huge round eyes tiny nose button chin heart forehead, NOT oval standard beauty, pale-ivory skin, chestnut cascading curls, hazel eyes, slim lean build, elegant court dress knightly heraldic surcoat white and blue lion or rose crest polished steel accents NO fur NO naval coat NO sea-blue sash, silver circlet, regal expression, off-shoulder only one allure cue",
     "pixels": [864, 1152],
     "format": "webp q95"
   }

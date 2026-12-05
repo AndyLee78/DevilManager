@@ -105,6 +105,7 @@ describe("계절 턴 (작업 지시서 T15)", () => {
       weeksLeftInPhase: 1,
       path: ["home", "ruinedWatch"],
       crossedSeason: false,
+      weeksOut: 0,
     };
     const next = endSeason(s, content);
     expect(next.decisionsLeft).toBe(campaign.season.decisions - 1);

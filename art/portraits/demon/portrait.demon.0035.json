@@ -17,7 +17,9 @@
     "hair": "silver-long",
     "body": "slender",
     "mood": "cold",
-    "mark": "lord"
+    "mark": "lord",
+    "horns": "silver spiral thin",
+    "wings": "small teal"
   },
   "rating": {
     "checkedBy": "agent",

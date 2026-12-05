@@ -17,7 +17,9 @@
     "hair": "teal-mane",
     "body": "slender",
     "mood": "smile",
-    "mark": "lord"
+    "mark": "lord",
+    "horns": "slender swept",
+    "wings": "none"
   },
   "rating": {
     "checkedBy": "agent",
