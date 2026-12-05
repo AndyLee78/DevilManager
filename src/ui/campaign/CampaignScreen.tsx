@@ -1,0 +1,102 @@
+import { t } from "@content/text";
+import { seasonForecast } from "@game/forecast";
+import type { GameState } from "@game/types";
+import { campaignContent, useCampaignStore, type CampaignScreen as Screen } from "./campaignStore";
+import { clockText, money, placeName, signed } from "./format";
+import { HqScreen } from "./HqScreen";
+import { MapScreen } from "./MapScreen";
+import { ReportPanel } from "./ReportPanel";
+import "./campaign.css";
+
+/** 캠페인 껍데기(2단계 T21): 위 띠, 화면 전환, 거부 사유 한 줄. */
+
+const NAV: Screen[] = ["hq", "map", "report"];
+
+function Band({ game }: { game: GameState }) {
+  const f = seasonForecast(game, campaignContent());
+  return (
+    <header className="camp-band">
+      <b>{t("ui.camp.legion")}</b>
+      <span>{clockText(game.clock)}</span>
+      <span>
+        {t("ui.camp.tribute")} <b>{money(game.tribute)}</b>
+      </span>
+      <span>
+        {t("ui.camp.forecast")}{" "}
+        <span className={f.total >= 0 ? "green" : "red"}>{signed(f.total)}</span>
+      </span>
+      <span className="camp-band-right">
+        {t("ui.camp.decisions")} <b>{game.decisionsLeft}</b> /{" "}
+        {campaignContent().campaign.season.decisions}
+      </span>
+    </header>
+  );
+}
+
+function ReportScreen({ game }: { game: GameState }) {
+  const selected = useCampaignStore((s) => s.selected);
+  const select = useCampaignStore((s) => s.select);
+  const kingdoms = campaignContent().kingdoms.map((k) => k.id);
+  const id = selected !== null && kingdoms.includes(selected) ? selected : kingdoms[0]!;
+  return (
+    <div className="report-screen">
+      <div className="report-pick">
+        {kingdoms.map((k) => (
+          <button
+            key={k}
+            type="button"
+            className={k === id ? "active" : ""}
+            aria-pressed={k === id}
+            onClick={() => {
+              select(k);
+            }}
+          >
+            {placeName(k)}
+          </button>
+        ))}
+      </div>
+      <ReportPanel title={placeName(id)} report={game.intel[id]} />
+    </div>
+  );
+}
+
+export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
+  const game = useCampaignStore((s) => s.game);
+  const screen = useCampaignStore((s) => s.screen);
+  const setScreen = useCampaignStore((s) => s.setScreen);
+  const error = useCampaignStore((s) => s.error);
+  if (game === null) return null;
+  return (
+    <div className="campaign">
+      <Band game={game} />
+      <nav className="camp-nav">
+        {NAV.map((s) => (
+          <button
+            key={s}
+            type="button"
+            className={s === screen ? "active" : ""}
+            aria-current={s === screen ? "page" : undefined}
+            onClick={() => {
+              setScreen(s);
+            }}
+          >
+            {t(`ui.camp.nav.${s}`)}
+          </button>
+        ))}
+        <button type="button" className="camp-nav-title" onClick={onTitle}>
+          {t("ui.camp.nav.title")}
+        </button>
+      </nav>
+      {error !== null && (
+        <div className="camp-error" role="alert">
+          {t(`error.${error}`)}
+        </div>
+      )}
+      <div className="camp-body">
+        {screen === "hq" && <HqScreen game={game} />}
+        {screen === "map" && <MapScreen game={game} />}
+        {screen === "report" && <ReportScreen game={game} />}
+      </div>
+    </div>
+  );
+}

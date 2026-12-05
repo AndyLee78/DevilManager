@@ -272,7 +272,13 @@ export const campaignSchema = z.strictObject({
 
 export const mapSchema = z.strictObject({
   nodes: z.array(
-    z.strictObject({ id: z.string().min(1), kind: z.enum(["home", "kingdom", "dungeon"]) }),
+    z.strictObject({
+      id: z.string().min(1),
+      kind: z.enum(["home", "kingdom", "dungeon"]),
+      /** 지도 화면 위치(0~100, 왼쪽 위 기준 백분율). 게임 규칙에는 쓰지 않는다. */
+      x: z.number().min(0).max(100),
+      y: z.number().min(0).max(100),
+    }),
   ),
   edges: z.array(
     z.strictObject({

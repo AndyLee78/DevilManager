@@ -245,13 +245,18 @@ export function advanceWeek(
   if (choice === "confirmScout") {
     if (exp.phase !== "battle") return fail("notArrived");
     if (exp.targetKind !== "kingdom") return fail("confirmNotKingdom");
-    const scouted = confirmScout(next, exp.targetId, content);
-    if (!scouted.ok) return scouted;
-    next = scouted.state;
+    // 한 주를 쓰고 그 주 끝에 사진을 찍는다. 그래야 같은 주의 원정 낡음(3주마다)을 맞지 않는다.
+    // 공물은 정찰비와 그 주 유지비를 함께 낼 수 있어야 한다(Q-011: 모자라면 거부).
+    const weekUpkeep = content.campaign.economy.expeditionPerUnitWeek * exp.units.length;
+    if (next.tribute < content.campaign.intel.confirm.cost + weekUpkeep) {
+      return fail("notEnoughTribute");
+    }
     next.expedition!.phase = "confirm";
     next = passWeek(next, content);
     next.expedition!.phase = "battle";
-    return ok(next);
+    const scouted = confirmScout(next, exp.targetId, content);
+    if (!scouted.ok) return scouted;
+    return ok(scouted.state);
   }
 
   if (exp.phase === "battle") return fail("battlePending");
