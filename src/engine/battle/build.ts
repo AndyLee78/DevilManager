@@ -95,7 +95,11 @@ export function buildUnit(
   const eff = blankStats();
   const duelEff = blankStats();
   for (const stat of STATS) {
-    const unitBase = mains.has(stat) ? unit.ability : unit.ability * balance.unit.offStatMult;
+    // 데이터 명세 8.1: stats에 값이 있으면 그 값을 그대로 쓴다(주 능력·0.6배 구분 없음).
+    // 값이 빠진 능력은 1단계 규칙(ability, 주 능력이 아니면 × offStatMult)으로 채운다. Q-003
+    const unitBase =
+      unit.stats?.[stat] ??
+      (mains.has(stat) ? unit.ability : unit.ability * balance.unit.offStatMult);
     const gStat =
       general === undefined || generalMains === undefined
         ? 0
@@ -134,6 +138,16 @@ export function buildUnit(
     ...(general === undefined ? {} : { generalId: general.id }),
     ...(enteredRound === undefined ? {} : { enteredRound }),
   };
+}
+
+/** 표시용 「능력」: 병종 주 능력 3개의 평균(데이터 명세 8.1). stats가 없으면 ability 그대로다. */
+export function displayAbility(
+  unit: Pick<UnitInput, "troop" | "ability" | "stats">,
+  content: Content,
+): number {
+  const mains = troopDef(content, unit.troop).mainStats;
+  const sum = mains.reduce((acc, stat) => acc + (unit.stats?.[stat] ?? unit.ability), 0);
+  return sum / mains.length;
 }
 
 export function buildArmy(army: ArmyInput, side: Side, content: Content): BattleUnit[] {
