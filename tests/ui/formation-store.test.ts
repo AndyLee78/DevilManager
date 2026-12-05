@@ -97,4 +97,17 @@ describe("formation store", () => {
       .join(",");
     expect(after).toBe(before);
   });
+
+  it("예비대 5개와 능력·연대·장군 능력을 프리셋에서 읽는다", () => {
+    const content = loadContent();
+    useFormationStore.getState().applyTactic("a", "bulwark");
+    useFormationStore.getState().applyTactic("b", "wedge");
+    const state = useFormationStore.getState();
+    expect(state.aReserves).toHaveLength(5);
+    expect(state.bReserves).toHaveLength(5);
+    expect(state.aReserves.map((u) => u.troop)).toEqual(content.devPresets.reserves.a);
+    expect(state.aField[0]?.ability).toBe(content.devPresets.unitAbility);
+    expect(state.aField[0]?.cohesion).toBe(content.devPresets.unitCohesion);
+    expect(state.generals.every((g) => g.ability === content.devPresets.generalAbility)).toBe(true);
+  });
 });

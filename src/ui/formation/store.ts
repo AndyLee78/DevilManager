@@ -60,8 +60,7 @@ interface FormationState {
 }
 
 const content = loadContent();
-const DEFAULT_ABILITY = 10;
-const DEFAULT_COHESION = 10;
+const presets = content.devPresets;
 
 let nextId = 1;
 function uid(prefix: string): string {
@@ -76,22 +75,26 @@ function unitsFromTactic(side: Side, tactic: TacticId): FormationUnit[] {
     id: uid(`${side}-${slot.cell}`),
     troop: slot.troop,
     cell: slot.cell as CellId,
-    ability: DEFAULT_ABILITY,
-    cohesion: DEFAULT_COHESION,
+    ability: presets.unitAbility,
+    cohesion: presets.unitCohesion,
   }));
 }
 
-function emptyReserves(): FormationUnit[] {
-  return [];
+function defaultReserves(side: Side): FormationUnit[] {
+  return presets.reserves[side].map((troop, index) => ({
+    id: uid(`${side}-reserve-${index}`),
+    troop,
+    cell: null,
+    ability: presets.unitAbility,
+    cohesion: presets.unitCohesion,
+  }));
 }
 
 function defaultGenerals(): GeneralSlot[] {
-  return [
-    { id: "gen-a1", ability: 12 },
-    { id: "gen-a2", ability: 11 },
-    { id: "gen-b1", ability: 12 },
-    { id: "gen-b2", ability: 11 },
-  ];
+  return presets.generals.map((g) => ({
+    id: g.id,
+    ability: presets.generalAbility,
+  }));
 }
 
 function mutateList(
@@ -197,8 +200,8 @@ export const useFormationStore = create<FormationState>((set, get) => ({
   phase: "formation",
   aField: unitsFromTactic("a", "bulwark"),
   bField: unitsFromTactic("b", "wedge"),
-  aReserves: emptyReserves(),
-  bReserves: emptyReserves(),
+  aReserves: defaultReserves("a"),
+  bReserves: defaultReserves("b"),
   generals: defaultGenerals(),
   hideEnemy: false,
   editingSide: "a",
@@ -228,10 +231,11 @@ export const useFormationStore = create<FormationState>((set, get) => ({
 
   applyTactic(side, tactic) {
     const field = unitsFromTactic(side, tactic);
+    const reserves = defaultReserves(side);
     set(
       side === "a"
-        ? { aField: field, aReserves: emptyReserves(), selectedId: null, heldId: null }
-        : { bField: field, bReserves: emptyReserves(), selectedId: null, heldId: null },
+        ? { aField: field, aReserves: reserves, selectedId: null, heldId: null }
+        : { bField: field, bReserves: reserves, selectedId: null, heldId: null },
     );
   },
 

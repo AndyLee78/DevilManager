@@ -207,6 +207,7 @@ export function FormationCanvas(props: FormationCanvasProps) {
         resolution: 1,
         autoDensity: false,
       });
+      // StrictMode: cleanup may run before init finishes. Only destroy after init.
       if (destroyed) {
         app.destroy(true);
         return;
@@ -269,11 +270,10 @@ export function FormationCanvas(props: FormationCanvasProps) {
     return () => {
       destroyed = true;
       layersRef.current = null;
+      // Do not destroy before init completes — unfinished Application lacks resize hooks.
       if (appRef.current !== null) {
         appRef.current.destroy(true);
         appRef.current = null;
-      } else {
-        app.destroy(true);
       }
       textures.clear();
       host.replaceChildren();

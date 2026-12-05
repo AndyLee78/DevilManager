@@ -4,5 +4,6 @@ coverage
 sim
 docs
 .cursor
+.claude
 pnpm-lock.yaml
 *.md
