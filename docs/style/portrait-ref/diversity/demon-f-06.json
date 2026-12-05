@@ -14,13 +14,13 @@
     "sex":  "f",
     "ageBand":  "30s",
     "axes":  {
-                 "face":  "wide round freckled",
-                 "skin":  "near-white pale lavender",
-                 "hair":  "bright white short pixie",
-                 "body":  "soft curves",
+                 "face":  "delicate oval",
+                 "skin":  "pale lavender",
+                 "hair":  "indigo long soft waves",
+                 "body":  "slender",
                  "mood":  "melancholy"
              },
-    "prompt":  "1990s Japanese RPG character portrait illustration, retro anime style,\ncel shading with hard shadow edges, bold clean outlines, limited muted palette,\nbust shot from chest up, slight three-quarter view, facing viewer,\nvery dark near-black indigo background (#1b1628), flat with no pattern,\ndramatic torchlight from one side, cool rim light,\nmature adult character, detailed eyes, painted on cel, vintage game manual art,\nmatch only the art style of the reference (line weight, cel shading, lighting); the character must be a completely different person with a different face,\nno soft airbrush gradients, no photorealism, no text, no watermark, no signature, no frame,\nclearly adult face and body proportions not youthful not teen,\nopaque clothing not sheer, no nudity, no nipples,\ndemon lord, adult woman early thirties, beautiful demoness, wide round beautiful face with freckles, near-white pale lavender skin, bright white short pixie hair, large sad violet eyes, soft curved build, dark regal armor black-violet opaque, no horns, huge membrane bat wings spreading behind shoulders, dark geometric neck markings, melancholy expression looking slightly down",
+    "prompt":  "1990s Japanese RPG character portrait illustration, retro anime style,\ncel shading with hard shadow edges, bold clean outlines, limited muted palette,\nbust shot from chest up, slight three-quarter view, facing viewer,\nvery dark near-black indigo background (#1b1628), flat with no pattern,\ndramatic torchlight from one side, cool rim light,\nmature adult character, detailed eyes, painted on cel, vintage game manual art,\nmatch only the art style of the reference (line weight, cel shading, lighting); the character must be a completely different person with a different face,\nno soft airbrush gradients, no photorealism, no text, no watermark, no signature, no frame,\nclearly adult face and body proportions not youthful not teen,\nopaque clothing not sheer, no nudity, no nipples,\ndemon lord, adult woman early thirties, beautiful demoness, slender build, delicate oval face, pale lavender skin, indigo long soft wavy hair, violet eyes, light fitted black-violet garb showing silhouette not bulky armor, no horns, large membrane bat wings, faint neck markings, melancholy expression",
     "rating":  {
                    "inspector":  "agent",
                    "date":  "2026-12-05",
@@ -28,7 +28,7 @@
                    "under19Fail":  false,
                    "generationErrors":  false,
                    "pass":  true,
-                   "notes":  "A1-c diversity sheet. Style-only reference. Output 864x1152 below guideline archive size."
+                   "notes":  "A1-d replacement or age-test. Slim female build. Output 864x1152."
                },
     "bloodline":  "shadow"
 }
