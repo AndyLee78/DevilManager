@@ -108,10 +108,12 @@ export interface Expedition {
   crossedSeason: boolean;
 }
 
-/** 공물 수입·지출 한 줄. 항목 종류는 T15에서 정한다. */
+/** 공물 수입·지출 한 줄. 수입은 양수, 지출은 음수. */
+export type LedgerKind = "income.home" | "upkeep.units" | "upkeep.salary" | "upkeep.facilities";
+
 export interface LedgerEntry {
   when: Clock;
-  kind: string;
+  kind: LedgerKind;
   amount: number;
 }
 
@@ -131,4 +133,6 @@ export interface GameState {
   expedition: Expedition | null;
   battleHistory: { kingdomId: string; tactic: TacticId; won: boolean; when: Clock }[];
   log: LedgerEntry[];
+  /** 이번 계절에 원정으로 나가 있던 주 수(부대 id → 주). 훈련에서 뺀다. 계절이 바뀌면 비운다(T15). */
+  awayWeeks: Record<string, number>;
 }

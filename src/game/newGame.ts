@@ -74,5 +74,6 @@ export function newGame(seed: number, content: Content): GameState {
     expedition: null,
     battleHistory: [],
     log: [],
+    awayWeeks: {},
   };
 }
