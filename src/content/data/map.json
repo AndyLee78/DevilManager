@@ -1,0 +1,20 @@
+{
+  "nodes": [
+    { "id": "home", "kind": "home" },
+    { "id": "edel", "kind": "kingdom" },
+    { "id": "bern", "kind": "kingdom" },
+    { "id": "kron", "kind": "kingdom" },
+    { "id": "ruinedWatch", "kind": "dungeon" },
+    { "id": "jackalDen", "kind": "dungeon" },
+    { "id": "kronCanal", "kind": "dungeon" }
+  ],
+  "edges": [
+    { "a": "home", "b": "ruinedWatch", "weeks": 1 },
+    { "a": "home", "b": "jackalDen", "weeks": 2 },
+    { "a": "edel", "b": "home", "weeks": 2 },
+    { "a": "home", "b": "bern", "weeks": 1 },
+    { "a": "bern", "b": "kron", "weeks": 2 },
+    { "a": "bern", "b": "kronCanal", "weeks": 1 },
+    { "a": "kron", "b": "kronCanal", "weeks": 1 }
+  ]
+}

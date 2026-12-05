@@ -144,5 +144,11 @@
   "ui.result.toTitle": "타이틀로",
   "ui.settings.shake": "화면 흔들림",
   "ui.title.start": "전투 시작",
-  "ui.title.lab": "실험실"
+  "ui.title.lab": "실험실",
+  "kingdom.edel": "에델",
+  "kingdom.bern": "베른",
+  "kingdom.kron": "크론",
+  "dungeon.ruinedWatch": "무너진 망루",
+  "dungeon.jackalDen": "들개 굴",
+  "dungeon.kronCanal": "크론 수로"
 }

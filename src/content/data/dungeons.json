@@ -1,0 +1,66 @@
+[
+  {
+    "id": "ruinedWatch",
+    "kind": "frontier",
+    "army": {
+      "bossCell": "F4",
+      "units": [
+        { "cell": "F3", "troop": "shield", "ability": 36, "cohesion": 17 },
+        { "cell": "F4", "troop": "shield", "ability": 38, "cohesion": 20 },
+        { "cell": "F5", "troop": "shield", "ability": 35, "cohesion": 16 },
+        { "cell": "M2", "troop": "priest", "ability": 35, "cohesion": 15 },
+        { "cell": "M3", "troop": "priest", "ability": 36, "cohesion": 18 },
+        { "cell": "M4", "troop": "priest", "ability": 37, "cohesion": 17 },
+        { "cell": "M6", "troop": "priest", "ability": 35, "cohesion": 15 },
+        { "cell": "B1", "troop": "archer", "ability": 35, "cohesion": 16 },
+        { "cell": "B3", "troop": "archer", "ability": 36, "cohesion": 18 },
+        { "cell": "B5", "troop": "archer", "ability": 37, "cohesion": 17 },
+        { "cell": "B7", "troop": "archer", "ability": 35, "cohesion": 15 }
+      ]
+    },
+    "reward": { "tribute": 20 }
+  },
+  {
+    "id": "jackalDen",
+    "kind": "frontier",
+    "army": {
+      "bossCell": "B4",
+      "units": [
+        { "cell": "F2", "troop": "shield", "ability": 35, "cohesion": 58 },
+        { "cell": "F3", "troop": "shield", "ability": 36, "cohesion": 62 },
+        { "cell": "F5", "troop": "shield", "ability": 35, "cohesion": 60 },
+        { "cell": "F6", "troop": "shield", "ability": 35, "cohesion": 56 },
+        { "cell": "M3", "troop": "priest", "ability": 35, "cohesion": 59 },
+        { "cell": "M4", "troop": "priest", "ability": 36, "cohesion": 61 },
+        { "cell": "M5", "troop": "priest", "ability": 35, "cohesion": 57 },
+        { "cell": "B2", "troop": "archer", "ability": 35, "cohesion": 55 },
+        { "cell": "B4", "troop": "archer", "ability": 36, "cohesion": 65 },
+        { "cell": "B5", "troop": "archer", "ability": 35, "cohesion": 58 },
+        { "cell": "B6", "troop": "archer", "ability": 35, "cohesion": 63 }
+      ]
+    },
+    "reward": { "tribute": 20 }
+  },
+  {
+    "id": "kronCanal",
+    "kind": "supply",
+    "targetKingdom": "kron",
+    "army": {
+      "bossCell": "M4",
+      "units": [
+        { "cell": "F2", "troop": "shield", "ability": 51, "cohesion": 32 },
+        { "cell": "F4", "troop": "shield", "ability": 53, "cohesion": 36 },
+        { "cell": "F6", "troop": "shield", "ability": 50, "cohesion": 30 },
+        { "cell": "M3", "troop": "priest", "ability": 52, "cohesion": 34 },
+        { "cell": "M4", "troop": "priest", "ability": 55, "cohesion": 40 },
+        { "cell": "M5", "troop": "priest", "ability": 51, "cohesion": 33 },
+        { "cell": "B1", "troop": "archer", "ability": 50, "cohesion": 31 },
+        { "cell": "B3", "troop": "archer", "ability": 52, "cohesion": 35 },
+        { "cell": "B4", "troop": "archer", "ability": 54, "cohesion": 38 },
+        { "cell": "B5", "troop": "archer", "ability": 52, "cohesion": 34 },
+        { "cell": "B7", "troop": "archer", "ability": 50, "cohesion": 30 }
+      ]
+    },
+    "reward": { "tribute": 0 }
+  }
+]

@@ -91,4 +91,43 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // 기술 설계서: src/game도 엔진처럼 순수하다(UI, DOM, Math.random 금지).
+    files: ["src/game/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            { name: "react", message: "game은 React를 import할 수 없다." },
+            { name: "pixi.js", message: "game은 PixiJS를 import할 수 없다." },
+            { name: "zustand", message: "game은 Zustand를 import할 수 없다." },
+          ],
+          patterns: [
+            { group: ["@ui", "@ui/*"], message: "game은 ui를 import할 수 없다." },
+            { group: ["@render", "@render/*"], message: "game은 render를 import할 수 없다." },
+            {
+              group: ["@platform", "@platform/*"],
+              message: "game은 platform을 import할 수 없다.",
+            },
+          ],
+        },
+      ],
+      "no-restricted-properties": [
+        "error",
+        { object: "Math", property: "random", message: "game의 무작위는 Rng에서만 나온다." },
+        { object: "Date", property: "now", message: "game은 Date.now를 쓸 수 없다." },
+        {
+          object: "performance",
+          property: "now",
+          message: "game은 performance.now를 쓸 수 없다.",
+        },
+      ],
+      "no-restricted-globals": [
+        "error",
+        { name: "window", message: "game은 window를 쓸 수 없다." },
+        { name: "document", message: "game은 document를 쓸 수 없다." },
+      ],
+    },
+  },
 );

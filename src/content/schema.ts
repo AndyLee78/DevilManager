@@ -144,12 +144,200 @@ export const devPresetsSchema = z.strictObject({
   }),
 });
 
+// ---- 2단계 캠페인 콘텐츠 (데이터 명세 8.3) ----
+
+const intRange = z
+  .tuple([z.number().int(), z.number().int()])
+  .refine(([lo, hi]) => lo <= hi, "lo > hi");
+const rowSchema = z.enum(["F", "M", "B"]);
+const tacticIdSchema = z.enum(["bulwark", "wedge", "wings"]);
+export const cultureIdSchema = z.enum([
+  "knight",
+  "arcane",
+  "horse",
+  "naval",
+  "theocracy",
+  "merchant",
+  "mountain",
+]);
+const kingdomSizeIdSchema = z.enum(["minor", "middle", "major"]);
+
+const kingdomSizeSchema = z.strictObject({
+  units: intRange,
+  ability: intRange,
+  cohesion: intRange,
+  generals: intRange,
+  guards: intRange,
+});
+
+export const campaignSchema = z.strictObject({
+  season: z.strictObject({ weeks: z.number().int(), decisions: z.number().int() }),
+  economy: z.strictObject({
+    homeIncome: z.number(),
+    unitUpkeep: z.number(),
+    salary: z.number(),
+    facilityUpkeep: z.number(),
+    expeditionPerUnitWeek: z.number(),
+    foundBase: z.number(),
+    foundPerBarracks: z.number(),
+  }),
+  growth: z.strictObject({
+    drillStatPerWeek: z.number(),
+    drillCohPerWeek: z.number(),
+    formationCohPerWeek: z.number(),
+    jointCohPerWeek: z.number(),
+    jointStatPerWeek: z.number(),
+    capOverFound: z.number(),
+    nearCapRange: z.number(),
+    nearCapMult: z.number(),
+    unitsPerFacility: z.number().int(),
+  }),
+  battleAftermath: z.strictObject({
+    winCoh: z.number(),
+    reserveWinCoh: z.number(),
+    lossCoh: z.number(),
+    routCoh: z.number(),
+  }),
+  intel: z.strictObject({
+    scout: z.strictObject({
+      cost: z.number(),
+      arriveWeeks: intRange,
+      maxLevel: z.number().int(),
+      levelGain: z.number().int(),
+      detect: z.number(),
+    }),
+    force: z.strictObject({
+      cost: z.number(),
+      arriveWeeks: intRange,
+      setLevel: z.number().int(),
+      detect: z.number(),
+    }),
+    confirm: z.strictObject({
+      cost: z.number(),
+      weeks: z.number().int(),
+      setLevel: z.number().int(),
+      detect: z.number(),
+    }),
+    detectSpymasterPerNeg: z.number(),
+    detectWallBonus: z.number(),
+    detectWallThreshold: z.number(),
+    detectMin: z.number(),
+    detectMax: z.number(),
+    seasonDecay: z.number().int(),
+    expeditionDecayEveryWeeks: z.number().int(),
+    bigTransferDecay: z.number().int(),
+  }),
+  news: z.strictObject({ perSeason: intRange, rumorWrong: z.number() }),
+  kingdomAi: z.strictObject({
+    counterWeight: z.number(),
+    counterWeightThreat: z.number(),
+    variantMoves: intRange,
+    reformOnDeclare: z.number(),
+    weeklyShift: z.number(),
+    growthCoh: z.number(),
+    growthStat: z.number(),
+    facilities: z.record(kingdomSizeIdSchema, z.number().int()),
+  }),
+  /** 기획서 9장 시작 로스터. */
+  start: z.strictObject({
+    year: z.number().int(),
+    tribute: z.number(),
+    roster: z.partialRecord(troopIdSchema, z.number().int().nonnegative()),
+    ability: intRange,
+    cohesion: intRange,
+    retainers: z.strictObject({ rows: z.array(rowSchema).min(1), ability: intRange }),
+    facilities: z.strictObject({ training: z.number().int(), barracks: z.number().int() }),
+    formationTactic: tacticIdSchema,
+  }),
+  /** 기획서 10.2절 규모표. guardTopShare는 Q-005의 임시값. */
+  kingdomSizes: z.strictObject({
+    minor: kingdomSizeSchema,
+    middle: kingdomSizeSchema,
+    major: kingdomSizeSchema,
+    guardTopShare: z.number().min(0).max(1),
+  }),
+});
+
+export const mapSchema = z.strictObject({
+  nodes: z.array(
+    z.strictObject({ id: z.string().min(1), kind: z.enum(["home", "kingdom", "dungeon"]) }),
+  ),
+  edges: z.array(
+    z.strictObject({
+      a: z.string().min(1),
+      b: z.string().min(1),
+      weeks: z.number().int().min(1).max(3),
+    }),
+  ),
+});
+
+export const kingdomsSchema = z.array(
+  z.strictObject({
+    id: z.string().min(1),
+    size: kingdomSizeIdSchema,
+    cultures: z.array(cultureIdSchema).min(1),
+    seed: z.number().int(),
+    production: z.number(),
+    wall: z.number(),
+  }),
+);
+
+export const dungeonsSchema = z.array(
+  z.strictObject({
+    id: z.string().min(1),
+    kind: z.enum(["frontier", "supply"]),
+    army: z.strictObject({
+      bossCell: cellIdSchema,
+      units: z
+        .array(
+          z.strictObject({
+            cell: cellIdSchema,
+            troop: troopIdSchema,
+            ability: z.number(),
+            cohesion: z.number(),
+          }),
+        )
+        .min(1),
+    }),
+    reward: z.strictObject({ tribute: z.number() }),
+    targetKingdom: z.string().min(1).optional(),
+  }),
+);
+
+export const culturesSchema = z.record(
+  cultureIdSchema,
+  z.strictObject({ bulwark: z.number(), wedge: z.number(), wings: z.number() }),
+);
+
+const syllables = z.array(z.string().min(1)).min(1);
+
+export const namesSchema = z.strictObject({
+  unitPattern: z.string().min(1),
+  unitPrefixes: z.record(z.enum(["legion", ...cultureIdSchema.options]), syllables),
+  person: z.record(
+    cultureIdSchema,
+    z.strictObject({ front: syllables, middle: syllables, endM: syllables, endF: syllables }),
+  ),
+  demon: z.strictObject({ front: syllables, end: syllables }),
+});
+
+export type CultureId = z.infer<typeof cultureIdSchema>;
+export type KingdomDef = z.infer<typeof kingdomsSchema>[number];
+export type DungeonDef = z.infer<typeof dungeonsSchema>[number];
+export type Campaign = z.infer<typeof campaignSchema>;
+
 export interface Content {
   balance: z.infer<typeof balanceSchema>;
   troops: z.infer<typeof troopsSchema>;
   tactics: z.infer<typeof tacticsSchema>;
   strings: z.infer<typeof stringsSchema>;
   devPresets: z.infer<typeof devPresetsSchema>;
+  campaign: Campaign;
+  map: z.infer<typeof mapSchema>;
+  kingdoms: KingdomDef[];
+  dungeons: DungeonDef[];
+  cultures: z.infer<typeof culturesSchema>;
+  names: z.infer<typeof namesSchema>;
 }
 
 export function parseContentFile<T>(file: string, schema: z.ZodType<T>, data: unknown): T {
