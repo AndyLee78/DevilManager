@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      galmuri:
+        specifier: 2.40.3
+        version: 2.40.3
       pixi.js:
         specifier: ^8.23.0
         version: 8.23.0
@@ -978,6 +981,9 @@ packages:
     resolution: {integrity: sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw==}
     engines: {node: ^8.16.0 || ^10.6.0 || >=11.0.0}
     os: [darwin]
+
+  galmuri@2.40.3:
+    resolution: {integrity: sha512-eXflXih1AWy2J+jWeT5sGVj4PUCb1bMK7lnwKDKMzEd3lx+F6myuxqp6c0eZlD7EMXOicUYaM+FH7DAoQ7mWbw==}
 
   gensync@1.0.0-beta.2:
     resolution: {integrity: sha512-3hN7NaskYvMDLQY55gnW3NQ+mesEAepTqlg+VEbj7zzqEMBVNhzcGYYeqFo/TlYz6eQiFcp1HcsCZO+nGgS8zg==}
@@ -2290,6 +2296,8 @@ snapshots:
 
   fsevents@2.3.3:
     optional: true
+
+  galmuri@2.40.3: {}
 
   gensync@1.0.0-beta.2: {}
 

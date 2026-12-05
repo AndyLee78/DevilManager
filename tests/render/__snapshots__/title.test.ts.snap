@@ -1,0 +1,8 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`타이틀 그림 > 같은 시드면 같은 그림이고, 깃발 프레임은 서로 다르다 1`] = `
+{
+  "backdrop": "d7440476",
+  "fog": "726f6769",
+}
+`;

@@ -2,6 +2,9 @@ import { loadContent } from "@content/load";
 import { t } from "@content/text";
 import type { CellId, Side } from "@engine/battle/types";
 import { useBattleStore, type WatchMode } from "@ui/battle/battleStore";
+import { BACKDROPS } from "@render/art/backdrop";
+import { useSettings } from "@ui/theme/settings";
+import { Win } from "@ui/theme/Win";
 import { aptitudeKeyForTroopCell } from "./aptitudeDisplay";
 import { type FormationUnit, type TacticId, useFormationStore } from "./store";
 
@@ -58,6 +61,8 @@ export function FormationPanel({ onStartBattle }: { onStartBattle: () => void })
   const startGate = useFormationStore((s) => s.startGate);
   const watchMode = useBattleStore((s) => s.watchMode);
   const setWatchMode = useBattleStore((s) => s.setWatchMode);
+  const backdrop = useSettings((s) => s.backdrop);
+  const setBackdrop = useSettings((s) => s.setBackdrop);
 
   const tipTarget = hover ?? focus;
   const gate = startGate();
@@ -65,9 +70,7 @@ export function FormationPanel({ onStartBattle }: { onStartBattle: () => void })
   const reserveSlots = Array.from({ length: maxReserves }, (_, i) => reserves[i]);
 
   return (
-    <aside className="formation-panel">
-      <h2>{t("ui.formation.title")}</h2>
-
+    <Win as="aside" className="formation-panel" title={t("ui.formation.title")}>
       <div className="formation-side-tabs">
         <button
           type="button"
@@ -103,6 +106,22 @@ export function FormationPanel({ onStartBattle }: { onStartBattle: () => void })
         ))}
       </div>
 
+      <h3 className="win-sub-title">{t("ui.formation.backdrop")}</h3>
+      <div className="formation-tactics">
+        {BACKDROPS.map((id) => (
+          <button
+            key={id}
+            type="button"
+            className={backdrop === id ? "active" : undefined}
+            onClick={() => {
+              setBackdrop(id);
+            }}
+          >
+            {t(`ui.backdrop.${id}`)}
+          </button>
+        ))}
+      </div>
+
       <label className="formation-hide">
         <input
           type="checkbox"
@@ -114,7 +133,7 @@ export function FormationPanel({ onStartBattle }: { onStartBattle: () => void })
         {t("ui.formation.hideEnemy")}
       </label>
 
-      <h3>{t("ui.formation.unitList")}</h3>
+      <h3 className="win-sub-title">{t("ui.formation.unitList")}</h3>
       <ul className="formation-unit-list">
         {field
           .filter((u) => u.cell !== null)
@@ -164,7 +183,7 @@ export function FormationPanel({ onStartBattle }: { onStartBattle: () => void })
           })}
       </ul>
 
-      <h3>{t("ui.formation.reserves")}</h3>
+      <h3 className="win-sub-title">{t("ui.formation.reserves")}</h3>
       <ul className="formation-reserves">
         {reserveSlots.map((unit, index) => (
           <li key={unit?.id ?? `empty-${index}`}>
@@ -206,13 +225,13 @@ export function FormationPanel({ onStartBattle }: { onStartBattle: () => void })
       </div>
 
       <div className="formation-start">
-        <button type="button" disabled={!gate.ok} onClick={onStartBattle}>
+        <button type="button" className="primary" disabled={!gate.ok} onClick={onStartBattle}>
           {t("ui.formation.start")}
         </button>
         {!gate.ok && gate.reasonKey !== undefined ? (
           <p className="formation-start-reason">{t(gate.reasonKey)}</p>
         ) : null}
       </div>
-    </aside>
+    </Win>
   );
 }

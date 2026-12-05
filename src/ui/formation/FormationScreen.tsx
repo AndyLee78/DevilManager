@@ -1,8 +1,10 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { t } from "@content/text";
 import type { CellId } from "@engine/battle/types";
 import { FormationCanvas } from "@render/formation/FormationCanvas";
 import { moveFocus } from "@render/layout";
 import { useBattleStore } from "@ui/battle/battleStore";
+import { useSettings } from "@ui/theme/settings";
 import { FormationPanel } from "./FormationPanel";
 import { useFormationStore } from "./store";
 
@@ -25,6 +27,8 @@ export function FormationScreen() {
   const pickOrPlaceAtFocus = useFormationStore((s) => s.pickOrPlaceAtFocus);
   const startFormationBattle = useFormationStore((s) => s.startBattle);
   const beginBattle = useBattleStore((s) => s.beginFromFormation);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const backdrop = useSettings((s) => s.backdrop);
 
   const canvasUnits = useMemo(() => {
     const from = (side: "a" | "b", list: typeof aField) =>
@@ -53,7 +57,7 @@ export function FormationScreen() {
 
   return (
     <div
-      className="formation-screen"
+      className={drawerOpen ? "formation-screen drawer-open" : "formation-screen"}
       tabIndex={0}
       onKeyDown={(e) => {
         if (phase !== "formation") {
@@ -80,6 +84,7 @@ export function FormationScreen() {
     >
       <FormationCanvas
         units={canvasUnits}
+        backdrop={backdrop}
         hideEnemy={hideEnemy}
         interactive={phase === "formation"}
         selectedId={selectedId}
@@ -91,6 +96,16 @@ export function FormationScreen() {
         onPlace={placeOnCell}
         onDragDrop={dragDrop}
       />
+      <button
+        type="button"
+        className="drawer-toggle"
+        aria-expanded={drawerOpen}
+        onClick={() => {
+          setDrawerOpen((v) => !v);
+        }}
+      >
+        {drawerOpen ? t("ui.drawer.close") : t("ui.drawer.open")}
+      </button>
       <FormationPanel
         onStartBattle={() => {
           beginBattle({ aField, bField, aReserves, bReserves, generals });

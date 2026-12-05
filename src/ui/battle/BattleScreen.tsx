@@ -1,8 +1,10 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { loadContent } from "@content/load";
 import { t } from "@content/text";
 import type { CellId, EndReason, MiddleDirective, Side } from "@engine/battle/types";
 import { BattleCanvas } from "@render/battle/BattleCanvas";
+import { useSettings } from "@ui/theme/settings";
+import { Win } from "@ui/theme/Win";
 import { useBattleStore, type PlaybackSpeed, type WatchMode } from "./battleStore";
 
 const content = loadContent();
@@ -20,7 +22,7 @@ function parseCellRow(cell: CellId): string {
   return cell[0] ?? "";
 }
 
-export function BattleScreen({ onBack }: { onBack: () => void }) {
+export function BattleScreen({ onBack, onTitle }: { onBack: () => void; onTitle?: () => void }) {
   const phase = useBattleStore((s) => s.phase);
   const session = useBattleStore((s) => s.session);
   const displayUnits = useBattleStore((s) => s.displayUnits);
@@ -46,6 +48,10 @@ export function BattleScreen({ onBack }: { onBack: () => void }) {
   const queueMiddle = useBattleStore((s) => s.queueMiddle);
   const subsRemaining = useBattleStore((s) => s.subsRemaining);
   const result = useBattleStore((s) => s.result);
+  const backdrop = useSettings((s) => s.backdrop);
+  const screenShake = useSettings((s) => s.screenShake);
+  const setScreenShake = useSettings((s) => s.setScreenShake);
+  const [hudOpen, setHudOpen] = useState(false);
 
   const battleBalance = session?.content.balance ?? content.balance;
   const maxRounds = battleBalance.outcome.maxRounds;
@@ -75,7 +81,17 @@ export function BattleScreen({ onBack }: { onBack: () => void }) {
       battleBalance.substitution.maxSubs;
 
   return (
-    <div className="battle-screen">
+    <div className={hudOpen ? "battle-screen drawer-open" : "battle-screen"}>
+      <button
+        type="button"
+        className="drawer-toggle"
+        aria-expanded={hudOpen}
+        onClick={() => {
+          setHudOpen((o) => !o);
+        }}
+      >
+        {hudOpen ? t("ui.drawer.close") : t("ui.drawer.open")}
+      </button>
       <div className="battle-hud">
         <div className="battle-hud-row">
           <span>{t("ui.battle.round", { current: Math.max(1, round), max: maxRounds })}</span>
@@ -115,6 +131,16 @@ export function BattleScreen({ onBack }: { onBack: () => void }) {
           <button type="button" onClick={openIntervene}>
             {t("ui.battle.intervene")}
           </button>
+          <label className="battle-shake-toggle">
+            <input
+              type="checkbox"
+              checked={screenShake}
+              onChange={(e) => {
+                setScreenShake(e.target.checked);
+              }}
+            />
+            {t("ui.settings.shake")}
+          </label>
         </div>
         {(pendingSubs.length > 0 || Object.keys(pendingMiddle).length > 0) && (
           <p className="battle-pending">{t("ui.battle.pendingNext")}</p>
@@ -136,6 +162,8 @@ export function BattleScreen({ onBack }: { onBack: () => void }) {
 
       <BattleCanvas
         units={displayUnits}
+        backdrop={backdrop}
+        screenShake={screenShake}
         timeline={timeline}
         timeMs={timeMs}
         playing={phase === "playing"}
@@ -152,8 +180,7 @@ export function BattleScreen({ onBack }: { onBack: () => void }) {
       />
 
       {intervening && session !== null && (
-        <div className="battle-intervene">
-          <h3>{t("ui.battle.interveneTitle")}</h3>
+        <Win as="div" className="battle-intervene" title={t("ui.battle.interveneTitle")}>
           <p>{t("ui.battle.interveneHint")}</p>
           <p className="battle-intervene-step">
             {subTarget === null
@@ -206,41 +233,76 @@ export function BattleScreen({ onBack }: { onBack: () => void }) {
           <button type="button" onClick={closeIntervene}>
             {t("ui.battle.interveneClose")}
           </button>
-        </div>
+        </Win>
       )}
 
       {finished && battleResult !== undefined && (
-        <aside className="battle-result">
-          <h2>{t("ui.battle.resultTitle")}</h2>
-          <p>{t("ui.battle.winner", { side: t(sideKey(battleResult.winner)) })}</p>
-          <p>{t(endReasonKey(battleResult.reason))}</p>
-          <p>{t("ui.battle.endRound", { round: battleResult.endRound })}</p>
-          <ul>
-            {battleResult.duels.map((d) => (
-              <li key={d.cell}>
-                {t("ui.battle.duelLine", {
-                  cell: d.cell,
-                  result: t(`ui.battle.duel.${d.result}`),
-                })}
-              </li>
-            ))}
-          </ul>
-          {battleResult.fallenGenerals.length > 0 && (
-            <ul>
-              {battleResult.fallenGenerals.map((g) => (
-                <li key={g.generalId}>
-                  {t("ui.battle.fallenGeneral", {
-                    id: g.generalId,
-                    side: t(sideKey(g.side)),
-                  })}
-                </li>
-              ))}
-            </ul>
+        <Win
+          as="aside"
+          className={battleResult.winner === "a" ? "battle-result victory" : "battle-result defeat"}
+        >
+          <h2 className="result-head">
+            {battleResult.winner === "a" ? t("ui.result.victory") : t("ui.result.defeat")}
+          </h2>
+          <table className="table">
+            <tbody>
+              <tr>
+                <th>{t("ui.result.reason")}</th>
+                <td>{t(endReasonKey(battleResult.reason))}</td>
+              </tr>
+              <tr>
+                <th>{t("ui.result.rounds")}</th>
+                <td>
+                  {t("ui.result.roundValue", { round: battleResult.endRound, max: maxRounds })}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <h3 className="win-sub-title">{t("ui.result.duels")}</h3>
+          {battleResult.duels.length === 0 ? (
+            <p className="dim">{t("ui.result.none")}</p>
+          ) : (
+            <table className="table">
+              <tbody>
+                {battleResult.duels.map((d) => (
+                  <tr key={d.cell}>
+                    <th>{d.cell}</th>
+                    <td
+                      className={d.result === "aWin" ? "gold" : d.result === "bWin" ? "red" : "dim"}
+                    >
+                      {t(`ui.battle.duel.${d.result}`)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           )}
-          <button type="button" onClick={onBack}>
-            {t("ui.formation.back")}
-          </button>
-        </aside>
+          <h3 className="win-sub-title">{t("ui.result.fallen")}</h3>
+          {battleResult.fallenGenerals.length === 0 ? (
+            <p className="dim">{t("ui.result.none")}</p>
+          ) : (
+            <table className="table">
+              <tbody>
+                {battleResult.fallenGenerals.map((g) => (
+                  <tr key={g.generalId}>
+                    <th>{g.generalId}</th>
+                    <td className={g.side === "a" ? "red" : "gold"}>{t(sideKey(g.side))}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          <div className="result-actions">
+            <button type="button" className="active" onClick={onBack}>
+              {t("ui.result.again")}
+            </button>
+            {onTitle !== undefined && (
+              <button type="button" onClick={onTitle}>
+                {t("ui.result.toTitle")}
+              </button>
+            )}
+          </div>
+        </Win>
       )}
     </div>
   );

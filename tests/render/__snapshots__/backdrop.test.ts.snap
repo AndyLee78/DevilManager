@@ -1,0 +1,8 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`전투 배경 > 같은 시드면 같은 그림이다(픽셀 해시 고정) 1`] = `
+{
+  "dungeon": "fe07c781",
+  "field": "ab1ad575",
+}
+`;

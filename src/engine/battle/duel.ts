@@ -2,7 +2,8 @@ import type { Content } from "@content/schema";
 import type { Rng } from "../rng";
 import type { BattleEvent, BattleUnit, DuelSummary, Row, StatId } from "./types";
 
-const DUEL_BAR = 100;
+/** 결투 체력 막대의 시작 값. 화면이 막대 비율을 그릴 때도 쓴다. */
+export const DUEL_BAR = 100;
 
 const DUEL_PAIR: Record<Row, { attack: StatId; defense: StatId }> = {
   F: { attack: "thr", defense: "def" },

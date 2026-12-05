@@ -131,7 +131,7 @@ export function squadStep(troop: TroopId): number {
   return spriteKey(troop) === "cavalry" ? 22 : 15;
 }
 
-function resolvePalette(troop: TroopId, side: Side): Record<string, string> {
+export function resolvePalette(troop: TroopId, side: Side): Record<string, string> {
   const key = spriteKey(troop);
   const colors = TROOP_COLORS[key] ?? TROOP_COLORS.shield!;
   return {
