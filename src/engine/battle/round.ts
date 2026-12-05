@@ -78,6 +78,10 @@ function runInitiativeFire(
       if (unit.cell[0] !== "B" || !unit.alive || unit.stunned) {
         continue;
       }
+      // 교체로 들어온 라운드에는 주도권 사격에 참여하지 않는다(5.4).
+      if (unit.enteredRound === round) {
+        continue;
+      }
       if (
         !own.some(
           (ally) => ally.alive && ally.initiative && laneOf(ally.cell) === laneOf(unit.cell),
@@ -466,18 +470,22 @@ function applyHits(
     let amount = hit.amount;
     let covered = 0;
     if (hit.bypass) {
-      const neighbors = sideUnits(units, hit.dst.side)
-        .filter(
-          (ally) =>
-            ally.alive &&
-            ally !== hit.dst &&
-            Math.abs(laneOf(ally.cell) - laneOf(hit.dst.cell)) === 1,
-        )
-        .map((ally) => ally.cohesion);
-      const cover = coverRatio(neighbors, balance);
-      const reduced = amount * cover;
-      amount *= 1 - cover;
-      covered = reduced;
+      // 교체로 들어온 라운드에는 커버를 받지도 주지도 않는다(5.4).
+      if (hit.dst.enteredRound !== round) {
+        const neighbors = sideUnits(units, hit.dst.side)
+          .filter(
+            (ally) =>
+              ally.alive &&
+              ally !== hit.dst &&
+              ally.enteredRound !== round &&
+              Math.abs(laneOf(ally.cell) - laneOf(hit.dst.cell)) === 1,
+          )
+          .map((ally) => ally.cohesion);
+        const cover = coverRatio(neighbors, balance);
+        const reduced = amount * cover;
+        amount *= 1 - cover;
+        covered = reduced;
+      }
     }
     hit.dst.hp -= amount;
     taken.set(hit.dst, (taken.get(hit.dst) ?? 0) + amount);

@@ -6,6 +6,7 @@ import { resolveDuels } from "./duel";
 import { record } from "./events";
 import { lateOutcome, routWinner, shouldStopForEqualRout, type OutcomeDecision } from "./outcome";
 import { runRound } from "./round";
+import { applySubstitutions } from "./substitution";
 import type {
   BattleEvent,
   BattleInput,
@@ -14,6 +15,7 @@ import type {
   BattleUnit,
   RoundOrders,
   RoundState,
+  UnitInput,
 } from "./types";
 
 export function startBattle(input: BattleInput, content: Content, rng: Rng): BattleSession {
@@ -27,6 +29,13 @@ export function startBattle(input: BattleInput, content: Content, rng: Rng): Bat
   ];
   units = applyCondition(units, content.balance, rng);
   const duels = resolveDuels(units, content.balance, rng, eventSink);
+  const unitSources: Record<string, UnitInput> = {};
+  for (const unit of input.a.units) {
+    unitSources[unit.id] = unit;
+  }
+  for (const unit of input.b.units) {
+    unitSources[unit.id] = unit;
+  }
 
   return {
     input,
@@ -41,8 +50,11 @@ export function startBattle(input: BattleInput, content: Content, rng: Rng): Bat
     events,
     finished: false,
     balance: content.balance,
+    content,
+    unitSources,
     duels,
     fallenGenerals: [],
+    lastSubstitutionFailures: [],
   };
 }
 
@@ -54,6 +66,17 @@ export function stepRound(session: BattleSession, orders: RoundOrders = {}): Bat
   const rng = createRng(session.rngState);
   const recordEvents = session.input.recordEvents !== false;
   const eventSink = recordEvents ? session.events : undefined;
+  const nextRound = session.round + 1;
+
+  // 5.4: 교체는 라운드 단계보다 먼저. 사망 판정 스냅샷은 교체 뒤에 잡는다.
+  session.lastSubstitutionFailures = applySubstitutions(
+    session,
+    orders.substitutions,
+    session.content,
+    nextRound,
+    eventSink,
+  );
+
   const aliveGenerals = session.units.filter((unit) => unit.alive && unit.generalId !== undefined);
 
   const roundState: RoundState = {
