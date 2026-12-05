@@ -22,11 +22,11 @@
   },
   "rating": {
     "checkedBy": "agent",
-    "date": "2026-12-05",
-    "pass": true,
+    "date": "2026-12-06",
+    "pass": false,
     "adult": true,
     "under19Fail": false,
-    "notes": "A3-g hero"
+    "notes": "excluded 2026-12-06: same person as hero.0004 (redraw later in the same art style)"
   },
   "source": {
     "tool": "cursor-generateimage",
