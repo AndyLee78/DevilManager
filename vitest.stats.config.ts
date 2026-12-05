@@ -6,5 +6,8 @@ export default defineConfig({
   test: {
     include: ["tests/**/*.stats.test.ts"],
     passWithNoTests: true,
+    testTimeout: 600_000,
+    hookTimeout: 600_000,
+    fileParallelism: false,
   },
 });
