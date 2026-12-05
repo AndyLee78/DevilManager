@@ -11,7 +11,7 @@
   "expression": "proud",
   "race": "human",
   "axes": {
-    "face": "crooked smile scarred cheek",
+    "face": "teardrop mole cheek",
     "skin": "dark",
     "hair": "black-long",
     "body": "lean",
@@ -20,18 +20,18 @@
   },
   "rating": {
     "checkedBy": "agent",
-    "date": "2026-12-05",
+    "date": "2026-12-06",
     "pass": true,
     "adult": true,
     "under19Fail": false,
-    "notes": "A3-e human general remainder"
+    "notes": "A3-e review redo: dup face axis was 'crooked smile scarred cheek'; unique replacement"
   },
   "source": {
     "tool": "cursor-generateimage",
     "version": "Google Nano Banana Pro (not selectable)",
-    "date": "2026-12-05",
+    "date": "2026-12-06",
     "referenceImage": "docs/style/portrait-ref/ref-5-general-m.png",
-    "prompt": "1990s Japanese RPG character portrait illustration, retro anime style,\ncel shading with hard shadow edges, bold clean outlines, limited muted palette,\nbust shot from chest up, slight three-quarter view, facing viewer,\nvery dark near-black indigo background (#1b1628), flat with no pattern,\ndramatic torchlight from one side, cool rim light,\nmature adult character, detailed eyes, painted on cel, vintage game manual art,\nmatch only the art style of the reference (line weight, cel shading, lighting); the character must be a completely different person with a different face,\nno soft airbrush gradients, no photorealism, no text, no watermark, no signature, no frame,\nclearly adult face and body proportions not youthful not teen,\nopaque clothing not sheer, no nudity, no nipples,\nadult man veteran commander, age 30s, crooked smile scarred cheek face, dark skin, black-long hair, violet eyes, lean build, battle-worn luxurious merchant-noble attire layered silks many rings and chains rich patterns purple emerald gold NO fur, ornament earrings, thin cheek scar, proud expression, fully human NO horns NO demon marks",
+    "prompt": "1990s Japanese RPG character portrait illustration, retro anime style,\ncel shading with hard shadow edges, bold clean outlines, limited muted palette,\nbust shot from chest up, slight three-quarter view, facing viewer,\nvery dark near-black indigo background (#1b1628), flat with no pattern,\ndramatic torchlight from one side, cool rim light,\nmature adult character, detailed eyes, painted on cel, vintage game manual art,\nmatch only the art style of the reference (line weight, cel shading, lighting); the character must be a completely different person with a different face,\nno soft airbrush gradients, no photorealism, no text, no watermark, no signature, no frame,\nclearly adult face and body proportions not youthful not teen,\nopaque clothing not sheer, no nudity, no nipples,\nadult man veteran commander age 30s, FACE FIRST UNIQUE GEOMETRY: teardrop mole cheek, dark skin, black-long hair, violet eyes, lean build,\nbattle-worn luxurious merchant-noble layered silks rings chains rich patterns NO fur, earrings, scar:thin cheek scar, proud expression",
     "pixels": [864, 1152],
     "format": "webp q95"
   }

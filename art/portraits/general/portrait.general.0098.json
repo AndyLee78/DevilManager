@@ -11,7 +11,7 @@
   "expression": "proud",
   "race": "human",
   "axes": {
-    "face": "small-eyed stubborn",
+    "face": "upturned nose soft jaw",
     "skin": "pale",
     "hair": "ash-mid",
     "body": "lean",
@@ -20,18 +20,18 @@
   },
   "rating": {
     "checkedBy": "agent",
-    "date": "2026-12-05",
+    "date": "2026-12-06",
     "pass": true,
     "adult": true,
     "under19Fail": false,
-    "notes": "A3-e human general remainder"
+    "notes": "A3-e review redo: dup face axis was 'small-eyed stubborn'; unique replacement"
   },
   "source": {
     "tool": "cursor-generateimage",
     "version": "Google Nano Banana Pro (not selectable)",
-    "date": "2026-12-05",
+    "date": "2026-12-06",
     "referenceImage": "docs/style/portrait-ref/ref-4-general-f.png",
-    "prompt": "1990s Japanese RPG character portrait illustration, retro anime style,\ncel shading with hard shadow edges, bold clean outlines, limited muted palette,\nbust shot from chest up, slight three-quarter view, facing viewer,\nvery dark near-black indigo background (#1b1628), flat with no pattern,\ndramatic torchlight from one side, cool rim light,\nmature adult character, detailed eyes, painted on cel, vintage game manual art,\nmatch only the art style of the reference (line weight, cel shading, lighting); the character must be a completely different person with a different face,\nno soft airbrush gradients, no photorealism, no text, no watermark, no signature, no frame,\nclearly adult face and body proportions not youthful not teen,\nopaque clothing not sheer, no nudity, no nipples,\nadult woman veteran commander, age 30s, small-eyed stubborn face, pale skin, ash-mid hair, violet eyes, lean build, battle-worn nomadic riding coat fur-trimmed collar braided hair ornaments leather and bronze brown, ornament hairpin, no scar, proud expression, fully human NO horns NO demon marks",
+    "prompt": "1990s Japanese RPG character portrait illustration, retro anime style,\ncel shading with hard shadow edges, bold clean outlines, limited muted palette,\nbust shot from chest up, slight three-quarter view, facing viewer,\nvery dark near-black indigo background (#1b1628), flat with no pattern,\ndramatic torchlight from one side, cool rim light,\nmature adult character, detailed eyes, painted on cel, vintage game manual art,\nmatch only the art style of the reference (line weight, cel shading, lighting); the character must be a completely different person with a different face,\nno soft airbrush gradients, no photorealism, no text, no watermark, no signature, no frame,\nclearly adult face and body proportions not youthful not teen,\nopaque clothing not sheer, no nudity, no nipples,\nadult woman athletic lean build veteran commander age 30s, FACE FIRST UNIQUE GEOMETRY: upturned nose soft jaw, pale skin, ash-mid hair, violet eyes, lean build,\nbattle-worn nomadic riding coat fur-trimmed collar leather and bronze red cords, hairpin, scar:no scar, proud expression",
     "pixels": [864, 1152],
     "format": "webp q95"
   }
