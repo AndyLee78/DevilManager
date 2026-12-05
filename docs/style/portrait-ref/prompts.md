@@ -617,8 +617,10 @@ battle-worn naval officer coat sea-blue sash, no scar, tired expression
 
 ### portrait.general.0032 · sea f 20s
 ```text
-adult woman veteran commander, age 20s, handsome beautiful face, sun-tanned skin, brown mid hair tied back, blue eyes, sturdy broad-shouldered build,
-battle-worn naval officer coat sea-blue sash pearl jewelry, no scar, determined expression
+adult woman veteran commander, age 20s, round eyes wide cheekbones soft full face handsome beautiful,
+sun-tanned skin, brown mid hair tied back, bright blue eyes, athletic sturdy broad-shouldered lean build,
+naval officer coat sea-blue sash pearl and coral jewelry, white and sea-blue cloth coat,
+no fur no heavy plate no leather pauldrons, determined proud expression
 ```
 
 ### portrait.general.0041 · theocracy m 40s
@@ -629,9 +631,8 @@ battle-worn ecclesiastical war vestments white and gold, scar on forehead, cold 
 
 ### portrait.general.0042 · theocracy f 20s
 ```text
-adult woman veteran commander, age 20s, round full cheeks wide cheekbones soft round eyes short rounded chin serene beautiful face,
-very pale skin, ash-blond long hair under white veil mitre-like headdress, deep blue eyes, slim lean build,
-battle-worn ecclesiastical war vestments white and gold holy symbols, no fur no leather armor, no scar, regal expression
+adult woman veteran commander, age 20s, serene beautiful face, very pale skin, blond long hair under white veil, blue eyes, slim lean build,
+battle-worn ecclesiastical war vestments white and gold holy symbols, no scar, regal expression
 ```
 
 ### portrait.general.0051 · merchant m 30s
