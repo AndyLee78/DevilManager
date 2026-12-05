@@ -4,6 +4,7 @@ import { BattleScreen } from "@ui/battle/BattleScreen";
 import { useBattleStore } from "@ui/battle/battleStore";
 import { FormationScreen } from "@ui/formation/FormationScreen";
 import { useFormationStore } from "@ui/formation/store";
+import { TitleScreen, type TitleMenuEntry } from "@ui/title/TitleScreen";
 
 const title = t("app.title");
 
@@ -12,10 +13,10 @@ const LabScreen = import.meta.env.DEV
   ? lazy(() => import("@ui/lab/LabScreen").then((m) => ({ default: m.LabScreen })))
   : null;
 
-type View = "game" | "lab" | "labBattle";
+type View = "title" | "game" | "lab" | "labBattle";
 
 function initialView(): View {
-  return import.meta.env.DEV && window.location.hash === "#lab" ? "lab" : "game";
+  return import.meta.env.DEV && window.location.hash === "#lab" ? "lab" : "title";
 }
 
 export function App() {
@@ -28,6 +29,33 @@ export function App() {
     document.title = title;
   }, []);
 
+  const openLab = () => {
+    window.location.hash = "lab";
+    setView("lab");
+  };
+
+  if (view === "title") {
+    const entries: TitleMenuEntry[] = [
+      {
+        id: "start",
+        label: t("ui.title.start"),
+        onSelect: () => {
+          resetBattle();
+          backToFormation();
+          setView("game");
+        },
+      },
+    ];
+    if (LabScreen !== null) {
+      entries.push({ id: "lab", label: t("ui.title.lab"), onSelect: openLab });
+    }
+    return (
+      <main className="app-shell">
+        <TitleScreen entries={entries} />
+      </main>
+    );
+  }
+
   if (LabScreen !== null && view === "lab") {
     return (
       <main className="app-shell">
@@ -35,7 +63,7 @@ export function App() {
           <LabScreen
             onBack={() => {
               window.location.hash = "";
-              setView("game");
+              setView("title");
             }}
             onOpenBattle={() => {
               setView("labBattle");
@@ -67,6 +95,11 @@ export function App() {
             resetBattle();
             backToFormation();
           }}
+          onTitle={() => {
+            resetBattle();
+            backToFormation();
+            setView("title");
+          }}
         />
       </main>
     );
@@ -76,14 +109,7 @@ export function App() {
     <main className="app-shell">
       <FormationScreen />
       {LabScreen !== null && (
-        <button
-          type="button"
-          className="lab-open-link"
-          onClick={() => {
-            window.location.hash = "lab";
-            setView("lab");
-          }}
-        >
+        <button type="button" className="lab-open-link" onClick={openLab}>
           {t("ui.lab.title")}
         </button>
       )}

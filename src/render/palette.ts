@@ -175,3 +175,23 @@ export const BUST = {
     ["#5c5a70", "#a8a8b8"],
   ],
 } as const;
+
+/** 타이틀 화면 팔레트(16색 이내). 밤하늘 아래 무너진 성채, 혈족 깃발, 안개. */
+export const TITLE_PAL = {
+  ink: "#08070c",
+  sky0: "#0c0a16",
+  sky1: "#140f22",
+  sky2: "#1e1630",
+  star: "#9d927e",
+  moon: "#cfc4a8",
+  moonShade: "#9a8458",
+  hill: "#120e1a",
+  wall: "#0a0810",
+  wallEdge: "#1b1628",
+  window: "#e0703a",
+  banner: "#5a2a6a",
+  bannerDark: "#341a44",
+  emblem: "#e8b84a",
+  fog: "#3a3450",
+  blood: "#c2383a",
+} as const;

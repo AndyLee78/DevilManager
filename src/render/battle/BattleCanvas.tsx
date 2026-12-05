@@ -27,6 +27,8 @@ import { duelStageX, type BattleTimeline, type TimelineCue, type UnitSnapshot } 
 export interface BattleCanvasProps {
   units: UnitSnapshot[];
   backdrop: BackdropId;
+  /** 장군 부대 이탈·레인 붕괴 때 화면을 짧게 흔든다(설정에서 끌 수 있다). */
+  screenShake: boolean;
   timeline: BattleTimeline | null;
   timeMs: number;
   playing: boolean;
@@ -509,6 +511,7 @@ function paint(ctx: PaintContext, p: BattleCanvasProps, now: number) {
     ? activeCues(p.timeline, p.timeMs).find((c) => c.kind === "duel")
     : undefined;
   paintDuelHud(ctx, layers, duelCue, p.timeMs);
+  applyShake(layers, p);
 
   const sorted = [...ctx.toks.values()].sort((a, b) => a.root.y - b.root.y);
   for (const tok of sorted) {
@@ -632,4 +635,28 @@ function paintDuelHud(
       ratio > 0.5 ? FX.hpHigh : ratio > 0.25 ? FX.hpMid : FX.hpLow,
     );
   }
+}
+
+/** 흔들림 길이(ms)와 세기(논리 픽셀). */
+const SHAKE_MS = 320;
+const SHAKE_PX = 3;
+
+function applyShake(layers: PaintLayers, p: BattleCanvasProps): void {
+  const stage = layers.ground.parent;
+  if (stage === null) return;
+  let dx = 0;
+  let dy = 0;
+  if (p.screenShake && p.timeline !== null) {
+    for (const span of p.timeline.highlightSpans) {
+      if (span.reason !== "generalOut" && span.reason !== "frontCollapse") continue;
+      const local = p.timeMs - span.start;
+      if (local < 0 || local >= SHAKE_MS) continue;
+      const fade = 1 - local / SHAKE_MS;
+      dx = Math.round(Math.sin(local * 0.11) * SHAKE_PX * fade);
+      dy = Math.round(Math.cos(local * 0.17) * (SHAKE_PX - 1) * fade);
+      break;
+    }
+  }
+  stage.x = dx;
+  stage.y = dy;
 }
