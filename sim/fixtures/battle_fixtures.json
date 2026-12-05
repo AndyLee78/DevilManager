@@ -1199,7 +1199,7 @@
         "cohesion": 15
       },
       "condSd": 0.0,
-      "battlesPerSide": 300,
+      "battlesPerSide": 3000,
       "expected": 1.0,
       "tolerance": 0.05
     },
@@ -1217,7 +1217,7 @@
         "cohesion": 15
       },
       "condSd": 0.0,
-      "battlesPerSide": 300,
+      "battlesPerSide": 3000,
       "expected": 1.0,
       "tolerance": 0.05
     },
@@ -1235,7 +1235,7 @@
         "cohesion": 15
       },
       "condSd": 0.0,
-      "battlesPerSide": 300,
+      "battlesPerSide": 3000,
       "expected": 1.0,
       "tolerance": 0.05
     },
@@ -1253,7 +1253,7 @@
         "cohesion": 15
       },
       "condSd": 0.0,
-      "battlesPerSide": 300,
+      "battlesPerSide": 3000,
       "expected": 1.0,
       "tolerance": 0.05
     },
@@ -1271,7 +1271,7 @@
         "cohesion": 15
       },
       "condSd": 0.0,
-      "battlesPerSide": 300,
+      "battlesPerSide": 3000,
       "expected": 1.0,
       "tolerance": 0.05
     },
@@ -1289,7 +1289,7 @@
         "cohesion": 15
       },
       "condSd": 0.0,
-      "battlesPerSide": 300,
+      "battlesPerSide": 3000,
       "expected": 1.0,
       "tolerance": 0.05
     },
@@ -1307,7 +1307,7 @@
         "cohesion": 15
       },
       "condSd": 0.0,
-      "battlesPerSide": 300,
+      "battlesPerSide": 3000,
       "expected": 1.0,
       "tolerance": 0.05
     },
@@ -1325,7 +1325,7 @@
         "cohesion": 15
       },
       "condSd": 0.0,
-      "battlesPerSide": 300,
+      "battlesPerSide": 3000,
       "expected": 1.0,
       "tolerance": 0.05
     },
@@ -1343,7 +1343,7 @@
         "cohesion": 15
       },
       "condSd": 0.0,
-      "battlesPerSide": 300,
+      "battlesPerSide": 3000,
       "expected": 1.0,
       "tolerance": 0.05
     },
@@ -1361,7 +1361,7 @@
         "cohesion": 100
       },
       "condSd": 0.0,
-      "battlesPerSide": 300,
+      "battlesPerSide": 3000,
       "expected": 1.0,
       "tolerance": 0.05
     },
@@ -1379,7 +1379,7 @@
         "cohesion": 100
       },
       "condSd": 0.0,
-      "battlesPerSide": 300,
+      "battlesPerSide": 3000,
       "expected": 1.0,
       "tolerance": 0.05
     },
@@ -1397,7 +1397,7 @@
         "cohesion": 100
       },
       "condSd": 0.0,
-      "battlesPerSide": 300,
+      "battlesPerSide": 3000,
       "expected": 1.0,
       "tolerance": 0.05
     },
@@ -1415,7 +1415,7 @@
         "cohesion": 50
       },
       "condSd": 0.0,
-      "battlesPerSide": 300,
+      "battlesPerSide": 3000,
       "expected": 1.0,
       "tolerance": 0.05
     },
@@ -1433,7 +1433,7 @@
         "cohesion": 60
       },
       "condSd": 0.0,
-      "battlesPerSide": 300,
+      "battlesPerSide": 3000,
       "expected": 0.0,
       "tolerance": 0.05
     },
@@ -1451,8 +1451,8 @@
         "cohesion": 50
       },
       "condSd": 0.0,
-      "battlesPerSide": 300,
-      "expected": 0.513,
+      "battlesPerSide": 3000,
+      "expected": 0.489,
       "tolerance": 0.05
     },
     {
@@ -1469,8 +1469,8 @@
         "cohesion": 50
       },
       "condSd": 0.0,
-      "battlesPerSide": 300,
-      "expected": 0.573,
+      "battlesPerSide": 3000,
+      "expected": 0.585,
       "tolerance": 0.05
     },
     {
@@ -1487,8 +1487,8 @@
         "cohesion": 50
       },
       "condSd": 0.0,
-      "battlesPerSide": 300,
-      "expected": 0.17,
+      "battlesPerSide": 3000,
+      "expected": 0.18,
       "tolerance": 0.05
     },
     {
@@ -1505,8 +1505,8 @@
         "cohesion": 50
       },
       "condSd": 0.0,
-      "battlesPerSide": 300,
-      "expected": 0.387,
+      "battlesPerSide": 3000,
+      "expected": 0.41,
       "tolerance": 0.05
     },
     {
@@ -1523,8 +1523,8 @@
         "cohesion": 50
       },
       "condSd": 0.0,
-      "battlesPerSide": 300,
-      "expected": 0.547,
+      "battlesPerSide": 3000,
+      "expected": 0.507,
       "tolerance": 0.05
     },
     {
@@ -1541,8 +1541,8 @@
         "cohesion": 50
       },
       "condSd": 0.0,
-      "battlesPerSide": 300,
-      "expected": 0.813,
+      "battlesPerSide": 3000,
+      "expected": 0.82,
       "tolerance": 0.05
     },
     {
@@ -1559,8 +1559,8 @@
         "cohesion": 50
       },
       "condSd": 0.0,
-      "battlesPerSide": 300,
-      "expected": 0.847,
+      "battlesPerSide": 3000,
+      "expected": 0.823,
       "tolerance": 0.05
     },
     {
@@ -1577,8 +1577,8 @@
         "cohesion": 50
       },
       "condSd": 0.0,
-      "battlesPerSide": 300,
-      "expected": 0.193,
+      "battlesPerSide": 3000,
+      "expected": 0.176,
       "tolerance": 0.05
     },
     {
@@ -1595,8 +1595,8 @@
         "cohesion": 50
       },
       "condSd": 0.0,
-      "battlesPerSide": 300,
-      "expected": 0.507,
+      "battlesPerSide": 3000,
+      "expected": 0.509,
       "tolerance": 0.05
     },
     {
@@ -1615,8 +1615,8 @@
         "cohesion": 60
       },
       "condSd": 0.12,
-      "battlesPerSide": 300,
-      "expected": 0.728,
+      "battlesPerSide": 3000,
+      "expected": 0.732,
       "tolerance": 0.05
     },
     {
@@ -1635,8 +1635,8 @@
         "cohesion": 60
       },
       "condSd": 0.12,
-      "battlesPerSide": 300,
-      "expected": 0.827,
+      "battlesPerSide": 3000,
+      "expected": 0.839,
       "tolerance": 0.05
     },
     {
@@ -1656,8 +1656,8 @@
         "cohesion": 70
       },
       "condSd": 0.12,
-      "battlesPerSide": 300,
-      "expected": 0.422,
+      "battlesPerSide": 3000,
+      "expected": 0.454,
       "tolerance": 0.05
     },
     {
@@ -1676,8 +1676,8 @@
         "cohesion": 70
       },
       "condSd": 0.12,
-      "battlesPerSide": 300,
-      "expected": 0.838,
+      "battlesPerSide": 3000,
+      "expected": 0.823,
       "tolerance": 0.05
     }
   ]
