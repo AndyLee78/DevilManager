@@ -124,3 +124,18 @@ export const DUNGEON_PAL = {
   iron: "#5c5a70",
   line: "#5d4a35",
 } as const;
+
+/** 전투 화면 효과 색. */
+export const FX = {
+  barBack: "#2a1d24",
+  hpHigh: "#7ab050",
+  hpMid: "#e8b84a",
+  hpLow: "#c2383a",
+  morale: "#5a8ad0",
+  heal: "#9af0c8",
+  healDark: "#4fa88a",
+  shot: "#ece3cf",
+  cover: "#a8a8b8",
+  duelBack: "#2a1d24",
+  border: "#c2383a",
+} as const;

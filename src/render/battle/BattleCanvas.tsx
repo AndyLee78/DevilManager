@@ -13,8 +13,10 @@ import {
   hitTestAny,
   parseCell,
 } from "@render/layout";
-import { CELL_SELECTED, DUEL_MARK, FLAG_SIDE, PAL_BASE, TROOP_COLORS } from "@render/palette";
-import { cachedSpriteCanvas, squadCount, squadStep } from "@render/sprites";
+import { CELL_SELECTED, DUEL_MARK, FLAG_SIDE, FX, PAL_BASE, TROOP_COLORS } from "@render/palette";
+import { squadCount, squadStep } from "@render/sprites";
+import { FRAME_COUNTS, FRAME_SIZE, frameCanvas, type Anim } from "@render/art/frames";
+import { drawDigits, digitsWidth } from "@render/art/digits";
 import { setBackdropTexture, type BackdropId } from "@render/art/backdrop";
 import { destroyOwnedTextures, textureFromCanvas } from "@render/textureFromCanvas";
 import { duelStageX, type BattleTimeline, type TimelineCue, type UnitSnapshot } from "./timeline";
@@ -33,28 +35,42 @@ export interface BattleCanvasProps {
 }
 
 function troopBright(troop: string): string {
-  return TROOP_COLORS[troop]?.[0] ?? "#4f74c8";
+  return TROOP_COLORS[troop]?.[0] ?? TROOP_COLORS.shield![0];
 }
 
-function buildToken(troop: TroopId, side: Side, textures: Map<string, Texture>): Container {
-  const root = new Container();
-  const key = `${troop}:${side}`;
+function frameTexture(
+  textures: Map<string, Texture>,
+  troop: TroopId,
+  side: Side,
+  anim: Anim,
+  index: number,
+): Texture {
+  const key = `frame:${troop}:${side}:${anim}:${index}`;
   let tex = textures.get(key);
   if (tex === undefined) {
-    tex = textureFromCanvas(cachedSpriteCanvas(troop, side, false));
+    tex = textureFromCanvas(frameCanvas(troop, side, anim, index));
     textures.set(key, tex);
   }
+  return tex;
+}
+
+function buildToken(
+  troop: TroopId,
+  side: Side,
+  textures: Map<string, Texture>,
+): { root: Container; soldiers: Sprite[] } {
+  const root = new Container();
   const n = squadCount(troop);
   const step = squadStep(troop);
-  const W = tex.width;
-  const H = tex.height;
   const base = -((n - 1) * step) / 2;
+  const soldiers: Sprite[] = [];
   for (const i of [1, 0, 2]) {
     if (i >= n) continue;
-    const sprite = new Sprite(tex);
-    sprite.x = Math.round(base + i * step - W / 2);
-    sprite.y = -(i === 1 ? 3 : 0) + (i === 2 ? 1 : 0) - H;
+    const sprite = new Sprite(frameTexture(textures, troop, side, "idle", 0));
+    sprite.x = Math.round(base + i * step - FRAME_SIZE / 2);
+    sprite.y = -(i === 1 ? 3 : 0) + (i === 2 ? 1 : 0) - FRAME_SIZE;
     root.addChild(sprite);
+    soldiers[i] = sprite;
   }
   const flag = new Graphics();
   const dir = side === "a" ? 1 : -1;
@@ -64,11 +80,15 @@ function buildToken(troop: TroopId, side: Side, textures: Map<string, Texture>):
   flag.rect(dir > 0 ? fx0 + 1 : fx0 - 7, fy, 7, 5).fill(FLAG_SIDE[side]);
   flag.rect(dir > 0 ? fx0 + 1 : fx0 - 7, fy + 4, 7, 1).fill(troopBright(troop));
   root.addChild(flag);
-  return root;
+  return { root, soldiers: soldiers.filter((s) => s !== undefined) };
 }
 
 interface Tok {
   root: Container;
+  soldiers: Sprite[];
+  troop: TroopId;
+  /** 이번 프레임에 정해진 동작. 없으면 대기. */
+  anim: { kind: Anim; index: number } | null;
   bars: Graphics;
   unit: UnitSnapshot;
   ox: number;
@@ -205,7 +225,7 @@ export function BattleCanvas(props: BattleCanvasProps) {
         if (p.playing) {
           p.onFrame(delta);
         }
-        paint(ctx, propsRef.current);
+        paint(ctx, propsRef.current, ts);
       };
       raf = requestAnimationFrame(loop);
     })();
@@ -262,18 +282,41 @@ function rebuildTokens(ctx: PaintContext, props: BattleCanvasProps): void {
   layers.tokens.removeChildren();
   for (const u of props.units) {
     if (!u.alive && props.timeline === null) continue;
-    const root = buildToken(u.troop as TroopId, u.side, ctx.textures);
+    const troop = u.troop as TroopId;
+    const { root, soldiers } = buildToken(troop, u.side, ctx.textures);
     const bars = new Graphics();
     root.addChild(bars);
     const pos = cellAnchor(u.side, u.cell);
     root.x = pos.x;
     root.y = pos.y;
     layers.tokens.addChild(root);
-    ctx.toks.set(u.id, { root, bars, unit: { ...u }, ox: 0, oy: 0, alpha: 1, flash: 0 });
+    ctx.toks.set(u.id, {
+      root,
+      soldiers,
+      troop,
+      anim: null,
+      bars,
+      unit: { ...u },
+      ox: 0,
+      oy: 0,
+      // 앞 라운드에 쓰러진 부대는 보이지 않는다.
+      alpha: u.alive ? 1 : 0,
+      flash: 0,
+    });
   }
 }
 
-function paint(ctx: PaintContext, p: BattleCanvasProps) {
+/** 진행률(0..1)을 동작 프레임 번호로 바꾼다. */
+function frameAt(anim: Anim, u: number): number {
+  return Math.min(FRAME_COUNTS[anim] - 1, Math.floor(Math.max(0, u) * FRAME_COUNTS[anim]));
+}
+
+/** 걷기 프레임 간격(ms). */
+const WALK_STEP_MS = 120;
+/** 대기 숨쉬기 한 프레임 길이(ms). 병사마다 엇갈린다. */
+const IDLE_STEP_MS = 520;
+
+function paint(ctx: PaintContext, p: BattleCanvasProps, now: number) {
   const layers = ctx.layers;
   if (layers === null) return;
   const { fx, highlights } = layers;
@@ -288,6 +331,7 @@ function paint(ctx: PaintContext, p: BattleCanvasProps) {
   for (const tok of ctx.toks.values()) {
     tok.ox = 0;
     tok.oy = 0;
+    tok.anim = null;
     tok.flash = Math.max(0, tok.flash - 1);
   }
 
@@ -319,9 +363,10 @@ function paint(ctx: PaintContext, p: BattleCanvasProps) {
       } else if (c.kind === "out") {
         const tok = ctx.toks.get(c.unitId);
         if (tok) {
-          const u = (p.timeMs - c.at) / c.dur;
-          tok.alpha = Math.max(0, 1 - u);
-          tok.oy = u * 6;
+          const u = Math.min(1, (p.timeMs - c.at) / c.dur);
+          // 쓰러짐 두 프레임을 보여 준 뒤 흐려진다.
+          tok.anim = { kind: "fall", index: frameAt("fall", u * 1.6) };
+          tok.alpha = u < 0.6 ? 1 : Math.max(0, 1 - (u - 0.6) / 0.4);
         }
       }
     }
@@ -331,11 +376,14 @@ function paint(ctx: PaintContext, p: BattleCanvasProps) {
       if (c.kind === "lunge") {
         const tok = ctx.toks.get(c.unitId);
         if (!tok) continue;
-        const u = ease(Math.min(1, local / c.dur));
+        const lin = Math.min(1, local / c.dur);
+        const u = ease(lin);
         const wave = Math.sin(u * Math.PI);
         const dir = tok.unit.side === "a" ? 1 : -1;
-        tok.ox += dir * wave * 10;
-        tok.oy += c.diagonalLane * wave * 4;
+        // 공격 프레임이 동작을 맡고, 위치는 한 걸음만 내딛는다.
+        tok.ox += dir * wave * 4;
+        tok.oy += c.diagonalLane * wave * 3;
+        tok.anim = { kind: "attack", index: frameAt("attack", lin) };
       } else if (c.kind === "flash") {
         const tok = ctx.toks.get(c.unitId);
         if (tok) tok.flash = 6;
@@ -357,7 +405,7 @@ function paint(ctx: PaintContext, p: BattleCanvasProps) {
           y -= Math.sin(u * Math.PI) * 10;
         }
         fx.rect(Math.round(x), Math.round(y), c.crit ? 2 : 1, c.crit ? 2 : 1).fill(
-          c.crit ? DUEL_MARK : "#ece3cf",
+          c.crit ? DUEL_MARK : FX.shot,
         );
       } else if (c.kind === "healFx") {
         const dst = ctx.toks.get(c.dst);
@@ -370,22 +418,26 @@ function paint(ctx: PaintContext, p: BattleCanvasProps) {
             Math.round(dst.root.y - 12 - (local / c.dur) * 16),
             1,
             2,
-          ).fill(s % 2 ? "#9af0c8" : "#4fa88a");
+          ).fill(s % 2 ? FX.heal : FX.healDark);
         }
       } else if (c.kind === "damageNum" || c.kind === "healNum") {
         const tok = ctx.toks.get(c.unitId);
         if (!tok) continue;
         const u = Math.min(1, local / 500);
         const label = c.kind === "healNum" ? `+${c.amount}` : String(c.amount);
-        const color = c.kind === "healNum" ? "#9af0c8" : c.crit ? DUEL_MARK : "#ece3cf";
-        // Approximate with rects — text via Pixi Text if available
-        void label;
-        void color;
-        fx.rect(Math.round(tok.root.x - 4), Math.round(tok.root.y - 34 - u * 10), 8, 2).fill(
-          c.kind === "healNum" ? "#9af0c8" : c.crit ? DUEL_MARK : "#ece3cf",
+        const color = c.kind === "healNum" ? FX.heal : c.crit ? DUEL_MARK : FX.shot;
+        drawDigits(
+          fx,
+          Math.round(tok.root.x - digitsWidth(label) / 2),
+          Math.round(tok.root.y - 36 - u * 10),
+          label,
+          color,
+          PAL_BASE.k,
         );
         if (c.kind === "damageNum" && c.covered > 0) {
-          fx.rect(Math.round(tok.root.x + 6), Math.round(tok.root.y - 28), 3, 4).fill("#a8a8b8");
+          fx.rect(Math.round(tok.root.x + 8), Math.round(tok.root.y - 34 - u * 10), 3, 4).fill(
+            FX.cover,
+          );
         }
       } else if (c.kind === "duel") {
         const a = ctx.toks.get(c.a);
@@ -393,22 +445,29 @@ function paint(ctx: PaintContext, p: BattleCanvasProps) {
         const u = Math.min(1, local / c.dur);
         const mid = duelStageX();
         const laneY = a ? a.root.y : TOP + 100;
+        // 가운데로 걸어 나간 뒤 합을 주고받는다.
+        const approach = Math.min(1, u * 3);
+        const duelAnim = (): { kind: Anim; index: number } => {
+          if (approach < 1) return { kind: "walk", index: Math.floor(local / WALK_STEP_MS) % 2 };
+          const per = c.dur / Math.max(1, c.exchanges.length);
+          return { kind: "attack", index: frameAt("attack", (local % per) / per) };
+        };
         if (a) {
-          a.ox = mid - 20 - a.root.x + cellAnchor(a.unit.side, a.unit.cell).x * 0;
-          // move toward mid
           const home = cellAnchor(a.unit.side, a.unit.cell);
-          a.root.x = home.x + (mid - 18 - home.x) * Math.min(1, u * 3);
+          a.root.x = home.x + (mid - 18 - home.x) * approach;
+          a.anim = duelAnim();
         }
         if (b) {
           const home = cellAnchor(b.unit.side, b.unit.cell);
-          b.root.x = home.x + (mid + 18 - home.x) * Math.min(1, u * 3);
+          b.root.x = home.x + (mid + 18 - home.x) * approach;
+          b.anim = duelAnim();
         }
         // exchange ticks
         const ex = Math.min(
           c.exchanges.length - 1,
           Math.floor(local / (c.dur / Math.max(1, c.exchanges.length))),
         );
-        fx.rect(mid - 20, laneY - 40, 40, 4).fill("#2a1d24");
+        fx.rect(mid - 20, laneY - 40, 40, 4).fill(FX.duelBack);
         fx.rect(mid - 20, laneY - 40, Math.round(40 * ((ex + 1) / c.exchanges.length)), 4).fill(
           DUEL_MARK,
         );
@@ -422,6 +481,7 @@ function paint(ctx: PaintContext, p: BattleCanvasProps) {
           incoming.root.x = back + (home.x - back) * u;
           incoming.root.y = home.y;
           incoming.alpha = u;
+          if (u < 1) incoming.anim = { kind: "walk", index: Math.floor(local / WALK_STEP_MS) % 2 };
         }
         if (c.outUnit) {
           const out = ctx.toks.get(c.outUnit);
@@ -429,6 +489,7 @@ function paint(ctx: PaintContext, p: BattleCanvasProps) {
             const u = ease(Math.min(1, local / c.dur));
             out.ox += (out.unit.side === "a" ? -1 : 1) * u * 30;
             out.alpha = 1 - u;
+            out.anim = { kind: "walk", index: Math.floor(local / WALK_STEP_MS) % 2 };
           }
         }
       }
@@ -452,6 +513,14 @@ function paint(ctx: PaintContext, p: BattleCanvasProps) {
     }
     tok.root.alpha = tok.alpha;
     tok.root.tint = 0xffffff;
+    const anim = tok.anim ?? (tok.flash > 0 ? { kind: "hit" as const, index: 0 } : null);
+    tok.soldiers.forEach((s, i) => {
+      const frame = anim ?? {
+        kind: "idle" as const,
+        index: Math.floor((now + i * 173 + tok.unit.cell.charCodeAt(1) * 97) / IDLE_STEP_MS) % 2,
+      };
+      s.texture = frameTexture(ctx.textures, tok.troop, tok.unit.side, frame.kind, frame.index);
+    });
 
     const stats = hpMap.get(tok.unit.id) ?? {
       hp: tok.unit.hp,
@@ -465,16 +534,14 @@ function paint(ctx: PaintContext, p: BattleCanvasProps) {
     const bx = -bw / 2;
     const by = 2;
     tok.bars.rect(bx - 1, by - 1, bw + 2, 7).fill(PAL_BASE.k);
-    tok.bars.rect(bx, by, bw, 2).fill("#2a1d24");
+    tok.bars.rect(bx, by, bw, 2).fill(FX.barBack);
     tok.bars
       .rect(bx, by, Math.round(bw * ratio), 2)
-      .fill(ratio > 0.5 ? "#7ab050" : ratio > 0.25 ? DUEL_MARK : "#c2383a");
-    tok.bars.rect(bx, by + 3, bw, 2).fill("#2a1d24");
-    tok.bars.rect(bx, by + 3, Math.round(bw * mRatio), 2).fill("#5a8ad0");
+      .fill(ratio > 0.5 ? FX.hpHigh : ratio > 0.25 ? FX.hpMid : FX.hpLow);
+    tok.bars.rect(bx, by + 3, bw, 2).fill(FX.barBack);
+    tok.bars.rect(bx, by + 3, Math.round(bw * mRatio), 2).fill(FX.morale);
   }
 
-  fx.rect(0, 0, LOGICAL_W, 14).fill("#0e0b14");
-  fx.rect(0, 14, LOGICAL_W, 1).fill("#d8c79a");
-  fx.rect(0, FIELD_BOTTOM, LOGICAL_W, 1).fill("#d8c79a");
   void MID_X;
+  void FIELD_BOTTOM;
 }
