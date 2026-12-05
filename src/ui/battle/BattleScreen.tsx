@@ -169,7 +169,7 @@ export function BattleScreen({ onBack }: { onBack: () => void }) {
                   <button
                     key={r.id}
                     type="button"
-                    disabled={!canQueueMore}
+                    disabled={!canQueueMore || pendingSubs.some((s) => s.inReserveId === r.id)}
                     onClick={() => {
                       queueReserveIn(r.id);
                     }}

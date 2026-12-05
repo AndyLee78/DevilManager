@@ -113,6 +113,9 @@ function applyOne(
     ...(outUnit === undefined ? {} : { outUnit: outUnit.id }),
     inUnit: incoming.id,
     cell,
+    hp: incoming.hp,
+    maxHp: incoming.maxHp,
+    morale: incoming.morale,
   });
   return undefined;
 }

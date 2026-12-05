@@ -339,6 +339,29 @@ describe("교체", () => {
     );
   });
 
+  it("교체 이벤트에 들어온 부대의 입장 시점 체력·사기가 실린다", () => {
+    const quiet = quietContent(content);
+    const input: BattleInput = {
+      a: army([fieldUnit("a-f4", "shield", "F4", 70, 40)], [reserve("r1", "priest", 70, 40)]),
+      b: army([fieldUnit("b-f5", "shield", "F5")]),
+      recordEvents: true,
+    };
+    const session = startBattle(input, quiet, createRng(1));
+    stepRound(session, {
+      substitutions: [{ side: "a", outUnitId: "a-f4", inReserveId: "r1" }],
+    });
+    const sub = session.events.find((e) => e.t === "sub");
+    expect(sub).toBeDefined();
+    if (sub?.t !== "sub") return;
+    const incoming = findUnit(session.units, "r1");
+    expect(sub.maxHp).toBe(incoming.maxHp);
+    expect(sub.hp).toBe(incoming.maxHp);
+    expect(sub.morale).toBeCloseTo(
+      quiet.balance.unit.moraleBase + 40 * quiet.balance.unit.moralePerCohesion,
+      4,
+    );
+  });
+
   it("교체로 빠진 장군 부대는 사망 판정을 받지 않는다", () => {
     const quiet = quietContent(content);
     const input: BattleInput = {

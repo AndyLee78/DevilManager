@@ -290,6 +290,13 @@ function paint(ctx: PaintContext, p: BattleCanvasProps) {
   }
 
   if (p.timeline) {
+    // 교체로 들어올 부대는 입장 연출이 시작되기 전까지 숨긴다.
+    for (const c of p.timeline.cues) {
+      if (c.kind === "sub" && c.at > p.timeMs) {
+        const incoming = ctx.toks.get(c.inUnit);
+        if (incoming) incoming.alpha = 0;
+      }
+    }
     // Apply latest hp/morale cues up to timeMs
     for (const c of p.timeline.cues) {
       if (c.at > p.timeMs) break;

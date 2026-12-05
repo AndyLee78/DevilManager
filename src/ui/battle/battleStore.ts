@@ -150,6 +150,42 @@ function highlightRate(t: number, timeline: BattleTimeline): number {
   return 8;
 }
 
+/**
+ * 이번 라운드에 교체로 들어온 부대를 표시 스냅숏에 더한다.
+ * 들어온 부대는 stepRound 전에는 예비대라 before에 없으므로, 입장 시점 값은 sub 이벤트에서 읽는다.
+ */
+export function withIncomingSubs(
+  before: UnitSnapshot[],
+  session: BattleSession,
+  round: number,
+): UnitSnapshot[] {
+  const out = [...before];
+  for (const e of session.events) {
+    if (e.t !== "sub" || e.round !== round) {
+      continue;
+    }
+    if (out.some((u) => u.id === e.inUnit)) {
+      continue;
+    }
+    const unit = session.units.find((u) => u.id === e.inUnit);
+    if (unit === undefined) {
+      continue;
+    }
+    out.push({
+      id: unit.id,
+      side: e.side,
+      cell: e.cell,
+      troop: unit.troop,
+      hp: e.hp,
+      maxHp: e.maxHp,
+      morale: e.morale,
+      alive: true,
+      generalId: unit.generalId,
+    });
+  }
+  return out;
+}
+
 function runToEnd(session: BattleSession, orders: RoundOrders): void {
   while (!isFinished(session)) {
     stepRound(session, orders);
@@ -272,13 +308,25 @@ export const useBattleStore = create<BattleState>((set, get) => ({
     if (target === null || state.session === null) {
       return;
     }
-    const max = content.balance.substitution.maxSubs;
-    const pendingForSide = state.pendingSubs.filter((s) => s.side === target.side).length;
-    // Cap the queue by applied + already-queued; display remaining uses applied only.
-    if (state.session.subsUsed[target.side] + pendingForSide >= max) {
+    if (!state.session.reserves[target.side].some((r) => r.id === inReserveId)) {
       return;
     }
-    if (!state.session.reserves[target.side].some((r) => r.id === inReserveId)) {
+    if (state.pendingSubs.some((s) => s.inReserveId === inReserveId)) {
+      return;
+    }
+    // 같은 칸을 겨냥한 예약은 새 것으로 바꾼다.
+    const others = state.pendingSubs.filter(
+      (s) =>
+        !(
+          s.side === target.side &&
+          ((target.outUnitId !== undefined && s.outUnitId === target.outUnitId) ||
+            (target.emptyCell !== undefined && s.emptyCell === target.emptyCell))
+        ),
+    );
+    const max = content.balance.substitution.maxSubs;
+    const pendingForSide = others.filter((s) => s.side === target.side).length;
+    // Cap the queue by applied + already-queued; display remaining uses applied only.
+    if (state.session.subsUsed[target.side] + pendingForSide >= max) {
       return;
     }
     const sub: Substitution = {
@@ -289,7 +337,7 @@ export const useBattleStore = create<BattleState>((set, get) => ({
         : { emptyCell: target.emptyCell }),
     };
     set({
-      pendingSubs: [...state.pendingSubs, sub],
+      pendingSubs: [...others, sub],
       intervening: false,
       phase: "paused",
       subTarget: null,
@@ -332,14 +380,15 @@ export const useBattleStore = create<BattleState>((set, get) => ({
       const before = snapshotUnits(session.units);
       const orders = drainOrders(state);
       stepRound(session, orders);
+      const shown = withIncomingSubs(before, session, session.round);
       const timeline = buildRoundTimeline(
         session.round,
         eventsForRound(session, session.round),
-        before,
+        shown,
       );
       set({
         session,
-        displayUnits: before,
+        displayUnits: shown,
         timeline,
         scene: "round",
         timeMs: 0,
@@ -369,14 +418,15 @@ export const useBattleStore = create<BattleState>((set, get) => ({
     const before = snapshotUnits(session.units);
     const orders = drainOrders(state);
     stepRound(session, orders);
+    const shown = withIncomingSubs(before, session, session.round);
     const timeline = buildRoundTimeline(
       session.round,
       eventsForRound(session, session.round),
-      before,
+      shown,
     );
     set({
       session,
-      displayUnits: before,
+      displayUnits: shown,
       timeline,
       scene: "round",
       timeMs: 0,

@@ -151,4 +151,51 @@ describe("battle store substitutions", () => {
     expect(target?.emptyCell).toBe(dead.cell);
     expect(target?.outUnitId).toBeUndefined();
   });
+  it("들어온 부대가 입장 라운드의 표시 스냅숏과 타임라인에 있다", () => {
+    startPlaying();
+    finishDuels();
+    const state = useBattleStore.getState();
+    const victim = state.session!.units.find((u) => u.side === "a" && u.alive && u.cell === "F3")!;
+    const reserveId = state.session!.reserves.a[0]!.id;
+    state.openIntervene();
+    state.selectSubTarget("a", "F3");
+    useBattleStore.getState().queueReserveIn(reserveId);
+    useBattleStore.getState().onSceneEnded();
+
+    const after = useBattleStore.getState();
+    const sub = after.session!.events.find((e) => e.t === "sub" && e.outUnit === victim.id);
+    expect(sub).toBeDefined();
+    if (sub === undefined || sub.t !== "sub") return;
+    const shown = after.displayUnits.find((u) => u.id === sub.inUnit);
+    expect(shown).toBeDefined();
+    expect(shown!.cell).toBe("F3");
+    expect(shown!.hp).toBe(sub.hp);
+    expect(shown!.maxHp).toBe(sub.maxHp);
+    expect(shown!.morale).toBe(sub.morale);
+    expect(after.timeline!.cues.some((c) => c.kind === "sub" && c.inUnit === sub.inUnit)).toBe(
+      true,
+    );
+  });
+
+  it("같은 예비대는 두 번 예약되지 않고, 같은 칸 예약은 새 것으로 바뀐다", () => {
+    startPlaying();
+    finishDuels();
+    const state = useBattleStore.getState();
+    const [r0, r1] = state.session!.reserves.a;
+
+    state.openIntervene();
+    useBattleStore.getState().selectSubTarget("a", "F3");
+    useBattleStore.getState().queueReserveIn(r0!.id);
+    useBattleStore.getState().openIntervene();
+    useBattleStore.getState().selectSubTarget("a", "F4");
+    useBattleStore.getState().queueReserveIn(r0!.id);
+    expect(useBattleStore.getState().pendingSubs).toHaveLength(1);
+
+    useBattleStore.getState().openIntervene();
+    useBattleStore.getState().selectSubTarget("a", "F3");
+    useBattleStore.getState().queueReserveIn(r1!.id);
+    const pending = useBattleStore.getState().pendingSubs;
+    expect(pending).toHaveLength(1);
+    expect(pending[0]!.inReserveId).toBe(r1!.id);
+  });
 });
