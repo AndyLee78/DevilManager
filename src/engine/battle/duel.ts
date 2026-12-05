@@ -1,6 +1,6 @@
 import type { Content } from "@content/schema";
 import type { Rng } from "../rng";
-import type { BattleEvent, BattleUnit, Row, StatId } from "./types";
+import type { BattleEvent, BattleUnit, DuelSummary, Row, StatId } from "./types";
 
 const DUEL_BAR = 100;
 
@@ -19,16 +19,18 @@ export function resolveDuels(
   balance: Content["balance"],
   rng: Rng,
   events: BattleEvent[] | undefined,
-): void {
+): DuelSummary[] {
   const sideA = units.filter((unit) => unit.side === "a");
   const sideB = units.filter((unit) => unit.side === "b");
+  const duels: DuelSummary[] = [];
   for (const a of sideA) {
     for (const b of sideB) {
       if (a.cell === b.cell) {
-        fight(a, b, balance, rng, events);
+        duels.push(fight(a, b, balance, rng, events));
       }
     }
   }
+  return duels;
 }
 
 function fight(
@@ -37,7 +39,7 @@ function fight(
   balance: Content["balance"],
   rng: Rng,
   events: BattleEvent[] | undefined,
-): void {
+): DuelSummary {
   const pair = DUEL_PAIR[rowOf(a.cell)];
   let aBar = DUEL_BAR;
   let bBar = DUEL_BAR;
@@ -89,6 +91,7 @@ function fight(
     result,
     rout,
   });
+  return { cell: a.cell, result, rout };
 }
 
 function rowOf(cell: BattleUnit["cell"]): Row {

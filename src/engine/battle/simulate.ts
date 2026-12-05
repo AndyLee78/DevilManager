@@ -1,0 +1,152 @@
+import type { Content } from "@content/schema";
+import type { Rng } from "../rng";
+import { createRng } from "../rng";
+import { applyCondition, buildArmy } from "./build";
+import { resolveDuels } from "./duel";
+import { record } from "./events";
+import { lateOutcome, routWinner, shouldStopForEqualRout, type OutcomeDecision } from "./outcome";
+import { runRound } from "./round";
+import type {
+  BattleEvent,
+  BattleInput,
+  BattleResult,
+  BattleSession,
+  BattleUnit,
+  RoundOrders,
+  RoundState,
+} from "./types";
+
+export function startBattle(input: BattleInput, content: Content, rng: Rng): BattleSession {
+  const recordEvents = input.recordEvents !== false;
+  const events: BattleEvent[] = [];
+  const eventSink = recordEvents ? events : undefined;
+
+  let units: BattleUnit[] = [
+    ...buildArmy(input.a, "a", content),
+    ...buildArmy(input.b, "b", content),
+  ];
+  units = applyCondition(units, content.balance, rng);
+  const duels = resolveDuels(units, content.balance, rng, eventSink);
+
+  return {
+    input,
+    round: 0,
+    units,
+    reserves: {
+      a: [...(input.a.reserves ?? [])],
+      b: [...(input.b.reserves ?? [])],
+    },
+    subsUsed: { a: 0, b: 0 },
+    rngState: rng.getState(),
+    events,
+    finished: false,
+    balance: content.balance,
+    duels,
+    fallenGenerals: [],
+  };
+}
+
+export function stepRound(session: BattleSession, orders: RoundOrders = {}): BattleSession {
+  if (session.finished) {
+    return session;
+  }
+
+  const rng = createRng(session.rngState);
+  const recordEvents = session.input.recordEvents !== false;
+  const eventSink = recordEvents ? session.events : undefined;
+  const aliveGenerals = session.units.filter((unit) => unit.alive && unit.generalId !== undefined);
+
+  const roundState: RoundState = {
+    round: session.round,
+    units: session.units,
+    events: session.events,
+    recordEvents,
+  };
+  runRound(roundState, orders, session.balance, rng);
+  session.round = roundState.round;
+
+  rollFallenGenerals(session, aliveGenerals, rng);
+  session.rngState = rng.getState();
+
+  const decision = decideAfterRound(session);
+  if (decision) {
+    finalize(session, decision, eventSink);
+  }
+  return session;
+}
+
+export function isFinished(session: BattleSession): boolean {
+  return session.finished;
+}
+
+export function finishBattle(session: BattleSession): BattleResult {
+  if (session.result !== undefined) {
+    return session.result;
+  }
+  const decision = lateOutcome(session.units);
+  const recordEvents = session.input.recordEvents !== false;
+  finalize(session, decision, recordEvents ? session.events : undefined);
+  if (session.result === undefined) {
+    throw new Error("finishBattle failed to produce a result");
+  }
+  return session.result;
+}
+
+export function simulateBattle(input: BattleInput, content: Content, rng: Rng): BattleResult {
+  const session = startBattle(input, content, rng);
+  while (!isFinished(session)) {
+    stepRound(session, {});
+  }
+  return finishBattle(session);
+}
+
+function decideAfterRound(session: BattleSession): OutcomeDecision | undefined {
+  const immediate = routWinner(session.units, session.balance);
+  if (immediate) {
+    return immediate;
+  }
+  if (shouldStopForEqualRout(session.units, session.balance)) {
+    return lateOutcome(session.units);
+  }
+  if (session.round >= session.balance.outcome.maxRounds) {
+    return lateOutcome(session.units);
+  }
+  return undefined;
+}
+
+function rollFallenGenerals(session: BattleSession, previouslyAlive: BattleUnit[], rng: Rng): void {
+  for (const unit of previouslyAlive) {
+    if (unit.alive || unit.generalId === undefined) {
+      continue;
+    }
+    const diedRoll = rng.chance(session.balance.general.deathChance);
+    session.fallenGenerals.push({
+      generalId: unit.generalId,
+      side: unit.side,
+      diedRoll,
+    });
+  }
+}
+
+function finalize(
+  session: BattleSession,
+  decision: OutcomeDecision,
+  events: BattleEvent[] | undefined,
+): void {
+  session.finished = true;
+  record(events, {
+    t: "end",
+    round: session.round,
+    winner: decision.winner,
+    reason: decision.reason,
+  });
+  session.result = {
+    winner: decision.winner,
+    endRound: session.round,
+    reason: decision.reason,
+    duels: session.duels,
+    survivors: decision.survivors,
+    fallenGenerals: session.fallenGenerals,
+    events: session.input.recordEvents === false ? [] : session.events,
+  };
+}
