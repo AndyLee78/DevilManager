@@ -1,0 +1,28 @@
+{
+    "id":  "portrait-ref.candidate.general-2-c",
+    "slot":  "general-2",
+    "variant":  "c",
+    "tool":  "cursor-generateimage",
+    "backend":  "Google Nano Banana Pro (Cursor changelog; not selectable)",
+    "date":  "2026-12-05",
+    "pixels":  [
+                   864,
+                   1152
+               ],
+    "aspectRatio":  "3:4",
+    "referenceImage":  "docs/style/portrait-ref/anchor/princess-test.png",
+    "sourceFile":  "out/portraits/general-2-04.jpg",
+    "prompt":  "1990s Japanese RPG character portrait illustration, retro anime style,\ncel shading with hard shadow edges, bold clean outlines, limited muted palette,\nbust shot from chest up, slight three-quarter view, facing viewer,\ndark solid indigo background, dramatic torchlight from one side, cool rim light,\nmature adult character, detailed eyes, painted on cel, vintage game manual art,\nsame line weight, cel shading steps, and lighting direction as the reference image,\nbackground near hex #1b1628 very dark indigo-violet, no pattern or texture on background,\nno soft airbrush gradients, no photorealism, no text, no watermark, no signature, no frame,\nclearly adult face and body proportions not youthful not teen,\nopaque clothing not sheer, no nudity, no nipples,\nadult woman veteran commander, age 30s, brown-braided hair, blue eyes, fair skin,\nbattle-worn naval officer coat sea-blue sash pearl and coral jewelry,\nearrings, no scar, determined cold expression",
+    "rating":  {
+                   "under19Fail":  false,
+                   "allure15":  "none-or-mild",
+                   "inspector":  "agent",
+                   "notes":  "Cel shading and dark #1b1628-range background checked visually. Output below guideline 1024x1365 and 2048x2731 archive target.",
+                   "date":  "2026-12-05",
+                   "generationErrors":  false,
+                   "adult":  true
+               },
+    "culture":  "sea",
+    "sex":  "f",
+    "ageBand":  "30s"
+}
