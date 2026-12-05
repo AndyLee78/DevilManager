@@ -1,0 +1,82 @@
+{
+  "season": { "weeks": 12, "decisions": 3 },
+  "economy": {
+    "homeIncome": 100,
+    "unitUpkeep": 5,
+    "salary": 4,
+    "facilityUpkeep": 8,
+    "expeditionPerUnitWeek": 0.5,
+    "foundBase": 30,
+    "foundPerBarracks": 10
+  },
+  "growth": {
+    "drillStatPerWeek": 0.25,
+    "drillCohPerWeek": 0.25,
+    "formationCohPerWeek": 0.5,
+    "jointCohPerWeek": 0.5,
+    "jointStatPerWeek": 0.05,
+    "capOverFound": 25,
+    "nearCapRange": 5,
+    "nearCapMult": 0.5,
+    "unitsPerFacility": 2
+  },
+  "battleAftermath": { "winCoh": 4, "reserveWinCoh": 2, "lossCoh": 1, "routCoh": -5 },
+  "intel": {
+    "scout": { "cost": 10, "arriveWeeks": [2, 4], "maxLevel": 2, "levelGain": 2, "detect": 0.1 },
+    "force": { "cost": 25, "arriveWeeks": [3, 6], "setLevel": 3, "detect": 0.25 },
+    "confirm": { "cost": 5, "weeks": 1, "setLevel": 3, "detect": 0.1 },
+    "detectSpymasterPerNeg": -0.001,
+    "detectWallBonus": 0.05,
+    "detectWallThreshold": 20,
+    "detectMin": 0.03,
+    "detectMax": 0.6,
+    "seasonDecay": 1,
+    "expeditionDecayEveryWeeks": 3,
+    "bigTransferDecay": 1
+  },
+  "news": { "perSeason": [3, 6], "rumorWrong": 0.2 },
+  "kingdomAi": {
+    "counterWeight": 4,
+    "counterWeightThreat": 6,
+    "variantMoves": [1, 2],
+    "reformOnDeclare": 0.5,
+    "weeklyShift": 0.15,
+    "growthCoh": 6,
+    "growthStat": 1,
+    "facilities": { "minor": 1, "middle": 2, "major": 3 }
+  },
+  "start": {
+    "year": 1,
+    "tribute": 100,
+    "roster": { "shield": 4, "priest": 4, "archer": 3 },
+    "ability": [40, 46],
+    "cohesion": [15, 25],
+    "retainers": { "rows": ["F", "B"], "ability": [60, 70] },
+    "facilities": { "training": 1, "barracks": 1 },
+    "formationTactic": "bulwark"
+  },
+  "kingdomSizes": {
+    "minor": {
+      "units": [13, 14],
+      "ability": [50, 65],
+      "cohesion": [20, 60],
+      "generals": [1, 2],
+      "guards": [1, 2]
+    },
+    "middle": {
+      "units": [15, 17],
+      "ability": [60, 75],
+      "cohesion": [30, 70],
+      "generals": [3, 5],
+      "guards": [1, 2]
+    },
+    "major": {
+      "units": [18, 22],
+      "ability": [70, 85],
+      "cohesion": [40, 85],
+      "generals": [6, 9],
+      "guards": [1, 2]
+    },
+    "guardTopShare": 0.2
+  }
+}

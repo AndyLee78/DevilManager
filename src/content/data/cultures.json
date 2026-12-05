@@ -1,0 +1,9 @@
+{
+  "knight": { "bulwark": 5, "wedge": 3, "wings": 2 },
+  "arcane": { "bulwark": 2, "wedge": 6, "wings": 2 },
+  "horse": { "bulwark": 2, "wedge": 2, "wings": 6 },
+  "sea": { "bulwark": 3, "wedge": 4, "wings": 3 },
+  "theocracy": { "bulwark": 6, "wedge": 2, "wings": 2 },
+  "merchant": { "bulwark": 3, "wedge": 3, "wings": 4 },
+  "mountain": { "bulwark": 6, "wedge": 3, "wings": 1 }
+}

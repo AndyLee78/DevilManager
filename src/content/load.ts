@@ -1,11 +1,23 @@
 import balanceData from "@content/data/balance.json";
+import campaignData from "@content/data/campaign.json";
+import culturesData from "@content/data/cultures.json";
+import dungeonsData from "@content/data/dungeons.json";
+import kingdomsData from "@content/data/kingdoms.json";
+import mapData from "@content/data/map.json";
+import namesData from "@content/data/names.ko.json";
 import devPresetsData from "@content/data/dev-presets.json";
 import stringsData from "@content/data/strings.ko.json";
 import tacticsData from "@content/data/tactics.json";
 import troopsData from "@content/data/troops.json";
 import {
   balanceSchema,
+  campaignSchema,
+  culturesSchema,
   devPresetsSchema,
+  dungeonsSchema,
+  kingdomsSchema,
+  mapSchema,
+  namesSchema,
   parseContentFile,
   stringsSchema,
   tacticsSchema,
@@ -20,5 +32,11 @@ export function loadContent(): Content {
     tactics: parseContentFile("tactics.json", tacticsSchema, tacticsData),
     strings: parseContentFile("strings.ko.json", stringsSchema, stringsData),
     devPresets: parseContentFile("dev-presets.json", devPresetsSchema, devPresetsData),
+    campaign: parseContentFile("campaign.json", campaignSchema, campaignData),
+    map: parseContentFile("map.json", mapSchema, mapData),
+    kingdoms: parseContentFile("kingdoms.json", kingdomsSchema, kingdomsData),
+    dungeons: parseContentFile("dungeons.json", dungeonsSchema, dungeonsData),
+    cultures: parseContentFile("cultures.json", culturesSchema, culturesData),
+    names: parseContentFile("names.ko.json", namesSchema, namesData),
   };
 }

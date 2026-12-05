@@ -1,0 +1,123 @@
+import type { Content } from "@content/schema";
+import { aptStep } from "@engine/battle/build";
+import type { CellId, Row } from "@engine/battle/types";
+import type { Rng } from "@engine/rng";
+import type { FormationState, TacticId, UnitState } from "./types";
+
+/**
+ * 기획서 10.2절 「편성 규칙」의 부대 배정. 첫 편성(T14)과 왕국 AI(T16)가 함께 쓴다.
+ * 변형(같은 열 빈 칸으로 옮기기)과 대응 가중치는 T16에서 더한다.
+ */
+
+export const TACTIC_IDS: readonly TacticId[] = ["bulwark", "wedge", "wings"];
+
+/** 가중치로 전술 하나를 뽑는다. 가중치 합이 0이면 오류. */
+export function pickTactic(weights: Record<TacticId, number>, rng: Rng): TacticId {
+  const total = TACTIC_IDS.reduce((sum, t) => sum + weights[t], 0);
+  if (!(total > 0)) {
+    throw new Error("tactic weights sum to zero");
+  }
+  let roll = rng.next() * total;
+  for (const t of TACTIC_IDS) {
+    roll -= weights[t];
+    if (roll < 0) {
+      return t;
+    }
+  }
+  return TACTIC_IDS[TACTIC_IDS.length - 1]!;
+}
+
+function cellRow(cell: CellId): Row {
+  return cell[0] as Row;
+}
+
+function cellLane(cell: CellId): number {
+  return Number(cell[1]);
+}
+
+export function unitAptitude(unit: UnitState, cell: CellId, content: Content): number {
+  const troop = content.troops.find((t) => t.id === unit.troop);
+  if (troop === undefined) {
+    throw new Error(`unknown troop ${unit.troop}`);
+  }
+  const base = aptStep(
+    troop.natural,
+    cellRow(cell),
+    cellLane(cell),
+    content.balance.grid.hybridLanes,
+  );
+  return base + (unit.aptitudeBonus[cell] ?? 0);
+}
+
+const ROW_ORDER: Record<Row, number> = { F: 0, M: 1, B: 2 };
+const CENTER_LANE = 4;
+
+/** 전열 먼저, 같은 열이면 가운데 레인에 가까운 칸 먼저. */
+function frontCenterOrder(a: CellId, b: CellId): number {
+  const byRow = ROW_ORDER[cellRow(a)] - ROW_ORDER[cellRow(b)];
+  if (byRow !== 0) {
+    return byRow;
+  }
+  return Math.abs(cellLane(a) - CENTER_LANE) - Math.abs(cellLane(b) - CENTER_LANE);
+}
+
+/**
+ * 전술의 11칸에 부대를 넣는다.
+ * 1. 장군이 붙은 부대를 먼저, 그 부대의 적성이 가장 높은 칸들 중 전열 중앙에 가까운 칸에 둔다.
+ * 2. 남은 칸은 전술 순서대로, 그 칸 적성이 가장 높은 부대. 같으면 연대 높은 부대.
+ * 3. 남은 부대 중 연대 높은 순으로 예비대(최대 maxReserves). 나머지는 주둔.
+ */
+export function assignFormation(
+  units: readonly UnitState[],
+  tactic: TacticId,
+  content: Content,
+): FormationState {
+  const cells = content.tactics[tactic].map((slot) => slot.cell as CellId);
+  if (units.length < cells.length) {
+    throw new Error(`need ${cells.length} units, got ${units.length}`);
+  }
+  const free = new Set<CellId>(cells);
+  const left = [...units];
+  const placed: Partial<Record<CellId, string>> = {};
+
+  const take = (unit: UnitState, cell: CellId) => {
+    placed[cell] = unit.id;
+    free.delete(cell);
+    left.splice(left.indexOf(unit), 1);
+  };
+
+  for (const unit of units.filter((u) => u.generalId !== undefined)) {
+    if (free.size === 0) {
+      break;
+    }
+    const options = [...free];
+    const best = Math.max(...options.map((c) => unitAptitude(unit, c, content)));
+    const cell = options
+      .filter((c) => unitAptitude(unit, c, content) === best)
+      .sort(frontCenterOrder)[0]!;
+    take(unit, cell);
+  }
+
+  for (const cell of cells) {
+    if (!free.has(cell)) {
+      continue;
+    }
+    let chosen = left[0]!;
+    let chosenApt = unitAptitude(chosen, cell, content);
+    for (const unit of left.slice(1)) {
+      const apt = unitAptitude(unit, cell, content);
+      if (apt > chosenApt || (apt === chosenApt && unit.cohesion > chosen.cohesion)) {
+        chosen = unit;
+        chosenApt = apt;
+      }
+    }
+    take(chosen, cell);
+  }
+
+  const reserves = [...left]
+    .sort((a, b) => b.cohesion - a.cohesion)
+    .slice(0, content.balance.substitution.maxReserves)
+    .map((u) => u.id);
+
+  return { cells: placed, reserves };
+}

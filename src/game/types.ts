@@ -1,0 +1,134 @@
+import type { CellId, EndReason, Row, StatBlock, TroopId } from "@engine/battle/types";
+
+/** 데이터 명세 8.4 게임 상태. 순수 JSON이다(기술 설계서 8절). 2단계에서 쓰는 부분만 둔다. */
+
+export type TacticId = "bulwark" | "wedge" | "wings";
+export type Season = 0 | 1 | 2 | 3;
+export type IntelLevel = 0 | 1 | 2 | 3 | 4;
+export type DrillPolicy = "front" | "middle" | "back" | "formation" | "joint";
+
+export interface Clock {
+  year: number;
+  season: Season;
+  /** 0~11 */
+  week: number;
+}
+
+export interface GeneralState {
+  id: string;
+  name: string;
+  /** 2단계 장군은 능력 하나와 자연 열만 가진다(데이터 명세 8.4). */
+  ability: number;
+  naturalRow: Row;
+}
+
+export interface UnitState {
+  id: string;
+  name: string;
+  troop: TroopId;
+  stats: StatBlock;
+  /** 창설 능력. 상한 = foundStat + capOverFound */
+  foundStat: number;
+  cohesion: number;
+  /** 훈련으로 오른 적성 단계. 2단계는 비워 둔다. */
+  aptitudeBonus: Partial<Record<CellId, number>>;
+  drill: DrillPolicy | null;
+  generalId?: string;
+}
+
+export interface FormationState {
+  cells: Partial<Record<CellId, string>>;
+  reserves: string[];
+}
+
+export interface PlayerState {
+  units: UnitState[];
+  generals: GeneralState[];
+  formation: FormationState;
+  facilities: { training: number; barracks: number };
+}
+
+export interface KingdomState {
+  id: string;
+  units: UnitState[];
+  generals: GeneralState[];
+  /** 실제 편성. 플레이어에게는 IntelReport로만 보인다. */
+  formation: FormationState;
+  lastTactic: TacticId;
+  supplyCutUntil?: Clock;
+}
+
+/** 던전은 고정 편성(dungeons.json)이라 상태에는 보상 시점만 둔다(기획서 14장: 보상은 계절당 한 번). */
+export interface DungeonState {
+  id: string;
+  lastRewardAt: Clock | null;
+}
+
+/** 데이터 명세 8.5. 등급별 모양은 T17에서 채운다. */
+export interface ReportView {
+  level: IntelLevel;
+}
+
+export interface IntelReport {
+  kingdomId: string;
+  level: IntelLevel;
+  takenAt: Clock;
+  takenLevel: IntelLevel;
+  detected: boolean;
+  snapshot: ReportView;
+}
+
+export interface PendingScout {
+  kingdomId: string;
+  kind: "scout" | "force";
+  arriveWeek: number;
+  detected: boolean;
+}
+
+export interface NewsItem {
+  id: string;
+  when: Clock;
+  kind: "transfer" | "trend" | "person" | "war" | "dungeon";
+  textKey: string;
+  params: Record<string, string | number>;
+  confirmed: boolean;
+  /** 화면에 절대 보이지 않는다. 테스트와 디버그용. */
+  wrong: boolean;
+}
+
+export interface Expedition {
+  targetKind: "kingdom" | "dungeon";
+  targetId: string;
+  units: string[];
+  reserves: string[];
+  phase: "gather" | "march" | "confirm" | "battle" | "return" | "done";
+  weeksLeftInPhase: number;
+  path: string[];
+  result?: { won: boolean; reason: EndReason };
+  crossedSeason: boolean;
+}
+
+/** 공물 수입·지출 한 줄. 항목 종류는 T15에서 정한다. */
+export interface LedgerEntry {
+  when: Clock;
+  kind: string;
+  amount: number;
+}
+
+export interface GameState {
+  saveVersion: 1;
+  seed: number;
+  rngState: number[];
+  clock: Clock;
+  decisionsLeft: number;
+  tribute: number;
+  player: PlayerState;
+  kingdoms: Record<string, KingdomState>;
+  dungeons: Record<string, DungeonState>;
+  intel: Record<string, IntelReport>;
+  pendingScouts: PendingScout[];
+  news: NewsItem[];
+  expedition: Expedition | null;
+  battleHistory: { kingdomId: string; tactic: TacticId; won: boolean; when: Clock }[];
+  log: LedgerEntry[];
+}

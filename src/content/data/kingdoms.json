@@ -1,0 +1,26 @@
+[
+  {
+    "id": "edel",
+    "size": "minor",
+    "cultures": ["horse"],
+    "seed": 1101,
+    "production": 60,
+    "wall": 10
+  },
+  {
+    "id": "bern",
+    "size": "minor",
+    "cultures": ["knight"],
+    "seed": 1202,
+    "production": 60,
+    "wall": 10
+  },
+  {
+    "id": "kron",
+    "size": "minor",
+    "cultures": ["arcane", "merchant"],
+    "seed": 1303,
+    "production": 60,
+    "wall": 10
+  }
+]
