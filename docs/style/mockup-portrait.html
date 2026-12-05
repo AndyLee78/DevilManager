@@ -188,7 +188,7 @@ svg.px{shape-rendering:crispEdges;image-rendering:pixelated}
 
 <!-- 9. 장군 풀 (A2-b 70장) -->
 <section class="screen" id="s-generals">
-  <div class="title-band"><b>장군 풀</b><span>A2-b·c · 장군 70 · 가신 8</span><span class="dim">864×1152</span></div>
+  <div class="title-band"><b>장군 풀</b><span>A2+A3-e · 사람 140 · 가신 8</span><span class="dim">864×1152</span></div>
   <div class="win" style="left:18px;top:52px;width:1244px;height:650px;overflow:auto;padding-top:10px">
     <div id="generalPoolSheet"></div>
   </div>
@@ -321,31 +321,37 @@ show(location.hash.slice(1)||"s-hq");
 (function(){
   const sheet=$("#generalPoolSheet");
   const cultures=[
-    ["기사 knight",1],
-    ["마도 arcane",11],
-    ["기마 horse",21],
-    ["해상 sea",31],
-    ["신정 theocracy",41],
-    ["상업 merchant",51],
-    ["산악 mountain",61]
+    ["기사 knight",1,71],
+    ["마도 arcane",11,81],
+    ["기마 horse",21,91],
+    ["해상 sea",31,101],
+    ["신정 theocracy",41,111],
+    ["상업 merchant",51,121],
+    ["산악 mountain",61,131]
   ];
   const h1=document.createElement("div");
   h1.className="small gold";
   h1.style.cssText="margin:8px 0 6px";
-  h1.textContent="사람 장군 70 (문화마다 10 · 남녀 5:5)";
+  h1.textContent="사람 장군 140 (문화마다 20 · A2 + A3-e)";
   sheet.appendChild(h1);
   const row=document.createElement("div");
   row.style.cssText="display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-bottom:16px";
-  cultures.forEach(([label,start])=>{
+  cultures.forEach(([label,a2,a3])=>{
     const col=document.createElement("div");
     col.style.cssText="display:flex;flex-direction:column;gap:4px";
     col.innerHTML=`<div class="tiny gold">${label}</div>`;
     for(let i=0;i<10;i++){
-      const n=String(start+i).padStart(4,"0");
-      const sx=(start+i)%2===1?"남":"여";
+      const n=String(a2+i).padStart(4,"0");
       const d=document.createElement("div");
       d.style.cssText="border:2px solid var(--edge-lo);background:#1b1628;padding:2px";
-      d.innerHTML=`<div class="tiny dim">${n} · ${sx}</div><img src="../../art/portraits/general/portrait.general.${n}.webp" alt="${n}" style="width:100%;aspect-ratio:3/4;object-fit:cover;object-position:center top;display:block">`;
+      d.innerHTML=`<div class="tiny dim">${n}</div><img src="../../art/portraits/general/portrait.general.${n}.webp" alt="${n}" style="width:100%;aspect-ratio:3/4;object-fit:cover;object-position:center top;display:block">`;
+      col.appendChild(d);
+    }
+    for(let i=0;i<10;i++){
+      const n=String(a3+i).padStart(4,"0");
+      const d=document.createElement("div");
+      d.style.cssText="border:2px solid var(--edge-mid);background:#1b1628;padding:2px";
+      d.innerHTML=`<div class="tiny dim">${n}</div><img src="../../art/portraits/general/portrait.general.${n}.webp" alt="${n}" style="width:100%;aspect-ratio:3/4;object-fit:cover;object-position:center top;display:block">`;
       col.appendChild(d);
     }
     row.appendChild(col);
