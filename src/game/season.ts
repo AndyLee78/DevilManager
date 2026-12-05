@@ -1,6 +1,7 @@
 import type { Content } from "@content/schema";
 import type { StatId } from "@engine/battle/types";
 import { createRng } from "@engine/rng";
+import { arriveScouts, decayReport, sendScout, type ScoutMode } from "./intel";
 import { kingdomContext, seasonTick } from "./kingdomAi";
 import { fail, ok, type Result } from "./result";
 import type {
@@ -21,8 +22,8 @@ import type {
 /** 연대 눈금의 끝. 구조 상수다. */
 const COHESION_MAX = 100;
 
-/** 2단계의 큰 결정. 정찰(T17)과 원정 선포(T19)는 그 작업에서 더한다. */
-export type Decision = { kind: "pass" };
+/** 2단계의 큰 결정. 원정 선포는 T19에서 더한다. */
+export type Decision = { kind: "pass" } | { kind: "scout"; kingdomId: string; mode: ScoutMode };
 
 /** 방침마다 오르는 능력(기획서 8.1절 표). */
 const DRILL_STATS: Record<DrillPolicy, readonly StatId[]> = {
@@ -41,16 +42,30 @@ export function drillLimit(state: GameState, content: Content): number {
   return state.player.facilities.training * content.campaign.growth.unitsPerFacility;
 }
 
-export function applyDecision(state: GameState, decision: Decision): Result<GameState> {
+export function applyDecision(
+  state: GameState,
+  decision: Decision,
+  content: Content,
+): Result<GameState> {
   if (state.decisionsLeft <= 0) {
     return fail("noDecisionsLeft");
   }
   const next = clone(state);
   switch (decision.kind) {
     case "pass":
-      next.decisionsLeft -= 1;
-      return ok(next);
+      break;
+    case "scout": {
+      const rng = createRng(next.rngState);
+      const error = sendScout(next, decision.kingdomId, decision.mode, content, rng);
+      if (error !== undefined) {
+        return fail(error);
+      }
+      next.rngState = rng.getState();
+      break;
+    }
   }
+  next.decisionsLeft -= 1;
+  return ok(next);
 }
 
 /** 훈련 방침을 주거나 거둔다. 방침을 받는 부대 수는 훈련 시설 수 × unitsPerFacility까지다. */
@@ -159,7 +174,12 @@ export function endSeason(state: GameState, content: Content): GameState {
   const next = clone(state);
   const weeks = content.campaign.season.weeks;
 
-  // 1. 남은 주(clock.week ~ weeks)의 정찰 결과 도착: T17.
+  // 1. 남은 주의 정찰 결과 도착. 12주를 넘는 것은 다음 계절 0주에 온다(아래 7번 뒤).
+  {
+    const rng = createRng(next.rngState);
+    arriveScouts(next, weeks - 1, content, rng);
+    next.rngState = rng.getState();
+  }
 
   // 2. 훈련. 원정에 나간 주는 빼고.
   for (const unit of next.player.units) {
@@ -183,7 +203,12 @@ export function endSeason(state: GameState, content: Content): GameState {
   rng.next();
   next.rngState = rng.getState();
 
-  // 5. 소식: T18. 6. 리포트 등급 낡음: T17.
+  // 5. 소식: T18.
+
+  // 6. 리포트 등급 낡음.
+  for (const id of Object.keys(next.intel)) {
+    decayReport(next, id, content.campaign.intel.seasonDecay);
+  }
 
   // 7. 시계와 결정 수. 원정이 계절을 넘기면 다음 계절 결정이 하나 적다(기획서 4.1절).
   const crossing = next.expedition !== null && next.expedition.phase !== "done";
@@ -193,6 +218,16 @@ export function endSeason(state: GameState, content: Content): GameState {
   next.clock = nextClock(next.clock);
   next.decisionsLeft = content.campaign.season.decisions - (crossing ? 1 : 0);
   next.awayWeeks = {};
+
+  // 지난 계절 안에 오지 못한 정찰은 이번 계절 0주에 도착하고, 즉시 계절 낡음을 한 번 받는다.
+  if (next.pendingScouts.length > 0) {
+    const late = next.pendingScouts.map((p) => p.kingdomId);
+    for (const p of next.pendingScouts) p.arriveWeek = 0;
+    const rng = createRng(next.rngState);
+    arriveScouts(next, 0, content, rng);
+    next.rngState = rng.getState();
+    for (const id of late) decayReport(next, id, content.campaign.intel.seasonDecay);
+  }
 
   // 공물 내역은 최근 4계절분만 둔다(데이터 명세 8.4).
   const now = seasonIndex(next.clock);
