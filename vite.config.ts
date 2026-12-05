@@ -8,5 +8,12 @@ export default defineConfig({
   test: {
     include: ["tests/**/*.test.ts"],
     exclude: ["**/node_modules/**", "**/dist/**", "tests/**/*.stats.test.ts"],
+    // 기술 설계서 9절: engine/만 90% 이상. UI는 요구하지 않는다.
+    coverage: {
+      provider: "v8",
+      include: ["src/engine/**/*.ts"],
+      reporter: ["text-summary", "text"],
+      thresholds: { lines: 90, statements: 90, functions: 90, branches: 90 },
+    },
   },
 });

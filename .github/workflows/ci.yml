@@ -21,7 +21,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm lint
-      - run: pnpm test
+      # 같은 테스트를 돌리며 engine/ 커버리지 90% 미만이면 실패한다.
+      - run: pnpm test:coverage
+      - run: pnpm build
 
   stats:
     if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
