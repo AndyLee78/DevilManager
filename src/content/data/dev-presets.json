@@ -2,6 +2,7 @@
   "unitAbility": 70,
   "unitCohesion": 50,
   "generalAbility": 85,
+  "battleSeed": 42,
   "generals": [{ "id": "gen-a1" }, { "id": "gen-a2" }, { "id": "gen-b1" }, { "id": "gen-b2" }],
   "reserves": {
     "a": ["shield", "priest", "archer", "cavalry", "shield"],

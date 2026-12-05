@@ -136,6 +136,7 @@ export const devPresetsSchema = z.strictObject({
   unitAbility: z.number(),
   unitCohesion: z.number(),
   generalAbility: z.number(),
+  battleSeed: z.number().int(),
   generals: z.array(z.strictObject({ id: z.string().min(1) })).min(1),
   reserves: z.strictObject({
     a: z.array(troopIdSchema).length(5),

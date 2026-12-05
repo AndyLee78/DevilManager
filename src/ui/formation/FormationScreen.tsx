@@ -2,12 +2,16 @@ import { useMemo } from "react";
 import type { CellId } from "@engine/battle/types";
 import { FormationCanvas } from "@render/formation/FormationCanvas";
 import { moveFocus } from "@render/layout";
+import { useBattleStore } from "@ui/battle/battleStore";
 import { FormationPanel } from "./FormationPanel";
 import { useFormationStore } from "./store";
 
 export function FormationScreen() {
   const aField = useFormationStore((s) => s.aField);
   const bField = useFormationStore((s) => s.bField);
+  const aReserves = useFormationStore((s) => s.aReserves);
+  const bReserves = useFormationStore((s) => s.bReserves);
+  const generals = useFormationStore((s) => s.generals);
   const hideEnemy = useFormationStore((s) => s.hideEnemy);
   const selectedId = useFormationStore((s) => s.selectedId);
   const hover = useFormationStore((s) => s.hover);
@@ -19,6 +23,8 @@ export function FormationScreen() {
   const placeOnCell = useFormationStore((s) => s.placeOnCell);
   const dragDrop = useFormationStore((s) => s.dragDrop);
   const pickOrPlaceAtFocus = useFormationStore((s) => s.pickOrPlaceAtFocus);
+  const startFormationBattle = useFormationStore((s) => s.startBattle);
+  const beginBattle = useBattleStore((s) => s.beginFromFormation);
 
   const canvasUnits = useMemo(() => {
     const from = (side: "a" | "b", list: typeof aField) =>
@@ -85,7 +91,12 @@ export function FormationScreen() {
         onPlace={placeOnCell}
         onDragDrop={dragDrop}
       />
-      <FormationPanel />
+      <FormationPanel
+        onStartBattle={() => {
+          beginBattle({ aField, bField, aReserves, bReserves, generals });
+          startFormationBattle();
+        }}
+      />
     </div>
   );
 }

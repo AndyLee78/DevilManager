@@ -89,7 +89,7 @@ describe("formation store", () => {
       .sort()
       .join(",");
     useFormationStore.getState().startBattle();
-    expect(useFormationStore.getState().phase).toBe("battleStub");
+    expect(useFormationStore.getState().phase).toBe("battle");
     const after = useFormationStore
       .getState()
       .aField.map((u) => u.cell)

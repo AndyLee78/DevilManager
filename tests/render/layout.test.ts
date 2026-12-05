@@ -40,13 +40,15 @@ describe("render/layout", () => {
     expect(meetsMinTouch(DISPLAY_SCALE)).toBe(true);
   });
 
-  it("picks integer scale when it fits, otherwise shrinks", () => {
+  it("picks integer scale when it fills enough, else fractional fit", () => {
     expect(fitDisplayScale(1280, 720)).toBe(2);
     expect(fitDisplayScale(640, 360)).toBe(1);
-    // 844×390 still fits 1×, so prefer integer 1 (cell height 34px < 44).
+    // 844×390: 1× fills the height well → integer 1.
     expect(fitDisplayScale(844, 390)).toBe(1);
     expect(meetsMinTouch(1)).toBe(false);
     expect(cellScreenSize(1).h).toBeLessThan(44);
+    // Integer 1 would cover <75% of fit≈1.91 → use fractional (tech design §9).
+    expect(fitDisplayScale(1223, 884)).toBeCloseTo(1223 / 640, 5);
     // Smaller than 1× logical: shrink fractionally.
     expect(fitDisplayScale(480, 270)).toBeCloseTo(0.75, 5);
   });
