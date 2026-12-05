@@ -1,0 +1,8 @@
+node_modules
+dist
+coverage
+sim
+docs
+.cursor
+pnpm-lock.yaml
+*.md
