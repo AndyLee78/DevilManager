@@ -76,6 +76,7 @@
   "ui.battle.resultTitle": "전투 결과",
   "ui.battle.winner": "승자: {side}",
   "ui.battle.endRound": "종료 라운드 {round}",
+  "ui.battle.reason.bossDown": "우두머리 격파",
   "ui.battle.reason.rout": "상대가 궤멸했다",
   "ui.battle.reason.frontLanes": "전열 레인 우세",
   "ui.battle.reason.hpSum": "남은 체력 합 우세",

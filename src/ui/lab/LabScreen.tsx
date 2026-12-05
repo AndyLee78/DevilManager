@@ -12,7 +12,7 @@ import "./lab.css";
 
 const content = loadContent();
 const TACTICS = Object.keys(content.tactics) as TacticId[];
-const REASONS: EndReason[] = ["rout", "frontLanes", "hpSum", "defenderTie"];
+const REASONS: EndReason[] = ["bossDown", "rout", "frontLanes", "hpSum", "defenderTie"];
 
 interface FixtureCase {
   id: string;
