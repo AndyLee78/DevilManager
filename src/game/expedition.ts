@@ -314,7 +314,8 @@ function reserveInput(
   return unitInput(unit, "B4", generals, content);
 }
 
-function armyFrom(
+/** 플레이어·왕국 편성을 전투 입력으로 바꾼다. 정보 실험(T24)이 후보 배치를 시뮬레이션할 때도 쓴다. */
+export function armyFrom(
   units: readonly UnitState[],
   generals: readonly GeneralState[],
   formation: FormationState,
