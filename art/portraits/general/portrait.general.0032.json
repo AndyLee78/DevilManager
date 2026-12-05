@@ -1,0 +1,37 @@
+{
+  "id": "portrait.general.0032",
+  "pool": "general",
+  "sex": "f",
+  "ageBand": "20s",
+  "hair": "brown-mid",
+  "eyes": "blue",
+  "skin": "tan",
+  "culture": ["sea"],
+  "ornament": "earrings",
+  "expression": "proud",
+  "race": "human",
+  "axes": {
+    "face": "round eyes wide cheekbones soft full",
+    "skin": "tan",
+    "hair": "brown-mid",
+    "body": "athletic",
+    "mood": "determined",
+    "mark": "none"
+  },
+  "rating": {
+    "checkedBy": "agent",
+    "date": "2026-12-05",
+    "pass": true,
+    "adult": true,
+    "under19Fail": false,
+    "notes": "A2-a review fix: sea naval coat sash pearl coral; no fur/heavy armor; distinct face"
+  },
+  "source": {
+    "tool": "cursor-generateimage",
+    "version": "Google Nano Banana Pro (not selectable)",
+    "date": "2026-12-05",
+    "referenceImage": "docs/style/portrait-ref/ref-4-general-f.png",
+    "prompt": "1990s Japanese RPG character portrait illustration, retro anime style,\ncel shading with hard shadow edges, bold clean outlines, limited muted palette,\nbust shot from chest up, slight three-quarter view, facing viewer,\nvery dark near-black indigo background (#1b1628), flat with no pattern,\ndramatic torchlight from one side, cool rim light,\nmature adult character, detailed eyes, painted on cel, vintage game manual art,\nmatch only the art style of the reference (line weight, cel shading, lighting); the character must be a completely different person with a different face,\nno soft airbrush gradients, no photorealism, no text, no watermark, no signature, no frame,\nclearly adult face and body proportions not youthful not teen,\nopaque clothing not sheer, no nudity, no nipples,\nadult woman veteran commander, age 20s, round eyes wide cheekbones soft full face handsome beautiful, sun-tanned skin, brown mid hair tied back neatly, bright blue eyes, athletic sturdy broad-shouldered lean build not plump, naval officer coat sea-blue sash pearl and coral jewelry earrings, white and sea-blue cloth coat with gold buttons, NO fur collar, NO fur trim, NO heavy plate armor, NO leather pauldrons, NO mountain cloak, determined proud expression",
+    "pixels": [864, 1152]
+  }
+}
