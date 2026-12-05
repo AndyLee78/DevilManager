@@ -64,7 +64,8 @@ export function cellBounds(
 
 /**
  * Scale that fits the logical canvas into max CSS pixels.
- * Uses the largest integer ≥1 when possible; otherwise shrinks fractionally.
+ * Prefers the largest integer ≥1, but uses a fractional fit when that integer
+ * would cover less than 75% of the available scale (tech design §9).
  */
 export function fitDisplayScale(maxWidth: number, maxHeight: number): number {
   if (maxWidth <= 0 || maxHeight <= 0) {
@@ -73,6 +74,9 @@ export function fitDisplayScale(maxWidth: number, maxHeight: number): number {
   const fit = Math.min(maxWidth / LOGICAL_W, maxHeight / LOGICAL_H);
   const integer = Math.floor(fit);
   if (integer >= 1) {
+    if (integer / fit < 0.75) {
+      return fit;
+    }
     return integer;
   }
   return fit;

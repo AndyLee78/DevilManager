@@ -20,6 +20,7 @@ import {
   TROOP_COLORS,
 } from "@render/palette";
 import { cachedSpriteCanvas, squadCount, squadStep } from "@render/sprites";
+import { destroyOwnedTextures, textureFromCanvas } from "@render/textureFromCanvas";
 import { bakeGroundCanvas } from "./ground";
 
 export interface CanvasUnit {
@@ -46,12 +47,6 @@ export interface FormationCanvasProps {
 
 /** Logical pixels of pointer travel before a press counts as a drag. */
 const DRAG_THRESHOLD = 6;
-
-function textureFromCanvas(canvas: HTMLCanvasElement): Texture {
-  const texture = Texture.from(canvas);
-  texture.source.scaleMode = "nearest";
-  return texture;
-}
 
 function troopBright(troop: TroopId): string {
   return TROOP_COLORS[troop]?.[0] ?? "#4f74c8";
@@ -271,7 +266,9 @@ export function FormationCanvas(props: FormationCanvasProps) {
       app.canvas.style.touchAction = "none";
       host.appendChild(app.canvas);
 
-      const ground = new Sprite(textureFromCanvas(bakeGroundCanvas()));
+      const groundTexture = textureFromCanvas(bakeGroundCanvas());
+      texturesRef.current.set("__ground", groundTexture);
+      const ground = new Sprite(groundTexture);
       const highlights = new Graphics();
       const tokens = new Container();
       const overlays = new Graphics();
@@ -336,6 +333,7 @@ export function FormationCanvas(props: FormationCanvasProps) {
         appRef.current.destroy(true);
         appRef.current = null;
       }
+      destroyOwnedTextures(textures.values());
       textures.clear();
       host.replaceChildren();
     };

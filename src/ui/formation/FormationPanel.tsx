@@ -1,6 +1,7 @@
 import { loadContent } from "@content/load";
 import { t } from "@content/text";
 import type { CellId, Side } from "@engine/battle/types";
+import { useBattleStore, type WatchMode } from "@ui/battle/battleStore";
 import { aptitudeKeyForTroopCell } from "./aptitudeDisplay";
 import { type FormationUnit, type TacticId, useFormationStore } from "./store";
 
@@ -39,7 +40,7 @@ function CellTip({ side, cell }: { side: Side; cell: CellId }) {
   );
 }
 
-export function FormationPanel() {
+export function FormationPanel({ onStartBattle }: { onStartBattle: () => void }) {
   const editingSide = useFormationStore((s) => s.editingSide);
   const setEditingSide = useFormationStore((s) => s.setEditingSide);
   const applyTactic = useFormationStore((s) => s.applyTactic);
@@ -55,26 +56,13 @@ export function FormationPanel() {
   const hover = useFormationStore((s) => s.hover);
   const focus = useFormationStore((s) => s.focus);
   const startGate = useFormationStore((s) => s.startGate);
-  const startBattle = useFormationStore((s) => s.startBattle);
-  const phase = useFormationStore((s) => s.phase);
-  const backToFormation = useFormationStore((s) => s.backToFormation);
+  const watchMode = useBattleStore((s) => s.watchMode);
+  const setWatchMode = useBattleStore((s) => s.setWatchMode);
 
   const tipTarget = hover ?? focus;
   const gate = startGate();
   const maxReserves = content.balance.substitution.maxReserves;
   const reserveSlots = Array.from({ length: maxReserves }, (_, i) => reserves[i]);
-
-  if (phase === "battleStub") {
-    return (
-      <aside className="formation-panel">
-        <h2>{t("ui.battleStub.title")}</h2>
-        <p>{t("ui.battleStub.hint")}</p>
-        <button type="button" onClick={backToFormation}>
-          {t("ui.formation.back")}
-        </button>
-      </aside>
-    );
-  }
 
   return (
     <aside className="formation-panel">
@@ -202,8 +190,23 @@ export function FormationPanel() {
 
       <CellTip side={tipTarget.side} cell={tipTarget.cell} />
 
+      <div className="formation-tactics">
+        {(["full", "highlight", "result"] as WatchMode[]).map((m) => (
+          <button
+            key={m}
+            type="button"
+            className={watchMode === m ? "active" : undefined}
+            onClick={() => {
+              setWatchMode(m);
+            }}
+          >
+            {t(`ui.battle.mode.${m}`)}
+          </button>
+        ))}
+      </div>
+
       <div className="formation-start">
-        <button type="button" disabled={!gate.ok} onClick={startBattle}>
+        <button type="button" disabled={!gate.ok} onClick={onStartBattle}>
           {t("ui.formation.start")}
         </button>
         {!gate.ok && gate.reasonKey !== undefined ? (

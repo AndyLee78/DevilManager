@@ -4,7 +4,7 @@ import type { CellId, Side, TroopId } from "@engine/battle/types";
 import { makeCell } from "@render/layout";
 
 export type TacticId = "bulwark" | "wedge" | "wings";
-export type ScreenPhase = "formation" | "battleStub";
+export type ScreenPhase = "formation" | "battle";
 
 export interface FormationUnit {
   id: string;
@@ -365,7 +365,7 @@ export const useFormationStore = create<FormationState>((set, get) => ({
     if (!get().startGate().ok) {
       return;
     }
-    set({ phase: "battleStub", selectedId: null, heldId: null });
+    set({ phase: "battle", selectedId: null, heldId: null });
   },
 
   backToFormation() {

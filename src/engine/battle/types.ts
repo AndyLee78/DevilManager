@@ -105,7 +105,18 @@ export type BattleEvent =
       cause: "damage" | "sameLaneOut" | "generalFall";
     }
   | { t: "out"; round: number; unit: string; cause: "hp" | "morale" }
-  | { t: "sub"; round: number; side: Side; outUnit?: string; inUnit: string; cell: CellId }
+  | {
+      t: "sub";
+      round: number;
+      side: Side;
+      outUnit?: string;
+      inUnit: string;
+      cell: CellId;
+      /** 들어온 부대의 입장 시점 값. 화면이 다시 계산하지 않도록 이벤트에 싣는다. */
+      hp: number;
+      maxHp: number;
+      morale: number;
+    }
   | { t: "end"; round: number; winner: Side; reason: EndReason };
 
 export interface RoundState {
