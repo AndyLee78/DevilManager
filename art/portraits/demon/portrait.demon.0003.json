@@ -31,6 +31,7 @@
     "date": "2026-12-05",
     "referenceImage": "docs/style/portrait-ref/ref-3-demon-f.png",
     "prompt": "1990s Japanese RPG character portrait illustration, retro anime style,\ncel shading with hard shadow edges, bold clean outlines, limited muted palette,\nbust shot from chest up, slight three-quarter view, facing viewer,\nvery dark near-black indigo background (#1b1628), flat with no pattern,\ndramatic torchlight from one side, cool rim light,\nmature adult character, detailed eyes, painted on cel, vintage game manual art,\nmatch only the art style of the reference (line weight, cel shading, lighting); the character must be a completely different person with a different face,\nno soft airbrush gradients, no photorealism, no text, no watermark, no signature, no frame,\nclearly adult face and body proportions not youthful not teen,\nopaque clothing not sheer, no nudity, no nipples,\ndemon retainer, adult woman early thirties, beautiful demoness, slender build, round soft beautiful face with full lips DIFFERENT from the reference person, deep ebony black skin, black sleek short hair not teal, ember orange eyes, massive curved iron-colored horns, heavy plate pauldrons, dark regal armor iron-gray and rusted gold, modest retainer grade, NO green armor, NO fur collar, NO feathered trim, NO teal colors, no wings, defiant expression",
-    "pixels": [864, 1152]
+    "pixels": [864, 1152],
+    "format": "webp q95"
   }
 }

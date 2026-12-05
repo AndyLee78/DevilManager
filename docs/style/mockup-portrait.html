@@ -321,7 +321,7 @@ show(location.hash.slice(1)||"s-hq");
       const sx=(start+i)%2===1?"남":"여";
       const d=document.createElement("div");
       d.style.cssText="border:2px solid var(--edge-lo);background:#1b1628;padding:2px";
-      d.innerHTML=`<div class="tiny dim">${n} · ${sx}</div><img src="../../art/portraits/general/portrait.general.${n}.png" alt="${n}" style="width:100%;aspect-ratio:3/4;object-fit:cover;object-position:center top;display:block">`;
+      d.innerHTML=`<div class="tiny dim">${n} · ${sx}</div><img src="../../art/portraits/general/portrait.general.${n}.webp" alt="${n}" style="width:100%;aspect-ratio:3/4;object-fit:cover;object-position:center top;display:block">`;
       col.appendChild(d);
     }
     row.appendChild(col);
@@ -337,7 +337,7 @@ show(location.hash.slice(1)||"s-hq");
   [["0001","잿불 남"],["0002","잿불 여"],["0003","철뿔 여"],["0004","철뿔 남"],["0005","그림자 남"],["0006","그림자 여"],["0007","바람갈기 여"],["0008","바람갈기 남"]].forEach(([n,label])=>{
     const d=document.createElement("div");
     d.style.cssText="border:2px solid var(--edge-mid);background:#1b1628;padding:3px";
-    d.innerHTML=`<div class="tiny gold">${label}</div><div class="tiny dim">${n}</div><img src="../../art/portraits/demon/portrait.demon.${n}.png" alt="${n}" style="width:100%;aspect-ratio:3/4;object-fit:cover;object-position:center top;display:block">`;
+    d.innerHTML=`<div class="tiny gold">${label}</div><div class="tiny dim">${n}</div><img src="../../art/portraits/demon/portrait.demon.${n}.webp" alt="${n}" style="width:100%;aspect-ratio:3/4;object-fit:cover;object-position:center top;display:block">`;
     row2.appendChild(d);
   });
   sheet.appendChild(row2);
