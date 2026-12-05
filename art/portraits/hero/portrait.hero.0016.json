@@ -1,0 +1,40 @@
+{
+  "id": "portrait.hero.0016",
+  "pool": "hero",
+  "party": "C",
+  "job": "priest",
+  "sex": "f",
+  "ageBand": "20s",
+  "hair": "red-mid",
+  "eyes": "gray",
+  "skin": "brown",
+  "culture": [],
+  "ornament": "crest-pin",
+  "expression": "proud",
+  "race": "human",
+  "axes": {
+    "face": "athletic beauty",
+    "skin": "brown",
+    "hair": "red-mid",
+    "body": "lean athletic",
+    "mood": "proud",
+    "mark": "priest"
+  },
+  "rating": {
+    "checkedBy": "agent",
+    "date": "2026-12-06",
+    "pass": false,
+    "adult": true,
+    "under19Fail": false,
+    "notes": "excluded 2026-12-06: same person as hero.0004 (redraw later in the same art style)"
+  },
+  "source": {
+    "tool": "cursor-generateimage",
+    "version": "Google Nano Banana Pro (not selectable)",
+    "date": "2026-12-05",
+    "referenceImage": "docs/style/portrait-ref/ref-4-general-f.png",
+    "prompt": "1990s Japanese RPG character portrait illustration, retro anime style,\ncel shading with hard shadow edges, bold clean outlines, limited muted palette,\nbust shot from chest up, slight three-quarter view, facing viewer,\ncool pale blue-white background (#d8e4f0) lighter than kingdom portraits, flat no pattern,\ndramatic soft daylight from one side, cool rim light,\nmature adult character, detailed eyes, painted on cel, vintage game manual art,\nmatch only the art style of the reference (line weight, cel shading, lighting); the character must be a completely different person with a different face,\nno soft airbrush gradients, no photorealism, no text, no watermark, no signature, no frame,\nclearly adult face and body proportions not youthful not teen,\nopaque clothing not sheer, no nudity, no nipples,\nlegendary human priest hero, travel vestments holy symbol, determined, adult woman, athletic beauty face, brown skin, red-mid hair, gray eyes, lean athletic build, shared party crest platinum and green accents, radiant but travel-worn gear, proud expression, no kingdom culture wardrobe, fully human",
+    "pixels": [864, 1152],
+    "format": "webp q95"
+  }
+}
