@@ -1,0 +1,38 @@
+{
+  "id": "portrait.princess.0100",
+  "pool": "princess",
+  "sex": "f",
+  "ageBand": "20s",
+  "hair": "black-long",
+  "eyes": "blue",
+  "skin": "fair",
+  "culture": ["merchant"],
+  "ornament": "earrings",
+  "expression": "wary",
+  "race": "human",
+  "axes": {
+    "face": "soft round wide-set eyes beautiful",
+    "skin": "fair freckled",
+    "hair": "black jeweled updo",
+    "body": "slim lean",
+    "mood": "wary",
+    "mark": "off-shoulder"
+  },
+  "rating": {
+    "checkedBy": "agent",
+    "date": "2026-12-05",
+    "pass": true,
+    "adult": true,
+    "under19Fail": false,
+    "notes": "A3-b princess"
+  },
+  "source": {
+    "tool": "cursor-generateimage",
+    "version": "Google Nano Banana Pro (not selectable)",
+    "date": "2026-12-05",
+    "referenceImage": "docs/style/portrait-ref/ref-2-princess.png",
+    "prompt": "1990s Japanese RPG character portrait illustration, retro anime style,\ncel shading with hard shadow edges, bold clean outlines, limited muted palette,\nbust shot from chest up, slight three-quarter view, facing viewer,\nvery dark near-black indigo background (#1b1628), flat with no pattern,\ndramatic torchlight from one side, cool rim light,\nmature adult character, detailed eyes, painted on cel, vintage game manual art,\nmatch only the art style of the reference (line weight, cel shading, lighting); the character must be a completely different person with a different face,\nno soft airbrush gradients, no photorealism, no text, no watermark, no signature, no frame,\nclearly adult face and body proportions not youthful not teen,\nopaque clothing not sheer, no nudity, no nipples,\nyoung adult woman around twenty years old clearly adult noble princess, FACE FIRST: soft round wide-set eyes beautiful, fair freckled skin, black jeweled updo, blue eyes, slim lean build, elegant court dress luxurious merchant-noble layered purple emerald silks many rings gold chains NO fur NO leather armor, earrings, wary expression, off-shoulder only one allure cue",
+    "pixels": [864, 1152],
+    "format": "webp q95"
+  }
+}

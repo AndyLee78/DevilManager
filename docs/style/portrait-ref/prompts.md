@@ -721,3 +721,8 @@ demon retainer man early 30s hawk-beast far from human, beak nose feathered chee
 
 복식 고정: `heavy grey wool cloak, iron-banded charcoal leather, bear fur mantle, carved bone ornaments` · 색 `grey, iron, dark green`. 기마의 갈색·청동·붉은 끈 금지. 축 표는 A2 mountain 표 그대로. 인물별 전문은 각 JSON `source.prompt`.
 
+
+## A3-b 공주 120
+
+축·복식은 `a3b-princess-manifest.json`. 공통: 지침 4절 + 5.1절(20세 전후·미녀·날씬) + 6절 문화 복식 + 장당 수위 장치 하나. FACE FIRST 얼굴형. 털은 기마·산악만.
+

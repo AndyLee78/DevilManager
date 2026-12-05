@@ -1,0 +1,38 @@
+{
+  "id": "portrait.princess.0077",
+  "pool": "princess",
+  "sex": "f",
+  "ageBand": "20s",
+  "hair": "black-long",
+  "eyes": "gray",
+  "skin": "tan",
+  "culture": ["theocracy"],
+  "ornament": "veil",
+  "expression": "cold",
+  "race": "human",
+  "axes": {
+    "face": "sharp angular beautiful",
+    "skin": "sun-kissed",
+    "hair": "jet-black blunt bangs",
+    "body": "slim",
+    "mood": "cold",
+    "mark": "slipping strap"
+  },
+  "rating": {
+    "checkedBy": "agent",
+    "date": "2026-12-05",
+    "pass": true,
+    "adult": true,
+    "under19Fail": false,
+    "notes": "A3-b princess"
+  },
+  "source": {
+    "tool": "cursor-generateimage",
+    "version": "Google Nano Banana Pro (not selectable)",
+    "date": "2026-12-05",
+    "referenceImage": "docs/style/portrait-ref/ref-1-princess.png",
+    "prompt": "1990s Japanese RPG character portrait illustration, retro anime style,\ncel shading with hard shadow edges, bold clean outlines, limited muted palette,\nbust shot from chest up, slight three-quarter view, facing viewer,\nvery dark near-black indigo background (#1b1628), flat with no pattern,\ndramatic torchlight from one side, cool rim light,\nmature adult character, detailed eyes, painted on cel, vintage game manual art,\nmatch only the art style of the reference (line weight, cel shading, lighting); the character must be a completely different person with a different face,\nno soft airbrush gradients, no photorealism, no text, no watermark, no signature, no frame,\nclearly adult face and body proportions not youthful not teen,\nopaque clothing not sheer, no nudity, no nipples,\nyoung adult woman around twenty years old clearly adult noble princess, FACE FIRST: sharp angular beautiful, sun-kissed skin, jet-black blunt bangs, gray eyes, slim build, elegant court dress ecclesiastical vestments white and gold holy symbols veil NO fur, veil, cold expression, slipping strap only one allure cue",
+    "pixels": [864, 1152],
+    "format": "webp q95"
+  }
+}
