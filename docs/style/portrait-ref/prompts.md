@@ -687,3 +687,26 @@ demon retainer, adult woman early thirties, beautiful demoness, slender lean bui
 warm brown skin, long wild mane-like hair copper-brown and dark green streaks, keen amber eyes,
 modest dark armor deep teal-blue and faded gold, feathered collar, small thin antler-like horns, no bat wings, lively keen expression
 ```
+
+## A2-c 악마 가신 나머지 4장
+
+### portrait.demon.0002 · ember f
+```text
+demon retainer woman early 30s slender beautiful, crimson skin, ash-long hair, ember eyes, small forward horns, ember cracks, black-crimson modest armor, no wings no green no fur
+```
+
+### portrait.demon.0004 · ironhorn m near
+```text
+demon retainer man early 30s near-human stern jaw, ash-gray skin, black short hair, thick curved iron horns, modest plate iron-gray rusted gold, no wings
+```
+
+### portrait.demon.0006 · shadow f
+```text
+demon retainer woman early 30s slender fox beauty, pale blue-gray skin, black mid hair, violet eyes, thin swept horns, shadowy wisps, black-violet cloth hooded robe, no green no fur no teal plate
+```
+
+### portrait.demon.0008 · windmane m far
+```text
+demon retainer man early 30s hawk-beast far from human, beak nose feathered cheeks, feathered mane teal and faded gold, feathered collar, modest teal-gold armor
+```
+
