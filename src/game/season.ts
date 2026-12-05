@@ -1,5 +1,7 @@
 import type { Content } from "@content/schema";
 import type { StatId } from "@engine/battle/types";
+import { createRng } from "@engine/rng";
+import { kingdomContext, seasonTick } from "./kingdomAi";
 import { fail, ok, type Result } from "./result";
 import type {
   Clock,
@@ -172,7 +174,16 @@ export function endSeason(state: GameState, content: Content): GameState {
     }
   }
 
-  // 4. 왕국 AI 계절 처리: T16. 5. 소식: T18. 6. 리포트 등급 낡음: T17.
+  // 4. 왕국 AI 계절 처리(T16). 왕국마다 게임 rng에서 갈라낸 rng를 쓰고, 게임 rng는 한 걸음 나아간다.
+  const rng = createRng(next.rngState);
+  for (const id of Object.keys(next.kingdoms).sort()) {
+    const ctx = kingdomContext(next, id, content);
+    next.kingdoms[id] = seasonTick(next.kingdoms[id]!, ctx, content, rng.fork(`kingdom:${id}`));
+  }
+  rng.next();
+  next.rngState = rng.getState();
+
+  // 5. 소식: T18. 6. 리포트 등급 낡음: T17.
 
   // 7. 시계와 결정 수. 원정이 계절을 넘기면 다음 계절 결정이 하나 적다(기획서 4.1절).
   const crossing = next.expedition !== null && next.expedition.phase !== "done";
