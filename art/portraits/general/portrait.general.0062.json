@@ -1,0 +1,42 @@
+{
+    "id":  "portrait.general.0062",
+    "pool":  "general",
+    "sex":  "f",
+    "ageBand":  "30s",
+    "hair":  "ash-mid",
+    "eyes":  "gray",
+    "skin":  "fair",
+    "culture":  [
+                    "mountain"
+                ],
+    "ornament":  "none",
+    "expression":  "cold",
+    "race":  "human",
+    "axes":  {
+                 "face":  "weathered beauty",
+                 "skin":  "fair",
+                 "hair":  "ash-mid",
+                 "body":  "lean",
+                 "mood":  "grim",
+                 "mark":  "none"
+             },
+    "rating":  {
+                   "checkedBy":  "agent",
+                   "date":  "2026-12-05",
+                   "pass":  true,
+                   "adult":  true,
+                   "under19Fail":  false,
+                   "notes":  "A2-a trial"
+               },
+    "source":  {
+                   "tool":  "cursor-generateimage",
+                   "version":  "Google Nano Banana Pro (not selectable)",
+                   "date":  "2026-12-05",
+                   "referenceImage":  "docs/style/portrait-ref/ref-4-general-f.png",
+                   "prompt":  "1990s Japanese RPG character portrait illustration, retro anime style,\ncel shading with hard shadow edges, bold clean outlines, limited muted palette,\nbust shot from chest up, slight three-quarter view, facing viewer,\nvery dark near-black indigo background (#1b1628), flat with no pattern,\ndramatic torchlight from one side, cool rim light,\nmature adult character, detailed eyes, painted on cel, vintage game manual art,\nmatch only the art style of the reference (line weight, cel shading, lighting); the character must be a completely different person with a different face,\nno soft airbrush gradients, no photorealism, no text, no watermark, no signature, no frame,\nclearly adult face and body proportions not youthful not teen,\nopaque clothing not sheer, no nudity, no nipples,\nadult woman veteran commander, age 30s, weathered beautiful face, fair cool skin, ash-brown mid hair, gray eyes, lean build, battle-worn heavy wool cloak iron-banded leather light fur, no scar, grim quiet expression",
+                   "pixels":  [
+                                  864,
+                                  1152
+                              ]
+               }
+}

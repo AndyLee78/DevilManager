@@ -427,3 +427,256 @@ sensual confident expression, low neckline only one allure cue
 | ref-4-general-f.png | diversity/general-f-03 |
 | ref-5-general-m.png | diversity/general-m-04 |
 | ref-6-demon-m.png | diversity/demon-m-01 |
+
+---
+
+# A2 사람 장군 70 · 악마 가신 8
+
+## 참조 (A2)
+
+| 그릴 것 | 참조 |
+| --- | --- |
+| 남자 장군 | `ref-5-general-m.png` |
+| 여자 장군 | `ref-4-general-f.png` |
+| 남자 악마 | `ref-6-demon-m.png` |
+| 여자 악마 | `ref-3-demon-f.png` |
+
+공통 앞부분은 A1-c/d와 같다(지침 4절). 참조는 화풍에만.
+
+## 사람 장군 70 · 축 표
+
+번호 블록: 기사 0001–0010, 마도 0011–0020, 기마 0021–0030, 해상 0031–0040, 신정 0041–0050, 상업 0051–0060, 산악 0061–0070.
+문화마다 남 5 · 여 5, 연령 20대 4 · 30대 4 · 40대 2. A2-a 시험은 각 문화 0001(남)·0002(여)와 대응 번호.
+
+### knight 0001–0010
+
+| id | sex | age | face | skin | hair | body | mark | expression |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0001 | m | 20s | chiseled handsome | fair | blond-short | athletic | none | proud |
+| 0002 | f | 30s | strong attractive | fair | black-short | athletic | cheek scar | cold |
+| 0003 | m | 30s | plain average | fair | brown-mid | average | none | tired |
+| 0004 | f | 20s | sharp beauty | pale | auburn-mid | lean | none | wary |
+| 0005 | m | 40s | weathered rugged | tan | gray-short | solid | cheek scar | proud |
+| 0006 | f | 20s | soft beauty | fair | brown-braided | athletic | none | proud |
+| 0007 | m | 20s | broad blunt | fair | black-short | bulky | none | stern |
+| 0008 | f | 40s | weathered beauty | fair | ash-short | lean | jaw scar | cold |
+| 0009 | m | 30s | stern bald | pale | bald | wiry | forehead scar | cold |
+| 0010 | f | 30s | handsome beauty | tan | black-mid | athletic | eyepatch | defiant |
+
+### arcane 0011–0020
+
+| id | sex | age | face | skin | hair | body | mark | expression |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0011 | m | 30s | narrow scholarly | pale | silver-mid | lean | none | wary |
+| 0012 | f | 20s | sharp beauty | pale | violet-black-long | lean | none | cold |
+| 0013 | m | 20s | soft handsome | fair | black-mid | slim | none | smile |
+| 0014 | f | 30s | oval beauty | fair | silver-short | athletic | none | proud |
+| 0015 | m | 40s | gaunt lined | pale | white-short | thin | none | tired |
+| 0016 | f | 20s | heart beauty | porcelain | blond-long | slim | none | wary |
+| 0017 | m | 30s | square plain | fair | brown-short | average | cheek scar | stern |
+| 0018 | f | 40s | severe beauty | pale | ash-mid | lean | none | cold |
+| 0019 | m | 20s | angular odd | pale | blue-black-mid | lean | none | defiant |
+| 0020 | f | 30s | fox beauty | light-brown | black-braided | lean | none | smile |
+
+### horse 0021–0030
+
+| id | sex | age | face | skin | hair | body | mark | expression |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0021 | m | 20s | wild handsome | tan | black-long | athletic | none | proud |
+| 0022 | f | 30s | weathered beauty | tan | copper-undercut | muscular-compact | jaw scar | proud |
+| 0023 | m | 40s | broad flat | tan | gray-braided | massive | none | stern |
+| 0024 | f | 20s | diamond beauty | olive | dark-braided | lean-athletic | none | smile |
+| 0025 | m | 30s | scarred rough | brown | black-short | solid | nose scar | defiant |
+| 0026 | f | 20s | soft beauty | tan | auburn-long | athletic | none | wary |
+| 0027 | m | 20s | plain round | tan | brown-mid | average | none | tired |
+| 0028 | f | 40s | lined beauty | olive | gray-braided | lean | cheek scar | cold |
+| 0029 | m | 30s | bearded fierce | tan | black-beard | bulky | none | proud |
+| 0030 | f | 30s | sharp beauty | tan | black-short | athletic | none | defiant |
+
+### sea 0031–0040
+
+| id | sex | age | face | skin | hair | body | mark | expression |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0031 | m | 30s | plain weathered | sun-kissed | brown-mid | average | none | tired |
+| 0032 | f | 20s | handsome beauty | sun-tanned | brown-tied | sturdy-broad | none | determined |
+| 0033 | m | 20s | boyish handsome | fair | blond-mid | athletic | none | smile |
+| 0034 | f | 30s | cool beauty | fair | teal-short | lean | none | cold |
+| 0035 | m | 40s | salt-lined | tan | gray-long | solid | cheek scar | proud |
+| 0036 | f | 20s | soft beauty | deep-brown | black-curls-mid | athletic | none | proud |
+| 0037 | m | 30s | hook-nosed | fair | black-short | lean | eyepatch | stern |
+| 0038 | f | 40s | stern beauty | tan | ash-tied | lean | none | cold |
+| 0039 | m | 20s | broad cheerful | tan | red-short | bulky | none | smile |
+| 0040 | f | 30s | sharp beauty | olive | black-mid | athletic | jaw scar | defiant |
+
+### theocracy 0041–0050
+
+| id | sex | age | face | skin | hair | body | mark | expression |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0041 | m | 40s | stern bald | pale | bald | wiry | forehead scar | cold |
+| 0042 | f | 20s | serene beauty | very-pale | blond-long-veil | slim | none | regal |
+| 0043 | m | 20s | soft devout | fair | brown-short | lean | none | proud |
+| 0044 | f | 30s | severe beauty | pale | black-mid | lean | none | cold |
+| 0045 | m | 30s | heavy-jowled | fair | brown-mid | solid | none | tired |
+| 0046 | f | 20s | soft beauty | fair | auburn-braided | athletic | none | wary |
+| 0047 | m | 30s | hawkish | pale | ash-short | lean | none | stern |
+| 0048 | f | 40s | lined beauty | pale | silver-mid | lean | cheek scar | cold |
+| 0049 | m | 20s | plain pale | pale | black-mid | average | none | wary |
+| 0050 | f | 30s | sharp beauty | fair | brown-short | athletic | none | proud |
+
+### merchant 0051–0060
+
+| id | sex | age | face | skin | hair | body | mark | expression |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0051 | m | 30s | strong handsome | deep-brown | black-braided-short | muscular | none | proud |
+| 0052 | f | 20s | fox beauty | golden-tan | black-updo | slim | none | smile |
+| 0053 | m | 20s | soft handsome | fair | brown-mid | lean | none | smile |
+| 0054 | f | 30s | sharp beauty | olive | emerald-mid | lean | none | cunning cold |
+| 0055 | m | 40s | fleshy shrewd | tan | gray-short | solid | none | tired |
+| 0056 | f | 20s | soft beauty | deep-brown | black-long | athletic | none | proud |
+| 0057 | m | 30s | narrow sly | fair | black-short | wiry | cheek scar | defiant |
+| 0058 | f | 40s | lined beauty | golden-tan | ash-updo | lean | none | cold |
+| 0059 | m | 20s | plain round | fair | blond-short | average | none | wary |
+| 0060 | f | 30s | handsome beauty | tan | auburn-mid | athletic | none | proud |
+
+### mountain 0061–0070
+
+| id | sex | age | face | skin | hair | body | mark | expression |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0061 | m | 40s | weathered rugged | tan | gray-short | solid | cheek scar | proud |
+| 0062 | f | 30s | weathered beauty | fair | ash-brown-mid | lean | none | grim |
+| 0063 | m | 20s | young hardy | fair | brown-short | athletic | none | proud |
+| 0064 | f | 20s | soft beauty | pale | black-short | athletic | none | wary |
+| 0065 | m | 30s | broad bearded | tan | black-beard | massive | none | stern |
+| 0066 | f | 20s | sharp beauty | tan | copper-short | lean | jaw scar | defiant |
+| 0067 | m | 30s | plain lined | fair | brown-mid | average | none | tired |
+| 0068 | f | 40s | lined beauty | weathered-fair | gray-short | lean | cheek scar | cold |
+| 0069 | m | 20s | ugly scarred | tan | black-short | solid | face scars | defiant |
+| 0070 | f | 30s | strong beauty | olive | dark-braided | athletic | none | proud |
+
+## 악마 가신 8 · 축 표
+
+번호: 잿불 0001–0002, 철뿔 0003–0004, 그림자 0005–0006, 바람갈기 0007–0008.
+철뿔·바람갈기는 시험 번호에 맞춰 여가 홀수 자리(0003, 0007).
+
+| id | blood | sex | near/far | face | skin | hair | body | demon traits | expression |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0001 | ember | m | near | handsome | ash | ash-mid | lean | small horns, ember cracks, no wings | proud |
+| 0002 | ember | f | — | soft beauty | crimson | ash-long | slender | small forward horns, light armor, no wings | sensual |
+| 0003 | ironhorn | f | — | elegant diamond | deep-ebony | silver-long | slender | stubby twin horns, light fitted armor | defiant |
+| 0004 | ironhorn | m | near | stern jaw | ash-gray | black-short | solid | thick curved horns, modest plate | stern |
+| 0005 | shadow | m | far | shadowed plates | pale-blue | none-hood | slim | thin multi-horns, wisps, insect-mask hint | sly |
+| 0006 | shadow | f | — | fox beauty | pale-blue-gray | black-mid | slender | thin swept horns, wing tips, light garb | sly |
+| 0007 | windmane | f | — | angular beauty | olive-teal | teal-mane | lean | feathered small horns, feathered collar | keen |
+| 0008 | windmane | m | far | hawk-beast | feathered-tan | feathered-mane | lean | beak-like nose, feathered cheeks | proud |
+
+## A2-a 시험 18장 지시문
+
+공통 앞부분 + 아래. 장군 복식은 지침 6절 문화 갑옷.
+
+### portrait.general.0001 · knight m 20s
+```text
+adult man veteran commander, age 20s, chiseled handsome face, fair skin, blond short hair, blue eyes, athletic build,
+battle-worn knightly heraldic surcoat polished steel white and blue lion crest, no scar, proud expression
+```
+
+### portrait.general.0002 · knight f 30s
+```text
+adult woman veteran commander, age 30s, strong attractive face, fair skin, black short hair, gray eyes, athletic build,
+battle-worn knightly armor white and blue, scar across cheek, cold determined expression
+```
+
+### portrait.general.0011 · arcane m 30s
+```text
+adult man veteran commander, age 30s, narrow scholarly face, pale skin, silver mid hair, violet eyes, lean build,
+battle-worn arcane commander coat with sigils violet and black high collar, no scar, wary expression
+```
+
+### portrait.general.0012 · arcane f 20s
+```text
+adult woman veteran commander, age 20s, sharp beautiful face, pale skin, violet-black long hair, violet eyes, lean build,
+battle-worn arcane commander coat sigils violet and black, no scar, cold expression
+```
+
+### portrait.general.0021 · horse m 20s
+```text
+adult man veteran commander, age 20s, wild handsome face, tan skin, black long hair, green eyes, athletic build,
+battle-worn nomadic riding armor fur-trimmed collar leather bronze, no scar, proud expression
+```
+
+### portrait.general.0022 · horse f 30s
+```text
+adult woman veteran commander, age 30s, weathered beautiful face, tan skin, copper undercut short hair, green eyes, muscular compact build,
+battle-worn nomadic riding armor fur collar, scar on jaw, proud expression
+```
+
+### portrait.general.0031 · sea m 30s
+```text
+adult man veteran commander, age 30s, plain weathered face not handsome, sun-kissed fair skin, brown mid hair, brown eyes, average build,
+battle-worn naval officer coat sea-blue sash, no scar, tired expression
+```
+
+### portrait.general.0032 · sea f 20s
+```text
+adult woman veteran commander, age 20s, handsome beautiful face, sun-tanned skin, brown mid hair tied back, blue eyes, sturdy broad-shouldered build,
+battle-worn naval officer coat sea-blue sash pearl jewelry, no scar, determined expression
+```
+
+### portrait.general.0041 · theocracy m 40s
+```text
+adult man veteran commander, age 40s, stern bald face, pale skin, completely bald shaved head, blue eyes, lean wiry build,
+battle-worn ecclesiastical war vestments white and gold, scar on forehead, cold expression
+```
+
+### portrait.general.0042 · theocracy f 20s
+```text
+adult woman veteran commander, age 20s, serene beautiful face, very pale skin, blond long hair under white veil, blue eyes, slim lean build,
+battle-worn ecclesiastical war vestments white and gold holy symbols, no scar, regal expression
+```
+
+### portrait.general.0051 · merchant m 30s
+```text
+adult man veteran commander, age 30s, strong handsome face, deep brown skin, black short braided hair, brown eyes, muscular build,
+battle-worn luxurious officer coat merchant-noble gold chains, gold earrings, no scar, proud expression
+```
+
+### portrait.general.0052 · merchant f 20s
+```text
+adult woman veteran commander, age 20s, fox-like beautiful face, golden tan skin, black jeweled updo, emerald eyes, slim lean build,
+battle-worn luxurious officer coat layered silks rich patterns, no scar, confident smile expression
+```
+
+### portrait.general.0061 · mountain m 40s
+```text
+adult man veteran commander, age 40s, weathered rugged face, tan skin, gray short hair, gray eyes, solid build,
+battle-worn heavy wool cloak iron-banded leather bear fur mantle, scar across cheek, proud expression
+```
+
+### portrait.general.0062 · mountain f 30s
+```text
+adult woman veteran commander, age 30s, weathered beautiful face, fair cool skin, ash-brown mid hair, gray eyes, lean build,
+battle-worn heavy wool cloak iron-banded leather light fur, no scar, grim quiet expression
+```
+
+### portrait.demon.0001 · ember m near
+```text
+demon retainer, adult man early thirties, near-human handsome face, ash-gray skin, ash-gray mid hair, ember eyes, lean build,
+modest dark armor black-crimson simpler than a lord, small horns, ember-glowing cracks on skin, no wings, proud expression
+```
+
+### portrait.demon.0003 · ironhorn f
+```text
+demon retainer, adult woman early thirties, beautiful demoness, slender build, elegant diamond face, deep ebony black skin, silver long loose wavy hair, ember eyes,
+light form-fitting dark armor iron-gold trim not bulky, stubby twin iron horns, no wings, no heavy pauldrons, defiant expression
+```
+
+### portrait.demon.0005 · shadow m far
+```text
+demon retainer, adult man early thirties, far from human, shadowed face plates and hood, pale blue-gray skin, no visible hair, violet slit eyes, slim build,
+modest dark hooded armor black-violet, thin multiple swept horns, shadowy wisps, insectoid mask hint, sly expression, still a bust portrait
+```
+
+### portrait.demon.0007 · windmane f
+```text
+demon retainer, adult woman early thirties, beautiful demoness, slender lean build, angular beautiful face, olive skin with teal undertone, wild teal-green mane-like hair, keen gold eyes,
+modest dark armor teal and faded gold, feathered collar, small feathered horns, no bat wings, lively keen expression
+```
