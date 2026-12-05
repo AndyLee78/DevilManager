@@ -53,3 +53,41 @@ export interface BattleUnit {
   generalId?: string;
   enteredRound?: number;
 }
+
+export type Phase = "initiativeFire" | "rangedFire" | "frontClash" | "middle" | "morale";
+export type EndReason = "rout" | "frontLanes" | "hpSum" | "defenderTie";
+
+export type BattleEvent =
+  | {
+      t: "duel";
+      round: 0;
+      cell: CellId;
+      a: string;
+      b: string;
+      exchanges: { aHp: number; bHp: number }[];
+      result: "aWin" | "bWin" | "draw";
+      rout: boolean;
+    }
+  | { t: "phase"; round: number; phase: Phase }
+  | {
+      t: "hit";
+      round: number;
+      phase: Phase;
+      src: string;
+      dst: string;
+      amount: number;
+      crit: boolean;
+      bypass: boolean;
+      covered: number;
+    }
+  | { t: "heal"; round: number; src: string; dst: string; amount: number }
+  | {
+      t: "morale";
+      round: number;
+      unit: string;
+      delta: number;
+      cause: "damage" | "sameLaneOut" | "generalFall";
+    }
+  | { t: "out"; round: number; unit: string; cause: "hp" | "morale" }
+  | { t: "sub"; round: number; side: Side; outUnit?: string; inUnit: string; cell: CellId }
+  | { t: "end"; round: number; winner: Side; reason: EndReason };

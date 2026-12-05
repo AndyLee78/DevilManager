@@ -1,0 +1,100 @@
+import type { Content } from "@content/schema";
+import type { Rng } from "../rng";
+import type { BattleEvent, BattleUnit, Row, StatId } from "./types";
+
+const DUEL_BAR = 100;
+
+const DUEL_PAIR: Record<Row, { attack: StatId; defense: StatId }> = {
+  F: { attack: "thr", defense: "def" },
+  M: { attack: "mind", defense: "sup" },
+  B: { attack: "atk", defense: "spd" },
+};
+
+export function duelDamage(attack: number, defense: number, balance: Content["balance"]): number {
+  return balance.duel.k * (attack / defense) ** balance.duel.exp;
+}
+
+export function resolveDuels(
+  units: BattleUnit[],
+  balance: Content["balance"],
+  rng: Rng,
+  events: BattleEvent[] | undefined,
+): void {
+  const sideA = units.filter((unit) => unit.side === "a");
+  const sideB = units.filter((unit) => unit.side === "b");
+  for (const a of sideA) {
+    for (const b of sideB) {
+      if (a.cell === b.cell) {
+        fight(a, b, balance, rng, events);
+      }
+    }
+  }
+}
+
+function fight(
+  a: BattleUnit,
+  b: BattleUnit,
+  balance: Content["balance"],
+  rng: Rng,
+  events: BattleEvent[] | undefined,
+): void {
+  const pair = DUEL_PAIR[rowOf(a.cell)];
+  let aBar = DUEL_BAR;
+  let bBar = DUEL_BAR;
+  const exchanges: { aHp: number; bHp: number }[] = [];
+  const low = 1 - balance.duel.spread;
+  const high = 1 + balance.duel.spread;
+  for (let exchange = 0; exchange < balance.duel.exchanges; exchange += 1) {
+    const damageToB =
+      duelDamage(a.duelEff[pair.attack], b.duelEff[pair.defense], balance) * rng.uniform(low, high);
+    const damageToA =
+      duelDamage(b.duelEff[pair.attack], a.duelEff[pair.defense], balance) * rng.uniform(low, high);
+    bBar -= damageToB;
+    aBar -= damageToA;
+    exchanges.push({ aHp: Math.max(0, aBar), bHp: Math.max(0, bBar) });
+    if (aBar <= 0 || bBar <= 0) {
+      break;
+    }
+  }
+  aBar = Math.max(aBar, 0);
+  bBar = Math.max(bBar, 0);
+
+  let result: "aWin" | "bWin" | "draw";
+  let rout = false;
+  if (Math.abs(aBar - bBar) < balance.duel.drawGap) {
+    a.hp -= a.maxHp * balance.duel.drawHpRatio;
+    b.hp -= b.maxHp * balance.duel.drawHpRatio;
+    result = "draw";
+  } else if (aBar > bBar) {
+    a.initiative = true;
+    b.hp -= b.maxHp * balance.duel.lossHpRatio;
+    rout = aBar >= balance.duel.routRemain;
+    b.stunned = rout;
+    result = "aWin";
+  } else {
+    b.initiative = true;
+    a.hp -= a.maxHp * balance.duel.lossHpRatio;
+    rout = bBar >= balance.duel.routRemain;
+    a.stunned = rout;
+    result = "bWin";
+  }
+
+  events?.push({
+    t: "duel",
+    round: 0,
+    cell: a.cell,
+    a: a.id,
+    b: b.id,
+    exchanges,
+    result,
+    rout,
+  });
+}
+
+function rowOf(cell: BattleUnit["cell"]): Row {
+  const row = cell[0];
+  if (row !== "F" && row !== "M" && row !== "B") {
+    throw new Error(`bad cell ${cell}`);
+  }
+  return row;
+}
