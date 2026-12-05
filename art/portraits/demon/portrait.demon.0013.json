@@ -17,7 +17,9 @@
     "hair": "black-mid",
     "body": "slender",
     "mood": "regal",
-    "mark": "lord"
+    "mark": "lord",
+    "horns": "graceful upswept",
+    "wings": "small membrane"
   },
   "rating": {
     "checkedBy": "agent",

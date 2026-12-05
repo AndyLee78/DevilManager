@@ -17,7 +17,9 @@
     "hair": "bald",
     "body": "solid",
     "mood": "defiant",
-    "mark": "lord"
+    "mark": "lord",
+    "horns": "thick lateral pair",
+    "wings": "none"
   },
   "rating": {
     "checkedBy": "agent",

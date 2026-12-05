@@ -4,35 +4,37 @@
   "role": "lord",
   "sex": "f",
   "ageBand": "30s",
-  "hair": "teal-mane",
+  "hair": "teal-wild-mane",
   "eyes": "amber",
-  "skin": "tan",
+  "skin": "cool seafoam",
   "culture": ["windmane"],
   "ornament": "none",
-  "expression": "proud",
+  "expression": "keen",
   "race": "demon",
   "axes": {
-    "face": "angular beauty",
-    "skin": "tan",
-    "hair": "teal-mane",
+    "face": "angular beauty wind-cut",
+    "skin": "cool seafoam",
+    "hair": "teal wild mane",
     "body": "slender",
-    "mood": "proud",
-    "mark": "lord"
+    "mood": "keen",
+    "mark": "lord",
+    "horns": "swept feather-horns",
+    "wings": "none"
   },
   "rating": {
     "checkedBy": "agent",
-    "date": "2026-12-05",
+    "date": "2026-12-06",
     "pass": true,
     "adult": true,
     "under19Fail": false,
-    "notes": "A3-c demon lord"
+    "notes": "A3-c review redo: skin diversity"
   },
   "source": {
     "tool": "cursor-generateimage",
     "version": "Google Nano Banana Pro (not selectable)",
-    "date": "2026-12-05",
+    "date": "2026-12-06",
     "referenceImage": "docs/style/portrait-ref/ref-3-demon-f.png",
-    "prompt": "1990s Japanese RPG character portrait illustration, retro anime style,\ncel shading with hard shadow edges, bold clean outlines, limited muted palette,\nbust shot from chest up, slight three-quarter view, facing viewer,\nvery dark near-black indigo background (#1b1628), flat with no pattern,\ndramatic torchlight from one side, cool rim light,\nmature adult character, detailed eyes, painted on cel, vintage game manual art,\nmatch only the art style of the reference (line weight, cel shading, lighting); the character must be a completely different person with a different face,\nno soft airbrush gradients, no photorealism, no text, no watermark, no signature, no frame,\nclearly adult face and body proportions not youthful not teen,\nopaque clothing not sheer, no nudity, no nipples,\ndemon lord woman slender angular beauty wild copper-green mane amber eyes antler horns feathered collar teal-gold ornate, keen",
+    "prompt": "1990s Japanese RPG character portrait illustration, retro anime style,\ncel shading with hard shadow edges, bold clean outlines, limited muted palette,\nbust shot from chest up, slight three-quarter view, facing viewer,\nvery dark near-black indigo background (#1b1628), flat with no pattern,\ndramatic torchlight from one side, cool rim light,\nmature adult character, detailed eyes, painted on cel, vintage game manual art,\nmatch only the art style of the reference (line weight, cel shading, lighting); the character must be a completely different person with a different face,\nno soft airbrush gradients, no photorealism, no text, no watermark, no signature, no frame,\nclearly adult face and body proportions not youthful not teen,\nopaque clothing not sheer, no nudity, no nipples,\ndemon lord woman, slender beauty demonized, bloodline windmane: long wild mane-like hair flowing, feathered collar, keen eyes, deep teal and faded-gold lord armor,\nFACE FIRST: humanoid face: angular beauty wind-cut, skin cool seafoam, hair teal wild mane,\nhorns: swept feather-horns, wings: none,\nimposing lord armor one step more ornate than retainers, keen expression",
     "pixels": [864, 1152],
     "format": "webp q95"
   }
