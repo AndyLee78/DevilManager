@@ -14,6 +14,7 @@ import {
 import { DUEL_MARK, FLAG_SIDE, PAL_BASE, TROOP_COLORS } from "@render/palette";
 import { cachedSpriteCanvas, squadCount, squadStep } from "@render/sprites";
 import { bakeGroundCanvas } from "@render/formation/ground";
+import { destroyOwnedTextures, textureFromCanvas } from "@render/textureFromCanvas";
 import { duelStageX, type BattleTimeline, type TimelineCue, type UnitSnapshot } from "./timeline";
 
 export interface BattleCanvasProps {
@@ -22,12 +23,6 @@ export interface BattleCanvasProps {
   timeMs: number;
   playing: boolean;
   onFrame: (deltaMs: number) => void;
-}
-
-function textureFromCanvas(canvas: HTMLCanvasElement): Texture {
-  const texture = Texture.from(canvas);
-  texture.source.scaleMode = "nearest";
-  return texture;
 }
 
 function troopBright(troop: string): string {
@@ -88,11 +83,13 @@ interface PaintContext {
   textures: Map<string, Texture>;
 }
 
-const paintCtx: PaintContext = {
-  layers: null,
-  toks: new Map(),
-  textures: new Map(),
-};
+function createPaintContext(): PaintContext {
+  return {
+    layers: null,
+    toks: new Map(),
+    textures: new Map(),
+  };
+}
 
 function ease(t: number): number {
   return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
@@ -109,6 +106,7 @@ export function BattleCanvas(props: BattleCanvasProps) {
   const slotRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const appRef = useRef<Application | null>(null);
+  const ctxRef = useRef<PaintContext>(createPaintContext());
   const propsRef = useRef(props);
   const scaleRef = useRef(1);
   const [display, setDisplay] = useState({ width: LOGICAL_W, height: LOGICAL_H });
@@ -143,6 +141,7 @@ export function BattleCanvas(props: BattleCanvasProps) {
   useEffect(() => {
     const host = hostRef.current;
     if (host === null) return;
+    const ctx = ctxRef.current;
     let destroyed = false;
     const app = new Application();
     let raf = 0;
@@ -166,13 +165,16 @@ export function BattleCanvas(props: BattleCanvasProps) {
       app.canvas.style.imageRendering = "pixelated";
       host.appendChild(app.canvas);
 
-      const ground = new Sprite(textureFromCanvas(bakeGroundCanvas()));
+      const groundTexture = textureFromCanvas(bakeGroundCanvas());
+      ctx.textures.set("__ground", groundTexture);
+      const ground = new Sprite(groundTexture);
       const tokens = new Container();
       const fx = new Graphics();
       const hud = new Container();
       app.stage.addChild(ground, tokens, fx, hud);
-      paintCtx.layers = { ground, tokens, fx, hud };
+      ctx.layers = { ground, tokens, fx, hud };
       appRef.current = app;
+      rebuildTokens(ctx, propsRef.current);
 
       const loop = (ts: number) => {
         raf = requestAnimationFrame(loop);
@@ -183,7 +185,7 @@ export function BattleCanvas(props: BattleCanvasProps) {
         if (p.playing) {
           p.onFrame(delta);
         }
-        paint(propsRef.current);
+        paint(ctx, propsRef.current);
       };
       raf = requestAnimationFrame(loop);
     })();
@@ -191,37 +193,24 @@ export function BattleCanvas(props: BattleCanvasProps) {
     return () => {
       destroyed = true;
       cancelAnimationFrame(raf);
-      paintCtx.layers = null;
-      paintCtx.toks.clear();
+      ctx.layers = null;
+      for (const t of ctx.toks.values()) {
+        t.root.destroy({ children: true });
+      }
+      ctx.toks.clear();
       if (appRef.current) {
         appRef.current.destroy(true);
         appRef.current = null;
       }
-      paintCtx.textures.clear();
+      destroyOwnedTextures(ctx.textures.values());
+      ctx.textures.clear();
       host.replaceChildren();
     };
   }, []);
 
   // Rebuild tokens when unit set identity changes
   useEffect(() => {
-    const layers = paintCtx.layers;
-    if (layers === null) return;
-    for (const t of paintCtx.toks.values()) {
-      t.root.destroy({ children: true });
-    }
-    paintCtx.toks.clear();
-    layers.tokens.removeChildren();
-    for (const u of props.units) {
-      if (!u.alive && props.timeline === null) continue;
-      const root = buildToken(u.troop as TroopId, u.side, paintCtx.textures);
-      const bars = new Graphics();
-      root.addChild(bars);
-      const pos = cellAnchor(u.side, u.cell);
-      root.x = pos.x;
-      root.y = pos.y;
-      layers.tokens.addChild(root);
-      paintCtx.toks.set(u.id, { root, bars, unit: { ...u }, ox: 0, oy: 0, alpha: 1, flash: 0 });
-    }
+    rebuildTokens(ctxRef.current, props);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- rebuild when unit ids/cells change
   }, [props.units.map((u) => `${u.id}:${u.cell}:${u.alive ? 1 : 0}`).join("|")]);
 
@@ -236,14 +225,35 @@ export function BattleCanvas(props: BattleCanvasProps) {
   );
 }
 
-function paint(p: BattleCanvasProps) {
-  const layers = paintCtx.layers;
+function rebuildTokens(ctx: PaintContext, props: BattleCanvasProps): void {
+  const layers = ctx.layers;
+  if (layers === null) return;
+  for (const t of ctx.toks.values()) {
+    t.root.destroy({ children: true });
+  }
+  ctx.toks.clear();
+  layers.tokens.removeChildren();
+  for (const u of props.units) {
+    if (!u.alive && props.timeline === null) continue;
+    const root = buildToken(u.troop as TroopId, u.side, ctx.textures);
+    const bars = new Graphics();
+    root.addChild(bars);
+    const pos = cellAnchor(u.side, u.cell);
+    root.x = pos.x;
+    root.y = pos.y;
+    layers.tokens.addChild(root);
+    ctx.toks.set(u.id, { root, bars, unit: { ...u }, ox: 0, oy: 0, alpha: 1, flash: 0 });
+  }
+}
+
+function paint(ctx: PaintContext, p: BattleCanvasProps) {
+  const layers = ctx.layers;
   if (layers === null) return;
   const { fx } = layers;
   fx.clear();
 
   // Reset offsets
-  for (const tok of paintCtx.toks.values()) {
+  for (const tok of ctx.toks.values()) {
     tok.ox = 0;
     tok.oy = 0;
     tok.flash = Math.max(0, tok.flash - 1);
@@ -268,7 +278,7 @@ function paint(p: BattleCanvasProps) {
         const cur = hpMap.get(c.unitId);
         if (cur) cur.morale = c.morale;
       } else if (c.kind === "out") {
-        const tok = paintCtx.toks.get(c.unitId);
+        const tok = ctx.toks.get(c.unitId);
         if (tok) {
           const u = (p.timeMs - c.at) / c.dur;
           tok.alpha = Math.max(0, 1 - u);
@@ -280,7 +290,7 @@ function paint(p: BattleCanvasProps) {
     for (const c of activeCues(p.timeline, p.timeMs)) {
       const local = p.timeMs - c.at;
       if (c.kind === "lunge") {
-        const tok = paintCtx.toks.get(c.unitId);
+        const tok = ctx.toks.get(c.unitId);
         if (!tok) continue;
         const u = ease(Math.min(1, local / c.dur));
         const wave = Math.sin(u * Math.PI);
@@ -288,11 +298,11 @@ function paint(p: BattleCanvasProps) {
         tok.ox += dir * wave * 10;
         tok.oy += c.diagonalLane * wave * 4;
       } else if (c.kind === "flash") {
-        const tok = paintCtx.toks.get(c.unitId);
+        const tok = ctx.toks.get(c.unitId);
         if (tok) tok.flash = 6;
       } else if (c.kind === "projectile") {
-        const src = paintCtx.toks.get(c.src);
-        const dst = paintCtx.toks.get(c.dst);
+        const src = ctx.toks.get(c.src);
+        const dst = ctx.toks.get(c.dst);
         if (!src || !dst) continue;
         const u = Math.min(1, local / c.dur);
         const x0 = src.root.x;
@@ -311,7 +321,7 @@ function paint(p: BattleCanvasProps) {
           c.crit ? DUEL_MARK : "#ece3cf",
         );
       } else if (c.kind === "healFx") {
-        const dst = paintCtx.toks.get(c.dst);
+        const dst = ctx.toks.get(c.dst);
         if (!dst) continue;
         for (let s = 0; s < 6; s++) {
           const a = s * 1.05 + (local / c.dur) * 4;
@@ -324,7 +334,7 @@ function paint(p: BattleCanvasProps) {
           ).fill(s % 2 ? "#9af0c8" : "#4fa88a");
         }
       } else if (c.kind === "damageNum" || c.kind === "healNum") {
-        const tok = paintCtx.toks.get(c.unitId);
+        const tok = ctx.toks.get(c.unitId);
         if (!tok) continue;
         const u = Math.min(1, local / 500);
         const label = c.kind === "healNum" ? `+${c.amount}` : String(c.amount);
@@ -339,8 +349,8 @@ function paint(p: BattleCanvasProps) {
           fx.rect(Math.round(tok.root.x + 6), Math.round(tok.root.y - 28), 3, 4).fill("#a8a8b8");
         }
       } else if (c.kind === "duel") {
-        const a = paintCtx.toks.get(c.a);
-        const b = paintCtx.toks.get(c.b);
+        const a = ctx.toks.get(c.a);
+        const b = ctx.toks.get(c.b);
         const u = Math.min(1, local / c.dur);
         const mid = duelStageX();
         const laneY = a ? a.root.y : TOP + 100;
@@ -365,7 +375,7 @@ function paint(p: BattleCanvasProps) {
         );
         void parseCell;
       } else if (c.kind === "sub") {
-        const incoming = paintCtx.toks.get(c.inUnit);
+        const incoming = ctx.toks.get(c.inUnit);
         if (incoming) {
           const home = cellAnchor(incoming.unit.side, c.cell);
           const u = ease(Math.min(1, local / c.dur));
@@ -375,7 +385,7 @@ function paint(p: BattleCanvasProps) {
           incoming.alpha = u;
         }
         if (c.outUnit) {
-          const out = paintCtx.toks.get(c.outUnit);
+          const out = ctx.toks.get(c.outUnit);
           if (out) {
             const u = ease(Math.min(1, local / c.dur));
             out.ox += (out.unit.side === "a" ? -1 : 1) * u * 30;
@@ -390,7 +400,7 @@ function paint(p: BattleCanvasProps) {
     ? activeCues(p.timeline, p.timeMs).find((c) => c.kind === "duel")
     : undefined;
 
-  const sorted = [...paintCtx.toks.values()].sort((a, b) => a.root.y - b.root.y);
+  const sorted = [...ctx.toks.values()].sort((a, b) => a.root.y - b.root.y);
   for (const tok of sorted) {
     const home = cellAnchor(tok.unit.side, tok.unit.cell);
     const inDuel =
