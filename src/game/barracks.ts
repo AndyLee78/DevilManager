@@ -1,0 +1,62 @@
+import type { Content } from "@content/schema";
+import { fail, ok, type Result } from "./result";
+import type { GameState } from "./types";
+
+/**
+ * 병영 명령(2단계 T22). 기획서 7.1~7.2절.
+ * 훈련 방침은 season.ts의 setDrill이 맡는다.
+ */
+
+/** 연대 눈금의 끝. 구조 상수다. */
+const COHESION_MAX = 100;
+
+function awayOnExpedition(state: GameState, unitId: string): boolean {
+  const e = state.expedition;
+  return (
+    e !== null && e.phase !== "done" && (e.units.includes(unitId) || e.reserves.includes(unitId))
+  );
+}
+
+/**
+ * 장군을 부대에 배속하거나(generalId) 떼어 낸다(null).
+ * - 장군은 한 부대에만 붙는다. 다른 부대에 붙어 있던 장군을 옮기면 원래 부대에서 떨어진다.
+ * - 새로 배속받은 부대는 연대가 roster.assignGeneralCoh만큼 바뀐다(기획서 7.2절, −12). 떼어 낼 때는 바뀌지 않는다.
+ * - 원정에 나가 있는 부대는 바꿀 수 없다.
+ */
+export function assignGeneral(
+  state: GameState,
+  unitId: string,
+  generalId: string | null,
+  content: Content,
+): Result<GameState> {
+  const unit = state.player.units.find((u) => u.id === unitId);
+  if (unit === undefined) return fail("unknownUnit");
+  if (generalId !== null && !state.player.generals.some((g) => g.id === generalId)) {
+    return fail("unknownGeneral");
+  }
+  const holder =
+    generalId === null ? undefined : state.player.units.find((u) => u.generalId === generalId);
+  if (
+    awayOnExpedition(state, unitId) ||
+    (holder !== undefined && awayOnExpedition(state, holder.id))
+  ) {
+    return fail("unitAway");
+  }
+  if ((unit.generalId ?? null) === generalId) return ok(state);
+
+  const next = structuredClone(state);
+  const u = next.player.units.find((x) => x.id === unitId)!;
+  if (holder !== undefined) {
+    delete next.player.units.find((x) => x.id === holder.id)!.generalId;
+  }
+  if (generalId === null) {
+    delete u.generalId;
+  } else {
+    u.generalId = generalId;
+    u.cohesion = Math.min(
+      COHESION_MAX,
+      Math.max(0, u.cohesion + content.campaign.roster.assignGeneralCoh),
+    );
+  }
+  return ok(next);
+}

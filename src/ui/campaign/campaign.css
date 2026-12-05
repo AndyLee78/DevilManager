@@ -468,10 +468,150 @@
   color: var(--dim);
 }
 
+/* 병영(T22) */
+.barracks {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.link-button {
+  background: none;
+  border: 0;
+  padding: 0;
+  min-height: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.link-button:hover,
+.link-button:focus-visible,
+.link-button[aria-pressed="true"] {
+  color: var(--gold);
+  text-decoration: underline;
+}
+
+.campaign tr.sel td {
+  background: rgb(255 255 255 / 6%);
+}
+
+.barracks-meta {
+  margin-bottom: 8px;
+}
+
+.stat-table td:first-child {
+  width: 6em;
+}
+
+.statbar {
+  display: inline-block;
+  width: 100%;
+  min-width: 80px;
+  height: 6px;
+  background: rgb(255 255 255 / 8%);
+  vertical-align: middle;
+}
+
+.statbar i {
+  display: block;
+  height: 100%;
+  background: var(--bone);
+  opacity: 0.6;
+}
+
+.statbar i.main {
+  background: var(--gold);
+  opacity: 1;
+}
+
+.barracks-menu .menu-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+}
+
+/* 원정(T22) */
+.expedition {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.exp-timeline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.exp-step {
+  display: flex;
+  flex-direction: column;
+  min-width: 72px;
+  padding: 4px 8px;
+  border: 1px solid rgb(255 255 255 / 15%);
+}
+
+.exp-step-done {
+  opacity: 0.5;
+}
+
+.exp-step-now {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.exp-info {
+  margin-bottom: 12px;
+}
+
+/* 배치(T22): 캠페인 띠 아래에 들어가므로 높이를 줄인다. */
+.campaign .deploy-screen {
+  width: 100%;
+  height: min(calc(100vh - 120px), 760px);
+  padding: 0;
+}
+
+.deploy-tactics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.deploy-tactics button {
+  min-height: 32px;
+}
+
+.deploy-units .menu-item {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  text-align: left;
+}
+
+.deploy-where {
+  display: inline-block;
+  min-width: 3em;
+  color: var(--gold);
+}
+
+.deploy-enemy-list {
+  margin: 4px 0;
+  padding-left: 1.2em;
+}
+
 @media (width <= 900px) {
   .hq,
   .map-screen,
-  .report {
+  .report,
+  .barracks,
+  .expedition {
     grid-template-columns: 1fr;
   }
 }
