@@ -139,3 +139,39 @@ export const FX = {
   duelBack: "#2a1d24",
   border: "#c2383a",
 } as const;
+
+/** 결투 흉상 색(mockup.html bust()와 같은 계열). 악마 군단은 붉은 피부와 뿔, 왕국군은 사람. */
+export const BUST = {
+  bg: "#1d1430",
+  bg2: "#2a1d44",
+  horn: "#d8c79a",
+  eyeDemon: "#e8b84a",
+  eyeHuman: "#2a1d14",
+  collarDemon: "#e8b84a",
+  collarHuman: "#cfc4a8",
+  demonSkin: [
+    ["#b46a5a", "#8a4a44"],
+    ["#a4584e", "#7a3a3a"],
+    ["#c07a62", "#94544a"],
+  ],
+  humanSkin: [
+    ["#e0b090", "#a87858"],
+    ["#c89470", "#946446"],
+    ["#f0c8a8", "#c09478"],
+  ],
+  demonCloth: [
+    ["#3a1a2a", "#5a2434"],
+    ["#2a1a3a", "#4a2a5a"],
+  ],
+  humanCloth: [
+    ["#22344e", "#3a5a8a"],
+    ["#3a3a46", "#5c5a70"],
+    ["#4a2a1c", "#7a5434"],
+  ],
+  hair: [
+    ["#1a1020", "#2a1a34"],
+    ["#3e2a1c", "#5a3e28"],
+    ["#c8a060", "#e0c080"],
+    ["#5c5a70", "#a8a8b8"],
+  ],
+} as const;

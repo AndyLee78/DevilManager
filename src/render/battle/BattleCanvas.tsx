@@ -17,6 +17,9 @@ import { CELL_SELECTED, DUEL_MARK, FLAG_SIDE, FX, PAL_BASE, TROOP_COLORS } from 
 import { squadCount, squadStep } from "@render/sprites";
 import { FRAME_COUNTS, FRAME_SIZE, frameCanvas, type Anim } from "@render/art/frames";
 import { drawDigits, digitsWidth } from "@render/art/digits";
+import { portraitFor } from "@render/art/portrait";
+import { BUST_H, BUST_W } from "@render/art/bust";
+import { DUEL_BAR } from "@engine/battle/duel";
 import { setBackdropTexture, type BackdropId } from "@render/art/backdrop";
 import { destroyOwnedTextures, textureFromCanvas } from "@render/textureFromCanvas";
 import { duelStageX, type BattleTimeline, type TimelineCue, type UnitSnapshot } from "./timeline";
@@ -103,12 +106,15 @@ interface PaintLayers {
   tokens: Container;
   fx: Graphics;
   hud: Container;
+  /** 흉상 위에 그리는 막대와 테두리. */
+  hudFx: Graphics;
 }
 
 interface PaintContext {
   layers: PaintLayers | null;
   toks: Map<string, Tok>;
   textures: Map<string, Texture>;
+  busts: Map<string, Sprite>;
 }
 
 function createPaintContext(): PaintContext {
@@ -116,6 +122,7 @@ function createPaintContext(): PaintContext {
     layers: null,
     toks: new Map(),
     textures: new Map(),
+    busts: new Map(),
   };
 }
 
@@ -199,8 +206,9 @@ export function BattleCanvas(props: BattleCanvasProps) {
       const tokens = new Container();
       const fx = new Graphics();
       const hud = new Container();
-      app.stage.addChild(ground, highlights, tokens, fx, hud);
-      ctx.layers = { ground, highlights, tokens, fx, hud };
+      const hudFx = new Graphics();
+      app.stage.addChild(ground, highlights, tokens, fx, hud, hudFx);
+      ctx.layers = { ground, highlights, tokens, fx, hud, hudFx };
       appRef.current = app;
       app.stage.eventMode = "static";
       app.stage.hitArea = app.screen;
@@ -234,6 +242,7 @@ export function BattleCanvas(props: BattleCanvasProps) {
       destroyed = true;
       cancelAnimationFrame(raf);
       ctx.layers = null;
+      ctx.busts.clear();
       for (const t of ctx.toks.values()) {
         t.root.destroy({ children: true });
       }
@@ -499,6 +508,7 @@ function paint(ctx: PaintContext, p: BattleCanvasProps, now: number) {
   const duelCue = p.timeline
     ? activeCues(p.timeline, p.timeMs).find((c) => c.kind === "duel")
     : undefined;
+  paintDuelHud(ctx, layers, duelCue, p.timeMs);
 
   const sorted = [...ctx.toks.values()].sort((a, b) => a.root.y - b.root.y);
   for (const tok of sorted) {
@@ -544,4 +554,82 @@ function paint(ctx: PaintContext, p: BattleCanvasProps, now: number) {
 
   void MID_X;
   void FIELD_BOTTOM;
+}
+
+/** 흉상 확대 배율(32×36 → 64×72). */
+const BUST_SCALE = 2;
+/** 결투 시작 때 테두리가 번쩍이는 시간(ms). */
+const DUEL_FLASH_MS = 260;
+
+function bustSprite(ctx: PaintContext, layers: PaintLayers, id: string, side: Side): Sprite {
+  const key = `${side}:${id}`;
+  let sprite = ctx.busts.get(key);
+  if (sprite === undefined) {
+    const portrait = portraitFor(id, side);
+    let tex: Texture;
+    if (portrait.kind === "pixel") {
+      const tk = `bust:${key}`;
+      tex = ctx.textures.get(tk) ?? textureFromCanvas(portrait.raster.toCanvas());
+      ctx.textures.set(tk, tex);
+    } else {
+      tex = Texture.from(portrait.url);
+    }
+    sprite = new Sprite(tex);
+    sprite.width = BUST_W * BUST_SCALE;
+    sprite.height = BUST_H * BUST_SCALE;
+    layers.hud.addChild(sprite);
+    ctx.busts.set(key, sprite);
+  }
+  return sprite;
+}
+
+/** 결투 중 양쪽 흉상과 결투 체력 막대. 결투가 시작될 때 화면 테두리가 홍색으로 번쩍인다. */
+function paintDuelHud(
+  ctx: PaintContext,
+  layers: PaintLayers,
+  cue: TimelineCue | undefined,
+  timeMs: number,
+): void {
+  const g = layers.hudFx;
+  g.clear();
+  for (const s of ctx.busts.values()) s.visible = false;
+  if (cue === undefined || cue.kind !== "duel") return;
+
+  const local = timeMs - cue.at;
+  if (local < DUEL_FLASH_MS) {
+    const w = 3;
+    g.rect(0, 0, LOGICAL_W, w).fill(FX.border);
+    g.rect(0, LOGICAL_H - w, LOGICAL_W, w).fill(FX.border);
+    g.rect(0, 0, w, LOGICAL_H).fill(FX.border);
+    g.rect(LOGICAL_W - w, 0, w, LOGICAL_H).fill(FX.border);
+  }
+
+  const ex = Math.min(
+    cue.exchanges.length - 1,
+    Math.floor(local / (cue.dur / Math.max(1, cue.exchanges.length))),
+  );
+  const cur = cue.exchanges[Math.max(0, ex)];
+  const bw = BUST_W * BUST_SCALE;
+  const bh = BUST_H * BUST_SCALE;
+  const y = TOP + 6;
+  const sides = [
+    { side: "a" as const, unitId: cue.a, x: 10, hp: cur?.aHp ?? DUEL_BAR },
+    { side: "b" as const, unitId: cue.b, x: LOGICAL_W - 10 - bw, hp: cur?.bHp ?? DUEL_BAR },
+  ];
+  for (const s of sides) {
+    const tok = ctx.toks.get(s.unitId);
+    const id = tok?.unit.generalId ?? s.unitId;
+    const sprite = bustSprite(ctx, layers, id, s.side);
+    sprite.visible = true;
+    sprite.x = s.x;
+    sprite.y = y;
+    // 금테와 어두운 안쪽 테
+    g.rect(s.x - 3, y - 3, bw + 6, bh + 6).stroke({ color: PAL_BASE.g, width: 2, alignment: 1 });
+    g.rect(s.x - 1, y - 1, bw + 2, bh + 2).stroke({ color: PAL_BASE.k, width: 1, alignment: 1 });
+    const ratio = Math.max(0, Math.min(1, s.hp / DUEL_BAR));
+    g.rect(s.x, y + bh + 4, bw, 4).fill(FX.duelBack);
+    g.rect(s.x, y + bh + 4, Math.round(bw * ratio), 4).fill(
+      ratio > 0.5 ? FX.hpHigh : ratio > 0.25 ? FX.hpMid : FX.hpLow,
+    );
+  }
 }
