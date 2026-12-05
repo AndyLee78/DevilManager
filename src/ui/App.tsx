@@ -1,7 +1,7 @@
 import { useEffect } from "react";
-import strings from "@content/data/strings.ko.json";
+import { t } from "@content/text";
 
-const title = strings["app.title"];
+const title = t("app.title");
 
 export function App() {
   useEffect(() => {

@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "grid": { "lanes": 7, "rows": ["F", "M", "B"], "hybridLanes": [1, 2, 6, 7], "fieldSize": 11 },
+  "aptitude": { "unnatural": 0.6, "awkward": 0.8, "proficient": 1.0, "natural": 1.1 },
+  "cohesion": {
+    "base": 0.55,
+    "divisor": 125,
+    "coverDivisor": 250,
+    "coverCap": 0.5,
+    "veteranThreshold": 80,
+    "veteranMoraleMult": 0.8
+  },
+  "unit": { "offStatMult": 0.6, "hpPerVit": 6, "moraleBase": 70, "moralePerCohesion": 0.3 },
+  "damage": { "k": 1.5, "hitSpread": 0.1, "critDivisor": 250, "critMult": 1.5 },
+  "ranged": { "bypassEff": 0.5, "mobileBypassEff": 0.8, "harassEff": 0.7 },
+  "melee": { "backRowDefMult": 0.5 },
+  "middle": { "attackMult": 0.5, "healK": 1.5, "hybridHealBelowHpRatio": 0.5 },
+  "duel": {
+    "exchanges": 3,
+    "k": 20,
+    "exp": 1.5,
+    "spread": 0.1,
+    "drawGap": 10,
+    "routRemain": 70,
+    "lossHpRatio": 0.2,
+    "drawHpRatio": 0.1,
+    "initiativeBonus": 0.15
+  },
+  "morale": {
+    "k": 120,
+    "mindDivisor": 300,
+    "mindFloor": 0.2,
+    "sameLaneOut": 15,
+    "generalFallAdjacent": 20
+  },
+  "outcome": { "maxRounds": 8, "routAtOrBelow": 4 },
+  "general": {
+    "unitWeight": 0.7,
+    "generalWeight": 0.3,
+    "leadK": 0.0003,
+    "attachCohesion": -12,
+    "deathChance": 0.2
+  },
+  "condition": { "sd": 0.0, "min": 0.7, "max": 1.3 },
+  "substitution": { "maxReserves": 5, "maxSubs": 3 }
+}

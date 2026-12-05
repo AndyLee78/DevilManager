@@ -1,3 +1,27 @@
 {
-  "app.title": "데빌 매니저"
+  "app.title": "데빌 매니저",
+  "stat.hp": "체력",
+  "stat.def": "방어",
+  "stat.thr": "위협",
+  "stat.atk": "공격",
+  "stat.crit": "치명",
+  "stat.mind": "정신",
+  "stat.spd": "속도",
+  "stat.sup": "지원",
+  "troop.shield": "방패대",
+  "troop.priest": "사제대",
+  "troop.archer": "궁대",
+  "troop.cavalry": "경기병",
+  "aptitude.unnatural": "부자연",
+  "aptitude.awkward": "어색",
+  "aptitude.proficient": "능숙",
+  "aptitude.natural": "자연",
+  "tactic.bulwark": "방벽",
+  "tactic.wedge": "쐐기",
+  "tactic.wings": "날개",
+  "row.F": "전열",
+  "row.M": "중열",
+  "row.B": "후열",
+  "battle.event.duelWin": "{winner}의 장군이 결투에서 이겼다",
+  "ui.formation.title": "배치"
 }

@@ -1,7 +1,10 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { loadContent } from "@content/load";
 import { App } from "@ui/App";
 import "./index.css";
+
+loadContent();
 
 const rootElement = document.querySelector("#root");
 
