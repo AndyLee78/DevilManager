@@ -75,7 +75,8 @@
       "minor": 1,
       "middle": 2,
       "major": 3
-    }
+    },
+    "recruitCohesion": 10
   },
   "start": {
     "year": 1,

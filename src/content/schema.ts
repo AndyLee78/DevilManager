@@ -239,6 +239,8 @@ export const campaignSchema = z.strictObject({
     growthCoh: z.number(),
     growthStat: z.number(),
     facilities: z.record(kingdomSizeIdSchema, z.number().int()),
+    /** 기획서 7.2절: 충원한 비율만큼 연대가 이 값 쪽으로 끌린다. */
+    recruitCohesion: z.number(),
   }),
   /** 기획서 9장 시작 로스터. */
   start: z.strictObject({
