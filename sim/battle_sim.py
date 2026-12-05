@@ -311,7 +311,8 @@ def battle(A, B, rng, verbose=False):
                 front = at(own, u.lane, "F")
                 pure = 3 <= u.lane <= 5
                 if pure or (front and front.hp < front.max_hp * 0.5):
-                    if front and front.hp < front.max_hp:
+                    # Q-001 B: 체력 0 이하인 부대는 치유 대상이 아니다 (13.3)
+                    if front and 0 < front.hp < front.max_hp:
                         tgt = front
                     else:
                         cand = [x for x in own if x.alive and x.hp > 0 and abs(x.lane - u.lane) == 1]
@@ -326,7 +327,8 @@ def battle(A, B, rng, verbose=False):
                             break
         apply(hits, sides, taken)
         for t, h in heals:
-            t.hp = min(t.max_hp, t.hp + h)
+            if t.hp > 0:   # 같은 단계의 중열 공격으로 0 이하가 되었으면 치유하지 않는다
+                t.hp = min(t.max_hp, t.hp + h)
         # 6. 사기
         for own in (A, B):
             out_lanes, gen_lanes = [], []
