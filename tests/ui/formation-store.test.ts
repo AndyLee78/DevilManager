@@ -110,4 +110,37 @@ describe("formation store", () => {
     expect(state.aField[0]?.cohesion).toBe(content.devPresets.unitCohesion);
     expect(state.generals.every((g) => g.ability === content.devPresets.generalAbility)).toBe(true);
   });
+
+  it("탭 선택 → 빈 칸 탭 → 이동한다", () => {
+    useFormationStore.getState().applyTactic("a", "bulwark");
+    useFormationStore.getState().applyTactic("b", "wedge");
+    const unit = useFormationStore.getState().unitAt("a", "F2");
+    if (unit === undefined) {
+      throw new Error("missing F2");
+    }
+    expect(useFormationStore.getState().unitAt("a", "F4")).toBeUndefined();
+
+    useFormationStore.getState().selectUnit(unit.id);
+    useFormationStore.getState().placeOnCell("a", "F2"); // same-cell tap keeps selection
+    expect(useFormationStore.getState().selectedId).toBe(unit.id);
+
+    useFormationStore.getState().placeOnCell("a", "F4");
+    expect(useFormationStore.getState().unitAt("a", "F4")?.id).toBe(unit.id);
+    expect(useFormationStore.getState().unitAt("a", "F2")).toBeUndefined();
+  });
+
+  it("탭 선택 → 찬 칸 탭 → 맞바꾼다", () => {
+    useFormationStore.getState().applyTactic("a", "bulwark");
+    useFormationStore.getState().applyTactic("b", "wedge");
+    const first = useFormationStore.getState().unitAt("a", "F2");
+    const second = useFormationStore.getState().unitAt("a", "F3");
+    if (first === undefined || second === undefined) {
+      throw new Error("missing units");
+    }
+
+    useFormationStore.getState().selectUnit(first.id);
+    useFormationStore.getState().placeOnCell("a", "F3");
+    expect(useFormationStore.getState().unitAt("a", "F3")?.id).toBe(first.id);
+    expect(useFormationStore.getState().unitAt("a", "F2")?.id).toBe(second.id);
+  });
 });

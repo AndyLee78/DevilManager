@@ -1,14 +1,13 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Application, Container, Graphics, Sprite, Texture } from "pixi.js";
 import type { CellId, Side, TroopId } from "@engine/battle/types";
 import {
-  DISPLAY_H,
-  DISPLAY_W,
   LOGICAL_H,
   LOGICAL_W,
   allCells,
   cellAnchor,
   cellBounds,
+  fitDisplayScale,
   hitTestAny,
 } from "@render/layout";
 import {
@@ -44,6 +43,9 @@ export interface FormationCanvasProps {
   onPlace: (side: Side, cell: CellId) => void;
   onDragDrop: (unitId: string, side: Side, cell: CellId) => void;
 }
+
+/** Logical pixels of pointer travel before a press counts as a drag. */
+const DRAG_THRESHOLD = 6;
 
 function textureFromCanvas(canvas: HTMLCanvasElement): Texture {
   const texture = Texture.from(canvas);
@@ -117,17 +119,61 @@ interface Layers {
   overlays: Graphics;
 }
 
+interface DragState {
+  id: string;
+  startX: number;
+  startY: number;
+  moved: boolean;
+}
+
 export function FormationCanvas(props: FormationCanvasProps) {
+  const slotRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const appRef = useRef<Application | null>(null);
   const layersRef = useRef<Layers | null>(null);
   const texturesRef = useRef(new Map<string, Texture>());
-  const dragRef = useRef<{ id: string; moved: boolean } | null>(null);
+  const dragRef = useRef<DragState | null>(null);
+  const scaleRef = useRef(1);
   const propsRef = useRef(props);
+  const [display, setDisplay] = useState({ scale: 1, width: LOGICAL_W, height: LOGICAL_H });
 
   useEffect(() => {
     propsRef.current = props;
   });
+
+  useEffect(() => {
+    const slot = slotRef.current;
+    if (slot === null) {
+      return;
+    }
+    const applySize = (maxW: number, maxH: number) => {
+      const scale = fitDisplayScale(maxW, maxH);
+      scaleRef.current = scale;
+      setDisplay({
+        scale,
+        width: LOGICAL_W * scale,
+        height: LOGICAL_H * scale,
+      });
+      const app = appRef.current;
+      if (app?.canvas !== undefined) {
+        app.canvas.style.width = `${LOGICAL_W * scale}px`;
+        app.canvas.style.height = `${LOGICAL_H * scale}px`;
+      }
+    };
+    const ro = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (entry === undefined) {
+        return;
+      }
+      const { width, height } = entry.contentRect;
+      applySize(width, height);
+    });
+    ro.observe(slot);
+    applySize(slot.clientWidth, slot.clientHeight);
+    return () => {
+      ro.disconnect();
+    };
+  }, []);
 
   const paint = () => {
     const layers = layersRef.current;
@@ -173,7 +219,12 @@ export function FormationCanvas(props: FormationCanvasProps) {
       if (p.interactive) {
         token.on("pointerdown", (e) => {
           e.stopPropagation();
-          dragRef.current = { id: unit.id, moved: false };
+          dragRef.current = {
+            id: unit.id,
+            startX: e.global.x,
+            startY: e.global.y,
+            moved: false,
+          };
           propsRef.current.onSelectUnit(unit.id);
         });
       }
@@ -213,8 +264,9 @@ export function FormationCanvas(props: FormationCanvasProps) {
         return;
       }
 
-      app.canvas.style.width = `${DISPLAY_W}px`;
-      app.canvas.style.height = `${DISPLAY_H}px`;
+      const scale = scaleRef.current;
+      app.canvas.style.width = `${LOGICAL_W * scale}px`;
+      app.canvas.style.height = `${LOGICAL_H * scale}px`;
       app.canvas.style.imageRendering = "pixelated";
       app.canvas.style.touchAction = "none";
       host.appendChild(app.canvas);
@@ -237,8 +289,13 @@ export function FormationCanvas(props: FormationCanvasProps) {
         }
         const hit = hitTestAny(e.global.x, e.global.y);
         p.onHover(hit);
-        if (dragRef.current !== null) {
-          dragRef.current.moved = true;
+        const drag = dragRef.current;
+        if (drag !== null && !drag.moved) {
+          const dx = e.global.x - drag.startX;
+          const dy = e.global.y - drag.startY;
+          if (dx * dx + dy * dy >= DRAG_THRESHOLD * DRAG_THRESHOLD) {
+            drag.moved = true;
+          }
         }
       });
 
@@ -252,6 +309,10 @@ export function FormationCanvas(props: FormationCanvasProps) {
         dragRef.current = null;
         if (drag !== null && drag.moved && hit !== null) {
           p.onDragDrop(drag.id, hit.side, hit.cell);
+          return;
+        }
+        // Tap without drag: keep selection; next tap chooses the destination.
+        if (drag !== null && !drag.moved) {
           return;
         }
         if (hit !== null) {
@@ -285,10 +346,12 @@ export function FormationCanvas(props: FormationCanvasProps) {
   });
 
   return (
-    <div
-      ref={hostRef}
-      className="formation-canvas"
-      style={{ width: DISPLAY_W, height: DISPLAY_H }}
-    />
+    <div ref={slotRef} className="formation-canvas-slot">
+      <div
+        ref={hostRef}
+        className="formation-canvas"
+        style={{ width: display.width, height: display.height }}
+      />
+    </div>
   );
 }

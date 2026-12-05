@@ -301,6 +301,12 @@ export const useFormationStore = create<FormationState>((set, get) => ({
       }
       return;
     }
+    const held = findEverywhere(state, id);
+    // Same-cell tap while held: keep selection for the next destination tap.
+    if (held !== undefined && owningSide(held.where) === side && held.unit.cell === cell) {
+      set({ focus: { side, cell }, selectedId: id, heldId: id });
+      return;
+    }
     set(placeUnitOnCell(state, id, side, cell));
   },
 

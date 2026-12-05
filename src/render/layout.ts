@@ -1,11 +1,14 @@
 import type { CellId, Row, Side } from "@engine/battle/types";
 
-/** Logical canvas size (pixel art). Display at DISPLAY_SCALE → 1280×720. */
+/** Logical canvas size (pixel art). Prefer integer display scale when it fits. */
 export const LOGICAL_W = 640;
 export const LOGICAL_H = 360;
+/** Preferred desktop scale when the viewport allows it. */
 export const DISPLAY_SCALE = 2;
 export const DISPLAY_W = LOGICAL_W * DISPLAY_SCALE;
 export const DISPLAY_H = LOGICAL_H * DISPLAY_SCALE;
+/** Minimum on-screen cell hit size (CSS px). */
+export const MIN_TOUCH_PX = 44;
 
 export const TOP = 34;
 export const LANE_H = 36;
@@ -45,7 +48,7 @@ export function cellAnchor(side: Side, cell: CellId): { x: number; y: number } {
   return { x: COL_X[side][row], y: laneFootY(lane) };
 }
 
-/** Axis-aligned hit box in logical coords. At DISPLAY_SCALE each side ≥ 44px. */
+/** Axis-aligned hit box in logical coords. At DISPLAY_SCALE (2×) each side ≥ 44px. */
 export function cellBounds(
   side: Side,
   cell: CellId,
@@ -57,6 +60,31 @@ export function cellBounds(
     w: CELL_HALF_W * 2,
     h: LANE_H - 2,
   };
+}
+
+/**
+ * Scale that fits the logical canvas into max CSS pixels.
+ * Uses the largest integer ≥1 when possible; otherwise shrinks fractionally.
+ */
+export function fitDisplayScale(maxWidth: number, maxHeight: number): number {
+  if (maxWidth <= 0 || maxHeight <= 0) {
+    return 1;
+  }
+  const fit = Math.min(maxWidth / LOGICAL_W, maxHeight / LOGICAL_H);
+  const integer = Math.floor(fit);
+  if (integer >= 1) {
+    return integer;
+  }
+  return fit;
+}
+
+export function cellScreenSize(scale: number): { w: number; h: number } {
+  return { w: CELL_HALF_W * 2 * scale, h: (LANE_H - 2) * scale };
+}
+
+export function meetsMinTouch(scale: number): boolean {
+  const size = cellScreenSize(scale);
+  return size.w >= MIN_TOUCH_PX && size.h >= MIN_TOUCH_PX;
 }
 
 export function allCells(): CellId[] {
