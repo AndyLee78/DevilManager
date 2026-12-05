@@ -132,11 +132,23 @@ export const tacticsSchema = z.strictObject({
 
 export const stringsSchema = z.record(z.string(), z.string());
 
+export const devPresetsSchema = z.strictObject({
+  unitAbility: z.number(),
+  unitCohesion: z.number(),
+  generalAbility: z.number(),
+  generals: z.array(z.strictObject({ id: z.string().min(1) })).min(1),
+  reserves: z.strictObject({
+    a: z.array(troopIdSchema).length(5),
+    b: z.array(troopIdSchema).length(5),
+  }),
+});
+
 export interface Content {
   balance: z.infer<typeof balanceSchema>;
   troops: z.infer<typeof troopsSchema>;
   tactics: z.infer<typeof tacticsSchema>;
   strings: z.infer<typeof stringsSchema>;
+  devPresets: z.infer<typeof devPresetsSchema>;
 }
 
 export function parseContentFile<T>(file: string, schema: z.ZodType<T>, data: unknown): T {

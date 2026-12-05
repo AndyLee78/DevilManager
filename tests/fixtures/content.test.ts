@@ -88,4 +88,18 @@ describe("콘텐츠 JSON", () => {
   it("자리표시자를 바꾼다", () => {
     expect(t("battle.event.duelWin", { winner: "린" })).toBe("린의 장군이 결투에서 이겼다");
   });
+
+  it("dev-presets.json 기본 능력·연대·장군 능력이다", () => {
+    expect(content.devPresets.unitAbility).toBe(70);
+    expect(content.devPresets.unitCohesion).toBe(50);
+    expect(content.devPresets.generalAbility).toBe(85);
+    expect(content.devPresets.reserves.a).toHaveLength(5);
+    expect(content.devPresets.reserves.b).toHaveLength(5);
+  });
+
+  it("콘텐츠에 없는 병종 문자열 키가 없다", () => {
+    expect(content.strings["troop.scout"]).toBeUndefined();
+    expect(content.strings["troop.band"]).toBeUndefined();
+    expect(content.strings["troop.mage"]).toBeUndefined();
+  });
 });
