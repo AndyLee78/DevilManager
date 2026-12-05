@@ -1,0 +1,39 @@
+# 의존성과 빌드 산출물
+node_modules/
+dist/
+dist-ssr/
+coverage/
+*.tsbuildinfo
+.vite/
+
+# 플랫폼 빌드 (생성물)
+platforms/android/app/build/
+platforms/android/.gradle/
+platforms/electron/out/
+release/
+
+# 환경 변수와 비밀
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+steam_appid.txt
+
+# 파이썬
+__pycache__/
+*.pyc
+.venv/
+
+# 편집기와 OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# 에이전트 로컬 설정
+.claude/settings.local.json

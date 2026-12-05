@@ -1,0 +1,17 @@
+---
+description: 테스트 작성 규칙 (Vitest, fixture 비교)
+globs: tests/**, **/*.test.ts, tools/**
+alwaysApply: false
+---
+
+# 테스트 규칙
+
+- Vitest를 쓴다. 단위 테스트는 `tests/engine/`, fixture 비교는 `tests/fixtures/`에 둔다.
+- fixture는 `sim/fixtures/battle_fixtures.json`을 읽기만 한다. 테스트가 fixture를 고치거나 새로 쓰지 않는다.
+- 무작위가 없는 계산(`unitBuild`, `damage`, `duelDamage`, `cover`)은 소수 4자리까지 비교한다: `expect(actual).toBeCloseTo(expected, 4)`.
+- 승률(`winRates`)은 `*.stats.test.ts`에 두고 `pnpm test:stats`로만 돌린다. 진영을 바꿔 두 번 재고 평균한다. 기준은 `expected ± tolerance`. 구성 규칙은 `docs/데이터-명세.md` 6장.
+- 통계 테스트가 실패하면 계수를 조정해 맞추지 않는다. 구현과 명세의 차이를 찾는다.
+- 무작위가 들어가는 테스트는 시드를 고정한다. 시드 없이 도는 테스트를 만들지 않는다.
+- 기준 동작(데이터 명세 5장, 작업 지시서 T5의 8개 항목)은 작은 손 배치로 결정론적으로 검사한다. 무작위 폭을 0으로 둔 `Balance` 복사본을 쓴다.
+- 버그를 고칠 때는 그 상황을 재현하는 회귀 테스트를 먼저 쓴다.
+- 테스트 이름은 한국어로 써도 된다. 무엇을 보장하는지 문장으로 쓴다.

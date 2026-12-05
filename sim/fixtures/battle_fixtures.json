@@ -1,0 +1,1684 @@
+{
+  "generatedBy": "sim/export_fixtures.py",
+  "note": "기준 구현은 sim/battle_sim.py. 키 이름은 docs/데이터-명세.md를 따른다.",
+  "constants": {
+    "HP_PER_VIT": 6,
+    "DMG_K": 1.5,
+    "CRIT_DIV": 250,
+    "CRIT_MULT": 1.5,
+    "BYPASS_EFF": 0.5,
+    "MOBILE_BYPASS_EFF": 0.8,
+    "HARASS_EFF": 0.7,
+    "BACK_MELEE_DEF": 0.5,
+    "HEAL_K": 1.5,
+    "INIT_BONUS": 0.15,
+    "DUEL_LOSS_HP": 0.2,
+    "DUEL_DRAW_HP": 0.1,
+    "DUEL_K": 20.0,
+    "DUEL_EXP": 1.5,
+    "DUEL_DRAW_GAP": 10.0,
+    "DUEL_ROUT": 70.0,
+    "MORALE_K": 120.0,
+    "MAX_ROUNDS": 8,
+    "GEN_UNIT_W": 0.7,
+    "GEN_W": 0.3,
+    "LEAD_K": 0.0003,
+    "GEN_FALL_MORALE": 20,
+    "GEN_DEATH": 0.2,
+    "ATTACH_COH": -12,
+    "HIT_SPREAD": 0.1
+  },
+  "tactics": {
+    "bulwark": [
+      {
+        "cell": "F2",
+        "troop": "shield"
+      },
+      {
+        "cell": "F3",
+        "troop": "shield"
+      },
+      {
+        "cell": "F5",
+        "troop": "shield"
+      },
+      {
+        "cell": "F6",
+        "troop": "shield"
+      },
+      {
+        "cell": "M2",
+        "troop": "priest"
+      },
+      {
+        "cell": "M3",
+        "troop": "priest"
+      },
+      {
+        "cell": "M4",
+        "troop": "priest"
+      },
+      {
+        "cell": "M5",
+        "troop": "priest"
+      },
+      {
+        "cell": "M6",
+        "troop": "priest"
+      },
+      {
+        "cell": "B3",
+        "troop": "archer"
+      },
+      {
+        "cell": "B5",
+        "troop": "archer"
+      }
+    ],
+    "wedge": [
+      {
+        "cell": "F2",
+        "troop": "shield"
+      },
+      {
+        "cell": "F4",
+        "troop": "shield"
+      },
+      {
+        "cell": "F6",
+        "troop": "shield"
+      },
+      {
+        "cell": "M3",
+        "troop": "priest"
+      },
+      {
+        "cell": "M4",
+        "troop": "priest"
+      },
+      {
+        "cell": "M5",
+        "troop": "priest"
+      },
+      {
+        "cell": "B1",
+        "troop": "archer"
+      },
+      {
+        "cell": "B3",
+        "troop": "archer"
+      },
+      {
+        "cell": "B4",
+        "troop": "archer"
+      },
+      {
+        "cell": "B5",
+        "troop": "archer"
+      },
+      {
+        "cell": "B7",
+        "troop": "archer"
+      }
+    ],
+    "wings": [
+      {
+        "cell": "F1",
+        "troop": "cavalry"
+      },
+      {
+        "cell": "F2",
+        "troop": "cavalry"
+      },
+      {
+        "cell": "F4",
+        "troop": "shield"
+      },
+      {
+        "cell": "F6",
+        "troop": "cavalry"
+      },
+      {
+        "cell": "F7",
+        "troop": "cavalry"
+      },
+      {
+        "cell": "M3",
+        "troop": "priest"
+      },
+      {
+        "cell": "M4",
+        "troop": "priest"
+      },
+      {
+        "cell": "M5",
+        "troop": "priest"
+      },
+      {
+        "cell": "B2",
+        "troop": "archer"
+      },
+      {
+        "cell": "B4",
+        "troop": "archer"
+      },
+      {
+        "cell": "B6",
+        "troop": "archer"
+      }
+    ]
+  },
+  "unitBuild": [
+    {
+      "description": "방패대 전열 자연",
+      "input": {
+        "army": [
+          {
+            "cell": "F2",
+            "troop": "shield"
+          },
+          {
+            "cell": "F3",
+            "troop": "shield"
+          },
+          {
+            "cell": "F5",
+            "troop": "shield"
+          },
+          {
+            "cell": "F6",
+            "troop": "shield"
+          },
+          {
+            "cell": "M2",
+            "troop": "priest"
+          },
+          {
+            "cell": "M3",
+            "troop": "priest"
+          },
+          {
+            "cell": "M4",
+            "troop": "priest"
+          },
+          {
+            "cell": "M5",
+            "troop": "priest"
+          },
+          {
+            "cell": "M6",
+            "troop": "priest"
+          },
+          {
+            "cell": "B3",
+            "troop": "archer"
+          },
+          {
+            "cell": "B5",
+            "troop": "archer"
+          }
+        ],
+        "ability": 70,
+        "cohesion": 50,
+        "generals": {},
+        "pickCell": "F3"
+      },
+      "expected": {
+        "eff": {
+          "hp": 73.15,
+          "def": 73.15,
+          "thr": 73.15,
+          "atk": 43.89,
+          "crit": 43.89,
+          "mind": 43.89,
+          "spd": 43.89,
+          "sup": 43.89
+        },
+        "duelEff": {
+          "hp": 73.15,
+          "def": 73.15,
+          "thr": 73.15,
+          "atk": 43.89,
+          "crit": 43.89,
+          "mind": 43.89,
+          "spd": 43.89,
+          "sup": 43.89
+        },
+        "maxHp": 438.9,
+        "morale": 85.0,
+        "leadBonus": 0.0
+      }
+    },
+    {
+      "description": "사제대 중열 자연",
+      "input": {
+        "army": [
+          {
+            "cell": "F2",
+            "troop": "shield"
+          },
+          {
+            "cell": "F3",
+            "troop": "shield"
+          },
+          {
+            "cell": "F5",
+            "troop": "shield"
+          },
+          {
+            "cell": "F6",
+            "troop": "shield"
+          },
+          {
+            "cell": "M2",
+            "troop": "priest"
+          },
+          {
+            "cell": "M3",
+            "troop": "priest"
+          },
+          {
+            "cell": "M4",
+            "troop": "priest"
+          },
+          {
+            "cell": "M5",
+            "troop": "priest"
+          },
+          {
+            "cell": "M6",
+            "troop": "priest"
+          },
+          {
+            "cell": "B3",
+            "troop": "archer"
+          },
+          {
+            "cell": "B5",
+            "troop": "archer"
+          }
+        ],
+        "ability": 70,
+        "cohesion": 50,
+        "generals": {},
+        "pickCell": "M4"
+      },
+      "expected": {
+        "eff": {
+          "hp": 43.89,
+          "def": 43.89,
+          "thr": 43.89,
+          "atk": 43.89,
+          "crit": 43.89,
+          "mind": 73.15,
+          "spd": 73.15,
+          "sup": 73.15
+        },
+        "duelEff": {
+          "hp": 43.89,
+          "def": 43.89,
+          "thr": 43.89,
+          "atk": 43.89,
+          "crit": 43.89,
+          "mind": 73.15,
+          "spd": 73.15,
+          "sup": 73.15
+        },
+        "maxHp": 263.34,
+        "morale": 85.0,
+        "leadBonus": 0.0
+      }
+    },
+    {
+      "description": "궁대 후열 자연, 연대 100",
+      "input": {
+        "army": [
+          {
+            "cell": "F2",
+            "troop": "shield"
+          },
+          {
+            "cell": "F4",
+            "troop": "shield"
+          },
+          {
+            "cell": "F6",
+            "troop": "shield"
+          },
+          {
+            "cell": "M3",
+            "troop": "priest"
+          },
+          {
+            "cell": "M4",
+            "troop": "priest"
+          },
+          {
+            "cell": "M5",
+            "troop": "priest"
+          },
+          {
+            "cell": "B1",
+            "troop": "archer"
+          },
+          {
+            "cell": "B3",
+            "troop": "archer"
+          },
+          {
+            "cell": "B4",
+            "troop": "archer"
+          },
+          {
+            "cell": "B5",
+            "troop": "archer"
+          },
+          {
+            "cell": "B7",
+            "troop": "archer"
+          }
+        ],
+        "ability": 70,
+        "cohesion": 100,
+        "generals": {},
+        "pickCell": "B4"
+      },
+      "expected": {
+        "eff": {
+          "hp": 62.37,
+          "def": 62.37,
+          "thr": 62.37,
+          "atk": 103.95,
+          "crit": 103.95,
+          "mind": 62.37,
+          "spd": 103.95,
+          "sup": 62.37
+        },
+        "duelEff": {
+          "hp": 62.37,
+          "def": 62.37,
+          "thr": 62.37,
+          "atk": 103.95,
+          "crit": 103.95,
+          "mind": 62.37,
+          "spd": 103.95,
+          "sup": 62.37
+        },
+        "maxHp": 374.22,
+        "morale": 100.0,
+        "leadBonus": 0.0
+      }
+    },
+    {
+      "description": "능력 100 연대 15 신병",
+      "input": {
+        "army": [
+          {
+            "cell": "F2",
+            "troop": "shield"
+          },
+          {
+            "cell": "F4",
+            "troop": "shield"
+          },
+          {
+            "cell": "F6",
+            "troop": "shield"
+          },
+          {
+            "cell": "M3",
+            "troop": "priest"
+          },
+          {
+            "cell": "M4",
+            "troop": "priest"
+          },
+          {
+            "cell": "M5",
+            "troop": "priest"
+          },
+          {
+            "cell": "B1",
+            "troop": "archer"
+          },
+          {
+            "cell": "B3",
+            "troop": "archer"
+          },
+          {
+            "cell": "B4",
+            "troop": "archer"
+          },
+          {
+            "cell": "B5",
+            "troop": "archer"
+          },
+          {
+            "cell": "B7",
+            "troop": "archer"
+          }
+        ],
+        "ability": 100,
+        "cohesion": 15,
+        "generals": {},
+        "pickCell": "F4"
+      },
+      "expected": {
+        "eff": {
+          "hp": 73.7,
+          "def": 73.7,
+          "thr": 73.7,
+          "atk": 44.22,
+          "crit": 44.22,
+          "mind": 44.22,
+          "spd": 44.22,
+          "sup": 44.22
+        },
+        "duelEff": {
+          "hp": 73.7,
+          "def": 73.7,
+          "thr": 73.7,
+          "atk": 44.22,
+          "crit": 44.22,
+          "mind": 44.22,
+          "spd": 44.22,
+          "sup": 44.22
+        },
+        "maxHp": 442.2,
+        "morale": 74.5,
+        "leadBonus": 0.0
+      }
+    },
+    {
+      "description": "경기병 측면 자연",
+      "input": {
+        "army": [
+          {
+            "cell": "F1",
+            "troop": "cavalry"
+          },
+          {
+            "cell": "F2",
+            "troop": "cavalry"
+          },
+          {
+            "cell": "F4",
+            "troop": "shield"
+          },
+          {
+            "cell": "F6",
+            "troop": "cavalry"
+          },
+          {
+            "cell": "F7",
+            "troop": "cavalry"
+          },
+          {
+            "cell": "M3",
+            "troop": "priest"
+          },
+          {
+            "cell": "M4",
+            "troop": "priest"
+          },
+          {
+            "cell": "M5",
+            "troop": "priest"
+          },
+          {
+            "cell": "B2",
+            "troop": "archer"
+          },
+          {
+            "cell": "B4",
+            "troop": "archer"
+          },
+          {
+            "cell": "B6",
+            "troop": "archer"
+          }
+        ],
+        "ability": 70,
+        "cohesion": 50,
+        "generals": {},
+        "pickCell": "F1"
+      },
+      "expected": {
+        "eff": {
+          "hp": 43.89,
+          "def": 43.89,
+          "thr": 73.15,
+          "atk": 73.15,
+          "crit": 43.89,
+          "mind": 43.89,
+          "spd": 73.15,
+          "sup": 43.89
+        },
+        "duelEff": {
+          "hp": 43.89,
+          "def": 43.89,
+          "thr": 73.15,
+          "atk": 73.15,
+          "crit": 43.89,
+          "mind": 43.89,
+          "spd": 73.15,
+          "sup": 43.89
+        },
+        "maxHp": 263.34,
+        "morale": 85.0,
+        "leadBonus": 0.0
+      }
+    },
+    {
+      "description": "경기병 중앙 어색(F4 자리에 경기병을 강제 배치)",
+      "input": {
+        "army": [
+          {
+            "cell": "F4",
+            "troop": "cavalry"
+          },
+          {
+            "cell": "F1",
+            "troop": "shield"
+          },
+          {
+            "cell": "M3",
+            "troop": "priest"
+          },
+          {
+            "cell": "B3",
+            "troop": "archer"
+          }
+        ],
+        "ability": 70,
+        "cohesion": 50,
+        "generals": {},
+        "pickCell": "F4"
+      },
+      "expected": {
+        "eff": {
+          "hp": 31.92,
+          "def": 31.92,
+          "thr": 53.2,
+          "atk": 53.2,
+          "crit": 31.92,
+          "mind": 31.92,
+          "spd": 53.2,
+          "sup": 31.92
+        },
+        "duelEff": {
+          "hp": 31.92,
+          "def": 31.92,
+          "thr": 53.2,
+          "atk": 53.2,
+          "crit": 31.92,
+          "mind": 31.92,
+          "spd": 53.2,
+          "sup": 31.92
+        },
+        "maxHp": 191.52,
+        "morale": 85.0,
+        "leadBonus": 0.0
+      }
+    },
+    {
+      "description": "방패대를 후열에 (부자연)",
+      "input": {
+        "army": [
+          {
+            "cell": "B4",
+            "troop": "shield"
+          },
+          {
+            "cell": "F1",
+            "troop": "shield"
+          },
+          {
+            "cell": "M3",
+            "troop": "priest"
+          },
+          {
+            "cell": "B3",
+            "troop": "archer"
+          }
+        ],
+        "ability": 70,
+        "cohesion": 50,
+        "generals": {},
+        "pickCell": "B4"
+      },
+      "expected": {
+        "eff": {
+          "hp": 39.9,
+          "def": 39.9,
+          "thr": 39.9,
+          "atk": 23.94,
+          "crit": 23.94,
+          "mind": 23.94,
+          "spd": 23.94,
+          "sup": 23.94
+        },
+        "duelEff": {
+          "hp": 39.9,
+          "def": 39.9,
+          "thr": 39.9,
+          "atk": 23.94,
+          "crit": 23.94,
+          "mind": 23.94,
+          "spd": 23.94,
+          "sup": 23.94
+        },
+        "maxHp": 239.4,
+        "morale": 85.0,
+        "leadBonus": 0.0
+      }
+    },
+    {
+      "description": "장군 85 배속, 통솔 보정",
+      "input": {
+        "army": [
+          {
+            "cell": "F2",
+            "troop": "shield"
+          },
+          {
+            "cell": "F3",
+            "troop": "shield"
+          },
+          {
+            "cell": "F5",
+            "troop": "shield"
+          },
+          {
+            "cell": "F6",
+            "troop": "shield"
+          },
+          {
+            "cell": "M2",
+            "troop": "priest"
+          },
+          {
+            "cell": "M3",
+            "troop": "priest"
+          },
+          {
+            "cell": "M4",
+            "troop": "priest"
+          },
+          {
+            "cell": "M5",
+            "troop": "priest"
+          },
+          {
+            "cell": "M6",
+            "troop": "priest"
+          },
+          {
+            "cell": "B3",
+            "troop": "archer"
+          },
+          {
+            "cell": "B5",
+            "troop": "archer"
+          }
+        ],
+        "ability": 70,
+        "cohesion": 60,
+        "generals": {
+          "F3": {
+            "ability": 85,
+            "naturalRow": null
+          }
+        },
+        "pickCell": "F3"
+      },
+      "expected": {
+        "eff": {
+          "hp": 86.4982,
+          "def": 86.4982,
+          "thr": 86.4982,
+          "atk": 51.8989,
+          "crit": 51.8989,
+          "mind": 51.8989,
+          "spd": 51.8989,
+          "sup": 51.8989
+        },
+        "duelEff": {
+          "hp": 98.6893,
+          "def": 98.6893,
+          "thr": 98.6893,
+          "atk": 59.2136,
+          "crit": 59.2136,
+          "mind": 59.2136,
+          "spd": 59.2136,
+          "sup": 59.2136
+        },
+        "maxHp": 518.9894,
+        "morale": 88.0,
+        "leadBonus": 0.0255
+      }
+    },
+    {
+      "description": "장군 이웃 레인의 통솔 보정",
+      "input": {
+        "army": [
+          {
+            "cell": "F2",
+            "troop": "shield"
+          },
+          {
+            "cell": "F3",
+            "troop": "shield"
+          },
+          {
+            "cell": "F5",
+            "troop": "shield"
+          },
+          {
+            "cell": "F6",
+            "troop": "shield"
+          },
+          {
+            "cell": "M2",
+            "troop": "priest"
+          },
+          {
+            "cell": "M3",
+            "troop": "priest"
+          },
+          {
+            "cell": "M4",
+            "troop": "priest"
+          },
+          {
+            "cell": "M5",
+            "troop": "priest"
+          },
+          {
+            "cell": "M6",
+            "troop": "priest"
+          },
+          {
+            "cell": "B3",
+            "troop": "archer"
+          },
+          {
+            "cell": "B5",
+            "troop": "archer"
+          }
+        ],
+        "ability": 70,
+        "cohesion": 60,
+        "generals": {
+          "F3": {
+            "ability": 85,
+            "naturalRow": null
+          }
+        },
+        "pickCell": "M2"
+      },
+      "expected": {
+        "eff": {
+          "hp": 48.7641,
+          "def": 48.7641,
+          "thr": 48.7641,
+          "atk": 48.7641,
+          "crit": 48.7641,
+          "mind": 81.2735,
+          "spd": 81.2735,
+          "sup": 81.2735
+        },
+        "duelEff": {
+          "hp": 48.7641,
+          "def": 48.7641,
+          "thr": 48.7641,
+          "atk": 48.7641,
+          "crit": 48.7641,
+          "mind": 81.2735,
+          "spd": 81.2735,
+          "sup": 81.2735
+        },
+        "maxHp": 292.5846,
+        "morale": 88.0,
+        "leadBonus": 0.0255
+      }
+    },
+    {
+      "description": "후열 성향 장군을 사제대에 (적성 상승 없음, 결투 능력 변화)",
+      "input": {
+        "army": [
+          {
+            "cell": "F2",
+            "troop": "shield"
+          },
+          {
+            "cell": "F3",
+            "troop": "shield"
+          },
+          {
+            "cell": "F5",
+            "troop": "shield"
+          },
+          {
+            "cell": "F6",
+            "troop": "shield"
+          },
+          {
+            "cell": "M2",
+            "troop": "priest"
+          },
+          {
+            "cell": "M3",
+            "troop": "priest"
+          },
+          {
+            "cell": "M4",
+            "troop": "priest"
+          },
+          {
+            "cell": "M5",
+            "troop": "priest"
+          },
+          {
+            "cell": "M6",
+            "troop": "priest"
+          },
+          {
+            "cell": "B3",
+            "troop": "archer"
+          },
+          {
+            "cell": "B5",
+            "troop": "archer"
+          }
+        ],
+        "ability": 70,
+        "cohesion": 50,
+        "generals": {
+          "M3": {
+            "ability": 90,
+            "naturalRow": "B"
+          }
+        },
+        "pickCell": "M3"
+      },
+      "expected": {
+        "eff": {
+          "hp": 49.0063,
+          "def": 49.0063,
+          "thr": 49.0063,
+          "atk": 60.6131,
+          "crit": 60.6131,
+          "mind": 70.0704,
+          "spd": 81.6772,
+          "sup": 70.0704
+        },
+        "duelEff": {
+          "hp": 42.2064,
+          "def": 42.2064,
+          "thr": 42.2064,
+          "atk": 70.344,
+          "crit": 70.344,
+          "mind": 42.2064,
+          "spd": 70.344,
+          "sup": 42.2064
+        },
+        "maxHp": 294.0379,
+        "morale": 85.0,
+        "leadBonus": 0.027
+      }
+    },
+    {
+      "description": "전열 성향 장군을 사제대에 (중열 어색 → 상승 없음)",
+      "input": {
+        "army": [
+          {
+            "cell": "F2",
+            "troop": "shield"
+          },
+          {
+            "cell": "F3",
+            "troop": "shield"
+          },
+          {
+            "cell": "F5",
+            "troop": "shield"
+          },
+          {
+            "cell": "F6",
+            "troop": "shield"
+          },
+          {
+            "cell": "M2",
+            "troop": "priest"
+          },
+          {
+            "cell": "M3",
+            "troop": "priest"
+          },
+          {
+            "cell": "M4",
+            "troop": "priest"
+          },
+          {
+            "cell": "M5",
+            "troop": "priest"
+          },
+          {
+            "cell": "M6",
+            "troop": "priest"
+          },
+          {
+            "cell": "B3",
+            "troop": "archer"
+          },
+          {
+            "cell": "B5",
+            "troop": "archer"
+          }
+        ],
+        "ability": 70,
+        "cohesion": 50,
+        "generals": {
+          "M3": {
+            "ability": 90,
+            "naturalRow": "F"
+          }
+        },
+        "pickCell": "M3"
+      },
+      "expected": {
+        "eff": {
+          "hp": 60.6131,
+          "def": 60.6131,
+          "thr": 60.6131,
+          "atk": 49.0063,
+          "crit": 49.0063,
+          "mind": 70.0704,
+          "spd": 70.0704,
+          "sup": 70.0704
+        },
+        "duelEff": {
+          "hp": 70.344,
+          "def": 70.344,
+          "thr": 70.344,
+          "atk": 42.2064,
+          "crit": 42.2064,
+          "mind": 42.2064,
+          "spd": 42.2064,
+          "sup": 42.2064
+        },
+        "maxHp": 363.6785,
+        "morale": 85.0,
+        "leadBonus": 0.027
+      }
+    },
+    {
+      "description": "배속 직후: 연대 -12, 통솔 보정 없음",
+      "input": {
+        "army": [
+          {
+            "cell": "F2",
+            "troop": "shield"
+          },
+          {
+            "cell": "F3",
+            "troop": "shield"
+          },
+          {
+            "cell": "F5",
+            "troop": "shield"
+          },
+          {
+            "cell": "F6",
+            "troop": "shield"
+          },
+          {
+            "cell": "M2",
+            "troop": "priest"
+          },
+          {
+            "cell": "M3",
+            "troop": "priest"
+          },
+          {
+            "cell": "M4",
+            "troop": "priest"
+          },
+          {
+            "cell": "M5",
+            "troop": "priest"
+          },
+          {
+            "cell": "M6",
+            "troop": "priest"
+          },
+          {
+            "cell": "B3",
+            "troop": "archer"
+          },
+          {
+            "cell": "B5",
+            "troop": "archer"
+          }
+        ],
+        "ability": 70,
+        "cohesion": 70,
+        "generals": {
+          "F3": {
+            "ability": 90,
+            "naturalRow": null
+          }
+        },
+        "attachPenalty": true,
+        "pickCell": "F3"
+      },
+      "expected": {
+        "eff": {
+          "hp": 84.7704,
+          "def": 84.7704,
+          "thr": 84.7704,
+          "atk": 50.8622,
+          "crit": 50.8622,
+          "mind": 50.8622,
+          "spd": 50.8622,
+          "sup": 50.8622
+        },
+        "duelEff": {
+          "hp": 100.386,
+          "def": 100.386,
+          "thr": 100.386,
+          "atk": 60.2316,
+          "crit": 60.2316,
+          "mind": 60.2316,
+          "spd": 60.2316,
+          "sup": 60.2316
+        },
+        "maxHp": 508.6224,
+        "morale": 87.4,
+        "leadBonus": 0.0
+      }
+    }
+  ],
+  "damage": [
+    {
+      "A": 70,
+      "D": 70,
+      "defMult": 1.0,
+      "expected": 52.5
+    },
+    {
+      "A": 94.5,
+      "D": 67,
+      "defMult": 1.0,
+      "expected": 82.9435
+    },
+    {
+      "A": 60,
+      "D": 40,
+      "defMult": 0.5,
+      "expected": 67.5
+    },
+    {
+      "A": 100,
+      "D": 50,
+      "defMult": 1.0,
+      "expected": 100.0
+    }
+  ],
+  "duelDamage": [
+    {
+      "A": 70,
+      "D": 70,
+      "expected": 20.0
+    },
+    {
+      "A": 94.5,
+      "D": 67,
+      "expected": 33.5016
+    },
+    {
+      "A": 101.2,
+      "D": 63.25,
+      "expected": 40.4772
+    },
+    {
+      "A": 50,
+      "D": 100,
+      "expected": 7.0711
+    }
+  ],
+  "cover": [
+    {
+      "neighborCohesions": [],
+      "expected": 0.0
+    },
+    {
+      "neighborCohesions": [
+        100,
+        100
+      ],
+      "expected": 0.4
+    },
+    {
+      "neighborCohesions": [
+        50
+      ],
+      "expected": 0.2
+    },
+    {
+      "neighborCohesions": [
+        20,
+        80,
+        60
+      ],
+      "expected": 0.2133
+    },
+    {
+      "neighborCohesions": [
+        100,
+        100,
+        100,
+        100
+      ],
+      "expected": 0.4
+    }
+  ],
+  "winRates": [
+    {
+      "id": "p1_bulwark_bulwark",
+      "description": "원칙 1: 능력 70 연대 100 vs 능력 100 연대 15",
+      "a": {
+        "tactic": "bulwark",
+        "ability": 70,
+        "cohesion": 100
+      },
+      "b": {
+        "tactic": "bulwark",
+        "ability": 100,
+        "cohesion": 15
+      },
+      "condSd": 0.0,
+      "battlesPerSide": 300,
+      "expected": 1.0,
+      "tolerance": 0.05
+    },
+    {
+      "id": "p1_bulwark_wedge",
+      "description": "원칙 1: 능력 70 연대 100 vs 능력 100 연대 15",
+      "a": {
+        "tactic": "bulwark",
+        "ability": 70,
+        "cohesion": 100
+      },
+      "b": {
+        "tactic": "wedge",
+        "ability": 100,
+        "cohesion": 15
+      },
+      "condSd": 0.0,
+      "battlesPerSide": 300,
+      "expected": 1.0,
+      "tolerance": 0.05
+    },
+    {
+      "id": "p1_bulwark_wings",
+      "description": "원칙 1: 능력 70 연대 100 vs 능력 100 연대 15",
+      "a": {
+        "tactic": "bulwark",
+        "ability": 70,
+        "cohesion": 100
+      },
+      "b": {
+        "tactic": "wings",
+        "ability": 100,
+        "cohesion": 15
+      },
+      "condSd": 0.0,
+      "battlesPerSide": 300,
+      "expected": 1.0,
+      "tolerance": 0.05
+    },
+    {
+      "id": "p1_wedge_bulwark",
+      "description": "원칙 1: 능력 70 연대 100 vs 능력 100 연대 15",
+      "a": {
+        "tactic": "wedge",
+        "ability": 70,
+        "cohesion": 100
+      },
+      "b": {
+        "tactic": "bulwark",
+        "ability": 100,
+        "cohesion": 15
+      },
+      "condSd": 0.0,
+      "battlesPerSide": 300,
+      "expected": 1.0,
+      "tolerance": 0.05
+    },
+    {
+      "id": "p1_wedge_wedge",
+      "description": "원칙 1: 능력 70 연대 100 vs 능력 100 연대 15",
+      "a": {
+        "tactic": "wedge",
+        "ability": 70,
+        "cohesion": 100
+      },
+      "b": {
+        "tactic": "wedge",
+        "ability": 100,
+        "cohesion": 15
+      },
+      "condSd": 0.0,
+      "battlesPerSide": 300,
+      "expected": 1.0,
+      "tolerance": 0.05
+    },
+    {
+      "id": "p1_wedge_wings",
+      "description": "원칙 1: 능력 70 연대 100 vs 능력 100 연대 15",
+      "a": {
+        "tactic": "wedge",
+        "ability": 70,
+        "cohesion": 100
+      },
+      "b": {
+        "tactic": "wings",
+        "ability": 100,
+        "cohesion": 15
+      },
+      "condSd": 0.0,
+      "battlesPerSide": 300,
+      "expected": 1.0,
+      "tolerance": 0.05
+    },
+    {
+      "id": "p1_wings_bulwark",
+      "description": "원칙 1: 능력 70 연대 100 vs 능력 100 연대 15",
+      "a": {
+        "tactic": "wings",
+        "ability": 70,
+        "cohesion": 100
+      },
+      "b": {
+        "tactic": "bulwark",
+        "ability": 100,
+        "cohesion": 15
+      },
+      "condSd": 0.0,
+      "battlesPerSide": 300,
+      "expected": 1.0,
+      "tolerance": 0.05
+    },
+    {
+      "id": "p1_wings_wedge",
+      "description": "원칙 1: 능력 70 연대 100 vs 능력 100 연대 15",
+      "a": {
+        "tactic": "wings",
+        "ability": 70,
+        "cohesion": 100
+      },
+      "b": {
+        "tactic": "wedge",
+        "ability": 100,
+        "cohesion": 15
+      },
+      "condSd": 0.0,
+      "battlesPerSide": 300,
+      "expected": 1.0,
+      "tolerance": 0.05
+    },
+    {
+      "id": "p1_wings_wings",
+      "description": "원칙 1: 능력 70 연대 100 vs 능력 100 연대 15",
+      "a": {
+        "tactic": "wings",
+        "ability": 70,
+        "cohesion": 100
+      },
+      "b": {
+        "tactic": "wings",
+        "ability": 100,
+        "cohesion": 15
+      },
+      "condSd": 0.0,
+      "battlesPerSide": 300,
+      "expected": 1.0,
+      "tolerance": 0.05
+    },
+    {
+      "id": "p2_bulwark",
+      "description": "원칙 2: 능력 100 연대 80 vs 능력 70 연대 100",
+      "a": {
+        "tactic": "bulwark",
+        "ability": 100,
+        "cohesion": 80
+      },
+      "b": {
+        "tactic": "bulwark",
+        "ability": 70,
+        "cohesion": 100
+      },
+      "condSd": 0.0,
+      "battlesPerSide": 300,
+      "expected": 1.0,
+      "tolerance": 0.05
+    },
+    {
+      "id": "p2_wedge",
+      "description": "원칙 2: 능력 100 연대 80 vs 능력 70 연대 100",
+      "a": {
+        "tactic": "wedge",
+        "ability": 100,
+        "cohesion": 80
+      },
+      "b": {
+        "tactic": "wedge",
+        "ability": 70,
+        "cohesion": 100
+      },
+      "condSd": 0.0,
+      "battlesPerSide": 300,
+      "expected": 1.0,
+      "tolerance": 0.05
+    },
+    {
+      "id": "p2_wings",
+      "description": "원칙 2: 능력 100 연대 80 vs 능력 70 연대 100",
+      "a": {
+        "tactic": "wings",
+        "ability": 100,
+        "cohesion": 80
+      },
+      "b": {
+        "tactic": "wings",
+        "ability": 70,
+        "cohesion": 100
+      },
+      "condSd": 0.0,
+      "battlesPerSide": 300,
+      "expected": 1.0,
+      "tolerance": 0.05
+    },
+    {
+      "id": "crossover_recruit50",
+      "description": "역전 구간: 능력 70 연대 100 vs 능력 100 연대 50 (방벽 거울전)",
+      "a": {
+        "tactic": "bulwark",
+        "ability": 70,
+        "cohesion": 100
+      },
+      "b": {
+        "tactic": "bulwark",
+        "ability": 100,
+        "cohesion": 50
+      },
+      "condSd": 0.0,
+      "battlesPerSide": 300,
+      "expected": 1.0,
+      "tolerance": 0.05
+    },
+    {
+      "id": "crossover_recruit60",
+      "description": "역전 구간: 능력 70 연대 100 vs 능력 100 연대 60 (방벽 거울전)",
+      "a": {
+        "tactic": "bulwark",
+        "ability": 70,
+        "cohesion": 100
+      },
+      "b": {
+        "tactic": "bulwark",
+        "ability": 100,
+        "cohesion": 60
+      },
+      "condSd": 0.0,
+      "battlesPerSide": 300,
+      "expected": 0.0,
+      "tolerance": 0.05
+    },
+    {
+      "id": "matrix_bulwark_bulwark",
+      "description": "전술 상성: 능력 70 연대 50",
+      "a": {
+        "tactic": "bulwark",
+        "ability": 70,
+        "cohesion": 50
+      },
+      "b": {
+        "tactic": "bulwark",
+        "ability": 70,
+        "cohesion": 50
+      },
+      "condSd": 0.0,
+      "battlesPerSide": 300,
+      "expected": 0.513,
+      "tolerance": 0.05
+    },
+    {
+      "id": "matrix_bulwark_wedge",
+      "description": "전술 상성: 능력 70 연대 50",
+      "a": {
+        "tactic": "bulwark",
+        "ability": 70,
+        "cohesion": 50
+      },
+      "b": {
+        "tactic": "wedge",
+        "ability": 70,
+        "cohesion": 50
+      },
+      "condSd": 0.0,
+      "battlesPerSide": 300,
+      "expected": 0.573,
+      "tolerance": 0.05
+    },
+    {
+      "id": "matrix_bulwark_wings",
+      "description": "전술 상성: 능력 70 연대 50",
+      "a": {
+        "tactic": "bulwark",
+        "ability": 70,
+        "cohesion": 50
+      },
+      "b": {
+        "tactic": "wings",
+        "ability": 70,
+        "cohesion": 50
+      },
+      "condSd": 0.0,
+      "battlesPerSide": 300,
+      "expected": 0.17,
+      "tolerance": 0.05
+    },
+    {
+      "id": "matrix_wedge_bulwark",
+      "description": "전술 상성: 능력 70 연대 50",
+      "a": {
+        "tactic": "wedge",
+        "ability": 70,
+        "cohesion": 50
+      },
+      "b": {
+        "tactic": "bulwark",
+        "ability": 70,
+        "cohesion": 50
+      },
+      "condSd": 0.0,
+      "battlesPerSide": 300,
+      "expected": 0.387,
+      "tolerance": 0.05
+    },
+    {
+      "id": "matrix_wedge_wedge",
+      "description": "전술 상성: 능력 70 연대 50",
+      "a": {
+        "tactic": "wedge",
+        "ability": 70,
+        "cohesion": 50
+      },
+      "b": {
+        "tactic": "wedge",
+        "ability": 70,
+        "cohesion": 50
+      },
+      "condSd": 0.0,
+      "battlesPerSide": 300,
+      "expected": 0.547,
+      "tolerance": 0.05
+    },
+    {
+      "id": "matrix_wedge_wings",
+      "description": "전술 상성: 능력 70 연대 50",
+      "a": {
+        "tactic": "wedge",
+        "ability": 70,
+        "cohesion": 50
+      },
+      "b": {
+        "tactic": "wings",
+        "ability": 70,
+        "cohesion": 50
+      },
+      "condSd": 0.0,
+      "battlesPerSide": 300,
+      "expected": 0.813,
+      "tolerance": 0.05
+    },
+    {
+      "id": "matrix_wings_bulwark",
+      "description": "전술 상성: 능력 70 연대 50",
+      "a": {
+        "tactic": "wings",
+        "ability": 70,
+        "cohesion": 50
+      },
+      "b": {
+        "tactic": "bulwark",
+        "ability": 70,
+        "cohesion": 50
+      },
+      "condSd": 0.0,
+      "battlesPerSide": 300,
+      "expected": 0.847,
+      "tolerance": 0.05
+    },
+    {
+      "id": "matrix_wings_wedge",
+      "description": "전술 상성: 능력 70 연대 50",
+      "a": {
+        "tactic": "wings",
+        "ability": 70,
+        "cohesion": 50
+      },
+      "b": {
+        "tactic": "wedge",
+        "ability": 70,
+        "cohesion": 50
+      },
+      "condSd": 0.0,
+      "battlesPerSide": 300,
+      "expected": 0.193,
+      "tolerance": 0.05
+    },
+    {
+      "id": "matrix_wings_wings",
+      "description": "전술 상성: 능력 70 연대 50",
+      "a": {
+        "tactic": "wings",
+        "ability": 70,
+        "cohesion": 50
+      },
+      "b": {
+        "tactic": "wings",
+        "ability": 70,
+        "cohesion": 50
+      },
+      "condSd": 0.0,
+      "battlesPerSide": 300,
+      "expected": 0.507,
+      "tolerance": 0.05
+    },
+    {
+      "id": "generals_2x85",
+      "description": "장군 2명(능력 85) vs 장군 없음, 능력 70 연대 60, 방벽 거울전, 컨디션 0.12",
+      "a": {
+        "tactic": "bulwark",
+        "ability": 70,
+        "cohesion": 60,
+        "generals": 2,
+        "generalAbility": 85
+      },
+      "b": {
+        "tactic": "bulwark",
+        "ability": 70,
+        "cohesion": 60
+      },
+      "condSd": 0.12,
+      "battlesPerSide": 300,
+      "expected": 0.723,
+      "tolerance": 0.05
+    },
+    {
+      "id": "generals_5x85",
+      "description": "장군 5명(능력 85) vs 장군 없음, 능력 70 연대 60, 방벽 거울전, 컨디션 0.12",
+      "a": {
+        "tactic": "bulwark",
+        "ability": 70,
+        "cohesion": 60,
+        "generals": 5,
+        "generalAbility": 85
+      },
+      "b": {
+        "tactic": "bulwark",
+        "ability": 70,
+        "cohesion": 60
+      },
+      "condSd": 0.12,
+      "battlesPerSide": 300,
+      "expected": 0.867,
+      "tolerance": 0.05
+    },
+    {
+      "id": "gap_3x90_attached",
+      "description": "공백 시즌: 장군 3명(능력 90) 배속 직후 vs 장군 없음, 연대 70, 컨디션 0.12",
+      "a": {
+        "tactic": "bulwark",
+        "ability": 70,
+        "cohesion": 70,
+        "generals": 3,
+        "generalAbility": 90,
+        "attachPenalty": true
+      },
+      "b": {
+        "tactic": "bulwark",
+        "ability": 70,
+        "cohesion": 70
+      },
+      "condSd": 0.12,
+      "battlesPerSide": 300,
+      "expected": 0.455,
+      "tolerance": 0.05
+    },
+    {
+      "id": "gap_3x90_adapted",
+      "description": "공백 시즌: 장군 3명(능력 90) 적응 후 vs 장군 없음, 연대 70, 컨디션 0.12",
+      "a": {
+        "tactic": "bulwark",
+        "ability": 70,
+        "cohesion": 70,
+        "generals": 3,
+        "generalAbility": 90
+      },
+      "b": {
+        "tactic": "bulwark",
+        "ability": 70,
+        "cohesion": 70
+      },
+      "condSd": 0.12,
+      "battlesPerSide": 300,
+      "expected": 0.84,
+      "tolerance": 0.05
+    }
+  ]
+}
