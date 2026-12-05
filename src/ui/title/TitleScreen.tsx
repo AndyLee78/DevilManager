@@ -67,23 +67,29 @@ export function TitleScreen({ entries }: { entries: TitleMenuEntry[] }) {
     };
   }, []);
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        setSel((s) => (s + 1) % entries.length);
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        setSel((s) => (s + entries.length - 1) % entries.length);
+      } else if (e.key === "Enter") {
+        // 포커스된 버튼은 브라우저가 클릭으로 처리한다.
+        if (e.target instanceof HTMLButtonElement) return;
+        e.preventDefault();
+        entries[sel]?.onSelect();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [entries, sel]);
+
   return (
-    <div
-      className="title-screen"
-      tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.key === "ArrowDown") {
-          e.preventDefault();
-          setSel((s) => (s + 1) % entries.length);
-        } else if (e.key === "ArrowUp") {
-          e.preventDefault();
-          setSel((s) => (s + entries.length - 1) % entries.length);
-        } else if (e.key === "Enter") {
-          e.preventDefault();
-          entries[sel]?.onSelect();
-        }
-      }}
-    >
+    <div className="title-screen">
       <div ref={slotRef} className="title-slot">
         <div
           className="title-stage"

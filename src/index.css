@@ -297,9 +297,24 @@ main.app-shell {
     transform: none;
   }
 
+  /* 전투: 진행 줄만 하늘 띠 위에 얹고, 나머지 단추는 서랍으로 내려 전장을 최대로 키운다. */
   .battle-hud {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    right: 56px;
+    z-index: 3;
     padding: 4px 8px;
     font-size: 12px;
+  }
+
+  .battle-screen:not(.drawer-open) .battle-hud {
+    background: none;
+    border-bottom: none;
+  }
+
+  .battle-screen:not(.drawer-open) .battle-hud > :not(:first-child) {
+    display: none;
   }
 }
 
@@ -414,10 +429,16 @@ main.app-shell {
   margin: 6px 0 10px;
 }
 
+/* 창이 넘쳐 스크롤돼도 단추는 아래에 붙어 있다(가로 모바일). */
 .result-actions {
+  position: sticky;
+  bottom: -14px; /* .win 아래 안쪽 여백만큼 내려 밑 글자가 비치지 않게 한다 */
   display: flex;
   gap: 8px;
   margin-top: 10px;
+  padding: 6px 0 14px;
+  margin-bottom: -14px;
+  background: var(--panel);
 }
 
 .result-actions button {

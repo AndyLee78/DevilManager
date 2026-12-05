@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { loadContent } from "@content/load";
 import { t } from "@content/text";
 import type { CellId, EndReason, MiddleDirective, Side } from "@engine/battle/types";
@@ -51,6 +51,7 @@ export function BattleScreen({ onBack, onTitle }: { onBack: () => void; onTitle?
   const backdrop = useSettings((s) => s.backdrop);
   const screenShake = useSettings((s) => s.screenShake);
   const setScreenShake = useSettings((s) => s.setScreenShake);
+  const [hudOpen, setHudOpen] = useState(false);
 
   const battleBalance = session?.content.balance ?? content.balance;
   const maxRounds = battleBalance.outcome.maxRounds;
@@ -80,7 +81,17 @@ export function BattleScreen({ onBack, onTitle }: { onBack: () => void; onTitle?
       battleBalance.substitution.maxSubs;
 
   return (
-    <div className="battle-screen">
+    <div className={hudOpen ? "battle-screen drawer-open" : "battle-screen"}>
+      <button
+        type="button"
+        className="drawer-toggle"
+        aria-expanded={hudOpen}
+        onClick={() => {
+          setHudOpen((o) => !o);
+        }}
+      >
+        {hudOpen ? t("ui.drawer.close") : t("ui.drawer.open")}
+      </button>
       <div className="battle-hud">
         <div className="battle-hud-row">
           <span>{t("ui.battle.round", { current: Math.max(1, round), max: maxRounds })}</span>
