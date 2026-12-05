@@ -21,10 +21,10 @@
   "rating": {
     "checkedBy": "agent",
     "date": "2026-12-06",
-    "pass": true,
+    "pass": false,
     "adult": true,
     "under19Fail": false,
-    "notes": "A3-e review redo: dup face axis was 'keen triangular'; unique replacement"
+    "notes": "excluded 2026-12-06: same person as general.0105 (redraw later in the same art style)"
   },
   "source": {
     "tool": "cursor-generateimage",

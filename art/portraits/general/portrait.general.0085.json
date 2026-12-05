@@ -20,11 +20,11 @@
   },
   "rating": {
     "checkedBy": "agent",
-    "date": "2026-12-05",
-    "pass": true,
+    "date": "2026-12-06",
+    "pass": false,
     "adult": true,
     "under19Fail": false,
-    "notes": "A3-e human general remainder"
+    "notes": "excluded 2026-12-06: same person as general.0081 (redraw later in the same art style)"
   },
   "source": {
     "tool": "cursor-generateimage",
