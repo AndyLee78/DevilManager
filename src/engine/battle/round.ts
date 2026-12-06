@@ -11,6 +11,7 @@ import type {
   RoundState,
   Row,
   Side,
+  SiegeState,
 } from "./types";
 
 type Balance = Content["balance"];
@@ -54,8 +55,8 @@ export function runRound(state: RoundState, orders: RoundOrders, balance: Balanc
   const units = state.units;
   const taken = new Map<BattleUnit, number>();
 
-  runInitiativeFire(units, balance, rng, events, round, taken);
-  runRangedFire(units, balance, rng, events, round, taken);
+  runInitiativeFire(units, balance, rng, events, round, taken, state.siege);
+  runRangedFire(units, balance, rng, events, round, taken, state.siege);
   runFrontClash(units, balance, rng, events, round, taken);
   runMiddle(units, orders, balance, rng, events, round, taken);
   runMorale(units, balance, events, round, taken);
@@ -68,6 +69,7 @@ function runInitiativeFire(
   events: BattleEvent[] | undefined,
   round: number,
   taken: Map<BattleUnit, number>,
+  siege?: SiegeState,
 ): void {
   record(events, { t: "phase", round, phase: "initiativeFire" });
   const hits: PendingHit[] = [];
@@ -95,7 +97,7 @@ function runInitiativeFire(
       }
     }
   }
-  applyHits(hits, units, balance, events, round, taken);
+  applyHits(hits, units, balance, events, round, taken, siege);
 }
 
 function runRangedFire(
@@ -105,6 +107,7 @@ function runRangedFire(
   events: BattleEvent[] | undefined,
   round: number,
   taken: Map<BattleUnit, number>,
+  siege?: SiegeState,
 ): void {
   record(events, { t: "phase", round, phase: "rangedFire" });
   const hits: PendingHit[] = [];
@@ -121,7 +124,7 @@ function runRangedFire(
       }
     }
   }
-  applyHits(hits, units, balance, events, round, taken);
+  applyHits(hits, units, balance, events, round, taken, siege);
 }
 
 function planShot(
@@ -465,12 +468,17 @@ function applyHits(
   events: BattleEvent[] | undefined,
   round: number,
   taken: Map<BattleUnit, number>,
+  siege?: SiegeState,
 ): void {
   for (const hit of hits) {
     let amount = hit.amount;
     let covered = 0;
+    // 데이터 명세 9.2: 공격 측(b) 후열 사격은 연대·성벽 경감 전의 계산 피해 × gateDamageRatio를 성문에 준다.
+    const gateAmount =
+      siege !== undefined && hit.src.side === "b" ? hit.amount * siege.gateDamageRatio : 0;
     if (hit.bypass) {
       // 교체로 들어온 라운드에는 커버를 받지도 주지도 않는다(5.4).
+      let cover: number | undefined;
       if (hit.dst.enteredRound !== round) {
         const neighbors = sideUnits(units, hit.dst.side)
           .filter(
@@ -481,7 +489,14 @@ function applyHits(
               Math.abs(laneOf(ally.cell) - laneOf(hit.dst.cell)) === 1,
           )
           .map((ally) => ally.cohesion);
-        const cover = coverRatio(neighbors, balance);
+        cover = coverRatio(neighbors, balance);
+      }
+      // 데이터 명세 9.2: 공성이면 수비 측(a)이 받는 우회 피해에 성벽 경감을 더한다. 상한은 coverCap.
+      // 성벽은 이웃 연대가 아니므로 교체로 들어온 라운드에도 적용한다.
+      if (siege !== undefined && hit.dst.side === "a") {
+        cover = Math.min(balance.cohesion.coverCap, (cover ?? 0) + siege.wall / 100);
+      }
+      if (cover !== undefined) {
         const reduced = amount * cover;
         amount *= 1 - cover;
         covered = reduced;
@@ -500,6 +515,16 @@ function applyHits(
       bypass: hit.bypass,
       covered,
     });
+    if (siege !== undefined && gateAmount > 0) {
+      siege.gateHp -= gateAmount;
+      record(events, {
+        t: "gate",
+        round,
+        src: hit.src.id,
+        amount: gateAmount,
+        gateHp: Math.max(0, siege.gateHp),
+      });
+    }
   }
 }
 

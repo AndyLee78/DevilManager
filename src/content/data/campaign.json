@@ -101,6 +101,12 @@
     },
     "formationTactic": "bulwark"
   },
+  "siege": {
+    "gateHp": { "minor": 300, "middle": 450, "major": 600 },
+    "wallCultureBonus": { "mountain": 10, "knight": 10 },
+    "defenderThrMult": 1.1,
+    "gateDamageRatio": 0.25
+  },
   "kingdomSizes": {
     "minor": {
       "units": [13, 14],

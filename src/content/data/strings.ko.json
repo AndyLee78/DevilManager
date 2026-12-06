@@ -77,6 +77,8 @@
   "ui.battle.winner": "승자: {side}",
   "ui.battle.endRound": "종료 라운드 {round}",
   "ui.battle.reason.bossDown": "우두머리 격파",
+  "ui.battle.reason.gateBroken": "성문을 부쉈다",
+  "ui.battle.reason.siegeHeld": "성을 지켰다",
   "ui.battle.reason.rout": "궤멸로 끝났다",
   "ui.battle.reason.frontLanes": "전열 레인 우세",
   "ui.battle.reason.hpSum": "남은 체력 합 우세",
