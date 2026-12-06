@@ -6,6 +6,7 @@ import { kingdomContext, onDetected } from "./kingdomAi";
 import { cultureWeights } from "./kingdomGen";
 import { activeGenerals } from "./generals";
 import { isRuined } from "./territory";
+import { adultPrincesses, minorRoyals, royalAbility } from "./royals";
 import { scoutLimit } from "./levels";
 import { fail, ok, type Result } from "./result";
 import type {
@@ -144,6 +145,11 @@ export function projectReport(
       ...(g.portraitId === undefined ? {} : { portraitId: g.portraitId }),
     })),
     usualTactic: usualTactic(kingdom, content),
+    // 왕족(T38): 성년 공주는 존재와 나이, 성년 전 왕족은 성년까지 남은 해만.
+    adultPrincesses: adultPrincesses(kingdom).map((r) => ({ royalId: r.id, age: r.age })),
+    minorRoyals: minorRoyals(kingdom, content)
+      .map((r) => content.campaign.royals.adultAge - r.age)
+      .sort((a, b) => a - b),
   };
   if (level === 2) {
     return { level: 2, ...base2 };
@@ -162,6 +168,18 @@ export function projectReport(
   return {
     level: 4,
     ...base3,
+    // 등급 4: 성년 공주의 이름, 특성, 오라, 능력 구간(T38).
+    adultPrincesses: adultPrincesses(kingdom).map((r) => {
+      const p = r.profile!;
+      return {
+        royalId: r.id,
+        age: r.age,
+        name: p.name,
+        traits: [...p.traits],
+        aura: p.aura,
+        abilityBand: band(royalAbility(p, content), BAND_NARROW),
+      };
+    }),
     exact: {
       units: structuredClone(kingdom.units),
       generals: structuredClone(activeGenerals(kingdom.generals)),

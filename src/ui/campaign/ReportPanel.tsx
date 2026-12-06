@@ -212,6 +212,42 @@ function GeneralList({ view }: { view: AtLeast2 }) {
   );
 }
 
+/** 왕족(4단계 T38): 등급 2~3은 성년 공주의 나이와 성년 전 왕족의 예상 성년 해, 등급 4는 신상. */
+function RoyalList({ view, takenYear }: { view: AtLeast2; takenYear: number }) {
+  const minors = view.minorRoyals.map((n) => t("ui.report.minorYear", { year: takenYear + n }));
+  return (
+    <div className="small report-royals">
+      <div>
+        <span className="dim">{t("ui.report.princesses")}</span>{" "}
+        {view.adultPrincesses.length === 0 && (
+          <span className="dim">{t("ui.report.princessNone")}</span>
+        )}
+        {view.level === 4
+          ? view.adultPrincesses.map((p) => (
+              <span key={p.royalId} className="general-chip">
+                <span className="gold">{p.name}</span>{" "}
+                <span className="tiny">
+                  {t("ui.report.princessAge", { n: p.age })} ·{" "}
+                  {p.traits.map((x) => t(`trait.${x}`)).join("·")} · {t(`aura.${p.aura}`)} ·{" "}
+                  {range(p.abilityBand)}
+                </span>
+              </span>
+            ))
+          : view.adultPrincesses.map((p) => (
+              <span key={p.royalId} className="general-chip">
+                {t("ui.report.princessAge", { n: p.age })}
+              </span>
+            ))}
+      </div>
+      {minors.length > 0 && (
+        <div className="tiny dim">
+          {t("ui.report.minors", { n: minors.length, list: minors.join(", ") })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** 등급 3: 적 쪽 21칸의 실루엣 배치. */
 function SilhouetteGrid({ view }: { view: AtLeast3 }) {
   return (
@@ -270,6 +306,7 @@ function Formation({ report }: { report: IntelReport | undefined }) {
       <Win title={t("ui.report.formationList")} className="report-right">
         <UnitTable view={view} />
         <GeneralList view={view} />
+        <RoyalList view={view} takenYear={report!.takenAt.year} />
         <div className="small dim">{t("ui.report.listNote")}</div>
       </Win>
     );
@@ -286,6 +323,7 @@ function Formation({ report }: { report: IntelReport | undefined }) {
         <div className="report-grid-list">
           <UnitTable view={view} cellOf={cellOf} />
           <GeneralList view={view} />
+          <RoyalList view={view} takenYear={report!.takenAt.year} />
         </div>
       </div>
       <div className="small dim">

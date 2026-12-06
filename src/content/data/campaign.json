@@ -140,6 +140,21 @@
   "lineageDefault": "ember",
   "lineageLegacy": "ironhorn",
   "lordProfile": { "main": 70, "other": 55, "perRankStep": 3 },
+  "royals": {
+    "start": {
+      "adultPrincesses": [0, 2],
+      "adultAge": [18, 26],
+      "minors": [1, 3],
+      "minorAge": [0, 17]
+    },
+    "adultAge": 18,
+    "leaveAge": 30,
+    "birthChance": 0.15,
+    "princessShare": 0.5,
+    "variantChance": 0.3,
+    "mainAbility": { "minor": [45, 65], "middle": [55, 75], "major": [65, 85] },
+    "auras": ["finance", "training", "scouting", "morale", "craft", "command"]
+  },
   "levels": {
     "xpBase": 60,
     "xpPerLevel": 12,

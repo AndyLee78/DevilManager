@@ -61,8 +61,8 @@ function pick(s: GameState) {
 }
 
 describe("세이브 1 → 2 (작업 지시서 T27)", () => {
-  it("현재 버전은 3이다(4단계 T37). 1 → 3은 2를 거친다", () => {
-    expect(CURRENT_SAVE_VERSION).toBe(3);
+  it("현재 버전은 4다(4단계 T38). 1에서 올릴 때 2, 3을 거친다", () => {
+    expect(CURRENT_SAVE_VERSION).toBe(4);
   });
 
   for (const name of SAVES) {

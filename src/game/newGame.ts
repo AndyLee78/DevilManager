@@ -6,6 +6,7 @@ import { lineageDef } from "./lineage";
 import { generateKingdom } from "./kingdomGen";
 import { createNameBook, demonName, unitName } from "./names";
 import { assignPortraits } from "./portraits";
+import { seedRoyals } from "./royals";
 import type {
   DungeonState,
   GameState,
@@ -101,7 +102,7 @@ export function newGame(
   }
 
   const state: GameState = {
-    saveVersion: 3,
+    saveVersion: 4,
     seed,
     rngState: rng.getState(),
     clock: { year: start.year, season: 0, week: 0 },
@@ -127,6 +128,8 @@ export function newGame(
     territories: {},
     rebellions: [],
   };
+  // 왕족 명부(T38). 다른 내용이 바뀌지 않게 따로 가른 난수를 쓴다.
+  seedRoyals(state, content, rng.fork("royals"), book);
   assignPortraits(state, content);
   return state;
 }

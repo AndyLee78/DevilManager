@@ -117,7 +117,10 @@ export function generateKingdom(def: KingdomDef, content: Content, book: NameBoo
   });
 
   const tactic = pickTactic(weights, rng);
+  // 왕족 명부(T38)는 판마다 다르게 newGame이 게임 rng로 채운다.
   return {
+    royals: [],
+    royalSeq: 0,
     id: def.id,
     units,
     generals,
