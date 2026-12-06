@@ -24,7 +24,7 @@ import type {
   TacticId,
   UnitState,
 } from "./types";
-import { unitAbility } from "./units";
+import { generalAbility, unitAbility } from "./units";
 
 /**
  * 원정(2단계 T19). 기획서 4.3절, 7.2절, 14장.
@@ -279,12 +279,22 @@ export function advanceWeek(
   return ok(next);
 }
 
+/** 장군 8능력과 통솔을 그대로 넘긴다(데이터 명세 9.1). ability는 표시용 장군 능력이다. */
 function generalInput(
   unit: UnitState,
   generals: readonly GeneralState[],
+  content: Content,
 ): GeneralInput | undefined {
   const g = generals.find((x) => x.id === unit.generalId);
-  return g === undefined ? undefined : { id: g.id, ability: g.ability, naturalRow: g.naturalRow };
+  return g === undefined
+    ? undefined
+    : {
+        id: g.id,
+        ability: generalAbility(g, content),
+        stats: g.stats,
+        naturalRow: g.naturalRow,
+        lead: g.lead,
+      };
 }
 
 function unitInput(
@@ -293,7 +303,7 @@ function unitInput(
   generals: readonly GeneralState[],
   content: Content,
 ): UnitInput {
-  const general = generalInput(unit, generals);
+  const general = generalInput(unit, generals, content);
   return {
     id: unit.id,
     troop: unit.troop,

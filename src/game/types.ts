@@ -1,6 +1,6 @@
 import type { CellId, EndReason, Row, StatBlock, TroopId } from "@engine/battle/types";
 
-/** 데이터 명세 8.4 게임 상태. 순수 JSON이다(기술 설계서 8절). 2단계에서 쓰는 부분만 둔다. */
+/** 데이터 명세 8.4, 9.4 게임 상태. 순수 JSON이다(기술 설계서 8절). 3단계 T27까지 쓰는 부분만 둔다. */
 
 export type TacticId = "bulwark" | "wedge" | "wings";
 export type Season = 0 | 1 | 2 | 3;
@@ -14,12 +14,23 @@ export interface Clock {
   week: number;
 }
 
+/** 데이터 명세 9.4 장군. 2단계의 「능력 하나」 형식에서 바뀌었다(saveVersion 2). */
 export interface GeneralState {
   id: string;
   name: string;
-  /** 2단계 장군은 능력 하나와 자연 열만 가진다(데이터 명세 8.4). */
-  ability: number;
+  age: number;
+  stats: StatBlock;
+  /** 통솔 */
+  lead: number;
+  /** 교섭 */
+  neg: number;
   naturalRow: Row;
+  /** 투항 장군만. 3단계는 값만 저장하고 효과 없음. */
+  loyalty?: number;
+  origin: "retainer" | "surrendered" | "awakened";
+  /** 0이면 적응 끝. */
+  adaptWeeksLeft: number;
+  retired: boolean;
 }
 
 export interface UnitState {
@@ -162,8 +173,42 @@ export interface LedgerEntry {
   amount: number;
 }
 
+/** 데이터 명세 9.4. 3단계 범위는 악마까지다. */
+export type RankId = "ember" | "fiend" | "demon";
+
+export interface LordState {
+  level: number;
+  xp: number;
+  rank: RankId;
+  threat: number;
+}
+
+export type ConstructionKind = "training" | "barracks" | "wall";
+
+export interface ConstructionState {
+  kind: ConstructionKind;
+  doneAt: Clock;
+}
+
+/** 데이터 명세 9.4 점령 상태. 왕국 id로 찾는다. 없으면 독립국이다. */
+export interface TerritoryState {
+  kingdomId: string;
+  status: "ruined" | "vassal";
+  since: Clock;
+  /** 속국만 */
+  unrest?: number;
+  /** 속국만, 3단계는 0.5 고정 */
+  tax?: number;
+  /** 플레이어 부대 id */
+  garrison: string[];
+  /** 반란으로 독립했던 적이 있음 → 다시 점령하면 멸망만 */
+  betrayed?: boolean;
+  /** 잔당이 일어났을 때 */
+  remnantDungeonId?: string;
+}
+
 export interface GameState {
-  saveVersion: 1;
+  saveVersion: 2;
   seed: number;
   rngState: number[];
   clock: Clock;
@@ -180,4 +225,7 @@ export interface GameState {
   log: LedgerEntry[];
   /** 이번 계절에 원정으로 나가 있던 주 수(부대 id → 주). 훈련에서 뺀다. 계절이 바뀌면 비운다(T15). */
   awayWeeks: Record<string, number>;
+  lord: LordState;
+  construction: ConstructionState | null;
+  territories: Record<string, TerritoryState>;
 }

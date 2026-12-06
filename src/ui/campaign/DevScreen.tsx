@@ -245,7 +245,7 @@ function SeedPanel({ game }: { game: GameState }) {
         <button
           type="button"
           onClick={() => {
-            const r = parseSave(text);
+            const r = parseSave(text, campaignContent());
             if (!r.ok) {
               setError(r.error);
               return;

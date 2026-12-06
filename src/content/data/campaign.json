@@ -101,6 +101,7 @@
     },
     "formationTactic": "bulwark"
   },
+  "generalStartAge": 32,
   "siege": {
     "gateHp": { "minor": 300, "middle": 450, "major": 600 },
     "wallCultureBonus": { "mountain": 10, "knight": 10 },

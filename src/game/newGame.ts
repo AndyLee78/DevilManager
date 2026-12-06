@@ -4,8 +4,18 @@ import { createRng } from "@engine/rng";
 import { assignFormation } from "./formation";
 import { generateKingdom } from "./kingdomGen";
 import { createNameBook, demonName, unitName } from "./names";
-import type { DungeonState, GameState, GeneralState, KingdomState, UnitState } from "./types";
-import { statsFromAbility } from "./units";
+import type {
+  DungeonState,
+  GameState,
+  GeneralState,
+  KingdomState,
+  LordState,
+  UnitState,
+} from "./types";
+import { generalFromAbility, statsFromAbility } from "./units";
+
+/** 3단계 T27: 군주 시작 상태. 레벨 1, 경험 0, 잔불, 위협도 0. */
+export const INITIAL_LORD: Readonly<LordState> = { level: 1, xp: 0, rank: "ember", threat: 0 };
 
 /**
  * 새 게임(2단계 T14). 시작 로스터와 가신은 기획서 9장, 왕국은 kingdoms.json의 seed로 만든다.
@@ -41,12 +51,17 @@ export function newGame(seed: number, content: Content): GameState {
     }
   }
 
-  const generals: GeneralState[] = start.retainers.rows.map((row, i) => ({
-    id: `p-g${i + 1}`,
-    name: demonName(content, book, playerRng),
-    ability: playerRng.int(start.retainers.ability[0], start.retainers.ability[1]),
-    naturalRow: row,
-  }));
+  const generals: GeneralState[] = start.retainers.rows.map((row, i) =>
+    generalFromAbility(
+      {
+        id: `p-g${i + 1}`,
+        name: demonName(content, book, playerRng),
+        ability: playerRng.int(start.retainers.ability[0], start.retainers.ability[1]),
+        naturalRow: row,
+      },
+      content,
+    ),
+  );
 
   const dungeons: Record<string, DungeonState> = {};
   for (const def of content.dungeons) {
@@ -54,7 +69,7 @@ export function newGame(seed: number, content: Content): GameState {
   }
 
   return {
-    saveVersion: 1,
+    saveVersion: 2,
     seed,
     rngState: rng.getState(),
     clock: { year: start.year, season: 0, week: 0 },
@@ -75,5 +90,8 @@ export function newGame(seed: number, content: Content): GameState {
     battleHistory: [],
     log: [],
     awayWeeks: {},
+    lord: { ...INITIAL_LORD },
+    construction: null,
+    territories: {},
   };
 }
