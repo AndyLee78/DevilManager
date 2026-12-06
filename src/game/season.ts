@@ -13,6 +13,7 @@ import { settleCourtship, startCourtship } from "./courtship";
 import { familyAuras, homeIncome, settleFamily } from "./family";
 import { marry } from "./marriage";
 import { yearlyBirths } from "./birth";
+import { yearlyEducation } from "./education";
 import { isRuined, territoryIncome } from "./territory";
 import { garrisonedUnits, garrisonOf, rollRemnants, settleUnrest } from "./vassal";
 import { fail, ok, type Result } from "./result";
@@ -336,6 +337,12 @@ export function endSeason(state: GameState, content: Content): GameState {
     addNews(
       next,
       yearlyRoyals(next, content, createRng(next.rngState).fork(`royals:${next.clock.year}`)),
+      next.clock,
+    );
+    // 교육·적성·성년 의식(4단계 T44). 출생 앞이라 성년이 된 아이가 아이 정원에서 먼저 빠진다.
+    addNews(
+      next,
+      yearlyEducation(next, content, createRng(next.rngState).fork(`education:${next.clock.year}`)),
       next.clock,
     );
     // 가문 나이와 출생(4단계 T43). 게임 rng에서 갈라 쓰고 게임 rng는 그대로다.

@@ -178,6 +178,25 @@
     "girlShare": 0.5,
     "shownRange": 20
   },
+  "education": {
+    "ages": [6, 17],
+    "base": 0.7,
+    "perRate": 0.3,
+    "focusBonus": 1.5,
+    "policyStats": {
+      "front": ["hp", "def", "thr"],
+      "middle": ["mind", "spd", "sup"],
+      "back": ["atk", "crit", "spd"]
+    },
+    "slots": 2,
+    "slotsPerTutor": 2,
+    "shownStep": 1.5,
+    "aptitudeAge": 12,
+    "aptitude": { "taught": 0.6, "lineage": 0.3 },
+    "adultAge": 18,
+    "lordXp": 150,
+    "flankRow": "F"
+  },
   "marriage": { "minAffinity": 40, "spousesByManor": [2, 3, 4] },
   "family": {
     "affinityMax": 100,
