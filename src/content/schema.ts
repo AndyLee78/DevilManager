@@ -427,6 +427,32 @@ export const campaignSchema = z.strictObject({
     girlShare: z.number(),
     shownRange: z.number(),
   }),
+  /**
+   * 교육, 적성 발현, 성년 의식(4단계 T44, 기획서 8.3절).
+   * ages: 교육기(양 끝 포함). 성년 능력 = 시드 × (base + perRate × 이행률) + 방침 보너스, 상한 birth.statCap.
+   * 방침 보너스: 받은 해마다 policyStats의 능력 + focusBonus. 교육 슬롯 = slots + 가정교사 × slotsPerTutor.
+   * 적성 발현(aptitudeAge): 가장 많이 받은 열 taught, 혈통 열 lineage, 나머지 무작위.
+   * flankRow: 측면 적성 자식이 장군이 될 때의 열(Q-028, 장군 열에 측면이 없다).
+   */
+  education: z.strictObject({
+    ages: z.tuple([z.number().int(), z.number().int()]),
+    base: z.number(),
+    perRate: z.number(),
+    focusBonus: z.number(),
+    policyStats: z.strictObject({
+      front: z.array(z.enum(["hp", "def", "thr", "atk", "crit", "mind", "spd", "sup"])),
+      middle: z.array(z.enum(["hp", "def", "thr", "atk", "crit", "mind", "spd", "sup"])),
+      back: z.array(z.enum(["hp", "def", "thr", "atk", "crit", "mind", "spd", "sup"])),
+    }),
+    slots: z.number().int().min(0),
+    slotsPerTutor: z.number().int().min(0),
+    shownStep: z.number(),
+    aptitudeAge: z.number().int(),
+    aptitude: z.strictObject({ taught: z.number(), lineage: z.number() }),
+    adultAge: z.number().int(),
+    lordXp: z.number(),
+    flankRow: z.enum(["F", "M", "B"]),
+  }),
   /** 군주 능력(기획서 16.2절): 주 능력, 나머지, 등급 단계마다 더하는 값. */
   lordProfile: z.strictObject({ main: z.number(), other: z.number(), perRankStep: z.number() }),
   /** 기획서 10.2절 규모표. guardTopShare는 Q-005의 임시값. */

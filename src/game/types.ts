@@ -27,7 +27,7 @@ export interface GeneralState {
   naturalRow: Row;
   /** 투항 장군만. 3단계는 값만 저장하고 효과 없음. */
   loyalty?: number;
-  origin: "retainer" | "surrendered" | "awakened";
+  origin: "retainer" | "surrendered" | "awakened" | "family";
   /** 0이면 적응 끝. */
   adaptWeeksLeft: number;
   retired: boolean;
@@ -141,7 +141,16 @@ export interface Child {
   personal?: "positive" | "distrust";
   /** 시드가 보이는 범위(±). */
   shownRange: number;
+  /** 올해 교육 방침(T44). 없으면 방치. 바꾸기 전까지 해마다 이어진다. */
+  eduPolicy?: EduPolicy;
+  /** 교육을 받은 해(그해의 나이와 방침). */
+  education?: { age: number; policy: EduPolicy }[];
+  /** 12세에 정해진 자연 적성(T44). */
+  aptitude?: Row | "flank";
 }
+
+/** 교육 방침(기획서 8.3절): 전열, 중열, 후열, 통솔, 교섭. */
+export type EduPolicy = "front" | "middle" | "back" | "lead" | "neg";
 
 /** 한 사람의 계절 방침(기획서 15.4절, Q-026). 둘 다 꺼져 있으면 머무름이다. */
 export interface FamilyPolicy {

@@ -53,7 +53,7 @@ const general = z.object({
   neg: z.number(),
   naturalRow: rowSchema,
   loyalty: z.number().optional(),
-  origin: z.enum(["retainer", "surrendered", "awakened"]),
+  origin: z.enum(["retainer", "surrendered", "awakened", "family"]),
   adaptWeeksLeft: z.number().int().min(0),
   retired: z.boolean(),
   portraitId: z.string().optional(),
@@ -62,6 +62,9 @@ const formation = z.object({
   cells: z.partialRecord(cellIdSchema, z.string()),
   reserves: z.array(z.string()),
 });
+
+// 교육 방침(T44).
+const eduPolicy = z.enum(["front", "middle", "back", "lead", "neg"]);
 
 // 왕족 명부(T38).
 const royalProfile = z.object({
@@ -262,6 +265,9 @@ const gameStateSchema = z.object({
         seed: z.object({ stats: statBlock, lead: z.number(), neg: z.number() }),
         personal: z.enum(["positive", "distrust"]).optional(),
         shownRange: z.number(),
+        eduPolicy: eduPolicy.optional(),
+        education: z.array(z.object({ age: z.number().int(), policy: eduPolicy })).optional(),
+        aptitude: z.enum(["F", "M", "B", "flank"]).optional(),
       }),
     )
     .optional(),

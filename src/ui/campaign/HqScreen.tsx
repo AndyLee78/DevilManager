@@ -119,7 +119,9 @@ function News({ game }: { game: GameState }) {
               ? placeName(String(v))
               : k === "tactic"
                 ? t(`tactic.${v}`)
-                : String(v);
+                : k === "row"
+                  ? t(`row.${v}`)
+                  : String(v);
         }
         return (
           <div key={n.id} className="news-item">
