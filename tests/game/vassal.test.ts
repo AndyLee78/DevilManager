@@ -1,0 +1,371 @@
+import { describe, expect, it } from "vitest";
+import { loadContent } from "@content/load";
+import type { BattleResult, Side } from "@engine/battle/types";
+import { autoSeason } from "@game/autoplay";
+import { conquestChoices } from "@game/conquest";
+import { deployView } from "@game/deployView";
+import { advanceWeek, declareExpedition, resolveExpeditionBattle } from "@game/expedition";
+import { mapView } from "@game/forecast";
+import { atRank } from "@game/levels";
+import { newGame } from "@game/newGame";
+import type { Result } from "@game/result";
+import { parseSave, serializeGame } from "@game/save";
+import { applyDecision, endSeason, setDrill } from "@game/season";
+import { remnantId, territoryIncome } from "@game/territory";
+import type { GameState, TerritoryState } from "@game/types";
+import {
+  garrisonGauge,
+  kingdomGauge,
+  rebelChance,
+  resolveRebellion,
+  rollRemnants,
+  setGarrison,
+  setRebellionFormation,
+  settleUnrest,
+  spawnRemnant,
+  unrestFactors,
+} from "@game/vassal";
+
+/** 3단계 T33: 속국의 주둔, 불만, 반란, 잔당. 기획서 18.1절 「주둔」, 19장, 19.1절. */
+
+const content = loadContent();
+const u = content.campaign.unrest;
+const V = "bern";
+
+function must(r: Result<GameState>): GameState {
+  if (!r.ok) throw new Error(r.error);
+  return r.state;
+}
+
+function vassal(id: string, s: GameState, extra: Partial<TerritoryState> = {}): TerritoryState {
+  return {
+    kingdomId: id,
+    status: "vassal",
+    since: { ...s.clock },
+    garrison: [],
+    unrest: content.campaign.conquest.vassalStartUnrest,
+    tax: content.campaign.conquest.vassalTax,
+    ...extra,
+  };
+}
+
+/** bern을 속국으로 둔 악마 등급의 새 게임. */
+function withVassal(seed = 3): GameState {
+  const s = atRank(newGame(seed, content), "demon", content);
+  s.territories[V] = vassal(V, s);
+  return s;
+}
+
+function fake(winner: Side): BattleResult {
+  return {
+    winner,
+    reason: "rout",
+    endRound: 4,
+    duels: [],
+    survivors: { a: 3, b: 11 },
+    outUnits: { a: [], b: [] },
+    fallenGenerals: [],
+    events: [],
+  };
+}
+
+const sum = (s: GameState, id: string) =>
+  unrestFactors(s, id, content).reduce((a, f) => a + f.amount, 0);
+
+describe("주둔 (작업 지시서 T33)", () => {
+  it("속국마다 0~5개, 큰 결정을 쓰지 않고, 편성에서 빠진 칸은 남은 부대로 채운다", () => {
+    const s0 = withVassal();
+    const fielded = Object.values(s0.player.formation.cells) as string[];
+    const pick = fielded.slice(0, 3);
+    const s = must(setGarrison(s0, V, pick, content));
+    expect(s.territories[V]!.garrison).toEqual(pick);
+    expect(s.decisionsLeft).toBe(s0.decisionsLeft);
+    const now = Object.values(s.player.formation.cells) as string[];
+    for (const id of pick) expect(now).not.toContain(id);
+    // 시작 로스터는 11개라 빈 칸을 채울 부대가 없다.
+    expect(now).toHaveLength(fielded.length - pick.length);
+
+    const six = s0.player.units.slice(0, 6).map((x) => x.id);
+    expect(setGarrison(s0, V, six, content)).toEqual({ ok: false, error: "garrisonFull" });
+    expect(setGarrison(s0, "edel", pick, content)).toEqual({ ok: false, error: "notVassal" });
+    // 해제도 된다.
+    expect(must(setGarrison(s, V, [], content)).territories[V]!.garrison).toEqual([]);
+  });
+
+  it("주둔 부대는 원정·훈련에서 빠지고, 다른 속국에 겹쳐 둘 수 없다", () => {
+    let s = withVassal();
+    const id = s.player.units[0]!.id;
+    s = must(setDrill(s, id, "front", content));
+    s = must(setGarrison(s, V, [id], content));
+    expect(s.player.units[0]!.drill).toBeNull();
+    expect(setDrill(s, id, "front", content)).toEqual({ ok: false, error: "garrisoned" });
+    const before = structuredClone(s.player.units[0]!);
+    s.player.units[0]!.drill = "front"; // 억지로 방침을 붙여도 훈련하지 않는다.
+    const after = endSeason(s, content).player.units.find((x) => x.id === id)!;
+    expect(after.stats).toEqual(before.stats);
+    expect(after.cohesion).toBe(before.cohesion);
+
+    const cells = s.player.units.map((x) => x.id).slice(0, 11);
+    expect(declareExpedition(s, { kind: "kingdom", id: "edel" }, cells, [], content)).toEqual({
+      ok: false,
+      error: "garrisoned",
+    });
+    s.territories.kron = vassal("kron", s);
+    expect(setGarrison(s, "kron", [id], content)).toEqual({ ok: false, error: "garrisoned" });
+  });
+});
+
+describe("불만 (작업 지시서 T33)", () => {
+  it("요인 조합: 기본 +4, 주둔 없음 +10, 주둔이 더 강함 −8, 고연대 왕국군 +2", () => {
+    const s = withVassal();
+    const k = s.kingdoms[V]!;
+    for (const x of k.units) x.cohesion = 50;
+    expect(unrestFactors(s, V, content)).toEqual([
+      { kind: "base", amount: u.base },
+      { kind: "noGarrison", amount: u.noGarrison },
+    ]);
+
+    k.units[0]!.cohesion = u.veteranArmyThreshold;
+    expect(sum(s, V)).toBe(u.base + u.noGarrison + u.veteranArmy);
+
+    // 주둔이 왕조 군대보다 강하다.
+    const strong = structuredClone(s);
+    for (const x of strong.kingdoms[V]!.units) x.cohesion = 0;
+    const ids = strong.player.units.slice(0, 5).map((x) => x.id);
+    for (const x of strong.player.units.slice(0, 5)) {
+      x.cohesion = 100;
+      for (const st of Object.keys(x.stats) as (keyof typeof x.stats)[]) x.stats[st] = 99;
+    }
+    strong.territories[V]!.garrison = ids;
+    expect(garrisonGauge(strong, V, content)).toBeGreaterThan(kingdomGauge(strong, V, content));
+    expect(unrestFactors(strong, V, content).map((f) => f.kind)).toEqual([
+      "base",
+      "garrisonStronger",
+    ]);
+    expect(sum(strong, V)).toBe(u.base + u.garrisonStronger);
+
+    // 주둔이 있지만 약하다: 기본만.
+    const weak = structuredClone(s);
+    for (const x of weak.kingdoms[V]!.units) x.cohesion = 60;
+    const one = weak.player.units[0]!;
+    one.cohesion = 0;
+    weak.territories[V]!.garrison = [one.id];
+    expect(garrisonGauge(weak, V, content)).toBeLessThanOrEqual(kingdomGauge(weak, V, content));
+    expect(sum(weak, V)).toBe(u.base);
+  });
+
+  it("계절 끝에 더해지고 0~100으로 잘린다", () => {
+    const s = withVassal();
+    for (const x of s.kingdoms[V]!.units) x.cohesion = 50;
+    s.territories[V]!.unrest = 10;
+    const a = structuredClone(s);
+    settleUnrest(a, content);
+    expect(a.territories[V]!.unrest).toBe(10 + u.base + u.noGarrison);
+
+    const lo = structuredClone(s);
+    lo.territories[V]!.unrest = 2;
+    lo.territories[V]!.garrison = [lo.player.units[0]!.id];
+    lo.kingdoms[V]!.units = lo.kingdoms[V]!.units.map((x) => ({ ...x, cohesion: 0 }));
+    for (const x of lo.player.units) x.cohesion = 100;
+    if (sum(lo, V) < 0) {
+      settleUnrest(lo, content);
+      expect(lo.territories[V]!.unrest).toBe(0);
+    }
+
+    const hi = structuredClone(s);
+    hi.territories[V]!.unrest = 98;
+    // 반란이 나도 불만은 100을 넘지 않는다.
+    settleUnrest(hi, content);
+    expect(hi.territories[V]?.unrest ?? 100).toBeLessThanOrEqual(100);
+  });
+
+  it("반란 확률: 70 미만 0, 70 이상 (불만 − 60)%", () => {
+    expect(rebelChance(69, content)).toBe(0);
+    expect(rebelChance(70, content)).toBeCloseTo(0.1);
+    expect(rebelChance(90, content)).toBeCloseTo(0.3);
+    expect(rebelChance(100, content)).toBeCloseTo(0.4);
+  });
+});
+
+/** 반란이 날 때까지 계절(시계)을 바꿔 가며 판정한다. */
+function untilRebel(s0: GameState, id: string): GameState {
+  for (let i = 0; i < 400; i += 1) {
+    const s = structuredClone(s0);
+    s.clock = { year: 1 + Math.floor(i / 4), season: (i % 4) as 0 | 1 | 2 | 3, week: 0 };
+    if (settleUnrest(s, content).includes(id)) return s;
+  }
+  throw new Error("no rebellion");
+}
+
+describe("반란 (작업 지시서 T33)", () => {
+  it("주둔 없는 속국은 전투 없이 독립한다 → 다시 점령하면 멸망만", () => {
+    const s0 = withVassal();
+    s0.territories[V]!.unrest = 100;
+    s0.intel[V] = {
+      kingdomId: V,
+      level: 4,
+      takenLevel: 4,
+      takenAt: s0.clock,
+      detected: false,
+      snapshot: { level: 0, powerGauge: 5 },
+    };
+    const s = untilRebel(s0, V);
+    expect(s.rebellions).toEqual([]);
+    expect(s.territories[V]).toBeUndefined();
+    expect(s.kingdoms[V]!.betrayed).toBe(true);
+    expect(s.intel[V]!.level).toBe(2);
+    expect(conquestChoices(s, V)).toEqual(["ruin"]);
+  });
+
+  it("주둔이 있으면 주둔 전투를 기다리고, 그동안 큰 결정·원정은 막힌다", () => {
+    let s0 = withVassal();
+    const ids = s0.player.units.slice(0, 3).map((x) => x.id);
+    s0 = must(setGarrison(s0, V, ids, content));
+    s0.territories[V]!.unrest = 100;
+    const s = untilRebel(s0, V);
+    expect(s.rebellions).toEqual([{ kingdomId: V, formation: null }]);
+    expect(s.territories[V]).toBeDefined();
+    expect(applyDecision(s, { kind: "pass" }, content)).toEqual({
+      ok: false,
+      error: "rebellionPending",
+    });
+    const cells = Object.values(s.player.formation.cells) as string[];
+    expect(declareExpedition(s, { kind: "kingdom", id: "edel" }, cells, [], content).ok).toBe(
+      false,
+    );
+
+    // 배치 화면: 주둔 부대만, 예비대 없음.
+    const view = deployView(s, content)!;
+    expect(view.targetKind).toBe("rebellion");
+    expect(view.pool.map((x) => x.id).sort()).toEqual([...ids].sort());
+    expect(view.fieldSize).toBe(3);
+    expect(view.maxReserves).toBe(0);
+    expect(Object.values(view.formation.cells)).toHaveLength(3);
+    // 주둔 부대가 다 서야 한다.
+    const two = Object.fromEntries(Object.entries(view.formation.cells).slice(0, 2));
+    expect(setRebellionFormation(s, two)).toEqual({ ok: false, error: "sortieCount" });
+  });
+
+  it("주둔 승리: 불만 −30, 반란군 연대 −10, 위협도 그대로", () => {
+    let s0 = withVassal();
+    s0 = must(setGarrison(s0, V, [s0.player.units[0]!.id], content));
+    s0.territories[V]!.unrest = 100;
+    let s = untilRebel(s0, V);
+    s = must(setRebellionFormation(s, deployView(s, content)!.formation.cells));
+    const before = s.territories[V]!.unrest!;
+    const coh = s.kingdoms[V]!.units.map((x) => x.cohesion);
+    const won = must(resolveRebellion(s, fake("a"), content));
+    expect(won.rebellions).toEqual([]);
+    expect(won.territories[V]!.unrest).toBe(Math.max(0, before + u.suppressedUnrest));
+    expect(won.kingdoms[V]!.units.map((x) => x.cohesion)).toEqual(
+      coh.map((c) => Math.max(0, c + u.suppressedRebelCoh)),
+    );
+    expect(won.lord.threat).toBe(s.lord.threat);
+  });
+
+  it("주둔 패배 → 독립(주둔 연대 −5, 본거지로) → 재점령 시 멸망만", () => {
+    let s0 = withVassal();
+    const id = s0.player.units[0]!.id;
+    s0 = must(setGarrison(s0, V, [id], content));
+    s0.territories[V]!.unrest = 100;
+    let s = untilRebel(s0, V);
+    s = must(setRebellionFormation(s, deployView(s, content)!.formation.cells));
+    const coh = s.player.units.find((x) => x.id === id)!.cohesion;
+    const lost = must(resolveRebellion(s, fake("b"), content));
+    expect(lost.territories[V]).toBeUndefined();
+    expect(lost.player.units.find((x) => x.id === id)!.cohesion).toBe(
+      Math.max(0, coh + u.lostGarrisonCoh),
+    );
+    expect(conquestChoices(lost, V)).toEqual(["ruin"]);
+    // 이제 독립국이라 다시 원정할 수 있다.
+    expect(mapView(lost, content).nodes.find((n) => n.id === V)!.territory).toBeUndefined();
+  });
+
+  it("반란 전파: 인접 속국 불만 +5", () => {
+    const s0 = withVassal();
+    s0.territories.kron = vassal("kron", s0, { unrest: 100 });
+    s0.territories[V]!.unrest = 0;
+    for (const x of s0.kingdoms[V]!.units) x.cohesion = 50;
+    const s = untilRebel(s0, "kron");
+    expect(s.territories[V]!.unrest).toBe(u.base + u.noGarrison + u.spreadToNeighbors);
+  });
+
+  it("세월 넘기기는 주둔 전투를 자동 배치·자동 진행한다", () => {
+    let s0 = withVassal();
+    s0 = must(setGarrison(s0, V, [s0.player.units[0]!.id], content));
+    s0.territories[V]!.unrest = 100;
+    const s = untilRebel(s0, V);
+    const next = autoSeason(s, "idle", content).state;
+    expect(next.rebellions).toEqual([]);
+  });
+
+  it("세이브를 거쳐도 기다리는 반란이 남고, 그 전 세이브는 빈 목록이다", () => {
+    let s0 = withVassal();
+    s0 = must(setGarrison(s0, V, [s0.player.units[0]!.id], content));
+    s0.territories[V]!.unrest = 100;
+    const s = untilRebel(s0, V);
+    expect(must(parseSave(serializeGame(s), content)).rebellions).toEqual(s.rebellions);
+    const old = JSON.parse(serializeGame(newGame(1, content))) as Record<string, unknown>;
+    delete old.rebellions;
+    expect(must(parseSave(JSON.stringify(old), content)).rebellions).toEqual([]);
+  });
+});
+
+describe("잔당 (작업 지시서 T33)", () => {
+  function ruined(): GameState {
+    const s = atRank(newGame(3, content), "demon", content);
+    s.territories.edel = {
+      kingdomId: "edel",
+      status: "ruined",
+      since: { ...s.clock },
+      garrison: [],
+    };
+    return s;
+  }
+
+  it("잔당이 일어나면 지도에 던전이 생기고 영지 수입이 반이 된다", () => {
+    const s = ruined();
+    const full = territoryIncome(s, content)[0]![1];
+    spawnRemnant(s, "edel");
+    const id = remnantId("edel");
+    expect(s.territories.edel!.remnantDungeonId).toBe(id);
+    expect(territoryIncome(s, content)[0]![1]).toBe(full * u.remnantIncomeMult);
+    const node = mapView(s, content).nodes.find((n) => n.id === id)!;
+    expect(node.kind).toBe("dungeon");
+    expect(node.remnantOf).toBe("edel");
+  });
+
+  it("잔당 던전을 진압하면 던전이 사라지고 수입이 돌아온다", () => {
+    let s = ruined();
+    const full = territoryIncome(s, content)[0]![1];
+    spawnRemnant(s, "edel");
+    const id = remnantId("edel");
+    const cells = Object.values(s.player.formation.cells) as string[];
+    s = must(declareExpedition(s, { kind: "dungeon", id }, cells, [], content));
+    expect(s.expedition!.path.at(-1)).toBe("edel");
+    while (s.expedition!.phase !== "battle") s = must(advanceWeek(s, "continue", content));
+    const xp = s.lord.xp;
+    s = must(resolveExpeditionBattle(s, fake("a"), content));
+    expect(s.territories.edel!.remnantDungeonId).toBeUndefined();
+    expect(s.dungeons[id]).toBeUndefined();
+    expect(territoryIncome(s, content)[0]![1]).toBe(full);
+    expect(s.lord.xp).toBe(xp + content.campaign.xp.remnantDungeon);
+    expect(s.log.some((l) => l.kind === "reward.dungeon")).toBe(true);
+  });
+
+  it("해마다 봄 판정은 잔당이 없는 멸망 영지만, 같은 해면 같은 결과다", () => {
+    const s = ruined();
+    let born = 0;
+    for (let y = 1; y <= 2000; y += 1) {
+      const c = structuredClone(s);
+      c.clock = { year: y, season: 0, week: 0 };
+      if (rollRemnants(c, content).length > 0) born += 1;
+    }
+    // 0.5% × 2000 = 10 언저리. 넓게 본다(정확한 비율은 통계 테스트의 몫이 아니다).
+    expect(born).toBeGreaterThan(0);
+    expect(born).toBeLessThan(40);
+    const once = structuredClone(s);
+    spawnRemnant(once, "edel");
+    expect(rollRemnants(once, content)).toEqual([]);
+  });
+});

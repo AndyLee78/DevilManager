@@ -13,6 +13,12 @@ import {
 } from "@game/expedition";
 import { conquer, type ConquestChoice } from "@game/conquest";
 import { foundUnit } from "@game/facilities";
+import {
+  resolveRebellion,
+  setGarrison,
+  setRebellionFormation,
+  startRebellionBattle,
+} from "@game/vassal";
 import type { ScoutMode } from "@game/intel";
 import { newGame } from "@game/newGame";
 import type { Result } from "@game/result";
@@ -67,6 +73,8 @@ interface CampaignStore {
   /** 점령 선택(3단계 T32). 고르면 회군이 시작된다. */
   conquer: (choice: ConquestChoice) => void;
   endSeason: () => void;
+  /** 속국 주둔 지정(3단계 T33). 계절 방침이라 큰 결정을 쓰지 않는다. */
+  setGarrison: (kingdomId: string, unitIds: string[]) => boolean;
   setDrill: (unitId: string, policy: DrillPolicy | null) => void;
   assignGeneral: (unitId: string, generalId: string | null) => void;
   /** 배치를 확정하고 야전을 연다. 전투 화면으로 간다. */
@@ -163,8 +171,14 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
     endSeason: () => {
       const game = get().game;
       if (game === null) return;
+      // 반란 주둔 전투(T33)를 치르기 전에는 계절을 넘기지 않는다.
+      if (game.rebellions.length > 0) {
+        set({ error: "rebellionPending" });
+        return;
+      }
       commit(endSeason(game, content));
     },
+    setGarrison: (kingdomId, unitIds) => apply((g) => setGarrison(g, kingdomId, unitIds, content)),
     setDrill: (unitId, policy) => {
       apply((g) => setDrill(g, unitId, policy, content));
     },
@@ -172,6 +186,16 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
       apply((g) => assignGeneral(g, unitId, generalId, content));
     },
     fight: (cells, reserves) => {
+      // 반란 주둔 전투(T33): 주둔 부대가 a, 교체 없음.
+      if (get().game?.rebellions.length) {
+        if (!apply((g) => setRebellionFormation(g, cells))) return false;
+        const game = get().game!;
+        const session = startRebellionBattle(game, content);
+        setPortraitFiles(portraitFiles(game));
+        useBattleStore.getState().beginFromSession(session, "a");
+        set({ screen: "battle" });
+        return true;
+      }
       const done = apply((g) => setExpeditionFormation(g, cells, reserves, content));
       if (!done) return false;
       const game = get().game!;
@@ -183,6 +207,13 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
       return true;
     },
     resolveBattle: (result) => {
+      if (get().game?.rebellions.length) {
+        apply((g) => resolveRebellion(g, result, content));
+        useBattleStore.getState().reset();
+        // 다음 반란이 남아 있으면 그 배치로, 아니면 본부로.
+        set({ screen: get().game!.rebellions.length > 0 ? "deploy" : "hq" });
+        return;
+      }
       apply((g) => resolveExpeditionBattle(g, result, content));
       useBattleStore.getState().reset();
       set({ screen: "expedition" });

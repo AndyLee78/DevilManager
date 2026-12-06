@@ -17,7 +17,8 @@ import { assignFormation, TACTIC_IDS, unitAptitude } from "./formation";
 import { arriveScouts, confirmScout, expeditionDecay, fieldSighting } from "./intel";
 import { applyGeneralDeaths, rollAwakenings, tickAdaptation } from "./generals";
 import { assignPortraits } from "./portraits";
-import { isAdjacent, isTerritory } from "./territory";
+import { dungeonDef, isAdjacent, isTerritory, mapNodeOf, remnantKingdom } from "./territory";
+import { garrisonOf, suppressRemnant } from "./vassal";
 import { kingdomContext, onDeclared, weeklyShift } from "./kingdomAi";
 import { canSiege, canWar, currentRank, frontierOpen, gainXp, withRankBonus } from "./levels";
 import { fail, ok, type Result } from "./result";
@@ -147,8 +148,14 @@ export function declareExpedition(
 ): Result<GameState> {
   if (isOpen(state)) return fail("expeditionBusy");
   if (state.decisionsLeft <= 0) return fail("noDecisionsLeft");
+  // 반란 주둔 전투(T33)를 먼저 치른다.
+  if (state.rebellions.length > 0) return fail("rebellionPending");
+  // 잔당 던전(T33)은 지도 노드가 아니라 그 영지의 노드에 붙는다.
+  const remnantOf = target.kind === "dungeon" ? remnantKingdom(target.id) : undefined;
   const node = content.map.nodes.find((n) => n.id === target.id);
-  if (node === undefined || node.kind !== target.kind) return fail("unknownTarget");
+  if (remnantOf === undefined && (node === undefined || node.kind !== target.kind)) {
+    return fail("unknownTarget");
+  }
   if (target.kind === "kingdom" && state.kingdoms[target.id] === undefined) {
     return fail("unknownTarget");
   }
@@ -164,7 +171,7 @@ export function declareExpedition(
   }
   if (
     target.kind === "dungeon" &&
-    content.dungeons.find((d) => d.id === target.id)?.kind === "frontier" &&
+    dungeonDef(target.id, content)?.kind === "frontier" &&
     !frontierOpen(state, content)
   ) {
     return fail("dungeonClosed");
@@ -178,7 +185,9 @@ export function declareExpedition(
   if (new Set(all).size !== all.length) return fail("duplicateUnit");
   const owned = new Set(state.player.units.map((u) => u.id));
   if (!all.every((id) => owned.has(id))) return fail("unknownUnit");
-  const route = shortestPath(target.id, content);
+  // 주둔 부대는 원정에 나가지 못한다(기획서 18.1절 「주둔」, T33).
+  if (all.some((id) => garrisonOf(state, id) !== undefined)) return fail("garrisoned");
+  const route = shortestPath(mapNodeOf(target.id), content);
   if (route === undefined) return fail("noRoute");
 
   const next = clone(state);
@@ -276,6 +285,8 @@ export function advanceWeek(
   content: Content,
 ): Result<GameState> {
   if (!isOpen(state)) return fail("noExpedition");
+  // 반란 주둔 전투(T33)를 먼저 치른다. 원정이 계절을 넘길 때 생길 수 있다.
+  if (state.rebellions.length > 0) return fail("rebellionPending");
   let next = clone(state);
   const exp = next.expedition!;
 
@@ -444,7 +455,11 @@ export function setExpeditionFormation(
 /** 던전 종류별 클리어 경험(데이터 명세 9.3 xp). */
 function dungeonXp(kind: DungeonDef["kind"], content: Content): number {
   const xp = content.campaign.xp;
-  return kind === "frontier" ? xp.frontierDungeon : xp.supplyDungeon;
+  return kind === "frontier"
+    ? xp.frontierDungeon
+    : kind === "remnant"
+      ? xp.remnantDungeon
+      : xp.supplyDungeon;
 }
 
 /** 왕국 규모와 문화로 공성 입력을 만든다(기획서 13.4.1, 데이터 명세 9.2·9.3 siege). */
@@ -516,7 +531,7 @@ export function startExpeditionBattle(
     const k = state.kingdoms[exp.targetId]!;
     b = armyFrom(k.units, k.generals, k.formation, undefined, k.formation.reserves, content);
   } else {
-    const def = content.dungeons.find((d) => d.id === exp.targetId)!;
+    const def = dungeonDef(exp.targetId, content)!;
     b = {
       units: def.army.units.map((u) => ({
         id: dungeonUnitId(def.id, u.cell as CellId),
@@ -706,7 +721,7 @@ export function resolveExpeditionBattle(
       }
     }
   } else if (won) {
-    const def = content.dungeons.find((d) => d.id === exp.targetId)!;
+    const def = dungeonDef(exp.targetId, content)!;
     const dungeon = next.dungeons[exp.targetId]!;
     const rewarded =
       dungeon.lastRewardAt !== null &&
@@ -724,6 +739,8 @@ export function resolveExpeditionBattle(
     if (def.targetKingdom !== undefined && next.kingdoms[def.targetKingdom] !== undefined) {
       next.kingdoms[def.targetKingdom]!.supplyCutUntil = { ...next.clock };
     }
+    // 잔당 진압(T33): 잔당 던전이 사라지고 그 영지의 수입이 돌아온다.
+    if (def.kind === "remnant") suppressRemnant(next, exp.targetId);
   }
 
   // 장군 사망(3단계 T29): 엔진이 굴린 diedRoll대로. 그 부대 연대 −30.

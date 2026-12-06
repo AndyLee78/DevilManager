@@ -2,6 +2,7 @@ import type { Content } from "@content/schema";
 import { finishBattle, isFinished, stepRound } from "@engine/battle/simulate";
 import {
   advanceWeek,
+  classifyTactic,
   declareExpedition,
   foughtThisSeason,
   resolveExpeditionBattle,
@@ -18,6 +19,12 @@ import { activeGenerals } from "./generals";
 import { frontierOpen } from "./levels";
 import type { Result } from "./result";
 import { isAdjacent } from "./territory";
+import {
+  defaultRebellionFormation,
+  resolveRebellion,
+  setRebellionFormation,
+  startRebellionBattle,
+} from "./vassal";
 import { applyDecision, endSeason } from "./season";
 import type { Clock, FormationState, GameState, TacticId } from "./types";
 import { unitAbility } from "./units";
@@ -258,6 +265,29 @@ function atArrival(
   };
 }
 
+/**
+ * 기다리는 주둔 전투를 모두 치른다(T33). 배치는 플레이어 편성의 전술 규칙으로 주둔 부대를 세운다.
+ * 세월 넘기기는 자동 배치·자동 진행이다(작업 지시서 T33).
+ */
+export function fightRebellions(state: GameState, content: Content): GameState {
+  let next = state;
+  while (next.rebellions.length > 0) {
+    const id = next.rebellions[0]!.kingdomId;
+    const tactic = classifyTactic(next.player.formation, content);
+    const set = setRebellionFormation(
+      next,
+      defaultRebellionFormation(next, id, tactic, content).cells,
+    );
+    if (!set.ok) break;
+    const session = startRebellionBattle(set.state, content, { recordEvents: false });
+    while (!isFinished(session)) stepRound(session);
+    const r = resolveRebellion(set.state, finishBattle(session), content);
+    if (!r.ok) break;
+    next = r.state;
+  }
+  return next;
+}
+
 /** 원정을 끝까지 진행한다. 도착하면 싸우거나 회군한다. */
 function runExpedition(
   state: GameState,
@@ -268,6 +298,11 @@ function runExpedition(
   let next = state;
   // 원정 한 번은 유한한 주수로 끝난다. 거부가 되풀이되면 멈추도록 한 주씩만 나아간다.
   while (next.expedition !== null && next.expedition.phase !== "done") {
+    // 원정이 계절을 넘기다 반란이 나면 주둔 전투부터(T33).
+    if (next.rebellions.length > 0) {
+      next = fightRebellions(next, content);
+      continue;
+    }
     const exp = next.expedition;
     if (exp.phase === "battle" && exp.result === undefined) {
       const arrival = atArrival(next, policy, content);
@@ -345,7 +380,8 @@ export function autoSeason(
 ): { state: GameState; summary: AutoSeasonSummary } {
   const clock = { ...state.clock };
   const out = { battles: [] as AutoBattle[], retreats: [] as string[] };
-  let next = state;
+  // 지난 계절 끝에 난 반란의 주둔 전투를 먼저 치른다(T33).
+  let next = fightRebellions(state, content);
   // 이전 계절에서 넘어온 원정이 있으면 먼저 마친다.
   next = runExpedition(next, policy, content, out);
   if (sameSeason(next.clock, clock)) {

@@ -1,3 +1,4 @@
+import { remnantKingdom } from "@game/territory";
 import { t } from "@content/text";
 import type { Clock } from "@game/types";
 import { campaignContent } from "./campaignStore";
@@ -9,6 +10,8 @@ export function clockText(c: Clock): string {
 
 /** 왕국·던전·본거지 이름. */
 export function placeName(id: string): string {
+  const remnant = remnantKingdom(id);
+  if (remnant !== undefined) return t("dungeon.remnant", { kingdom: t(`kingdom.${remnant}`) });
   const kind = campaignContent().map.nodes.find((n) => n.id === id)?.kind;
   if (kind === "home") return t("ui.map.home");
   return kind === "dungeon" ? t(`dungeon.${id}`) : t(`kingdom.${id}`);

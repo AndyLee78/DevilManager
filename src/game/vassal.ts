@@ -1,0 +1,352 @@
+import type { Content } from "@content/schema";
+import { startBattle } from "@engine/battle/simulate";
+import type { BattleResult, BattleSession, CellId } from "@engine/battle/types";
+import { createRng, type Rng } from "@engine/rng";
+import { armyFrom } from "./expedition";
+import { awayOnExpedition } from "./expeditionRoster";
+import { assignFormation, unitAptitude } from "./formation";
+import { unitsGauge } from "./intel";
+import { currentRank, withRankBonus } from "./levels";
+import { fail, ok, type Result } from "./result";
+import { remnantId } from "./territory";
+import type { FormationState, GameState, TacticId, UnitState } from "./types";
+
+/**
+ * 속국: 주둔, 불만, 반란, 잔당(3단계 T33). 기획서 18.1절 「주둔」, 19장, 19.1절.
+ *
+ * 계절 끝(endSeason) 순서: 왕국 AI 다음에 `settleUnrest`(불만 판정 → 반란 판정 → 반란 전파).
+ * 주둔 없는 속국의 반란은 그 자리에서 독립, 주둔이 있으면 `rebellions`에 쌓여 주둔 전투를 기다린다.
+ * 잔당은 해마다 봄(`rollRemnants`).
+ */
+
+const SORTIE = 11;
+
+/** 그 부대가 주둔한 속국 id. 주둔이 아니면 undefined. */
+export function garrisonOf(state: GameState, unitId: string): string | undefined {
+  for (const [id, t] of Object.entries(state.territories)) {
+    if (t.garrison.includes(unitId)) return id;
+  }
+  return undefined;
+}
+
+/** 모든 주둔 부대 id. */
+export function garrisonedUnits(state: GameState): Set<string> {
+  return new Set(Object.values(state.territories).flatMap((t) => t.garrison));
+}
+
+/**
+ * 플레이어 편성에서 주둔 부대를 빼고, 빈 칸을 남은 부대(편성 밖, 주둔·원정 아님)로 채운다.
+ * 칸마다 적성이 가장 높은 부대, 같으면 연대가 높은 부대. state를 직접 바꾼다.
+ */
+function refillFormation(state: GameState, content: Content): void {
+  const out = garrisonedUnits(state);
+  const f = state.player.formation;
+  const cells: Partial<Record<CellId, string>> = {};
+  const empty: CellId[] = [];
+  for (const [cell, id] of Object.entries(f.cells) as [CellId, string][]) {
+    if (out.has(id)) empty.push(cell);
+    else cells[cell] = id;
+  }
+  const reserves = f.reserves.filter((id) => !out.has(id));
+  const placed = new Set([...Object.values(cells), ...reserves]);
+  const bench = state.player.units.filter(
+    (u) => !placed.has(u.id) && !out.has(u.id) && !awayOnExpedition(state, u.id),
+  );
+  // 예비대에서 먼저, 그다음 편성 밖 부대로.
+  const byId = new Map(state.player.units.map((u) => [u.id, u]));
+  const pool: UnitState[] = [...reserves.map((id) => byId.get(id)!), ...bench];
+  for (const cell of empty) {
+    let best: UnitState | undefined;
+    for (const u of pool) {
+      if (best === undefined) {
+        best = u;
+        continue;
+      }
+      const d = unitAptitude(u, cell, content) - unitAptitude(best, cell, content);
+      if (d > 0 || (d === 0 && u.cohesion > best.cohesion)) best = u;
+    }
+    if (best === undefined) break;
+    cells[cell] = best.id;
+    pool.splice(pool.indexOf(best), 1);
+  }
+  const fielded = new Set(Object.values(cells));
+  state.player.formation = { cells, reserves: reserves.filter((id) => !fielded.has(id)) };
+}
+
+/**
+ * 속국의 주둔 부대를 정한다(계절 방침, 큰 결정이 아니다). 0~maxGarrison개.
+ * 원정 중인 부대나 다른 속국에 주둔한 부대는 안 된다. 주둔 부대는 훈련 방침이 풀리고
+ * 출전 편성에서 빠진다(빈 칸은 남은 부대로 채운다).
+ */
+export function setGarrison(
+  state: GameState,
+  kingdomId: string,
+  unitIds: readonly string[],
+  content: Content,
+): Result<GameState> {
+  if (state.rebellions.length > 0) return fail("rebellionPending");
+  const t = state.territories[kingdomId];
+  if (t === undefined || t.status !== "vassal") return fail("notVassal");
+  if (unitIds.length > content.campaign.conquest.maxGarrison) return fail("garrisonFull");
+  if (new Set(unitIds).size !== unitIds.length) return fail("duplicateUnit");
+  const owned = new Set(state.player.units.map((u) => u.id));
+  for (const id of unitIds) {
+    if (!owned.has(id)) return fail("unknownUnit");
+    if (awayOnExpedition(state, id)) return fail("unitAway");
+    const where = garrisonOf(state, id);
+    if (where !== undefined && where !== kingdomId) return fail("garrisoned");
+  }
+  const next = structuredClone(state);
+  next.territories[kingdomId]!.garrison = [...unitIds];
+  for (const u of next.player.units) if (unitIds.includes(u.id)) u.drill = null;
+  refillFormation(next, content);
+  return ok(next);
+}
+
+export type UnrestFactor = "base" | "noGarrison" | "garrisonStronger" | "veteranArmy";
+
+/** 이번 계절 끝 불만 요인(기획서 19장 표의 3단계 항목). 화면도 이 목록을 보인다. */
+export function unrestFactors(
+  state: GameState,
+  kingdomId: string,
+  content: Content,
+): { kind: UnrestFactor; amount: number }[] {
+  const u = content.campaign.unrest;
+  const t = state.territories[kingdomId]!;
+  const kingdom = state.kingdoms[kingdomId]!;
+  const out: { kind: UnrestFactor; amount: number }[] = [{ kind: "base", amount: u.base }];
+  if (t.garrison.length === 0) {
+    out.push({ kind: "noGarrison", amount: u.noGarrison });
+  } else if (garrisonGauge(state, kingdomId, content) > kingdomGauge(state, kingdomId, content)) {
+    out.push({ kind: "garrisonStronger", amount: u.garrisonStronger });
+  }
+  if (kingdom.units.some((x) => x.cohesion >= u.veteranArmyThreshold)) {
+    out.push({ kind: "veteranArmy", amount: u.veteranArmy });
+  }
+  return out;
+}
+
+/** 주둔 부대로 계산한 전력 눈금(11.2절). */
+export function garrisonGauge(state: GameState, kingdomId: string, content: Content): number {
+  const ids = new Set(state.territories[kingdomId]?.garrison ?? []);
+  return unitsGauge(
+    state.player.units.filter((u) => ids.has(u.id)),
+    content,
+  );
+}
+
+/** 왕조 군대(출전 편성)의 전력 눈금. */
+export function kingdomGauge(state: GameState, kingdomId: string, content: Content): number {
+  const k = state.kingdoms[kingdomId]!;
+  const byId = new Map(k.units.map((u) => [u.id, u]));
+  return unitsGauge(
+    Object.values(k.formation.cells).map((id) => byId.get(id!)!),
+    content,
+  );
+}
+
+/** 반란 확률(19.1절): 불만이 문턱 이상이면 (불만 − offset)%. */
+export function rebelChance(unrest: number, content: Content): number {
+  const u = content.campaign.unrest;
+  if (unrest < u.rebelThreshold) return 0;
+  return Math.max(0, Math.min(1, (unrest - u.rebelOffset) / 100));
+}
+
+function clampUnrest(v: number): number {
+  return Math.max(0, Math.min(100, v));
+}
+
+/** 길 하나로 이어진 속국 id들. */
+function neighborVassals(state: GameState, kingdomId: string, content: Content): string[] {
+  const ids = new Set<string>();
+  for (const e of content.map.edges) {
+    const other = e.a === kingdomId ? e.b : e.b === kingdomId ? e.a : undefined;
+    if (other !== undefined && state.territories[other]?.status === "vassal") ids.add(other);
+  }
+  return [...ids].sort();
+}
+
+/**
+ * 계절 끝 불만·반란 판정. state를 직접 바꾼다. 속국마다 게임 rng에서 갈라 쓰고 게임 rng는 그대로다.
+ * 1. 속국마다 불만 요인을 더하고 0~100으로 자른다.
+ * 2. 속국마다 반란 판정. 반란이 나면 주둔이 없으면 바로 독립, 있으면 주둔 전투를 기다린다.
+ * 3. 반란이 난 속국마다 인접 속국 불만 +5(반란은 번진다). 다시 0~100으로 자른다.
+ * 돌려주는 값은 반란이 난 속국 id(왕국 id 순서).
+ */
+export function settleUnrest(state: GameState, content: Content): string[] {
+  const vassals = Object.keys(state.territories)
+    .filter((id) => state.territories[id]!.status === "vassal")
+    .sort();
+  for (const id of vassals) {
+    const t = state.territories[id]!;
+    const sum = unrestFactors(state, id, content).reduce((a, f) => a + f.amount, 0);
+    t.unrest = clampUnrest((t.unrest ?? 0) + sum);
+  }
+  const c = state.clock;
+  const base = createRng(state.rngState).fork(`rebel:${c.year}.${c.season}`);
+  const rebels = vassals.filter((id) =>
+    rollRebel(base.fork(id), state.territories[id]!.unrest ?? 0, content),
+  );
+  for (const id of rebels) {
+    for (const n of neighborVassals(state, id, content)) {
+      const t = state.territories[n]!;
+      t.unrest = clampUnrest((t.unrest ?? 0) + content.campaign.unrest.spreadToNeighbors);
+    }
+  }
+  for (const id of rebels) {
+    if (state.territories[id]!.garrison.length === 0) independence(state, id, content);
+    else state.rebellions.push({ kingdomId: id, formation: null });
+  }
+  return rebels;
+}
+
+function rollRebel(rng: Rng, unrest: number, content: Content): boolean {
+  const p = rebelChance(unrest, content);
+  return p > 0 && rng.chance(p);
+}
+
+/**
+ * 속국이 독립국으로 돌아간다(19.1절 4번). state를 직접 바꾼다.
+ * 주둔 부대는 연대 −5를 받고 본거지로 돌아온다. 정보 등급은 2로 떨어진다. 다시 점령하면 멸망만.
+ */
+export function independence(state: GameState, kingdomId: string, content: Content): void {
+  const t = state.territories[kingdomId]!;
+  const back = new Set(t.garrison);
+  for (const u of state.player.units) {
+    if (back.has(u.id)) {
+      u.cohesion = Math.max(0, u.cohesion + content.campaign.unrest.lostGarrisonCoh);
+    }
+  }
+  delete state.territories[kingdomId];
+  state.kingdoms[kingdomId]!.betrayed = true;
+  const report = state.intel[kingdomId];
+  if (report !== undefined) report.level = Math.min(report.level, 2) as typeof report.level;
+}
+
+/** 지금 치를 주둔 전투(맨 앞의 반란). */
+export function currentRebellion(state: GameState) {
+  return state.rebellions[0];
+}
+
+/** 주둔 전투의 기본 배치: 주둔 부대로 플레이어가 마지막에 쓴 전술의 편성 규칙을 돌린다. 예비대는 없다. */
+export function defaultRebellionFormation(
+  state: GameState,
+  kingdomId: string,
+  tactic: TacticId,
+  content: Content,
+): FormationState {
+  const ids = new Set(state.territories[kingdomId]?.garrison ?? []);
+  const f = assignFormation(
+    state.player.units.filter((u) => ids.has(u.id)),
+    tactic,
+    content,
+    { allowShort: true },
+  );
+  return { cells: f.cells, reserves: [] };
+}
+
+/** 주둔 전투 배치를 정한다. 주둔 부대 전부가 칸에 선다. 교체는 없다(19.1절 2번). */
+export function setRebellionFormation(
+  state: GameState,
+  cells: Partial<Record<CellId, string>>,
+): Result<GameState> {
+  const r = currentRebellion(state);
+  if (r === undefined) return fail("noRebellion");
+  const garrison = state.territories[r.kingdomId]?.garrison ?? [];
+  const fielded = Object.values(cells).filter((id): id is string => id !== undefined);
+  if (fielded.length !== Math.min(SORTIE, garrison.length)) return fail("sortieCount");
+  if (new Set(fielded).size !== fielded.length) return fail("duplicateUnit");
+  if (!fielded.every((id) => garrison.includes(id))) return fail("unknownUnit");
+  for (const cell of Object.keys(cells)) {
+    if (!/^[FMB][1-7]$/.test(cell)) return fail("badCell");
+  }
+  const next = structuredClone(state);
+  next.rebellions[0]!.formation = { cells: { ...cells }, reserves: [] };
+  return ok(next);
+}
+
+/**
+ * 주둔 전투를 시작한다. 플레이어(주둔 부대)가 a, 반란군(왕조 군대의 현재 편성 전체)이 b.
+ * 성벽 보정은 없다(성은 반란군의 것이다). 전투 rng는 `rebellion:{year}.{season}:{왕국}`.
+ */
+export function startRebellionBattle(
+  state: GameState,
+  content: Content,
+  opts: { recordEvents?: boolean } = {},
+): BattleSession {
+  const r = currentRebellion(state);
+  if (r === undefined || r.formation === null) throw new Error("no rebellion formation");
+  const a = withRankBonus(
+    armyFrom(state.player.units, state.player.generals, r.formation, undefined, [], content),
+    currentRank(state, content).moraleBonus,
+  );
+  const k = state.kingdoms[r.kingdomId]!;
+  const b = armyFrom(k.units, k.generals, k.formation, undefined, k.formation.reserves, content);
+  const c = state.clock;
+  const rng = createRng(state.rngState).fork(`rebellion:${c.year}.${c.season}:${r.kingdomId}`);
+  return startBattle(
+    opts.recordEvents === false ? { a, b, recordEvents: false } : { a, b },
+    content,
+    rng,
+  );
+}
+
+/**
+ * 주둔 전투 결과(19.1절 3·4번).
+ * - 승리: 반란 진압. 불만 −30, 반란군 부대 전부 연대 −10. 위협도는 그대로.
+ * - 패배: 독립(주둔 부대 연대 −5, 정보 등급 2, 다시 점령하면 멸망만).
+ */
+export function resolveRebellion(
+  state: GameState,
+  result: BattleResult,
+  content: Content,
+): Result<GameState> {
+  const r = currentRebellion(state);
+  if (r === undefined || r.formation === null) return fail("noRebellion");
+  const next = structuredClone(state);
+  next.rebellions.shift();
+  const u = content.campaign.unrest;
+  if (result.winner === "a") {
+    const t = next.territories[r.kingdomId]!;
+    t.unrest = clampUnrest((t.unrest ?? 0) + u.suppressedUnrest);
+    for (const x of next.kingdoms[r.kingdomId]!.units) {
+      x.cohesion = Math.max(0, x.cohesion + u.suppressedRebelCoh);
+    }
+  } else {
+    independence(next, r.kingdomId, content);
+  }
+  return ok(next);
+}
+
+/**
+ * 해마다 봄: 잔당이 없는 멸망 영지마다 0.5%로 잔당이 일어난다(19.1절 「잔당」). state를 직접 바꾼다.
+ * 영지마다 게임 rng에서 `remnant:{year}:{왕국}`으로 갈라 쓴다.
+ */
+export function rollRemnants(state: GameState, content: Content): string[] {
+  const born: string[] = [];
+  const p = content.campaign.unrest.remnantYearly;
+  for (const id of Object.keys(state.territories).sort()) {
+    const t = state.territories[id]!;
+    if (t.status !== "ruined" || t.remnantDungeonId !== undefined) continue;
+    const rng = createRng(state.rngState).fork(`remnant:${state.clock.year}:${id}`);
+    if (!rng.chance(p)) continue;
+    spawnRemnant(state, id);
+    born.push(id);
+  }
+  return born;
+}
+
+/** 그 멸망 영지에 잔당 던전을 만든다. */
+export function spawnRemnant(state: GameState, kingdomId: string): void {
+  const dungeonId = remnantId(kingdomId);
+  state.territories[kingdomId]!.remnantDungeonId = dungeonId;
+  state.dungeons[dungeonId] = { id: dungeonId, lastRewardAt: null };
+}
+
+/** 잔당 진압: 잔당 던전을 지우고 그 영지의 수입을 되돌린다. */
+export function suppressRemnant(state: GameState, dungeonId: string): void {
+  for (const t of Object.values(state.territories)) {
+    if (t.remnantDungeonId === dungeonId) delete t.remnantDungeonId;
+  }
+  delete state.dungeons[dungeonId];
+}

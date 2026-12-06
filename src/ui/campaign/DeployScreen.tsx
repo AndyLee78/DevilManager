@@ -53,7 +53,9 @@ function EnemyInfo({ view }: { view: DeployView }) {
     return <div className="tiny dim">{t("ui.exp.dungeonNote")}</div>;
   }
   const siege =
-    view.siege === undefined ? null : (
+    view.targetKind === "rebellion" ? (
+      <div className="small red">{t("ui.deploy.rebellion")}</div>
+    ) : view.siege === undefined ? null : (
       <div className="small gold">
         {t("ui.deploy.siege", { gate: view.siege.gateHp, wall: view.siege.wall })}
         <div className="tiny dim">{t("ui.deploy.siegeNote")}</div>
@@ -97,7 +99,7 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
   const setScreen = useCampaignStore((s) => s.setScreen);
   const backdrop = useSettings((s) => s.backdrop);
   const content = campaignContent();
-  const maxReserves = content.balance.substitution.maxReserves;
+  const maxReserves = view.maxReserves;
   const [cells, setCells] = useState<Cells>(view.formation.cells);
   const [reserves, setReserves] = useState<string[]>(view.formation.reserves);
   const [selected, setSelected] = useState<string | null>(null);
@@ -306,10 +308,10 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
           <button
             type="button"
             onClick={() => {
-              setScreen("expedition");
+              setScreen(view.targetKind === "rebellion" ? "hq" : "expedition");
             }}
           >
-            {t("ui.deploy.back")}
+            {t(view.targetKind === "rebellion" ? "ui.deploy.backHq" : "ui.deploy.back")}
           </button>
         </div>
       </Win>

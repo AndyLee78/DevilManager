@@ -3,7 +3,10 @@ import { t } from "@content/text";
 import { mapView, type MapNodeView } from "@game/forecast";
 import { detectChance, type ScoutMode } from "@game/intel";
 import { scoutLimit } from "@game/levels";
+import { awayOnExpedition } from "@game/expeditionRoster";
+import { dungeonDef } from "@game/territory";
 import type { GameState } from "@game/types";
+import { garrisonOf, unrestFactors } from "@game/vassal";
 import { Win } from "@ui/theme/Win";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 import { placeName } from "./format";
@@ -143,6 +146,73 @@ function DeclareConfirm({
   );
 }
 
+/**
+ * 속국의 불만과 주둔(3단계 T33). 주둔은 계절 방침이라 큰 결정을 쓰지 않는다.
+ * 불만 요인 내역과 반란 확률까지 보이는 영지 화면은 T34.
+ */
+function GarrisonPanel({ kingdomId, game }: { kingdomId: string; game: GameState }) {
+  const setGarrison = useCampaignStore((s) => s.setGarrison);
+  const content = campaignContent();
+  const t0 = game.territories[kingdomId]!;
+  const max = content.campaign.conquest.maxGarrison;
+  const [picked, setPicked] = useState<string[]>(t0.garrison);
+  const unrest = t0.unrest ?? 0;
+  const factors = unrestFactors(game, kingdomId, content);
+  const elsewhere = (id: string) => {
+    const w = garrisonOf(game, id);
+    return w !== undefined && w !== kingdomId;
+  };
+  const changed =
+    picked.length !== t0.garrison.length || picked.some((id) => !t0.garrison.includes(id));
+  return (
+    <div className="garrison-panel small">
+      <div>
+        {t("ui.map.unrest")} <span className={unrest >= 70 ? "red" : "gold"}>{unrest}</span> / 100 ·{" "}
+        <span className="tiny dim">
+          {t("ui.map.unrestNext", {
+            n: factors.reduce((a, f) => a + f.amount, 0),
+          })}
+        </span>
+      </div>
+      <div className="unrest-bar">
+        <span style={{ width: `${unrest}%` }} />
+      </div>
+      <div>
+        {t("ui.map.garrison", { n: picked.length, max })}{" "}
+        <span className="tiny dim">{t("ui.map.garrisonNote")}</span>
+      </div>
+      <div className="garrison-list">
+        {game.player.units.map((u) => {
+          const on = picked.includes(u.id);
+          const blocked = awayOnExpedition(game, u.id) || elsewhere(u.id);
+          return (
+            <label key={u.id} className={blocked ? "dim" : undefined}>
+              <input
+                type="checkbox"
+                checked={on}
+                disabled={blocked || (!on && picked.length >= max)}
+                onChange={() => {
+                  setPicked(on ? picked.filter((x) => x !== u.id) : [...picked, u.id]);
+                }}
+              />{" "}
+              {u.name}
+            </label>
+          );
+        })}
+      </div>
+      <button
+        type="button"
+        disabled={!changed}
+        onClick={() => {
+          setGarrison(kingdomId, picked);
+        }}
+      >
+        {t("ui.map.garrisonApply")}
+      </button>
+    </div>
+  );
+}
+
 function Detail({ node, game }: { node: MapNodeView; game: GameState }) {
   const setScreen = useCampaignStore((s) => s.setScreen);
   const [pending, setPending] = useState<Pending>(null);
@@ -159,7 +229,7 @@ function Detail({ node, game }: { node: MapNodeView; game: GameState }) {
   }
 
   const kdef = content.kingdoms.find((k) => k.id === node.id);
-  const ddef = content.dungeons.find((d) => d.id === node.id);
+  const ddef = dungeonDef(node.id, content);
   return (
     <div className="map-detail">
       <div className="map-detail-head">
@@ -195,6 +265,12 @@ function Detail({ node, game }: { node: MapNodeView; game: GameState }) {
       {node.locked !== undefined && <div className="small red">{t(`error.${node.locked}`)}</div>}
       {node.territory !== undefined && (
         <div className="small gold">{t(`ui.map.territory.${node.territory}`)}</div>
+      )}
+      {node.territory === "vassal" && (
+        <GarrisonPanel key={node.id} kingdomId={node.id} game={game} />
+      )}
+      {node.territory === "ruined" && game.territories[node.id]?.remnantDungeonId !== undefined && (
+        <div className="small red">{t("ui.map.remnantRisen")}</div>
       )}
 
       {pending === null && (

@@ -178,15 +178,47 @@ function ExpeditionBox({ game }: { game: GameState }) {
   );
 }
 
+/** 반란 주둔 전투(3단계 T33). 다 치르기 전에는 다른 일을 하지 않는다. */
+function RebellionBox({ game }: { game: GameState }) {
+  const setScreen = useCampaignStore((s) => s.setScreen);
+  const r = game.rebellions[0];
+  if (r === undefined) return null;
+  return (
+    <div className="rebellion-box">
+      <span className="pill red">{t("ui.pill.rebellion")}</span>{" "}
+      <span className="red">
+        {t("ui.hq.rebellion", {
+          kingdom: placeName(r.kingdomId),
+          n: game.territories[r.kingdomId]?.garrison.length ?? 0,
+        })}
+      </span>
+      <button
+        type="button"
+        autoFocus
+        onClick={() => {
+          setScreen("deploy");
+        }}
+      >
+        {t("ui.hq.rebellionFight")}
+      </button>
+    </div>
+  );
+}
+
 function Waiting({ game }: { game: GameState }) {
   const endSeason = useCampaignStore((s) => s.endSeason);
-  const open = game.expedition !== null && game.expedition.phase !== "done";
+  const rebellion = game.rebellions.length > 0;
+  const open = (game.expedition !== null && game.expedition.phase !== "done") || rebellion;
   const empty =
-    game.pendingScouts.length === 0 && game.expedition === null && game.construction === null;
+    game.pendingScouts.length === 0 &&
+    game.expedition === null &&
+    game.construction === null &&
+    !rebellion;
   return (
     <Win title={t("ui.hq.waiting")} className="hq-waiting">
       <div className="small waiting-list">
         {empty && <div className="dim">{t("ui.hq.nothingWaiting")}</div>}
+        <RebellionBox game={game} />
         {game.pendingScouts.map((p) => (
           <div key={p.kingdomId}>
             <span className="pill">{t("ui.pill.scout")}</span>{" "}
@@ -206,7 +238,11 @@ function Waiting({ game }: { game: GameState }) {
         <ExpeditionBox game={game} />
       </div>
       <div className="hq-end">
-        {open && <div className="tiny dim">{t("ui.hq.endSeasonBlocked")}</div>}
+        {open && (
+          <div className="tiny dim">
+            {t(rebellion ? "ui.hq.endSeasonRebellion" : "ui.hq.endSeasonBlocked")}
+          </div>
+        )}
         <div className="menu">
           <MenuItem disabled={open} onClick={endSeason}>
             {t("ui.hq.endSeason")}

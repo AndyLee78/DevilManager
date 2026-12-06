@@ -34,7 +34,9 @@ export type ConquestStep = (typeof CONQUEST_STEPS)[number];
 
 /** 고를 수 있는 점령 방식. 한 번 배신한 왕조(betrayed)는 멸망만(기획서 19.1절 4번). */
 export function conquestChoices(state: GameState, kingdomId: string): ConquestChoice[] {
-  return state.territories[kingdomId]?.betrayed === true ? ["ruin"] : ["ruin", "vassal"];
+  const betrayed =
+    state.kingdoms[kingdomId]?.betrayed === true || state.territories[kingdomId]?.betrayed === true;
+  return betrayed ? ["ruin"] : ["ruin", "vassal"];
 }
 
 /** 멸망 때 왕국 장군 한 명의 운명. u는 [0, 1)의 수. */
@@ -111,7 +113,9 @@ function runStep(
         status: choice === "ruin" ? "ruined" : "vassal",
         since: { ...state.clock },
         garrison: [],
-        ...(state.territories[kingdomId]?.betrayed === true ? { betrayed: true } : {}),
+        ...(kingdom.betrayed === true || state.territories[kingdomId]?.betrayed === true
+          ? { betrayed: true }
+          : {}),
       };
       if (choice === "ruin") {
         // 영지가 되므로 내부 등급 4로 고정한다(기획서 18장 표 「정보」).

@@ -700,3 +700,32 @@
   border-color: var(--gold);
   color: var(--gold);
 }
+
+/* 속국 불만과 주둔(3단계 T33). */
+.garrison-panel {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.unrest-bar {
+  height: 4px;
+  background: var(--panel-2);
+}
+.unrest-bar span {
+  display: block;
+  height: 100%;
+  background: var(--blood);
+}
+.garrison-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  max-height: 160px;
+  overflow-y: auto;
+}
+.rebellion-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
