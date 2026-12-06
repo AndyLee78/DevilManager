@@ -591,6 +591,12 @@ export const campaignSchema = z.strictObject({
     remnantIncomeMult: z.number().min(0).max(1),
   }),
   /** 잔당 던전의 틀(3단계 T33, 기획서 14장·26장 「잔당 1(틀)」). 멸망 영지마다 이 편성으로 생긴다. */
+  /** 본거지 탈환전(4단계 T49, 기획서 15.5절). 성채 수비대의 고정 편성, 보상, 탈환 공주의 나이. */
+  prologue: z.strictObject({
+    army: dungeonArmySchema,
+    reward: z.strictObject({ tribute: z.number() }),
+    princessAge: intRange,
+  }),
   remnant: z.strictObject({
     army: dungeonArmySchema,
     reward: z.strictObject({ tribute: z.number() }),

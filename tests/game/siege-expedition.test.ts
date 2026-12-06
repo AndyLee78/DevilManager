@@ -250,6 +250,7 @@ describe("원정에 공성 붙이기 (작업 지시서 T31)", () => {
     const s = must(resolveExpeditionBattle(f0, fake("a", "rout"), content));
     expect(s.expedition!.phase).not.toBe("siege");
     expect(s.expedition!.siege).toBeUndefined();
+    delete s.prologue; // 탈환전을 마친 판(T49)
     expect(deployView(s, content)).toBeUndefined();
   });
 

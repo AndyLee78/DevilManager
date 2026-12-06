@@ -60,8 +60,10 @@ function leaks(json: string, s: GameState): string[] {
 }
 
 describe("배치 화면 요약 (deployView)", () => {
-  it("도착 전에는 만들지 않는다", () => {
-    expect(deployView(newGame(1, content), content)).toBeUndefined();
+  it("도착 전에는 만들지 않는다(탈환전을 마친 판)", () => {
+    const s = newGame(1, content);
+    delete s.prologue;
+    expect(deployView(s, content)).toBeUndefined();
   });
 
   for (const level of [0, 1, 2] as const) {

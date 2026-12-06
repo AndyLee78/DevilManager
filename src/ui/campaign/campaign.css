@@ -1233,3 +1233,30 @@
   margin: 4px 0 0;
   padding-left: 18px;
 }
+
+/* 탈환 프롤로그 장면(4단계 T49) */
+.prologue-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 50% 40%, rgb(40 18 26 / 92%), rgb(6 5 9 / 98%));
+}
+.prologue {
+  width: min(520px, 92vw);
+  text-align: center;
+}
+.prologue-line {
+  margin: 28px 8px 18px;
+  font-size: 18px;
+  line-height: 1.6;
+  animation: rankup-in 0.8s ease-out;
+}
+.prologue-count {
+  letter-spacing: 4px;
+}
+.prologue-actions {
+  justify-content: center;
+  margin-top: 14px;
+}

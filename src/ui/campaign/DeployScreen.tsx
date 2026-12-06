@@ -53,7 +53,16 @@ function EnemyInfo({ view }: { view: DeployView }) {
     return <div className="tiny dim">{t("ui.exp.dungeonNote")}</div>;
   }
   const siege =
-    view.targetKind === "rebellion" ? (
+    view.targetKind === "prologue" ? (
+      <div className="small gold">
+        {t("ui.deploy.prologue")}
+        <div className="tiny">
+          {t("ui.deploy.prologueBoss", {
+            cell: campaignContent().campaign.prologue.army.bossCell,
+          })}
+        </div>
+      </div>
+    ) : view.targetKind === "rebellion" ? (
       <div className="small red">{t("ui.deploy.rebellion")}</div>
     ) : view.siege === undefined ? null : (
       <div className="small gold">
@@ -84,7 +93,8 @@ function EnemyInfo({ view }: { view: DeployView }) {
           <ul className="deploy-enemy-list tiny">
             {e.list.map((u, i) => (
               <li key={i}>
-                {t(`troop.${u.troop}`)} · {u.name}
+                {t(`troop.${u.troop}`)}
+                {u.name === "" ? "" : ` · ${u.name}`}
               </li>
             ))}
           </ul>
@@ -305,14 +315,17 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
           >
             {t("ui.deploy.fight")}
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              setScreen(view.targetKind === "rebellion" ? "hq" : "expedition");
-            }}
-          >
-            {t(view.targetKind === "rebellion" ? "ui.deploy.backHq" : "ui.deploy.back")}
-          </button>
+          {/* 탈환전(T49)은 이기기 전에 돌아갈 곳이 없다. */}
+          {view.targetKind !== "prologue" && (
+            <button
+              type="button"
+              onClick={() => {
+                setScreen(view.targetKind === "rebellion" ? "hq" : "expedition");
+              }}
+            >
+              {t(view.targetKind === "rebellion" ? "ui.deploy.backHq" : "ui.deploy.back")}
+            </button>
+          )}
         </div>
       </Win>
     </div>

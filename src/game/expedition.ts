@@ -574,7 +574,7 @@ export function classifyTactic(formation: FormationState, content: Content): Tac
 }
 
 /** 전투 뒤 연대(기획서 7.2절). 체력은 전투 사이에 모두 회복하므로 따로 두지 않는다. */
-function applyAftermath(
+export function applyAftermath(
   units: UnitState[],
   sortie: ReadonlySet<string>,
   reserves: ReadonlySet<string>,

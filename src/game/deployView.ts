@@ -4,6 +4,8 @@ import type { FormationState, GameState, IntelLevel, ReportL2, TacticId, UnitSta
 import { battlePending, classifyTactic, siegeOptions } from "./expedition";
 import { defaultRebellionFormation } from "./vassal";
 import { activeGenerals } from "./generals";
+import { BAND_WIDE, band } from "./intel";
+import { KEEP_ID, prologueFieldSize } from "./prologue";
 import { generalAbility, unitAbility } from "./units";
 
 /**
@@ -36,8 +38,11 @@ export type EnemyView =
     };
 
 export interface DeployView {
-  /** rebellion: 반란 주둔 전투(3단계 T33). targetId는 그 속국. */
-  targetKind: "kingdom" | "dungeon" | "rebellion";
+  /**
+   * rebellion: 반란 주둔 전투(3단계 T33). targetId는 그 속국.
+   * prologue: 본거지 탈환전(4단계 T49). targetId는 KEEP_ID.
+   */
+  targetKind: "kingdom" | "dungeon" | "rebellion" | "prologue";
   targetId: string;
   /** 칸에 세울 부대 수. 야전은 11, 공성은 남은 부대가 적으면 그만큼(3단계 T31). */
   fieldSize: number;
@@ -96,14 +101,17 @@ function enemyView(state: GameState, kingdomId: string | undefined): EnemyView {
 }
 
 /**
- * 원정이 도착해 전투(야전 또는 공성)를 기다리거나, 반란 주둔 전투를 기다릴 때만 만든다. 아니면 undefined.
- * 주둔 전투가 먼저다(T33).
+ * 원정이 도착해 전투(야전 또는 공성)를 기다리거나, 반란 주둔 전투나 탈환전(T49)을 기다릴 때만 만든다.
+ * 아니면 undefined. 주둔 전투가 먼저다(T33).
  */
 export function deployView(state: GameState, content: Content): DeployView | undefined {
   const rebellion = state.rebellions[0];
   if (rebellion !== undefined) return rebellionView(state, rebellion.kingdomId, content);
   const exp = state.expedition;
-  if (!battlePending(exp)) return undefined;
+  if (!battlePending(exp)) {
+    // 탈환전(T49)은 원정 없이 기다린다. 새 게임에는 원정도 반란도 없다.
+    return state.prologue === undefined ? undefined : prologueView(state, content);
+  }
   const siege = exp!.phase === "siege";
   const pool = new Set([...exp!.units, ...exp!.reserves]);
   const units = state.player.units.filter((u) => pool.has(u.id));
@@ -155,5 +163,54 @@ function rebellionView(state: GameState, kingdomId: string, content: Content): D
       ability: generalAbility(g, content),
     })),
     enemy: enemyView(state, kingdomId),
+  };
+}
+
+/**
+ * 탈환전 배치(T49): 가진 부대 전부가 후보다. 수비대는 성채 앞에서 보는 정찰 등급 2(부대 목록)로 보이고,
+ * 한 번 지면 그 전투에서 본 칸 배치(등급 3 실루엣)로 보인다(캠페인 도입 3절 「지면 적 배치를 보여 주고」).
+ */
+function prologueView(state: GameState, content: Content): DeployView {
+  const units = state.player.units;
+  const owned = new Set(units.map((u) => u.id));
+  const f = state.player.formation;
+  const cells: Partial<Record<CellId, string>> = {};
+  for (const [cell, id] of Object.entries(f.cells) as [CellId, string][]) {
+    if (owned.has(id)) cells[cell] = id;
+  }
+  const army = content.campaign.prologue.army.units;
+  const seen = (state.prologue?.attempts ?? 0) > 0;
+  const enemy: EnemyView = seen
+    ? {
+        kind: "silhouette",
+        level: SILHOUETTE_LEVEL,
+        cells: Object.fromEntries(
+          army.map((u) => [u.cell, { troop: u.troop, hasGeneral: false }]),
+        ) as Partial<Record<CellId, { troop: TroopId; hasGeneral: boolean }>>,
+        reserveCount: 0,
+        stale: false,
+      }
+    : {
+        kind: "fog",
+        level: LIST_LEVEL,
+        list: army.map((u) => ({
+          name: "",
+          troop: u.troop,
+          cohesionBand: band(u.cohesion, BAND_WIDE),
+        })),
+      };
+  return {
+    targetKind: "prologue",
+    targetId: KEEP_ID,
+    fieldSize: prologueFieldSize(state),
+    maxReserves: content.balance.substitution.maxReserves,
+    pool: units.map((u) => deployUnit(u, unitAbility(u, content))),
+    formation: { cells, reserves: f.reserves.filter((id) => owned.has(id)) },
+    generals: activeGenerals(state.player.generals).map((g) => ({
+      id: g.id,
+      name: g.name,
+      ability: generalAbility(g, content),
+    })),
+    enemy,
   };
 }

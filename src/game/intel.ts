@@ -32,7 +32,7 @@ import { generalAbility, unitAbility } from "./units";
 const GAUGE_MIN = 1;
 const GAUGE_MAX = 10;
 /** 리포트 구간 폭: 등급 2는 20 단위, 등급 3 이상은 10 단위(기획서 11.2절). */
-const BAND_WIDE = 20;
+export const BAND_WIDE = 20;
 const BAND_NARROW = 10;
 /** 2단계 동시 정찰 수. */
 /** 발각되면 표시 등급은 이 값을 넘지 않는다(기획서 11.1절). */
@@ -44,7 +44,7 @@ function clampGauge(v: number): number {
   return Math.min(GAUGE_MAX, Math.max(GAUGE_MIN, v));
 }
 
-function band(value: number, width: number): Band {
+export function band(value: number, width: number): Band {
   const lo = Math.floor(value / width) * width;
   return [lo, lo + width];
 }

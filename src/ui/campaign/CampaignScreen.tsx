@@ -1,6 +1,7 @@
 import { Suspense, lazy } from "react";
 import { t } from "@content/text";
 import { seasonForecast } from "@game/forecast";
+import { prologuePending } from "@game/prologue";
 import type { GameState } from "@game/types";
 import { BattleScreen } from "@ui/battle/BattleScreen";
 import { useBattleStore } from "@ui/battle/battleStore";
@@ -14,6 +15,7 @@ import { FamilyScreen } from "./FamilyScreen";
 import { Advisor, GoalLine } from "./Guide";
 import { HqScreen } from "./HqScreen";
 import { MapScreen } from "./MapScreen";
+import { PrologueScene } from "./PrologueScene";
 import { RankUpCeremony } from "./RankUp";
 import { ReportPanel } from "./ReportPanel";
 import { RosterScreen } from "./RosterScreen";
@@ -93,14 +95,22 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
   const screen = useCampaignStore((s) => s.screen);
   const setScreen = useCampaignStore((s) => s.setScreen);
   const error = useCampaignStore((s) => s.error);
+  const prologueScene = useCampaignStore((s) => s.prologueScene);
   const resolveBattle = useCampaignStore((s) => s.resolveBattle);
   if (game === null) return null;
+  // 탈환전(T49)에 이기기 전에는 본부와 다른 화면으로 가지 않는다. 장면, 배치, 전투만(개발 도구는 예외).
+  const prologue = prologuePending(game);
+  if (screen === "prologue") return <PrologueScene key={prologueScene} game={game} />;
   if (screen === "battle") {
     // 전투 중에는 띠와 탭을 숨긴다. 결과를 반영해야 원정 화면으로 돌아간다.
     return (
       <BattleScreen
         backLabel={t(
-          game.rebellions.length > 0 ? "ui.result.applyRebellion" : "ui.result.applyReturn",
+          prologue
+            ? "ui.result.applyPrologue"
+            : game.rebellions.length > 0
+              ? "ui.result.applyRebellion"
+              : "ui.result.applyReturn",
         )}
         generalName={(id) =>
           game.player.generals.find((g) => g.id === id)?.name ?? t("ui.result.enemyGeneral")
@@ -112,17 +122,19 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
       />
     );
   }
+  const shown: Screen = prologue && screen !== "dev" ? "deploy" : screen;
+  const nav = prologue ? NAV.filter((s) => s === "dev") : NAV;
   return (
     <div className="campaign">
       <Band game={game} />
-      <GoalLine game={game} />
+      {!prologue && <GoalLine game={game} />}
       <nav className="camp-nav">
-        {NAV.map((s) => (
+        {nav.map((s) => (
           <button
             key={s}
             type="button"
-            className={s === screen || (s === "expedition" && screen === "deploy") ? "active" : ""}
-            aria-current={s === screen ? "page" : undefined}
+            className={s === shown || (s === "expedition" && shown === "deploy") ? "active" : ""}
+            aria-current={s === shown ? "page" : undefined}
             onClick={() => {
               setScreen(s);
             }}
@@ -140,16 +152,16 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
         </div>
       )}
       <div className="camp-body">
-        {screen === "hq" && <HqScreen game={game} />}
-        {screen === "map" && <MapScreen game={game} />}
-        {screen === "territory" && <TerritoryScreen game={game} />}
-        {screen === "report" && <ReportScreen game={game} />}
-        {screen === "roster" && <RosterScreen game={game} />}
-        {screen === "family" && <FamilyScreen game={game} />}
-        {screen === "barracks" && <BarracksScreen game={game} />}
-        {screen === "expedition" && <ExpeditionScreen game={game} />}
-        {screen === "deploy" && <DeployScreen game={game} />}
-        {DevScreen !== null && screen === "dev" && (
+        {shown === "hq" && <HqScreen game={game} />}
+        {shown === "map" && <MapScreen game={game} />}
+        {shown === "territory" && <TerritoryScreen game={game} />}
+        {shown === "report" && <ReportScreen game={game} />}
+        {shown === "roster" && <RosterScreen game={game} />}
+        {shown === "family" && <FamilyScreen game={game} />}
+        {shown === "barracks" && <BarracksScreen game={game} />}
+        {shown === "expedition" && <ExpeditionScreen game={game} />}
+        {shown === "deploy" && <DeployScreen game={game} />}
+        {DevScreen !== null && shown === "dev" && (
           <Suspense fallback={null}>
             <DevScreen game={game} />
           </Suspense>
