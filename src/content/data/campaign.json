@@ -158,6 +158,7 @@
     "intelFloor": 2,
     "fieldRank": "fiend"
   },
+  "marriage": { "minAffinity": 40, "spousesByManor": [2, 3, 4] },
   "family": {
     "affinityMax": 100,
     "stay": 1,

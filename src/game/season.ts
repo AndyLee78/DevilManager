@@ -11,6 +11,7 @@ import { addNews, generateNews } from "./news";
 import { yearlyRoyals } from "./royals";
 import { settleCourtship, startCourtship } from "./courtship";
 import { familyAuras, homeIncome, settleFamily } from "./family";
+import { marry } from "./marriage";
 import { isRuined, territoryIncome } from "./territory";
 import { garrisonedUnits, garrisonOf, rollRemnants, settleUnrest } from "./vassal";
 import { fail, ok, type Result } from "./result";
@@ -38,7 +39,8 @@ export type Decision =
   | { kind: "pass" }
   | { kind: "scout"; kingdomId: string; mode: ScoutMode }
   | { kind: "build"; facility: ConstructionKind }
-  | { kind: "courtship"; kingdomId: string; royalId: string };
+  | { kind: "courtship"; kingdomId: string; royalId: string }
+  | { kind: "marriage"; memberId: string };
 
 /** 방침마다 오르는 능력(기획서 8.1절 표). */
 const DRILL_STATS: Record<DrillPolicy, readonly StatId[]> = {
@@ -88,6 +90,11 @@ export function applyDecision(
     }
     case "courtship": {
       const error = startCourtship(next, decision.kingdomId, decision.royalId, content);
+      if (error !== undefined) return fail(error);
+      break;
+    }
+    case "marriage": {
+      const error = marry(next, decision.memberId, content);
       if (error !== undefined) return fail(error);
       break;
     }

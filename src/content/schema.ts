@@ -387,6 +387,14 @@ export const campaignSchema = z.strictObject({
       command: z.tuple([z.number(), z.number()]),
     }),
   }),
+  /**
+   * 혼인(4단계 T42, 기획서 16장). 상대 친밀이 minAffinity 이상이면 받아들인다.
+   * spousesByManor: 저택 등급(1부터)별 배우자 정원. 저택 상태는 T45 전까지 1단계다.
+   */
+  marriage: z.strictObject({
+    minAffinity: z.number(),
+    spousesByManor: z.array(z.number().int().min(1)).min(1),
+  }),
   /** 군주 능력(기획서 16.2절): 주 능력, 나머지, 등급 단계마다 더하는 값. */
   lordProfile: z.strictObject({ main: z.number(), other: z.number(), perRankStep: z.number() }),
   /** 기획서 10.2절 규모표. guardTopShare는 Q-005의 임시값. */

@@ -116,6 +116,8 @@ export interface FamilyMember {
   grudge?: boolean;
   /** 비틀린 긍지(T41): 원한이 친밀 80 이상에서 바뀐 특성. 효과는 이후 단계(기획서 15.1절). */
   twistedPride?: boolean;
+  /** 혼인한 때(T42). 없으면 아직 혼인 전이다. */
+  marriedAt?: Clock;
   /** 계절 방침(T41). 없으면 머무름. */
   policy?: FamilyPolicy;
   joinedAt: Clock;
