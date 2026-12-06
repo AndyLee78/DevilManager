@@ -298,6 +298,7 @@ export function advanceWeek(
     // 배상받고 회군: 흉마귀의 야전 승리와 같다. 경험은 야전에서 이미 받았다.
     const def = content.kingdoms.find((d) => d.id === exp.targetId)!;
     addLedger(next, "reward.kingdom", def.production);
+    exp.reparation = def.production;
     exp.result = { won: true, reason: exp.siege!.field.reason };
   }
   // 공성에서 이기면 반드시 멸망이나 속국을 고른다(기획서 18장). 회군은 conquer가 시작한다.
@@ -722,6 +723,7 @@ export function resolveExpeditionBattle(
         toSiege = true;
       } else {
         addLedger(next, "reward.kingdom", def.production);
+        exp.reparation = def.production;
       }
     }
   } else if (won) {

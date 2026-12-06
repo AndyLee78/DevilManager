@@ -150,6 +150,14 @@
     "minIntel": 2,
     "missLimit": 2
   },
+  "hostage": {
+    "affinity": [5, 20],
+    "unrest": 15,
+    "threat": 5,
+    "rebelMult": 0.5,
+    "intelFloor": 2,
+    "fieldRank": "fiend"
+  },
   "royals": {
     "start": {
       "adultPrincesses": [0, 2],

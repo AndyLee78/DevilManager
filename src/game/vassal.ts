@@ -9,6 +9,7 @@ import { unitsGauge } from "./intel";
 import { currentRank, withRankBonus } from "./levels";
 import { fail, ok, type Result } from "./result";
 import { remnantId } from "./territory";
+import { hostageRebelMult } from "./hostageEffects";
 import type { FormationState, GameState, TacticId, UnitState } from "./types";
 
 /**
@@ -146,10 +147,11 @@ export function kingdomGauge(state: GameState, kingdomId: string, content: Conte
 }
 
 /** 반란 확률(19.1절): 불만이 문턱 이상이면 (불만 − offset)%. */
-export function rebelChance(unrest: number, content: Content): number {
+/** 반란 확률(기획서 19.1절). mult는 볼모 배율(T40). */
+export function rebelChance(unrest: number, content: Content, mult = 1): number {
   const u = content.campaign.unrest;
   if (unrest < u.rebelThreshold) return 0;
-  return Math.max(0, Math.min(1, (unrest - u.rebelOffset) / 100));
+  return Math.max(0, Math.min(1, (unrest - u.rebelOffset) / 100)) * mult;
 }
 
 /**
@@ -169,7 +171,12 @@ export function unrestOutlook(
   const factors = unrestFactors(state, kingdomId, content);
   const now = state.territories[kingdomId]?.unrest ?? 0;
   const next = clampUnrest(now + factors.reduce((a, f) => a + f.amount, 0));
-  return { factors, now, next, chance: rebelChance(next, content) };
+  return {
+    factors,
+    now,
+    next,
+    chance: rebelChance(next, content, hostageRebelMult(state, kingdomId, content)),
+  };
 }
 
 function clampUnrest(v: number): number {
@@ -205,7 +212,12 @@ export function settleUnrest(state: GameState, content: Content): string[] {
   const c = state.clock;
   const base = createRng(state.rngState).fork(`rebel:${c.year}.${c.season}`);
   const rebels = vassals.filter((id) =>
-    rollRebel(base.fork(id), state.territories[id]!.unrest ?? 0, content),
+    rollRebel(
+      base.fork(id),
+      state.territories[id]!.unrest ?? 0,
+      content,
+      hostageRebelMult(state, id, content),
+    ),
   );
   for (const id of rebels) {
     for (const n of neighborVassals(state, id, content)) {
@@ -220,8 +232,8 @@ export function settleUnrest(state: GameState, content: Content): string[] {
   return rebels;
 }
 
-function rollRebel(rng: Rng, unrest: number, content: Content): boolean {
-  const p = rebelChance(unrest, content);
+function rollRebel(rng: Rng, unrest: number, content: Content, mult: number): boolean {
+  const p = rebelChance(unrest, content, mult);
   return p > 0 && rng.chance(p);
 }
 
