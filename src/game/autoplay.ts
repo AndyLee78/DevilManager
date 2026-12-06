@@ -1,32 +1,50 @@
 import type { Content } from "@content/schema";
 import { finishBattle, isFinished, stepRound } from "@engine/battle/simulate";
+import { createRng } from "@engine/rng";
+import type { CellId, TroopId } from "@engine/battle/types";
 import {
   advanceWeek,
   classifyTactic,
   declareExpedition,
   foughtThisSeason,
+  playerSide,
   resolveExpeditionBattle,
   setExpeditionFormation,
   shortestPath,
+  siegePending,
   startExpeditionBattle,
   type ExpeditionTarget,
 } from "./expedition";
 import { assignGeneral } from "./barracks";
-import { conquer } from "./conquest";
+import { buildError, foundUnit } from "./facilities";
+import { unitAptitude } from "./formation";
+import { conquer, conquestChoices, type ConquestChoice } from "./conquest";
+import { awayOnExpedition } from "./expeditionRoster";
 import { currentLevel, powerGauge } from "./intel";
 import { bestAgainstSnapshot, counterTactic, tacticFormation } from "./intelPolicy";
-import { activeGenerals } from "./generals";
-import { frontierOpen } from "./levels";
+import { activeGenerals, ageAllGenerals } from "./generals";
+import { canSiege, canWar, frontierOpen } from "./levels";
 import type { Result } from "./result";
 import { isAdjacent } from "./territory";
 import {
   defaultRebellionFormation,
+  garrisonOf,
   resolveRebellion,
+  setGarrison,
   setRebellionFormation,
   startRebellionBattle,
 } from "./vassal";
 import { applyDecision, endSeason } from "./season";
-import type { Clock, FormationState, GameState, TacticId } from "./types";
+import type {
+  Clock,
+  FormationState,
+  GameState,
+  GeneralState,
+  RankId,
+  TacticId,
+  TerritoryState,
+  UnitState,
+} from "./types";
 import { unitAbility } from "./units";
 
 /**
@@ -47,8 +65,24 @@ import { unitAbility } from "./units";
  *   이기는 기본 전술로 싸운다. 사진이 없으면 방벽.
  * - grade3: 도착하면 확인 정찰로 등급 3을 얻고, 보이는 배치에 대해 기본 전술 3개와 그 좌우 뒤집기 중
  *   모의 전투 승률이 가장 높은 배치로 싸운다. 발각되어 등급 3이 아니면 grade2처럼 고른다.
+ *
+ * 점령 방침(3단계 T35). 셋 다 잔당 던전이 있으면 먼저 진압하고, 왕국에 갈 수 없는 등급이면 던전에 간다.
+ * 왕국은 이어진 왕국 중 리포트로 아는 전력이 가장 낮은 곳을 치고, 악마 등급이면 공성까지 간다.
+ * - conquestRuin: 「멸망 위주」. 점령하면 늘 멸망.
+ * - conquestVassal: 「속국 위주(주둔 2개)」. 속국으로 두고 계절마다 주둔을 2개로 채운다.
+ * - vassalNeglect: 「속국 방치(주둔 0)」. 속국으로 두고 주둔을 두지 않는다.
+ * 배신한 왕조는 속국으로 둘 수 없으니 멸망한다.
  */
-export type AutoPolicy = "idle" | "scoutWeakest" | "dungeon" | "blind" | "grade2" | "grade3";
+export type AutoPolicy =
+  | "idle"
+  | "scoutWeakest"
+  | "dungeon"
+  | "blind"
+  | "grade2"
+  | "grade3"
+  | "conquestRuin"
+  | "conquestVassal"
+  | "vassalNeglect";
 export const AUTO_POLICIES: readonly AutoPolicy[] = [
   "idle",
   "scoutWeakest",
@@ -56,7 +90,25 @@ export const AUTO_POLICIES: readonly AutoPolicy[] = [
   "blind",
   "grade2",
   "grade3",
+  "conquestRuin",
+  "conquestVassal",
+  "vassalNeglect",
 ];
+export const CONQUEST_POLICIES = [
+  "conquestRuin",
+  "conquestVassal",
+  "vassalNeglect",
+] as const satisfies readonly AutoPolicy[];
+type ConquestPolicy = (typeof CONQUEST_POLICIES)[number];
+
+function isConquestPolicy(p: AutoPolicy): p is ConquestPolicy {
+  return (CONQUEST_POLICIES as readonly AutoPolicy[]).includes(p);
+}
+
+/** 「속국 위주」 방침의 속국당 주둔 수. 개발 도구 방침의 정의다(작업 지시서 T35). */
+const VASSAL_GARRISON = 2;
+/** 출전 부대 수(구조 상수, 기획서 6장). */
+const SORTIE = 11;
 export const INTEL_POLICIES = [
   "blind",
   "grade2",
@@ -79,9 +131,38 @@ export interface AutoBattle {
   basis?: FormationBasis;
 }
 
+/** 계절 끝 영지 하나. */
+export interface AutoTerritory {
+  id: string;
+  status: TerritoryState["status"];
+  unrest?: number;
+  garrison: number;
+  remnant: boolean;
+}
+
+/** 그 계절의 장군 명부 변화(T35). */
+export interface AutoRoster {
+  active: number;
+  avgAge: number;
+  /** 이번 계절에 새로 들어온 장군(투항, 각성). */
+  joined: { name: string; origin: GeneralState["origin"] }[];
+  /** 이번 계절에 은퇴한 장군. */
+  retired: string[];
+  /** 이번 계절에 전사한 장군. */
+  died: string[];
+}
+
 export interface AutoSeasonSummary {
   /** 진행한 계절. */
   clock: Clock;
+  /** 계절을 마친 뒤 군주(T35). */
+  level: number;
+  rank: RankId;
+  threat: number;
+  territories: AutoTerritory[];
+  /** 이번 계절 끝에 반란이 난 속국(T35). */
+  rebels: string[];
+  roster: AutoRoster;
   /** 계절을 마친 뒤 공물. */
   tribute: number;
   avgAbility: number;
@@ -95,6 +176,15 @@ export interface AutoSeasonSummary {
 export interface AutoRunResult {
   state: GameState;
   seasons: AutoSeasonSummary[];
+  /** 등급이 오른 계절(T35). 그 계절 끝에 올랐다. */
+  rankUps: { rank: RankId; clock: Clock }[];
+}
+
+/** 세월 넘기기 안에서 모으는 일. */
+interface Tally {
+  battles: AutoBattle[];
+  retreats: string[];
+  rebels: string[];
 }
 
 function sameSeason(a: Clock, b: Clock): boolean {
@@ -164,6 +254,116 @@ function rotationTarget(state: GameState, content: Content, offset = 0): string 
   return ids[(seasonIndex(state.clock) + offset) % ids.length]!;
 }
 
+/** 점령 방침의 왕국 대상: 이어진 독립 왕국 중 리포트로 아는 전력이 가장 낮은 곳. */
+function conquestTarget(state: GameState, content: Content): ExpeditionTarget | undefined {
+  // 잔당이 있으면 먼저 진압한다(영지 수입이 반이다).
+  const remnant = Object.values(state.territories)
+    .map((t) => t.remnantDungeonId)
+    .filter((id): id is string => id !== undefined)
+    .sort()[0];
+  if (remnant !== undefined) return { kind: "dungeon", id: remnant };
+  if (canWar(state, content)) {
+    const id = weakestKingdom(state, content);
+    if (id !== undefined) return { kind: "kingdom", id };
+  }
+  const d = nearestDungeon(state, content);
+  return d === undefined ? undefined : { kind: "dungeon", id: d };
+}
+
+/**
+ * 「속국 위주」: 주둔이 모자란 속국마다 남는 부대 중 표시 능력이 낮은 부대부터 채운다(출전 전력을 지키려고).
+ * 「속국 방치」: 주둔을 비운다. 원정 중이면 손대지 않는다.
+ */
+function arrangeGarrisons(state: GameState, policy: ConquestPolicy, content: Content): GameState {
+  if (policy === "conquestRuin") return state;
+  let next = state;
+  const want = policy === "conquestVassal" ? VASSAL_GARRISON : 0;
+  for (const id of Object.keys(next.territories).sort()) {
+    const t = next.territories[id]!;
+    if (t.status !== "vassal" || t.garrison.length === want) continue;
+    let ids = t.garrison.slice(0, want);
+    if (ids.length < want) {
+      const free = next.player.units
+        .filter((u) => garrisonOf(next, u.id) === undefined && !awayOnExpedition(next, u.id))
+        .sort(
+          (a, b) => unitAbility(a, content) - unitAbility(b, content) || a.id.localeCompare(b.id),
+        );
+      ids = [...ids, ...free.slice(0, want - ids.length).map((u) => u.id)];
+    }
+    next = orElse(setGarrison(next, id, ids, content), next);
+  }
+  return next;
+}
+
+/**
+ * 「속국 위주」: 주둔으로 빠진 만큼 출전 11개가 모자라면 부대를 창설해 채운다(가장 많은 병종으로).
+ * 병영이 가득 차면 병영을 짓는다(공사 중이 아닐 때). 새 부대는 편성 빈 칸에 들어간다.
+ */
+function fillSortie(state: GameState, content: Content): GameState {
+  const free = (s: GameState) =>
+    s.player.units.filter((u) => garrisonOf(s, u.id) === undefined && !awayOnExpedition(s, u.id))
+      .length;
+  if (free(state) >= SORTIE) return state;
+  const counts = new Map<TroopId, number>();
+  for (const u of state.player.units) counts.set(u.troop, (counts.get(u.troop) ?? 0) + 1);
+  const troop = [...counts.entries()].sort(
+    (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]),
+  )[0]![0];
+  let next = state;
+  while (free(next) < SORTIE) {
+    const r = foundUnit(next, troop, content);
+    if (!r.ok) break;
+    next = r.state;
+  }
+  if (next !== state) next = fieldBench(next, content);
+  if (free(next) < SORTIE && buildError(next, "barracks", content) === undefined) {
+    next = orElse(applyDecision(next, { kind: "build", facility: "barracks" }, content), next);
+  }
+  return next;
+}
+
+/**
+ * 편성이 11개보다 적으면 편성 밖 부대(주둔·원정·예비대 아님)를 빈 칸에 넣는다.
+ * 매번 적성이 가장 높은 (칸, 부대) 짝부터. state를 바꾸지 않는다.
+ */
+function fieldBench(state: GameState, content: Content): GameState {
+  const next = structuredClone(state);
+  const f = next.player.formation;
+  const placed = new Set([...Object.values(f.cells), ...f.reserves]);
+  const bench = next.player.units.filter(
+    (u) =>
+      !placed.has(u.id) && garrisonOf(next, u.id) === undefined && !awayOnExpedition(next, u.id),
+  );
+  const empty = (["F", "M", "B"] as const).flatMap((row) =>
+    [1, 2, 3, 4, 5, 6, 7]
+      .map((lane) => `${row}${lane}` as CellId)
+      .filter((c) => f.cells[c] === undefined),
+  );
+  while (Object.keys(f.cells).length < SORTIE && bench.length > 0 && empty.length > 0) {
+    let best: [CellId, UnitState, number] | undefined;
+    for (const c of empty) {
+      for (const u of bench) {
+        const apt = unitAptitude(u, c, content);
+        if (best === undefined || apt > best[2]) best = [c, u, apt];
+      }
+    }
+    const [c, u] = best!;
+    f.cells[c] = u.id;
+    empty.splice(empty.indexOf(c), 1);
+    bench.splice(bench.indexOf(u), 1);
+  }
+  return next;
+}
+
+function conquestChoice(
+  state: GameState,
+  policy: ConquestPolicy,
+  kingdomId: string,
+): ConquestChoice {
+  if (policy === "conquestRuin") return "ruin";
+  return conquestChoices(state, kingdomId).includes("vassal") ? "vassal" : "ruin";
+}
+
 function scout(state: GameState, kingdomId: string, content: Content): GameState {
   return orElse(applyDecision(state, { kind: "scout", kingdomId, mode: "scout" }, content), state);
 }
@@ -190,6 +390,13 @@ function assignIdleGenerals(state: GameState, content: Content): GameState {
 /** 계절 첫머리의 결정. */
 function decide(state: GameState, policy: AutoPolicy, content: Content): GameState {
   if (policy === "idle") return state;
+  if (isConquestPolicy(policy)) {
+    let next = assignIdleGenerals(state, content);
+    next = arrangeGarrisons(next, policy, content);
+    if (policy === "conquestVassal") next = fillSortie(next, content);
+    const target = conquestTarget(next, content);
+    return target === undefined ? next : declare(next, target, content);
+  }
   if (policy === "blind" || policy === "grade2" || policy === "grade3") {
     state = assignIdleGenerals(state, content);
   }
@@ -230,6 +437,12 @@ function atArrival(
   if (exp.targetKind === "dungeon") return { state, fight: true };
   if (policy === "scoutWeakest") {
     return { state, fight: currentLevel(state, exp.targetId) >= FIGHT_LEVEL };
+  }
+  if (isConquestPolicy(policy)) {
+    return {
+      state: withFormation(state, tacticFormation(state, DEFAULT_TACTIC, content), content),
+      fight: true,
+    };
   }
   if (policy !== "blind" && policy !== "grade2" && policy !== "grade3") {
     return { state, fight: true };
@@ -293,9 +506,16 @@ function runExpedition(
   state: GameState,
   policy: AutoPolicy,
   content: Content,
-  out: { battles: AutoBattle[]; retreats: string[] },
+  out: Tally,
 ): GameState {
   let next = state;
+  /** 한 주 나아간다. 계절을 넘기면 그 계절 끝의 반란을 센다. */
+  const step = (r: Result<GameState>): boolean => {
+    if (!r.ok) return false;
+    out.rebels.push(...rebelsBetween(next, r.state));
+    next = r.state;
+    return true;
+  };
   // 원정 한 번은 유한한 주수로 끝난다. 거부가 되풀이되면 멈추도록 한 주씩만 나아간다.
   while (next.expedition !== null && next.expedition.phase !== "done") {
     // 원정이 계절을 넘기다 반란이 나면 주둔 전투부터(T33).
@@ -322,42 +542,97 @@ function runExpedition(
         continue;
       }
       out.retreats.push(exp.targetId);
-      const r = advanceWeek(next, "retreat", content);
-      if (!r.ok) break;
-      next = r.state;
+      if (!step(advanceWeek(next, "retreat", content))) break;
       continue;
     }
-    // 공성(3단계 T31): 자동 진행은 배상받고 회군한다. 공성 방침은 세월 넘기기 확장(T35)에서 더한다.
-    // 그래도 점령 선택에 이르면 멸망을 고른다(TODO T35: 「멸망 위주」「속국 위주」 방침).
+    // 점령 선택(T32): 점령 방침은 방침대로, 그 밖의 방침은 멸망을 고른다.
     if (exp.phase === "conquest") {
-      const r = conquer(next, "ruin", content);
+      const choice = isConquestPolicy(policy) ? conquestChoice(next, policy, exp.targetId) : "ruin";
+      const r = conquer(next, choice, content);
       if (!r.ok) break;
       next = r.state;
       continue;
     }
+    // 공성(T31): 점령 방침은 공성을 치르고, 그 밖의 방침은 배상받고 회군한다.
     if (exp.phase === "siege") {
-      const r = advanceWeek(next, "retreat", content);
-      if (!r.ok) break;
-      next = r.state;
+      if (isConquestPolicy(policy) && canSiege(next, content)) {
+        if (siegePending(exp)) {
+          const session = startExpeditionBattle(next, content, { recordEvents: false });
+          while (!isFinished(session)) stepRound(session);
+          const result = finishBattle(session);
+          const r = resolveExpeditionBattle(next, result, content);
+          if (!r.ok) break;
+          next = r.state;
+          out.battles.push({ targetId: exp.targetId, won: result.winner === playerSide(exp) });
+          continue;
+        }
+        if (!step(advanceWeek(next, "continue", content))) break;
+        continue;
+      }
+      if (!step(advanceWeek(next, "retreat", content))) break;
       continue;
     }
-    const r = advanceWeek(next, "continue", content);
-    if (!r.ok) break;
-    next = r.state;
+    if (!step(advanceWeek(next, "continue", content))) break;
   }
   return next;
 }
 
+/**
+ * 계절 끝 반란(T33)을 센다: before의 속국 중 after에서 독립했거나(영지가 사라짐) 주둔 전투를 기다리는 곳.
+ * 계절이 바뀌지 않았으면 빈 목록.
+ */
+function rebelsBetween(before: GameState, after: GameState): string[] {
+  if (sameSeason(before.clock, after.clock)) return [];
+  const waiting = new Set(after.rebellions.map((r) => r.kingdomId));
+  return Object.values(before.territories)
+    .filter((t) => t.status === "vassal")
+    .map((t) => t.kingdomId)
+    .filter((id) => after.territories[id] === undefined || waiting.has(id))
+    .sort();
+}
+
+function rosterChange(before: GameState, after: GameState): AutoRoster {
+  const was = new Map(before.player.generals.map((g) => [g.id, g]));
+  const now = new Set(after.player.generals.map((g) => g.id));
+  const active = activeGenerals(after.player.generals);
+  return {
+    active: active.length,
+    avgAge: active.reduce((a, g) => a + g.age, 0) / Math.max(1, active.length),
+    joined: after.player.generals
+      .filter((g) => !was.has(g.id))
+      .map((g) => ({ name: g.name, origin: g.origin })),
+    retired: after.player.generals
+      .filter((g) => g.retired && was.get(g.id)?.retired === false)
+      .map((g) => g.name),
+    died: before.player.generals.filter((g) => !now.has(g.id)).map((g) => g.name),
+  };
+}
+
 function summarize(
   clock: Clock,
+  start: GameState,
   state: GameState,
-  out: { battles: AutoBattle[]; retreats: string[] },
+  out: Tally,
   content: Content,
 ): AutoSeasonSummary {
   const units = state.player.units;
   const n = Math.max(1, units.length);
   return {
     clock,
+    level: state.lord.level,
+    rank: state.lord.rank,
+    threat: state.lord.threat,
+    territories: Object.values(state.territories)
+      .sort((a, b) => a.kingdomId.localeCompare(b.kingdomId))
+      .map((t) => ({
+        id: t.kingdomId,
+        status: t.status,
+        ...(t.unrest === undefined ? {} : { unrest: t.unrest }),
+        garrison: t.garrison.length,
+        remnant: t.remnantDungeonId !== undefined,
+      })),
+    rebels: out.rebels,
+    roster: rosterChange(start, state),
     tribute: state.tribute,
     avgAbility: units.reduce((s, u) => s + unitAbility(u, content), 0) / n,
     avgCohesion: units.reduce((s, u) => s + u.cohesion, 0) / n,
@@ -379,7 +654,7 @@ export function autoSeason(
   content: Content,
 ): { state: GameState; summary: AutoSeasonSummary } {
   const clock = { ...state.clock };
-  const out = { battles: [] as AutoBattle[], retreats: [] as string[] };
+  const out: Tally = { battles: [], retreats: [], rebels: [] };
   // 지난 계절 끝에 난 반란의 주둔 전투를 먼저 치른다(T33).
   let next = fightRebellions(state, content);
   // 이전 계절에서 넘어온 원정이 있으면 먼저 마친다.
@@ -389,9 +664,11 @@ export function autoSeason(
     next = runExpedition(next, policy, content, out);
   }
   if (sameSeason(next.clock, clock)) {
-    next = endSeason(next, content);
+    const ended = endSeason(next, content);
+    out.rebels.push(...rebelsBetween(next, ended));
+    next = ended;
   }
-  return { state: next, summary: summarize(clock, next, out, content) };
+  return { state: next, summary: summarize(clock, state, next, out, content) };
 }
 
 export function autoRun(
@@ -402,10 +679,35 @@ export function autoRun(
 ): AutoRunResult {
   let next = state;
   const list: AutoSeasonSummary[] = [];
+  const rankUps: AutoRunResult["rankUps"] = [];
   for (let i = 0; i < seasons; i++) {
     const r = autoSeason(next, policy, content);
+    if (r.state.lord.rank !== next.lord.rank) {
+      rankUps.push({ rank: r.state.lord.rank, clock: r.summary.clock });
+    }
     next = r.state;
     list.push(r.summary);
   }
-  return { state: next, seasons: list };
+  return { state: next, seasons: list, rankUps };
+}
+
+/**
+ * 「장군만 늙히기」(T35, 개발 도구): 전투도 계절도 없이 플레이어와 왕국 장군을 years년 늙힌다.
+ * 봄마다 하는 노화(능력 하락, 은퇴 판정)와 같다. 시계는 그대로이고, 판정은 게임 rng에서 갈라 쓴다.
+ */
+export function ageGeneralsOnly(
+  state: GameState,
+  years: number,
+  content: Content,
+): { state: GameState; retired: string[] } {
+  const next = structuredClone(state);
+  const base = createRng(next.rngState).fork(`ageOnly:${next.clock.year}.${next.clock.season}`);
+  for (let i = 0; i < years; i++) ageAllGenerals(next, content, base.fork(`year:${i}`));
+  const was = new Map(state.player.generals.map((g) => [g.id, g.retired]));
+  return {
+    state: next,
+    retired: next.player.generals
+      .filter((g) => g.retired && was.get(g.id) === false)
+      .map((g) => g.name),
+  };
 }

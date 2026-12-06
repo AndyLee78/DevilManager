@@ -1,6 +1,13 @@
 import { useState } from "react";
 import { t } from "@content/text";
-import { AUTO_POLICIES, autoRun, type AutoPolicy, type AutoSeasonSummary } from "@game/autoplay";
+import {
+  AUTO_POLICIES,
+  ageGeneralsOnly,
+  autoRun,
+  type AutoPolicy,
+  type AutoRunResult,
+  type AutoSeasonSummary,
+} from "@game/autoplay";
 import { parseSave, serializeGame } from "@game/save";
 import type { GameState } from "@game/types";
 import { Win } from "@ui/theme/Win";
@@ -13,6 +20,7 @@ import { clockText, money, placeName } from "./format";
  */
 
 const DEFAULT_SEASONS = 8;
+const DEFAULT_AGE_YEARS = 10;
 
 function JsonNode({ name, value, depth }: { name: string; value: unknown; depth: number }) {
   if (value === null || typeof value !== "object") {
@@ -45,12 +53,14 @@ function AutoRunPanel({ game }: { game: GameState }) {
   const [seasons, setSeasons] = useState(DEFAULT_SEASONS);
   const [policy, setPolicy] = useState<AutoPolicy>("scoutWeakest");
   const [rows, setRows] = useState<AutoSeasonSummary[]>([]);
+  const [rankUps, setRankUps] = useState<AutoRunResult["rankUps"]>([]);
   const [ms, setMs] = useState<number | null>(null);
   const run = () => {
     const t0 = performance.now();
     const r = autoRun(game, seasons, policy, campaignContent());
     setMs(Math.round(performance.now() - t0));
     setRows(r.seasons);
+    setRankUps(r.rankUps);
     replaceGame(r.state);
   };
   const kingdomIds = rows[0]?.kingdoms.map((k) => k.id) ?? [];
@@ -90,6 +100,17 @@ function AutoRunPanel({ game }: { game: GameState }) {
       </div>
       <div className="tiny dim">{t(`ui.dev.policyNote.${policy}`)}</div>
       {rows.length > 0 && (
+        <div className="tiny">
+          {rankUps.length === 0
+            ? t("ui.dev.noRankUp")
+            : rankUps.map((u) => (
+                <span key={u.rank} className="gold">
+                  {t("ui.dev.rankUp", { rank: t(`rank.${u.rank}`), when: clockText(u.clock) })}{" "}
+                </span>
+              ))}
+        </div>
+      )}
+      {rows.length > 0 && (
         <div className="dev-table-wrap">
           <table className="table small">
             <thead>
@@ -98,7 +119,12 @@ function AutoRunPanel({ game }: { game: GameState }) {
                 <th>{t("ui.dev.col.tribute")}</th>
                 <th>{t("ui.dev.col.ability")}</th>
                 <th>{t("ui.dev.col.cohesion")}</th>
+                <th>{t("ui.dev.col.lord")}</th>
+                <th>{t("ui.dev.col.threat")}</th>
                 <th>{t("ui.dev.col.battles")}</th>
+                <th>{t("ui.dev.col.territories")}</th>
+                <th>{t("ui.dev.col.rebels")}</th>
+                <th>{t("ui.dev.col.roster")}</th>
                 {kingdomIds.map((id) => (
                   <th key={id}>{placeName(id)}</th>
                 ))}
@@ -116,6 +142,8 @@ function AutoRunPanel({ game }: { game: GameState }) {
                   <td className={r.tribute < 0 ? "num red" : "num"}>{money(r.tribute)}</td>
                   <td className="num">{r.avgAbility.toFixed(1)}</td>
                   <td className="num">{r.avgCohesion.toFixed(1)}</td>
+                  <td>{t("ui.dev.lordCell", { level: r.level, rank: t(`rank.${r.rank}`) })}</td>
+                  <td className="num">{r.threat}</td>
                   <td>
                     {r.battles.map((b, i) => (
                       <span key={i} className={b.won ? "gold" : "red"}>
@@ -129,6 +157,44 @@ function AutoRunPanel({ game }: { game: GameState }) {
                     ))}
                     {r.battles.length + r.retreats.length === 0 && <span className="faint">—</span>}
                   </td>
+                  <td>
+                    {r.territories.map((tr) => (
+                      <span key={tr.id} className={tr.remnant ? "red" : undefined}>
+                        {placeName(tr.id)} {t(`territory.${tr.status}`)}
+                        {tr.status === "vassal" &&
+                          ` ${t("ui.dev.vassalCell", { unrest: tr.unrest ?? 0, garrison: tr.garrison })}`}
+                        {tr.remnant && ` ${t("ui.dev.remnant")}`}{" "}
+                      </span>
+                    ))}
+                    {r.territories.length === 0 && <span className="faint">—</span>}
+                  </td>
+                  <td className={r.rebels.length > 0 ? "red" : "faint"}>
+                    {r.rebels.length > 0 ? r.rebels.map((id) => placeName(id)).join(" ") : "—"}
+                  </td>
+                  <td>
+                    {t("ui.dev.rosterCell", {
+                      n: r.roster.active,
+                      age: r.roster.avgAge.toFixed(1),
+                    })}
+                    {r.roster.joined.map((j, i) => (
+                      <span key={`j${i}`} className="gold">
+                        {" "}
+                        +{j.name}({t(`origin.${j.origin}`)})
+                      </span>
+                    ))}
+                    {r.roster.retired.map((n, i) => (
+                      <span key={`r${i}`} className="dim">
+                        {" "}
+                        {t("ui.dev.retired", { name: n })}
+                      </span>
+                    ))}
+                    {r.roster.died.map((n, i) => (
+                      <span key={`d${i}`} className="red">
+                        {" "}
+                        {t("ui.dev.died", { name: n })}
+                      </span>
+                    ))}
+                  </td>
                   {r.kingdoms.map((k) => (
                     <td key={k.id} className="num">
                       {t("ui.dev.kingdomCell", { power: k.power, units: k.units })}
@@ -140,6 +206,51 @@ function AutoRunPanel({ game }: { game: GameState }) {
           </table>
         </div>
       )}
+    </Win>
+  );
+}
+
+function AgePanel({ game }: { game: GameState }) {
+  const replaceGame = useCampaignStore((s) => s.replaceGame);
+  const [years, setYears] = useState(DEFAULT_AGE_YEARS);
+  const [retired, setRetired] = useState<string[] | null>(null);
+  const run = () => {
+    const r = ageGeneralsOnly(game, years, campaignContent());
+    setRetired(r.retired);
+    replaceGame(r.state);
+  };
+  return (
+    <Win title={t("ui.dev.ageOnly")} className="dev-age">
+      <div className="dev-row small">
+        <label>
+          {t("ui.dev.years")}{" "}
+          <input
+            type="number"
+            min={1}
+            value={years}
+            onChange={(e) => {
+              setYears(Math.max(1, Math.floor(Number(e.target.value) || 1)));
+            }}
+          />
+        </label>
+        <button type="button" onClick={run}>
+          {t("ui.dev.run")}
+        </button>
+      </div>
+      <div className="tiny dim">{t("ui.dev.ageOnlyNote")}</div>
+      {retired !== null && (
+        <div className="small">
+          {retired.length === 0
+            ? t("ui.dev.noRetire")
+            : t("ui.dev.retiredList", { names: retired.join(", ") })}
+        </div>
+      )}
+      <div className="tiny">
+        {game.player.generals
+          .filter((g) => !g.retired)
+          .map((g) => `${g.name} ${t("ui.dev.age", { age: g.age })}`)
+          .join(" · ")}
+      </div>
     </Win>
   );
 }
@@ -286,6 +397,7 @@ export function DevScreen({ game }: { game: GameState }) {
   return (
     <div className="dev-screen">
       <AutoRunPanel game={game} />
+      <AgePanel game={game} />
       <SeedPanel game={game} />
       <StatePanel game={game} />
     </div>
