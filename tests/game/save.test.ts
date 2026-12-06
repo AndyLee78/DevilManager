@@ -48,7 +48,7 @@ describe("세이브 (작업 지시서 T20)", () => {
 
   it("저장 → 불러오기는 원래 상태와 같다", () => {
     const s = midGame(1);
-    expect(must(parseSave(serializeGame(s)))).toEqual(s);
+    expect(must(parseSave(serializeGame(s), content))).toEqual(s);
   });
 
   for (const seed of [1, 2, 3]) {
@@ -56,7 +56,7 @@ describe("세이브 (작업 지시서 T20)", () => {
       const s = midGame(seed);
       const storage = createMemoryStorage(() => 0);
       await storage.write(AUTO_SLOT, serializeGame(s));
-      const loaded = must(parseSave((await storage.read(AUTO_SLOT))!));
+      const loaded = must(parseSave((await storage.read(AUTO_SLOT))!, content));
       const direct = playSeason(s);
       const viaSave = playSeason(loaded);
       expect(serializeGame(viaSave)).toBe(serializeGame(direct));
@@ -65,7 +65,7 @@ describe("세이브 (작업 지시서 T20)", () => {
 
   it("난수 상태가 다르면 결과가 달라진다(위 검사가 난수 상태를 실제로 보고 있다)", () => {
     const s = midGame(1);
-    const other = must(parseSave(serializeGame(s)));
+    const other = must(parseSave(serializeGame(s), content));
     other.rngState = midGame(99).rngState;
     expect(serializeGame(playSeason(other))).not.toBe(serializeGame(playSeason(s)));
   });
@@ -74,38 +74,45 @@ describe("세이브 (작업 지시서 T20)", () => {
     const storage = await createIndexedDbStorage(new IDBFactory(), () => 0);
     const s = midGame(4);
     await storage.write("manual2", serializeGame(s));
-    const loaded = must(parseSave((await storage.read("manual2"))!));
+    const loaded = must(parseSave((await storage.read("manual2"))!, content));
     expect(serializeGame(playSeason(loaded))).toBe(serializeGame(playSeason(s)));
   });
 
   it("깨진 세이브와 미래 버전은 거부한다", () => {
     const text = serializeGame(newGame(5, content));
-    expect(parseSave("{not json")).toEqual({ ok: false, error: "saveCorrupt" });
-    expect(parseSave("[]")).toEqual({ ok: false, error: "saveCorrupt" });
-    expect(parseSave(text.replace('"saveVersion":1', '"saveVersion":2'))).toEqual({
+    expect(parseSave("{not json", content)).toEqual({ ok: false, error: "saveCorrupt" });
+    expect(parseSave("[]", content)).toEqual({ ok: false, error: "saveCorrupt" });
+    expect(parseSave(text.replace('"saveVersion":2', '"saveVersion":3'), content)).toEqual({
       ok: false,
       error: "saveTooNew",
     });
     const missing = JSON.parse(text) as Record<string, unknown>;
     delete missing.rngState;
-    expect(parseSave(JSON.stringify(missing))).toEqual({ ok: false, error: "saveCorrupt" });
+    expect(parseSave(JSON.stringify(missing), content)).toEqual({
+      ok: false,
+      error: "saveCorrupt",
+    });
     const wrongType = JSON.parse(text) as GameState;
     (wrongType.clock as unknown as Record<string, unknown>).season = 7;
-    expect(parseSave(JSON.stringify(wrongType))).toEqual({ ok: false, error: "saveCorrupt" });
+    expect(parseSave(JSON.stringify(wrongType), content)).toEqual({
+      ok: false,
+      error: "saveCorrupt",
+    });
   });
 
-  it("마이그레이션: 1 → 1은 항등이고, 단계 함수를 차례로 부른다", () => {
+  it("마이그레이션: 최신 버전은 항등이고, 단계 함수를 차례로 부른다", () => {
     const raw = JSON.parse(serializeGame(newGame(6, content))) as Record<string, unknown>;
-    expect(migrate(raw)).toEqual({ ok: true, state: raw });
+    expect(migrate(raw, content)).toEqual({ ok: true, state: raw });
+    const v1 = { ...raw, saveVersion: 1 };
     const chain = {
       1: (d: Record<string, unknown>) => ({ ...d, a: 1 }),
       2: (d: Record<string, unknown>) => ({ ...d, b: (d.a as number) + 1 }),
     };
-    const up = migrate(raw, chain, 3);
+    const up = migrate(v1, content, chain, 3);
     expect(up.ok && up.state).toMatchObject({ saveVersion: 3, a: 1, b: 2 });
-    expect(migrate(raw, {}, 2)).toEqual({ ok: false, error: "saveNoMigration" });
-    expect(migrate({ saveVersion: 0 })).toEqual({ ok: false, error: "saveCorrupt" });
-    expect(migrate(null)).toEqual({ ok: false, error: "saveCorrupt" });
+    expect(migrate(v1, content, {}, 2)).toEqual({ ok: false, error: "saveNoMigration" });
+    expect(migrate({ saveVersion: 0 }, content)).toEqual({ ok: false, error: "saveCorrupt" });
+    expect(migrate(null, content)).toEqual({ ok: false, error: "saveCorrupt" });
   });
 
   describe("자동 저장 시점", () => {

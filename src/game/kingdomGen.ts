@@ -4,7 +4,7 @@ import { createRng, type Rng } from "@engine/rng";
 import { assignFormation, pickTactic, TACTIC_IDS } from "./formation";
 import { personName, unitName, type NameBook } from "./names";
 import type { GeneralState, KingdomState, TacticId, UnitState } from "./types";
-import { statsFromAbility } from "./units";
+import { generalFromAbility, statsFromAbility } from "./units";
 
 const ROWS: readonly Row[] = ["F", "M", "B"];
 
@@ -91,12 +91,17 @@ export function generateKingdom(def: KingdomDef, content: Content, book: NameBoo
   const generals: GeneralState[] = [];
   for (let i = 0; i < generalCount; i += 1) {
     const gender = rng.int(0, 1) === 0 ? "m" : "f";
-    generals.push({
-      id: `${def.id}-g${i + 1}`,
-      name: personName(content, book, rng, pick(rng, def.cultures), gender),
-      ability: rng.int(size.ability[0], size.ability[1]),
-      naturalRow: pick(rng, ROWS),
-    });
+    generals.push(
+      generalFromAbility(
+        {
+          id: `${def.id}-g${i + 1}`,
+          name: personName(content, book, rng, pick(rng, def.cultures), gender),
+          ability: rng.int(size.ability[0], size.ability[1]),
+          naturalRow: pick(rng, ROWS),
+        },
+        content,
+      ),
+    );
   }
 
   // 장군은 근위대부터, 그다음 연대 높은 부대에 붙인다.

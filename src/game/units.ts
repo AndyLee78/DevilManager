@@ -1,7 +1,7 @@
 import type { Content } from "@content/schema";
-import { displayAbility } from "@engine/battle/build";
-import type { StatBlock, StatId, TroopId } from "@engine/battle/types";
-import type { UnitState } from "./types";
+import { displayAbility, ROW_TROOP } from "@engine/battle/build";
+import type { Row, StatBlock, StatId, TroopId } from "@engine/battle/types";
+import type { GeneralState, UnitState } from "./types";
 
 const STATS: readonly StatId[] = ["hp", "def", "thr", "atk", "crit", "mind", "spd", "sup"];
 
@@ -24,4 +24,37 @@ export function statsFromAbility(troop: TroopId, ability: number, content: Conte
 /** 표시용 능력: 병종 주 능력 3개의 평균(데이터 명세 8.1). */
 export function unitAbility(unit: Pick<UnitState, "troop" | "stats">, content: Content): number {
   return displayAbility({ troop: unit.troop, ability: 0, stats: unit.stats }, content);
+}
+
+/** 장군 능력(표시용): 자연 열 주 능력 3개의 평균(기획서 6.2, 데이터 명세 9.1). */
+export function generalAbility(
+  general: Pick<GeneralState, "naturalRow" | "stats">,
+  content: Content,
+): number {
+  return displayAbility(
+    { troop: ROW_TROOP[general.naturalRow], ability: 0, stats: general.stats },
+    content,
+  );
+}
+
+/**
+ * 능력 하나로 장군을 만든다(데이터 명세 9.4 마이그레이션 규칙): 자연 열 주 능력 3개 = 능력,
+ * 나머지 × offStatMult, 통솔 = 교섭 = 능력. 나이는 campaign.generalStartAge(Q-015).
+ */
+export function generalFromAbility(
+  base: { id: string; name: string; ability: number; naturalRow: Row },
+  content: Content,
+): GeneralState {
+  return {
+    id: base.id,
+    name: base.name,
+    age: content.campaign.generalStartAge,
+    stats: statsFromAbility(ROW_TROOP[base.naturalRow], base.ability, content),
+    lead: base.ability,
+    neg: base.ability,
+    naturalRow: base.naturalRow,
+    origin: "retainer",
+    adaptWeeksLeft: 0,
+    retired: false,
+  };
 }

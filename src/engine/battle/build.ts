@@ -16,7 +16,8 @@ import type {
 
 const STATS: readonly StatId[] = ["hp", "def", "thr", "atk", "crit", "mind", "spd", "sup"];
 const ROWS: readonly Row[] = ["F", "M", "B"];
-const ROW_TROOP: Record<Row, TroopId> = { F: "shield", M: "priest", B: "archer" };
+/** 장군 자연 열의 주 능력은 이 병종의 주 능력이다(데이터 명세 9.1). */
+export const ROW_TROOP: Record<Row, TroopId> = { F: "shield", M: "priest", B: "archer" };
 const STEP_NAME = ["unnatural", "awkward", "proficient", "natural"] as const;
 
 type TroopNatural = Row | "flank";

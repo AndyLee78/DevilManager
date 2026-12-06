@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import type { Content } from "@content/schema";
 import { parseSave, serializeGame, type SaveSlot } from "@game/save";
 import type { Result } from "@game/result";
 import type { GameState } from "@game/types";
@@ -15,7 +16,7 @@ interface SaveStore {
   slots: SaveMeta[];
   init: (factory?: IDBFactory) => Promise<void>;
   save: (slot: SaveSlot, state: GameState) => Promise<void>;
-  load: (slot: SaveSlot) => Promise<Result<GameState> | null>;
+  load: (slot: SaveSlot, content: Content) => Promise<Result<GameState> | null>;
 }
 
 export const useSaveStore = create<SaveStore>((set, get) => ({
@@ -37,8 +38,8 @@ export const useSaveStore = create<SaveStore>((set, get) => ({
     await storage.write(slot, serializeGame(state));
     set({ slots: await storage.list() });
   },
-  load: async (slot) => {
+  load: async (slot, content) => {
     const text = (await get().storage?.read(slot)) ?? null;
-    return text === null ? null : parseSave(text);
+    return text === null ? null : parseSave(text, content);
   },
 }));

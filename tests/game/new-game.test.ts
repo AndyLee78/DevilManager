@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { loadContent } from "@content/load";
 import type { KingdomDef } from "@content/schema";
-import { unitAbility } from "@game/units";
+import { generalAbility, unitAbility } from "@game/units";
 import type { CellId } from "@engine/battle/types";
 import { generateKingdom } from "@game/kingdomGen";
 import { createNameBook } from "@game/names";
@@ -46,13 +46,17 @@ describe("newGame (작업 지시서 T14)", () => {
 
   it("시작 상태: 공물, 시계, 결정 수, 시설 (기획서 9장, 4.1절)", () => {
     const s = newGame(7, content);
-    expect(s.saveVersion).toBe(1);
+    expect(s.saveVersion).toBe(2);
     expect(s.tribute).toBe(campaign.start.tribute);
     expect(s.clock).toEqual({ year: campaign.start.year, season: 0, week: 0 });
     expect(s.decisionsLeft).toBe(campaign.season.decisions);
     expect(s.player.facilities).toEqual(campaign.start.facilities);
     expect(s.expedition).toBeNull();
     expect(s.intel).toEqual({});
+    // 3단계 T27: 레벨 1, 경험 0, 잔불, 위협도 0, 영지 없음, 공사 없음.
+    expect(s.lord).toEqual({ level: 1, xp: 0, rank: "ember", threat: 0 });
+    expect(s.territories).toEqual({});
+    expect(s.construction).toBeNull();
     expect(s.rngState).toHaveLength(4);
     expect(Object.keys(s.dungeons).sort()).toEqual(content.dungeons.map((d) => d.id).sort());
   });
@@ -76,8 +80,17 @@ describe("newGame (작업 지시서 T14)", () => {
       // 시작 가신 2명: 능력 60~70, 자연 열은 전열과 후열 하나씩.
       expect(generals.map((g) => g.naturalRow)).toEqual(["F", "B"]);
       for (const g of generals) {
-        expect(g.ability).toBeGreaterThanOrEqual(campaign.start.retainers.ability[0]);
-        expect(g.ability).toBeLessThanOrEqual(campaign.start.retainers.ability[1]);
+        const ability = generalAbility(g, content);
+        expect(ability).toBeGreaterThanOrEqual(campaign.start.retainers.ability[0]);
+        expect(ability).toBeLessThanOrEqual(campaign.start.retainers.ability[1]);
+        expect(g).toMatchObject({
+          age: campaign.generalStartAge,
+          lead: ability,
+          neg: ability,
+          origin: "retainer",
+          adaptWeeksLeft: 0,
+          retired: false,
+        });
       }
       expectValidFormation(formation, units);
     }

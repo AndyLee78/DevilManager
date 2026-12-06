@@ -98,7 +98,7 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
       set({ game, error: null });
     },
     continueAuto: async () => {
-      const loaded = await useSaveStore.getState().load(AUTO_SLOT);
+      const loaded = await useSaveStore.getState().load(AUTO_SLOT, content);
       if (loaded === null) {
         set({ error: "noSave" });
         return false;

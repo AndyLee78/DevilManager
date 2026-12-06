@@ -1,7 +1,7 @@
 import type { Content } from "@content/schema";
 import type { CellId, TroopId } from "@engine/battle/types";
 import type { FormationState, GameState, IntelLevel, ReportL2, TacticId, UnitState } from "./types";
-import { unitAbility } from "./units";
+import { generalAbility, unitAbility } from "./units";
 
 /**
  * 원정 배치 화면에 넘기는 요약(2단계 T22).
@@ -99,7 +99,11 @@ export function deployView(state: GameState, content: Content): DeployView | und
     targetId: exp.targetId,
     pool: units.map((u) => deployUnit(u, unitAbility(u, content))),
     formation: { cells, reserves: exp.reserves.filter((id) => pool.has(id)) },
-    generals: state.player.generals.map((g) => ({ id: g.id, name: g.name, ability: g.ability })),
+    generals: state.player.generals.map((g) => ({
+      id: g.id,
+      name: g.name,
+      ability: generalAbility(g, content),
+    })),
     enemy: enemyView(state),
   };
 }

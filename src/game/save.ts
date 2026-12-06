@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Content } from "@content/schema";
 import {
   cellIdSchema,
   rowSchema,
@@ -45,8 +46,15 @@ const unit = z.object({
 const general = z.object({
   id: z.string(),
   name: z.string(),
-  ability: z.number(),
+  age: z.number(),
+  stats: statBlock,
+  lead: z.number(),
+  neg: z.number(),
   naturalRow: rowSchema,
+  loyalty: z.number().optional(),
+  origin: z.enum(["retainer", "surrendered", "awakened"]),
+  adaptWeeksLeft: z.number().int().min(0),
+  retired: z.boolean(),
 });
 const formation = z.object({
   cells: z.partialRecord(cellIdSchema, z.string()),
@@ -135,21 +143,43 @@ const gameStateSchema = z.object({
   ),
   log: z.array(z.object({ when: clock, kind: z.string(), amount: z.number() })),
   awayWeeks: z.record(z.string(), z.number()),
+  lord: z.object({
+    level: z.number().int().min(1),
+    xp: z.number(),
+    rank: z.enum(["ember", "fiend", "demon"]),
+    threat: z.number(),
+  }),
+  construction: z
+    .object({ kind: z.enum(["training", "barracks", "wall"]), doneAt: clock })
+    .nullable(),
+  territories: z.record(
+    z.string(),
+    z.object({
+      kingdomId: z.string(),
+      status: z.enum(["ruined", "vassal"]),
+      since: clock,
+      unrest: z.number().optional(),
+      tax: z.number().optional(),
+      garrison: z.array(z.string()),
+      betrayed: z.boolean().optional(),
+      remnantDungeonId: z.string().optional(),
+    }),
+  ),
 });
 
 export function serializeGame(state: GameState): string {
   return JSON.stringify(state);
 }
 
-/** 세이브 문자열을 읽는다: JSON 해석 → 마이그레이션 → 구조 검증. */
-export function parseSave(text: string): Result<GameState> {
+/** 세이브 문자열을 읽는다: JSON 해석 → 마이그레이션 → 구조 검증. 콘텐츠는 마이그레이션이 읽는다. */
+export function parseSave(text: string, content: Content): Result<GameState> {
   let raw: unknown;
   try {
     raw = JSON.parse(text);
   } catch {
     return fail("saveCorrupt");
   }
-  const migrated = migrate(raw);
+  const migrated = migrate(raw, content);
   if (!migrated.ok) {
     return fail(migrated.error);
   }

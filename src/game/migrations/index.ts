@@ -1,19 +1,25 @@
+import type { Content } from "@content/schema";
 import { fail, ok, type Result } from "../result";
+import { migrateV1toV2 } from "./v1to2";
 
 /**
- * 세이브 마이그레이션(기술 설계서 8절). 2단계 T20은 틀만 둔다.
- * 버전 N의 세이브를 N+1로 올리는 함수를 MIGRATIONS[N]에 둔다. 지금은 1이 최신이라 비어 있다(1 → 1은 항등).
+ * 세이브 마이그레이션(기술 설계서 8절).
+ * 버전 N의 세이브를 N+1로 올리는 함수를 MIGRATIONS[N]에 둔다. 단계 함수는 순수하다.
+ * 콘텐츠(계수)는 읽기만 한다.
  */
 
-export const CURRENT_SAVE_VERSION = 1;
+export const CURRENT_SAVE_VERSION = 2;
 
-type Migration = (raw: Record<string, unknown>) => Record<string, unknown>;
+export type Migration = (raw: Record<string, unknown>, content: Content) => Record<string, unknown>;
 
-export const MIGRATIONS: Readonly<Record<number, Migration>> = {};
+export const MIGRATIONS: Readonly<Record<number, Migration>> = {
+  1: migrateV1toV2,
+};
 
 /** 읽은 JSON 객체를 최신 버전으로 올린다. 검증은 하지 않는다(parseSave가 한다). */
 export function migrate(
   raw: unknown,
+  content: Content,
   migrations: Readonly<Record<number, Migration>> = MIGRATIONS,
   current: number = CURRENT_SAVE_VERSION,
 ): Result<Record<string, unknown>> {
@@ -33,7 +39,7 @@ export function migrate(
     if (step === undefined) {
       return fail("saveNoMigration");
     }
-    data = { ...step(data), saveVersion: version + 1 };
+    data = { ...step(data, content), saveVersion: version + 1 };
     version += 1;
   }
   return ok(data);

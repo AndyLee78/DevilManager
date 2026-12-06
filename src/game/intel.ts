@@ -15,7 +15,7 @@ import type {
   TacticId,
   Treasury,
 } from "./types";
-import { unitAbility } from "./units";
+import { generalAbility, unitAbility } from "./units";
 
 /**
  * 정찰과 리포트(2단계 T17). 기획서 11.1~11.3절, 데이터 명세 8.4~8.5.
@@ -128,7 +128,10 @@ export function projectReport(
       troop: u.troop,
       cohesionBand: band(u.cohesion, width),
     })),
-    generals: kingdom.generals.map((g) => ({ name: g.name, abilityBand: band(g.ability, width) })),
+    generals: kingdom.generals.map((g) => ({
+      name: g.name,
+      abilityBand: band(generalAbility(g, content), width),
+    })),
     usualTactic: usualTactic(kingdom, content),
   };
   if (level === 2) {

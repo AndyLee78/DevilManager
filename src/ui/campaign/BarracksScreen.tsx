@@ -3,7 +3,7 @@ import { t } from "@content/text";
 import type { StatId } from "@engine/battle/types";
 import { drillLimit } from "@game/season";
 import type { DrillPolicy, GameState, UnitState } from "@game/types";
-import { unitAbility } from "@game/units";
+import { generalAbility, unitAbility } from "@game/units";
 import { MenuItem, Win } from "@ui/theme/Win";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 
@@ -128,7 +128,10 @@ function UnitDetail({ game, unit }: { game: GameState; unit: UnitState }) {
                 assignGeneral(unit.id, g.id);
               }}
             >
-              {t("ui.barracks.generalOption", { name: g.name, ability: g.ability })}
+              {t("ui.barracks.generalOption", {
+                name: g.name,
+                ability: Math.round(generalAbility(g, content)),
+              })}
               {holder !== undefined && holder.id !== unit.id && (
                 <span className="tiny dim">
                   {" "}
