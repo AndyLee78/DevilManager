@@ -17,6 +17,7 @@
     "typecheck": "tsc --noEmit",
     "sim": "vite-node tools/battle-lab.ts",
     "intel-lab": "vite-node tools/intel-lab.ts",
+    "conquest-lab": "vite-node tools/conquest-lab.ts",
     "portraits": "vite-node tools/portraits.ts"
   },
   "dependencies": {

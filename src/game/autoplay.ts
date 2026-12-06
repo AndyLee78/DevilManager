@@ -129,6 +129,8 @@ export interface AutoBattle {
   won: boolean;
   /** T24 방침만 채운다. */
   basis?: FormationBasis;
+  /** 공성 전투만(T36). 야전 뒤 이탈하지 않고 남은 부대 수. 플레이어는 원정 부대, 왕국은 전 부대 기준. */
+  siege?: { playerLeft: number; kingdomLeft: number };
 }
 
 /** 계절 끝 영지 하나. */
@@ -557,13 +559,23 @@ function runExpedition(
     if (exp.phase === "siege") {
       if (isConquestPolicy(policy) && canSiege(next, content)) {
         if (siegePending(exp)) {
+          const kingdomOut = new Set(exp.siege?.kingdomOut ?? []);
+          const siege = {
+            playerLeft: exp.units.length + exp.reserves.length,
+            kingdomLeft: next.kingdoms[exp.targetId]!.units.filter((u) => !kingdomOut.has(u.id))
+              .length,
+          };
           const session = startExpeditionBattle(next, content, { recordEvents: false });
           while (!isFinished(session)) stepRound(session);
           const result = finishBattle(session);
           const r = resolveExpeditionBattle(next, result, content);
           if (!r.ok) break;
           next = r.state;
-          out.battles.push({ targetId: exp.targetId, won: result.winner === playerSide(exp) });
+          out.battles.push({
+            targetId: exp.targetId,
+            won: result.winner === playerSide(exp),
+            siege,
+          });
           continue;
         }
         if (!step(advanceWeek(next, "continue", content))) break;
