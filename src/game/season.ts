@@ -218,6 +218,10 @@ export function endSeason(state: GameState, content: Content): GameState {
   }
 
   // 7. 시계와 결정 수. 원정이 계절을 넘기면 다음 계절 결정이 하나 적다(기획서 4.1절).
+  // 끝난 원정은 그 계절 동안만 결과를 보여 주고, 계절이 끝나면 지운다.
+  if (next.expedition !== null && next.expedition.phase === "done") {
+    next.expedition = null;
+  }
   const crossing = next.expedition !== null && next.expedition.phase !== "done";
   if (crossing) {
     next.expedition!.crossedSeason = true;
