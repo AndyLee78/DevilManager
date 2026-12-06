@@ -16,6 +16,14 @@ import {
   type ExpeditionTarget,
 } from "./expedition";
 import { assignGeneral } from "./barracks";
+import {
+  familyAfterBattle,
+  familyChange,
+  familyDecide,
+  NO_FAMILY,
+  type AutoFamilyOptions,
+  type AutoFamilySeason,
+} from "./autoFamily";
 import { buildCost, buildError, foundUnit } from "./facilities";
 import { unitAptitude } from "./formation";
 import { conquer, conquestChoices, type ConquestChoice } from "./conquest";
@@ -175,6 +183,8 @@ export interface AutoSeasonSummary {
   /** 원정을 냈지만 싸우지 않고 돌아온 대상. */
   retreats: string[];
   kingdoms: { id: string; power: number; units: number }[];
+  /** 가문 연대기(T47). */
+  family: AutoFamilySeason;
 }
 
 export interface AutoRunResult {
@@ -594,6 +604,7 @@ function runExpedition(
   policy: AutoPolicy,
   content: Content,
   out: Tally,
+  fam: AutoFamilyOptions,
 ): GameState {
   let next = state;
   /** 한 주 나아간다. 계절을 넘기면 그 계절 끝의 반란을 센다. */
@@ -620,7 +631,7 @@ function runExpedition(
         const result = finishBattle(session);
         const r = resolveExpeditionBattle(next, result, content);
         if (!r.ok) break;
-        next = r.state;
+        next = familyAfterBattle(r.state, fam, content);
         out.battles.push({
           targetId: exp.targetId,
           won: result.winner === "a",
@@ -741,6 +752,7 @@ function summarize(
         const k = state.kingdoms[id]!;
         return { id, power: powerGauge(k, content), units: k.units.length };
       }),
+    family: familyChange(start, state),
   };
 }
 
@@ -749,16 +761,18 @@ export function autoSeason(
   state: GameState,
   policy: AutoPolicy,
   content: Content,
+  fam: AutoFamilyOptions = NO_FAMILY,
 ): { state: GameState; summary: AutoSeasonSummary } {
   const clock = { ...state.clock };
   const out: Tally = { battles: [], retreats: [], rebels: [] };
   // 지난 계절 끝에 난 반란의 주둔 전투를 먼저 치른다(T33).
   let next = fightRebellions(state, content);
   // 이전 계절에서 넘어온 원정이 있으면 먼저 마친다.
-  next = runExpedition(next, policy, content, out);
+  next = runExpedition(next, policy, content, out, fam);
   if (sameSeason(next.clock, clock)) {
+    next = familyDecide(next, fam, content);
     next = decide(next, policy, content);
-    next = runExpedition(next, policy, content, out);
+    next = runExpedition(next, policy, content, out, fam);
   }
   if (sameSeason(next.clock, clock)) {
     const ended = endSeason(next, content);
@@ -768,22 +782,28 @@ export function autoSeason(
   return { state: next, summary: summarize(clock, state, next, out, content) };
 }
 
+/**
+ * seasons 계절을 진행한다. fam은 가문 자동 방침(T47), onSeason은 계절마다 진행률을 알린다(Web Worker).
+ */
 export function autoRun(
   state: GameState,
   seasons: number,
   policy: AutoPolicy,
   content: Content,
+  fam: AutoFamilyOptions = NO_FAMILY,
+  onSeason?: (done: number, total: number) => void,
 ): AutoRunResult {
   let next = state;
   const list: AutoSeasonSummary[] = [];
   const rankUps: AutoRunResult["rankUps"] = [];
   for (let i = 0; i < seasons; i++) {
-    const r = autoSeason(next, policy, content);
+    const r = autoSeason(next, policy, content, fam);
     if (r.state.lord.rank !== next.lord.rank) {
       rankUps.push({ rank: r.state.lord.rank, clock: r.summary.clock });
     }
     next = r.state;
     list.push(r.summary);
+    onSeason?.(i + 1, seasons);
   }
   return { state: next, seasons: list, rankUps };
 }
