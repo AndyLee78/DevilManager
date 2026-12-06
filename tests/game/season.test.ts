@@ -163,17 +163,21 @@ describe("공물 정산 (기획서 20.1절)", () => {
 });
 
 describe("훈련 (기획서 8.1절)", () => {
-  it("훈련 방침은 훈련 시설 수 × 2개까지. 3개째는 거부된다", () => {
+  it("훈련 방침은 훈련 시설 수 × unitsPerFacility개까지. 그다음은 거부된다", () => {
     let s = newGame(1, content);
-    expect(drillLimit(s, content)).toBe(2);
-    const [a, b, c] = s.player.units;
-    s = must(setDrill(s, a!.id, "front", content));
-    s = must(setDrill(s, b!.id, "joint", content));
-    expect(setDrill(s, c!.id, "back", content)).toEqual({ ok: false, error: "drillLimit" });
+    const per = content.campaign.growth.unitsPerFacility;
+    expect(drillLimit(s, content)).toBe(s.player.facilities.training * per);
+    const units = s.player.units;
+    const limit = drillLimit(s, content);
+    for (let i = 0; i < limit; i += 1) s = must(setDrill(s, units[i]!.id, "front", content));
+    const a = units[0]!;
+    const b = units[1]!;
+    const c = units[limit]!;
+    expect(setDrill(s, c.id, "back", content)).toEqual({ ok: false, error: "drillLimit" });
     // 이미 방침이 있는 부대의 방침을 바꾸거나 거두는 것은 된다.
-    s = must(setDrill(s, a!.id, "middle", content));
-    s = must(setDrill(s, b!.id, null, content));
-    s = must(setDrill(s, c!.id, "back", content));
+    s = must(setDrill(s, a.id, "middle", content));
+    s = must(setDrill(s, b.id, null, content));
+    s = must(setDrill(s, c.id, "back", content));
     expect(setDrill(s, "nope", "back", content)).toEqual({ ok: false, error: "unknownUnit" });
   });
 

@@ -250,11 +250,13 @@ function takeSnapshot(
   }
 }
 
-/** arriveWeek가 uptoWeek 이하인 정찰을 도착시킨다. state를 직접 바꾼다. */
+/** arriveWeek가 uptoWeek 이하인 정찰을 도착시킨다. 멸망한 왕국에 간 정찰은 버린다. state를 직접 바꾼다. */
 export function arriveScouts(state: GameState, uptoWeek: number, content: Content, rng: Rng) {
   const due = state.pendingScouts.filter((p) => p.arriveWeek <= uptoWeek);
   state.pendingScouts = state.pendingScouts.filter((p) => p.arriveWeek > uptoWeek);
   for (const p of due) {
+    // 가는 동안 멸망시킨 왕국은 찍을 것이 없다. 리포트는 등급 4 그대로 둔다(T32). 정찰비는 돌려주지 않는다.
+    if (isRuined(state, p.kingdomId)) continue;
     takeSnapshot(
       state,
       p.kingdomId,

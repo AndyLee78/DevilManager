@@ -4,6 +4,8 @@ import { finishBattle, isFinished, stepRound } from "@engine/battle/simulate";
 import { ageGeneralsOnly, autoRun, autoSeason } from "@game/autoplay";
 import { advanceWeek, declareExpedition, startExpeditionBattle } from "@game/expedition";
 import { atRank, xpForLevel } from "@game/levels";
+import { drillLimit } from "@game/season";
+import { unitAbility } from "@game/units";
 import { newGame as freshGame } from "@game/newGame";
 import type { Result } from "@game/result";
 import type { Clock, GameState } from "@game/types";
@@ -208,6 +210,53 @@ describe("세월 넘기기 점령 방침", () => {
     const t0 = performance.now();
     autoRun(strongDemon(8), YEARS6, "conquestVassal", content);
     expect(performance.now() - t0).toBeLessThan(30_000);
+  });
+});
+
+/** 점령 방침의 사람 흉내(Q-023 뒤): 훈련, 재정찰, 이길 만할 때만 왕국전. */
+describe("점령 방침의 육성과 판단", () => {
+  const kingdoms = new Set(content.kingdoms.map((k) => k.id));
+
+  it("주둔하지 않은 부대 중 표시 능력이 낮은 부대부터 훈련 한도만큼 열 훈련을 준다", () => {
+    const start = freshGame(5, content);
+    const limit = drillLimit(start, content);
+    const lowest = [...start.player.units]
+      .sort((a, b) => unitAbility(a, content) - unitAbility(b, content) || a.id.localeCompare(b.id))
+      .slice(0, limit)
+      .map((u) => u.id);
+    const r = autoSeason(start, "conquestRuin", content);
+    const drilled = r.state.player.units.filter((u) => u.drill !== null).map((u) => u.id);
+    expect(drilled.sort()).toEqual([...lowest].sort());
+    for (const u of r.state.player.units) {
+      if (u.drill !== null) expect(["front", "middle", "back"]).toContain(u.drill);
+    }
+  });
+
+  it("공물이 넉넉하면 훈련 시설을 짓는다", () => {
+    const start = freshGame(5, content);
+    start.tribute = 1000;
+    const r = autoRun(start, 2, "conquestRuin", content);
+    expect(r.state.player.facilities.training).toBeGreaterThan(start.player.facilities.training);
+  });
+
+  it("왕국과 싸울 수 있으면 리포트 없는 인접 왕국에 정찰대를 보내고, 리포트 없이는 왕국을 치지 않는다", () => {
+    const r = autoSeason(newGame(5, content), "conquestRuin", content);
+    expect(r.state.log.some((l) => l.kind === "intel.scout")).toBe(true);
+    expect(r.summary.battles.some((b) => kingdoms.has(b.targetId))).toBe(false);
+  });
+
+  it("리포트 전력 눈금이 내 출전 눈금 이상이면 치지 않고, 낮으면 친다", () => {
+    const s = autoSeason(newGame(5, content), "conquestRuin", content).state;
+    expect(Object.keys(s.intel).length).toBeGreaterThan(0);
+    const withGauge = (g: number) => {
+      const c = structuredClone(s);
+      for (const id of Object.keys(c.intel)) c.intel[id]!.snapshot.powerGauge = g;
+      return c;
+    };
+    const strong = autoSeason(withGauge(10), "conquestRuin", content);
+    expect(strong.summary.battles.some((b) => kingdoms.has(b.targetId))).toBe(false);
+    const weak = autoSeason(withGauge(1), "conquestRuin", content);
+    expect(weak.summary.battles.some((b) => kingdoms.has(b.targetId))).toBe(true);
   });
 });
 

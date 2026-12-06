@@ -1,7 +1,7 @@
 import type { Content } from "@content/schema";
 import { finishBattle, isFinished, stepRound } from "@engine/battle/simulate";
 import { createRng } from "@engine/rng";
-import type { CellId, TroopId } from "@engine/battle/types";
+import type { CellId, StatId, TroopId } from "@engine/battle/types";
 import {
   advanceWeek,
   classifyTactic,
@@ -16,11 +16,11 @@ import {
   type ExpeditionTarget,
 } from "./expedition";
 import { assignGeneral } from "./barracks";
-import { buildError, foundUnit } from "./facilities";
+import { buildCost, buildError, foundUnit } from "./facilities";
 import { unitAptitude } from "./formation";
 import { conquer, conquestChoices, type ConquestChoice } from "./conquest";
 import { awayOnExpedition } from "./expeditionRoster";
-import { currentLevel, powerGauge } from "./intel";
+import { currentLevel, powerGauge, unitsGauge } from "./intel";
 import { bestAgainstSnapshot, counterTactic, tacticFormation } from "./intelPolicy";
 import { activeGenerals, ageAllGenerals } from "./generals";
 import { canSiege, canWar, frontierOpen } from "./levels";
@@ -34,12 +34,14 @@ import {
   setRebellionFormation,
   startRebellionBattle,
 } from "./vassal";
-import { applyDecision, endSeason } from "./season";
+import { seasonSettleTotal } from "./forecast";
+import { applyDecision, drillLimit, endSeason, setDrill } from "./season";
 import type {
   Clock,
   FormationState,
   GameState,
   GeneralState,
+  DrillPolicy,
   RankId,
   TacticId,
   TerritoryState,
@@ -257,6 +259,37 @@ function rotationTarget(state: GameState, content: Content, offset = 0): string 
 }
 
 /** 점령 방침의 왕국 대상: 이어진 독립 왕국 중 리포트로 아는 전력이 가장 낮은 곳. */
+/** 지금 편성의 출전 부대 전력 눈금(리포트의 전력 눈금과 같은 식). */
+function ownGauge(state: GameState, content: Content): number {
+  const byId = new Map(state.player.units.map((u) => [u.id, u]));
+  const fielded = Object.values(state.player.formation.cells)
+    .map((id) => byId.get(id!))
+    .filter((u): u is UnitState => u !== undefined);
+  return unitsGauge(fielded, content);
+}
+
+/**
+ * 왕국과 싸울 수 있으면 인접한 독립 왕국 중 리포트가 없거나 지금 믿을 등급이 FIGHT_LEVEL 아래인 곳 하나에
+ * 정찰대를 보낸다. 리포트 전력 눈금이 낮은 곳부터(리포트 없음이 먼저), 같으면 id 순.
+ */
+function scoutStale(state: GameState, content: Content): GameState {
+  if (!canWar(state, content)) return state;
+  const id = content.kingdoms
+    .map((k) => k.id)
+    .filter(
+      (k) =>
+        state.territories[k] === undefined &&
+        isAdjacent(state, k, content) &&
+        currentLevel(state, k) < FIGHT_LEVEL,
+    )
+    .sort(
+      (a, b) =>
+        (state.intel[a]?.snapshot.powerGauge ?? -1) - (state.intel[b]?.snapshot.powerGauge ?? -1) ||
+        a.localeCompare(b),
+    )[0];
+  return id === undefined ? state : scout(state, id, content);
+}
+
 function conquestTarget(state: GameState, content: Content): ExpeditionTarget | undefined {
   // 잔당이 있으면 먼저 진압한다(영지 수입이 반이다).
   const remnant = Object.values(state.territories)
@@ -264,9 +297,13 @@ function conquestTarget(state: GameState, content: Content): ExpeditionTarget | 
     .filter((id): id is string => id !== undefined)
     .sort()[0];
   if (remnant !== undefined) return { kind: "dungeon", id: remnant };
+  // 리포트의 전력 눈금이 내 출전 전력 눈금보다 낮은 왕국만 친다(이길 만할 때만).
   if (canWar(state, content)) {
     const id = weakestKingdom(state, content);
-    if (id !== undefined) return { kind: "kingdom", id };
+    const theirs = id === undefined ? undefined : state.intel[id]?.snapshot.powerGauge;
+    if (id !== undefined && theirs !== undefined && theirs < ownGauge(state, content)) {
+      return { kind: "kingdom", id };
+    }
   }
   const d = nearestDungeon(state, content);
   return d === undefined ? undefined : { kind: "dungeon", id: d };
@@ -357,6 +394,52 @@ function fieldBench(state: GameState, content: Content): GameState {
   return next;
 }
 
+/** 병종 주 능력과 가장 많이 겹치는 열 훈련. 같으면 전열, 중열, 후열 순. */
+function drillFor(unit: UnitState, content: Content): DrillPolicy {
+  const mains = new Set(content.troops.find((t) => t.id === unit.troop)!.mainStats);
+  const options: [DrillPolicy, readonly StatId[]][] = [
+    ["front", ["hp", "def", "thr"]],
+    ["middle", ["mind", "sup"]],
+    ["back", ["atk", "crit"]],
+  ];
+  let best = options[0]!;
+  for (const o of options) {
+    if (o[1].filter((x) => mains.has(x)).length > best[1].filter((x) => mains.has(x)).length) {
+      best = o;
+    }
+  }
+  return best[0];
+}
+
+/**
+ * 점령 방침의 육성(T36 이후, 사람 플레이어 흉내):
+ * - 훈련 방침은 주둔하지 않은 부대 중 표시 능력이 낮은 부대부터 훈련 한도만큼, 병종 주 능력에 맞는 열 훈련.
+ * - 훈련 시설은 지을 수 있고, 지은 뒤 공물이 다음 계절 정산 적자를 버틸 만하면 짓는다.
+ * 원정 중이 아닐 때만 부른다.
+ */
+function trainArmy(state: GameState, content: Content): GameState {
+  let next = state;
+  const cost = buildCost(next, "training", content);
+  const deficit = Math.max(0, -seasonSettleTotal(next, content));
+  if (buildError(next, "training", content) === undefined && next.tribute - cost >= deficit) {
+    next = orElse(applyDecision(next, { kind: "build", facility: "training" }, content), next);
+  }
+  const want = next.player.units
+    .filter((u) => garrisonOf(next, u.id) === undefined)
+    .sort((a, b) => unitAbility(a, content) - unitAbility(b, content) || a.id.localeCompare(b.id))
+    .slice(0, drillLimit(next, content));
+  const keep = new Set(want.map((u) => u.id));
+  for (const u of next.player.units) {
+    if (u.drill !== null && !keep.has(u.id))
+      next = orElse(setDrill(next, u.id, null, content), next);
+  }
+  for (const u of want) {
+    const policy = drillFor(u, content);
+    if (u.drill !== policy) next = orElse(setDrill(next, u.id, policy, content), next);
+  }
+  return next;
+}
+
 function conquestChoice(
   state: GameState,
   policy: ConquestPolicy,
@@ -396,6 +479,8 @@ function decide(state: GameState, policy: AutoPolicy, content: Content): GameSta
     let next = assignIdleGenerals(state, content);
     next = arrangeGarrisons(next, policy, content);
     if (policy === "conquestVassal") next = fillSortie(next, content);
+    next = trainArmy(next, content);
+    next = scoutStale(next, content);
     const target = conquestTarget(next, content);
     return target === undefined ? next : declare(next, target, content);
   }

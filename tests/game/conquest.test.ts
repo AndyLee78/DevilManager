@@ -245,6 +245,22 @@ describe("영지 이후 (작업 지시서 T32)", () => {
     expect(next.tribute).toBe(before);
   });
 
+  it("멸망 전에 보낸 정찰대는 도착해도 사진을 찍지 않는다(발각돼도 멈추지 않는다)", () => {
+    const s = structuredClone(ruined);
+    // 같은 계절 첫머리에 보낸 정찰대가 멸망 뒤에 도착하는 상황. 발각으로 두어 편성 다시 짜기를 부른다.
+    s.pendingScouts = [{ kingdomId: TARGET, kind: "scout", arriveWeek: 0, detected: true }];
+    let next = s;
+    while (next.expedition !== null && next.expedition.phase !== "done") {
+      next = must(advanceWeek(next, "continue", content));
+    }
+    const after = endSeason(next, content);
+    expect(after.pendingScouts).toHaveLength(0);
+    // 정찰대가 없던 것과 리포트가 같다.
+    const plain = structuredClone(next);
+    plain.pendingScouts = [];
+    expect(after.intel[TARGET]).toEqual(endSeason(plain, content).intel[TARGET]);
+  });
+
   it("멸망한 왕국은 다음 계절부터 왕국 AI와 소식에서 빠지고, 리포트는 등급 4로 남는다", () => {
     let s = ruined;
     for (let i = 0; i < 4; i += 1) s = endSeason(s, content);
