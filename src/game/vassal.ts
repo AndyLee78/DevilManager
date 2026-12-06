@@ -2,7 +2,7 @@ import type { Content } from "@content/schema";
 import { startBattle } from "@engine/battle/simulate";
 import type { BattleResult, BattleSession, CellId } from "@engine/battle/types";
 import { createRng, type Rng } from "@engine/rng";
-import { armyFrom } from "./expedition";
+import { armyFrom, classifyTactic } from "./expedition";
 import { awayOnExpedition } from "./expeditionRoster";
 import { assignFormation, unitAptitude } from "./formation";
 import { unitsGauge } from "./intel";
@@ -38,6 +38,8 @@ export function garrisonedUnits(state: GameState): Set<string> {
 
 /**
  * 플레이어 편성에서 주둔 부대를 빼고, 빈 칸을 남은 부대(편성 밖, 주둔·원정 아님)로 채운다.
+ * 빈 칸은 이번에 빠진 칸, 그다음 지금 편성의 전술(classifyTactic) 칸 중 비어 있는 칸을
+ * 전술 순서대로 본다. 앞서 주둔으로 비어 있던 칸도 주둔을 풀면 다시 찬다. 모두 합쳐 11칸까지.
  * 칸마다 적성이 가장 높은 부대, 같으면 연대가 높은 부대. state를 직접 바꾼다.
  */
 function refillFormation(state: GameState, content: Content): void {
@@ -49,6 +51,11 @@ function refillFormation(state: GameState, content: Content): void {
     if (out.has(id)) empty.push(cell);
     else cells[cell] = id;
   }
+  for (const slot of content.tactics[classifyTactic(f, content)]) {
+    const cell = slot.cell as CellId;
+    if (cells[cell] === undefined && !empty.includes(cell)) empty.push(cell);
+  }
+  empty.splice(Math.max(0, SORTIE - Object.keys(cells).length));
   const reserves = f.reserves.filter((id) => !out.has(id));
   const placed = new Set([...Object.values(cells), ...reserves]);
   const bench = state.player.units.filter(
