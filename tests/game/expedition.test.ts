@@ -11,7 +11,8 @@ import {
   startExpeditionBattle,
   type ExpeditionTarget,
 } from "@game/expedition";
-import { newGame } from "@game/newGame";
+import { atRank } from "@game/levels";
+import { newGame as freshGame } from "@game/newGame";
 import { endSeason } from "@game/season";
 import type { Result } from "@game/result";
 import type { GameState } from "@game/types";
@@ -19,6 +20,11 @@ import type { GameState } from "@game/types";
 /** 2단계 T19: 원정. 기획서 4.3절. */
 
 const content = loadContent();
+
+/** 3단계 T28: 새 게임은 잔불이다. 왕국에 원정할 때만 흉마귀로 올려 둔다(잔불은 던전만). */
+function newGame(seed: number, c: typeof content) {
+  return freshGame(seed, c);
+}
 const perUnitWeek = content.campaign.economy.expeditionPerUnitWeek;
 const aftermath = content.campaign.battleAftermath;
 
@@ -34,7 +40,9 @@ function sortie(s: GameState) {
   };
 }
 
-function declare(s: GameState, target: ExpeditionTarget): GameState {
+function declare(s0: GameState, target: ExpeditionTarget): GameState {
+  const s =
+    target.kind === "kingdom" && s0.lord.rank === "ember" ? atRank(s0, "fiend", content) : s0;
   const { units, reserves } = sortie(s);
   return must(declareExpedition(s, target, units, reserves, content));
 }
@@ -296,7 +304,7 @@ describe("원정 (작업 지시서 T19)", () => {
   });
 
   it("잘못된 명령은 거부한다", () => {
-    const s0 = newGame(21, content);
+    const s0 = atRank(newGame(21, content), "fiend", content);
     const { units, reserves } = sortie(s0);
     const k: ExpeditionTarget = { kind: "kingdom", id: "edel" };
     expect(declareExpedition(s0, k, units.slice(1), reserves, content)).toEqual({
@@ -340,7 +348,7 @@ describe("원정 (작업 지시서 T19)", () => {
       error: "notEnoughTribute",
     });
 
-    const d = marchToBattle(declare(s0, { kind: "dungeon", id: "ruinedWatch" }));
+    const d = marchToBattle(declare(newGame(21, content), { kind: "dungeon", id: "ruinedWatch" }));
     expect(advanceWeek(d, "confirmScout", content)).toEqual({
       ok: false,
       error: "confirmNotKingdom",

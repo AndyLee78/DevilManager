@@ -1,4 +1,4 @@
-import type { Content } from "@content/schema";
+import type { Content, DungeonDef } from "@content/schema";
 import { startBattle } from "@engine/battle/simulate";
 import type {
   ArmyInput,
@@ -12,6 +12,7 @@ import { createRng } from "@engine/rng";
 import { TACTIC_IDS } from "./formation";
 import { arriveScouts, confirmScout, expeditionDecay } from "./intel";
 import { kingdomContext, onDeclared, weeklyShift } from "./kingdomAi";
+import { canWar, currentRank, frontierOpen, gainXp, withRankBonus } from "./levels";
 import { fail, ok, type Result } from "./result";
 import { endSeason } from "./season";
 import type {
@@ -131,6 +132,15 @@ export function declareExpedition(
   }
   if (target.kind === "dungeon" && state.dungeons[target.id] === undefined) {
     return fail("unknownTarget");
+  }
+  // 등급 제한(3단계 T28): 잔불은 왕국에 원정하지 못하고, 변방 던전은 흉마귀부터 닫힌다.
+  if (target.kind === "kingdom" && !canWar(state, content)) return fail("rankNoWar");
+  if (
+    target.kind === "dungeon" &&
+    content.dungeons.find((d) => d.id === target.id)?.kind === "frontier" &&
+    !frontierOpen(state, content)
+  ) {
+    return fail("dungeonClosed");
   }
   if (target.kind === "kingdom" && foughtThisSeason(state, target.id)) {
     return fail("sameSeasonKingdom");
@@ -385,6 +395,12 @@ export function setExpeditionFormation(
   return ok(next);
 }
 
+/** 던전 종류별 클리어 경험(데이터 명세 9.3 xp). */
+function dungeonXp(kind: DungeonDef["kind"], content: Content): number {
+  const xp = content.campaign.xp;
+  return kind === "frontier" ? xp.frontierDungeon : xp.supplyDungeon;
+}
+
 /** 도착한 원정의 야전을 연다. 플레이어는 지금의 편성, 적은 왕국의 실제 편성이다(리포트가 아니다). */
 export function startExpeditionBattle(
   state: GameState,
@@ -395,13 +411,17 @@ export function startExpeditionBattle(
   if (exp === null || exp.phase !== "battle" || exp.result !== undefined) {
     throw new Error("no expedition waiting for battle");
   }
-  const a = armyFrom(
-    state.player.units,
-    state.player.generals,
-    state.player.formation,
-    new Set(exp.units),
-    exp.reserves,
-    content,
+  // 등급 오라(3단계 T28): 플레이어 부대만 시작 사기 보정을 받는다.
+  const a = withRankBonus(
+    armyFrom(
+      state.player.units,
+      state.player.generals,
+      state.player.formation,
+      new Set(exp.units),
+      exp.reserves,
+      content,
+    ),
+    currentRank(state, content).moraleBonus,
   );
   let b: ArmyInput;
   if (exp.targetKind === "kingdom") {
@@ -508,6 +528,7 @@ export function resolveExpeditionBattle(
     if (won) {
       const def = content.kingdoms.find((d) => d.id === exp.targetId)!;
       addLedger(next, "reward.kingdom", def.production);
+      gainXp(next, content.campaign.xp.fieldWin[def.size]);
     }
   } else if (won) {
     const def = content.dungeons.find((d) => d.id === exp.targetId)!;
@@ -519,6 +540,11 @@ export function resolveExpeditionBattle(
       addLedger(next, "reward.dungeon", def.reward.tribute);
       dungeon.lastRewardAt = { ...next.clock };
     }
+    // 경험: 같은 계절에 다시 깨면 repeatDungeonMult만큼만(기획서 14장).
+    gainXp(
+      next,
+      dungeonXp(def.kind, content) * (rewarded ? content.campaign.xp.repeatDungeonMult : 1),
+    );
     // 보급로: 이번 계절 끝의 왕국 처리(= 다음 계절의 성장과 충원)를 반감한다.
     if (def.targetKingdom !== undefined && next.kingdoms[def.targetKingdom] !== undefined) {
       next.kingdoms[def.targetKingdom]!.supplyCutUntil = { ...next.clock };

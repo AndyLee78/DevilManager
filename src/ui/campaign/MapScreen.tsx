@@ -2,6 +2,7 @@ import { useState } from "react";
 import { t } from "@content/text";
 import { mapView, type MapNodeView } from "@game/forecast";
 import { detectChance, type ScoutMode } from "@game/intel";
+import { scoutLimit } from "@game/levels";
 import type { GameState } from "@game/types";
 import { Win } from "@ui/theme/Win";
 import { campaignContent, useCampaignStore } from "./campaignStore";
@@ -143,7 +144,7 @@ function Detail({ node, game }: { node: MapNodeView; game: GameState }) {
   const content = campaignContent();
   const noDecision = game.decisionsLeft <= 0;
   const expOpen = game.expedition !== null && game.expedition.phase !== "done";
-  const scoutBusy = game.pendingScouts.length > 0;
+  const scoutBusy = game.pendingScouts.length >= scoutLimit(game, content);
   const done = () => {
     setPending(null);
   };
@@ -186,6 +187,7 @@ function Detail({ node, game }: { node: MapNodeView; game: GameState }) {
       )}
       {node.foughtThisSeason && <div className="small red">{t("ui.map.fought")}</div>}
       {node.rewardedThisSeason && <div className="small dim">{t("ui.map.rewarded")}</div>}
+      {node.locked !== undefined && <div className="small red">{t(`error.${node.locked}`)}</div>}
 
       {pending === null && (
         <div className="map-actions">
@@ -213,7 +215,7 @@ function Detail({ node, game }: { node: MapNodeView; game: GameState }) {
           )}
           <button
             type="button"
-            disabled={noDecision || expOpen || node.foughtThisSeason}
+            disabled={noDecision || expOpen || node.foughtThisSeason || node.locked !== undefined}
             onClick={() => {
               setPending({ kind: "declare" });
             }}

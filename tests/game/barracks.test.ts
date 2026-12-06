@@ -7,7 +7,8 @@ import {
   setExpeditionFormation,
   startExpeditionBattle,
 } from "@game/expedition";
-import { newGame } from "@game/newGame";
+import { atRank } from "@game/levels";
+import { newGame as freshGame } from "@game/newGame";
 import type { Result } from "@game/result";
 import type { GameState } from "@game/types";
 import type { CellId } from "@engine/battle/types";
@@ -15,6 +16,11 @@ import type { CellId } from "@engine/battle/types";
 /** 2단계 T22: 장군 배속과 원정 배치 확정. */
 
 const content = loadContent();
+
+/** 3단계 T28: 잔불은 왕국에 원정할 수 없다. 왕국 원정을 다루는 이 테스트들은 흉마귀에서 시작한다. */
+function newGame(seed: number, c: typeof content) {
+  return atRank(freshGame(seed, c), "fiend", c);
+}
 const assignCoh = content.campaign.roster.assignGeneralCoh;
 
 function must(r: Result<GameState>): GameState {
