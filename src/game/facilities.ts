@@ -1,6 +1,7 @@
 import type { Content } from "@content/schema";
 import type { TroopId } from "@engine/battle/types";
 import { createRng } from "@engine/rng";
+import { familyAuras } from "./family";
 import { barracksCap } from "./levels";
 import { createNameBook, unitName } from "./names";
 import { fail, ok, type Result } from "./result";
@@ -48,9 +49,10 @@ export function barracksCapacity(state: GameState, content: Content): number {
 
 /** 창설 능력. 기획서 9장. */
 export function foundAbility(state: GameState, content: Content): number {
-  return byBarracksLevel(
-    content.campaign.facilities.foundAbility,
-    state.player.facilities.barracks,
+  // 장인 오라(4단계 T41)를 더한다.
+  return (
+    byBarracksLevel(content.campaign.facilities.foundAbility, state.player.facilities.barracks) +
+    familyAuras(state, content).craft
   );
 }
 

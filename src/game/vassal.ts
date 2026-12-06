@@ -6,6 +6,7 @@ import { armyFrom } from "./expedition";
 import { awayOnExpedition } from "./expeditionRoster";
 import { assignFormation, unitAptitude } from "./formation";
 import { unitsGauge } from "./intel";
+import { startMoraleBonus } from "./family";
 import { currentRank, withRankBonus } from "./levels";
 import { fail, ok, type Result } from "./result";
 import { remnantId } from "./territory";
@@ -310,7 +311,7 @@ export function startRebellionBattle(
   if (r === undefined || r.formation === null) throw new Error("no rebellion formation");
   const a = withRankBonus(
     armyFrom(state.player.units, state.player.generals, r.formation, undefined, [], content),
-    currentRank(state, content).moraleBonus,
+    startMoraleBonus(state, currentRank(state, content).moraleBonus, content),
   );
   const k = state.kingdoms[r.kingdomId]!;
   const b = armyFrom(k.units, k.generals, k.formation, undefined, k.formation.reserves, content);

@@ -1,5 +1,6 @@
 import type { Content } from "@content/schema";
 import { foughtThisSeason, shortestPath } from "./expedition";
+import { homeIncome } from "./family";
 import { activeGenerals } from "./generals";
 import { canWar, frontierOpen } from "./levels";
 import { isAdjacent, territoryIncome } from "./territory";
@@ -61,7 +62,7 @@ function settleLines(state: GameState, content: Content): LedgerLine[] {
   const e = content.campaign.economy;
   const p = state.player;
   return [
-    { kind: "income.home", amount: e.homeIncome, booked: false },
+    { kind: "income.home", amount: homeIncome(state, content), booked: false },
     {
       kind: "income.territory",
       amount: territoryIncome(state, content).reduce((a, [, v]) => a + v, 0),

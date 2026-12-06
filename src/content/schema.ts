@@ -361,6 +361,32 @@ export const campaignSchema = z.strictObject({
     intelFloor: z.number().int(),
     fieldRank: z.enum(["ember", "fiend", "demon"]),
   }),
+  /**
+   * 가문 생활(4단계 T41, 기획서 15.4절). 친밀은 0~affinityMax.
+   * 계절마다: 머무름(방침 없음) stay, 선물 gift(비용·친밀), 공동 행사 event(군주가 원정 중이 아닌 계절만),
+   * 축제 festival(가문 전원, 비용·친밀), 방치 neglect(군주가 neglectSeasons 계절 연속 원정).
+   * 원한: 머무름 grudge.stay, 선물·공동 행사 × grudge.mult. 친밀 grudge.prideAt 이상이면 원한이 「비틀린 긍지」로 바뀐다.
+   * 오라: 오라마다 [효과, 원한일 때]. 같은 오라 두 번째부터 × auraRepeatMult.
+   */
+  family: z.strictObject({
+    affinityMax: z.number(),
+    stay: z.number(),
+    gift: z.strictObject({ cost: z.number(), gain: z.number() }),
+    event: z.number(),
+    festival: z.strictObject({ cost: z.number(), gain: z.number() }),
+    neglect: z.number(),
+    neglectSeasons: z.number().int().min(1),
+    grudge: z.strictObject({ stay: z.number(), mult: z.number(), prideAt: z.number() }),
+    auraRepeatMult: z.number(),
+    auras: z.strictObject({
+      finance: z.tuple([z.number(), z.number()]),
+      training: z.tuple([z.number(), z.number()]),
+      scouting: z.tuple([z.number(), z.number()]),
+      morale: z.tuple([z.number(), z.number()]),
+      craft: z.tuple([z.number(), z.number()]),
+      command: z.tuple([z.number(), z.number()]),
+    }),
+  }),
   /** 군주 능력(기획서 16.2절): 주 능력, 나머지, 등급 단계마다 더하는 값. */
   lordProfile: z.strictObject({ main: z.number(), other: z.number(), perRankStep: z.number() }),
   /** 기획서 10.2절 규모표. guardTopShare는 Q-005의 임시값. */

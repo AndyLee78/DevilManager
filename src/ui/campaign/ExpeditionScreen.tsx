@@ -233,7 +233,7 @@ function Actions({ exp, game }: { exp: Expedition; game: GameState }) {
         <div className="gold">
           {t("ui.exp.confirmBox", {
             cost: spec.cost,
-            p: Math.round(detectChance(spec.detect, exp.targetId, content) * 100),
+            p: Math.round(detectChance(game, spec.detect, exp.targetId, content) * 100),
           })}
         </div>
         <div className="confirm-actions">

@@ -20,6 +20,7 @@ import { assignPortraits } from "./portraits";
 import { dungeonDef, isAdjacent, isTerritory, mapNodeOf, remnantKingdom } from "./territory";
 import { garrisonOf, suppressRemnant } from "./vassal";
 import { interruptCourtship } from "./courtship";
+import { familyAuras, startMoraleBonus } from "./family";
 import { addNews } from "./news";
 import { kingdomContext, onDeclared, weeklyShift } from "./kingdomAi";
 import { canSiege, canWar, currentRank, frontierOpen, gainXp, withRankBonus } from "./levels";
@@ -510,7 +511,7 @@ export function startExpeditionBattle(
       exp.reserves,
       content,
     ),
-    currentRank(state, content).moraleBonus,
+    startMoraleBonus(state, currentRank(state, content).moraleBonus, content),
   );
   const c = state.clock;
   if (exp.phase === "siege") {
@@ -580,11 +581,12 @@ function applyAftermath(
   won: boolean,
   routed: boolean,
   content: Content,
+  winBonus = 0,
 ) {
   const m = content.campaign.battleAftermath;
   for (const unit of units) {
     let delta = 0;
-    if (sortie.has(unit.id)) delta = won ? m.winCoh : routed ? m.routCoh : m.lossCoh;
+    if (sortie.has(unit.id)) delta = won ? m.winCoh + winBonus : routed ? m.routCoh : m.lossCoh;
     else if (reserves.has(unit.id) && won) delta = m.reserveWinCoh;
     if (delta !== 0) {
       unit.cohesion = Math.min(COHESION_MAX, Math.max(0, unit.cohesion + delta));
@@ -703,6 +705,8 @@ export function resolveExpeditionBattle(
     won,
     routed,
     content,
+    // 지휘 오라(4단계 T41): 출전 부대의 승리 연대 상승에 더한다.
+    familyAuras(state, content).command,
   );
 
   let toSiege = false;

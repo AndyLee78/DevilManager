@@ -144,7 +144,9 @@ function ScoutConfirm({ id, mode, onDone }: { id: string; mode: ScoutMode; onDon
       <div>
         {t("ui.scout.arrive", { a: spec.arriveWeeks[0], b: spec.arriveWeeks[1] })} · {result} ·{" "}
         <span className="red">
-          {t("ui.scout.detect", { n: Math.round(detectChance(spec.detect, id, content) * 100) })}
+          {t("ui.scout.detect", {
+            n: Math.round(detectChance(game ?? { family: [] }, spec.detect, id, content) * 100),
+          })}
         </span>
       </div>
       <div className="tiny dim">{t("ui.scout.note")}</div>

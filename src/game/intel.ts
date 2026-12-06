@@ -7,6 +7,7 @@ import { cultureWeights } from "./kingdomGen";
 import { activeGenerals } from "./generals";
 import { isRuined } from "./territory";
 import { hostageIntelFloor } from "./hostageEffects";
+import { familyAuras } from "./family";
 import { adultPrincesses, minorRoyals, royalAbility } from "./royals";
 import { scoutLimit } from "./levels";
 import { fail, ok, type Result } from "./result";
@@ -188,11 +189,22 @@ export function projectReport(
   };
 }
 
-/** 발각 확률: 기본값 + 성벽 보정, 하한·상한으로 자른다(기획서 11.1절). 첩보관과 위협도는 이후 단계. */
-export function detectChance(base: number, kingdomId: string, content: Content): number {
+/**
+ * 발각 확률: 기본값 + 성벽 보정 + 정찰 오라(4단계 T41), 하한·상한으로 자른다(기획서 11.1절).
+ * 첩보관과 위협도는 이후 단계.
+ */
+export function detectChance(
+  state: Pick<GameState, "family">,
+  base: number,
+  kingdomId: string,
+  content: Content,
+): number {
   const i = content.campaign.intel;
   const wall = content.kingdoms.find((k) => k.id === kingdomId)?.wall ?? 0;
-  const p = base + (wall >= i.detectWallThreshold ? i.detectWallBonus : 0);
+  const p =
+    base +
+    (wall >= i.detectWallThreshold ? i.detectWallBonus : 0) +
+    familyAuras(state, content).scouting;
   return Math.min(i.detectMax, Math.max(i.detectMin, p));
 }
 
@@ -238,7 +250,7 @@ export function sendScout(
     kingdomId,
     kind: mode,
     arriveWeek: state.clock.week + rng.int(spec.arriveWeeks[0], spec.arriveWeeks[1]),
-    detected: rng.chance(detectChance(spec.detect, kingdomId, content)),
+    detected: rng.chance(detectChance(state, spec.detect, kingdomId, content)),
   });
   return undefined;
 }
@@ -344,7 +356,7 @@ export function confirmScout(
   const rng = createRng(next.rngState);
   next.tribute -= spec.cost;
   next.log.push({ when: { ...next.clock }, kind: "intel.confirm", amount: -spec.cost });
-  const detected = rng.chance(detectChance(spec.detect, kingdomId, content));
+  const detected = rng.chance(detectChance(next, spec.detect, kingdomId, content));
   takeSnapshot(next, kingdomId, spec.setLevel as IntelLevel, detected, content, rng);
   next.rngState = rng.getState();
   return ok(next);
