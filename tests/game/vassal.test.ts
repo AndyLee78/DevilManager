@@ -95,6 +95,30 @@ describe("주둔 (작업 지시서 T33)", () => {
     expect(must(setGarrison(s, V, [], content)).territories[V]!.garrison).toEqual([]);
   });
 
+  it("주둔을 줄이면 원래 비어 있던 칸도 남는 부대로 다시 채운다", () => {
+    // 부대 12개(출전 11 + 예비 1). 주둔 2 → 예비대가 한 칸을 메우고 한 칸은 빈다.
+    const s0 = withVassal();
+    const fielded = Object.values(s0.player.formation.cells) as string[];
+    const layout = Object.keys(s0.player.formation.cells).sort();
+    expect(fielded).toHaveLength(11);
+    const [a, b] = fielded as [string, string];
+    const s1 = must(setGarrison(s0, V, [a, b], content));
+    expect(Object.keys(s1.player.formation.cells)).toHaveLength(10);
+
+    // 주둔을 1로 줄이면 b가 남는다. 이번 변경으로 빠진 칸은 없지만 빈 칸을 b로 채운다.
+    const s2 = must(setGarrison(s1, V, [a], content));
+    const now = Object.values(s2.player.formation.cells) as string[];
+    expect(now).toHaveLength(11);
+    expect(now).toContain(b);
+    expect(now).not.toContain(a);
+    // 칸 배치는 원래 전술의 11칸 그대로다.
+    expect(Object.keys(s2.player.formation.cells).sort()).toEqual(layout);
+
+    // 주둔을 모두 풀어도 11칸은 그대로 차 있다.
+    const s3 = must(setGarrison(s2, V, [], content));
+    expect(Object.keys(s3.player.formation.cells).sort()).toEqual(layout);
+  });
+
   it("주둔 부대는 원정·훈련에서 빠지고, 다른 속국에 겹쳐 둘 수 없다", () => {
     let s = withVassal();
     const id = s.player.units[0]!.id;
