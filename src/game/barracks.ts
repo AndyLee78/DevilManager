@@ -1,5 +1,6 @@
 import type { Content } from "@content/schema";
 import { fail, ok, type Result } from "./result";
+import { startAdaptation } from "./generals";
 import { generalSlots } from "./levels";
 import type { GameState } from "./types";
 
@@ -32,9 +33,11 @@ export function assignGeneral(
 ): Result<GameState> {
   const unit = state.player.units.find((u) => u.id === unitId);
   if (unit === undefined) return fail("unknownUnit");
-  if (generalId !== null && !state.player.generals.some((g) => g.id === generalId)) {
+  const general = state.player.generals.find((g) => g.id === generalId);
+  if (generalId !== null && general === undefined) {
     return fail("unknownGeneral");
   }
+  if (general?.retired === true) return fail("generalRetired");
   const holder =
     generalId === null ? undefined : state.player.units.find((u) => u.generalId === generalId);
   if (
@@ -64,6 +67,11 @@ export function assignGeneral(
     delete u.generalId;
   } else {
     u.generalId = generalId;
+    // 적응(3단계 T29): 새 부대에 붙으면 12주 동안 통솔 보정이 없다.
+    startAdaptation(
+      next.player.generals.find((g) => g.id === generalId)!,
+      content,
+    );
     u.cohesion = Math.min(
       COHESION_MAX,
       Math.max(0, u.cohesion + content.campaign.roster.assignGeneralCoh),

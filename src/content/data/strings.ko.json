@@ -278,6 +278,7 @@
   "error.scoutBusy": "정찰대가 모두 나가 있다.",
   "error.rankNoWar": "잔불은 왕국에 원정할 수 없다. 흉마귀가 되면 열린다.",
   "error.dungeonClosed": "흉마귀가 된 뒤로 변방 던전은 닫혔다.",
+  "error.generalRetired": "은퇴한 장군이다.",
   "error.generalSlots": "장군 슬롯이 다 찼다. 등급이 오르면 늘어난다.",
   "error.notEnoughTribute": "공물이 모자란다.",
   "error.unknownKingdom": "알 수 없는 왕국이다.",

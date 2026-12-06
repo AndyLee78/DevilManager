@@ -211,6 +211,8 @@ export const campaignSchema = z.strictObject({
   /** 기획서 7.2절: 장군을 새로 배속하면 그 부대 연대가 바뀐다(−12). */
   roster: z.strictObject({
     assignGeneralCoh: z.number(),
+    /** 기획서 7장 표: 그 부대의 장군 사망 −30 (3단계 T29). */
+    generalDeathCoh: z.number(),
   }),
   intel: z.strictObject({
     scout: z.strictObject({
@@ -294,6 +296,30 @@ export const campaignSchema = z.strictObject({
     conquest: z.strictObject({ minor: z.number(), middle: z.number(), major: z.number() }),
     veteranUnitPerSeason: z.number(),
     veteranThreshold: z.number(),
+  }),
+  /** 데이터 명세 9.3 aging (3단계 T29). 기획서 6.2절. */
+  aging: z.strictObject({
+    physicalStats: z.array(statIdSchema).min(1),
+    declineFrom: z.number().int(),
+    decline1: z.number(),
+    decline2From: z.number().int(),
+    decline2: z.number(),
+    retireRollFrom: z.number().int(),
+    retireChance: z.number().min(0).max(1),
+    forcedRetire: z.number().int(),
+  }),
+  /** 데이터 명세 9.3 attach (3단계 T29). 기획서 7.1절 적응. */
+  attach: z.strictObject({
+    adaptWeeks: z.number().int().min(0),
+    jointDrillWeekCounts: z.number().int().min(1),
+  }),
+  /** 데이터 명세 9.3 awakening (3단계 T29). abilityBonus·age는 작업 지시서 T29의 「부대 능력 + 5」「나이 20~26」. */
+  awakening: z.strictObject({
+    chance: z.number().min(0).max(1),
+    minCohesion: z.number(),
+    abilityCap: z.number(),
+    abilityBonus: z.number(),
+    age: intRange,
   }),
   /** 능력 하나에서 만든 장군의 나이: 시작 가신, 왕국 장군, 세이브 1 → 2 마이그레이션(3단계 T27, Q-015). */
   generalStartAge: z.number().int(),

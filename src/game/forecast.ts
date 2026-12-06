@@ -1,5 +1,6 @@
 import type { Content } from "@content/schema";
 import { foughtThisSeason, shortestPath } from "./expedition";
+import { activeGenerals } from "./generals";
 import { canWar, frontierOpen } from "./levels";
 import type { Clock, GameState, IntelReport, LedgerKind, PendingScout } from "./types";
 
@@ -43,8 +44,8 @@ export function seasonForecast(state: GameState, content: Content): SeasonForeca
     },
     {
       kind: "upkeep.salary",
-      amount: -e.salary * p.generals.length,
-      count: p.generals.length,
+      amount: -e.salary * activeGenerals(p.generals).length,
+      count: activeGenerals(p.generals).length,
       booked: false,
     },
     {

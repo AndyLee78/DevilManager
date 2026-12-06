@@ -13,6 +13,7 @@ import {
 import { assignGeneral } from "./barracks";
 import { currentLevel, powerGauge } from "./intel";
 import { bestAgainstSnapshot, counterTactic, tacticFormation } from "./intelPolicy";
+import { activeGenerals } from "./generals";
 import { frontierOpen } from "./levels";
 import type { Result } from "./result";
 import { applyDecision, endSeason } from "./season";
@@ -163,7 +164,7 @@ function assignIdleGenerals(state: GameState, content: Content): GameState {
   const free = next.player.units
     .filter((u) => u.generalId === undefined)
     .sort((a, b) => unitAbility(b, content) - unitAbility(a, content) || a.id.localeCompare(b.id));
-  for (const g of next.player.generals) {
+  for (const g of activeGenerals(next.player.generals)) {
     if (taken.has(g.id)) continue;
     const unit = free.shift();
     if (unit === undefined) break;
