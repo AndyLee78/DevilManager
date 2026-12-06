@@ -16,6 +16,7 @@ import type { Child, Clock, EduPolicy, FamilyMember, GameState } from "./types";
  * 가문 방침
  * - courtship85: 「구애 위주」. 성년 공주에게 구애하고(정보가 모자라면 위력 정찰부터), 친밀 85가 되면 혼인한다.
  * - hostage40: 「볼모 위주」. 속국과 야전 승리에서 볼모를 받고, 친밀이 혼인 하한(40)을 넘자마자 혼인한다.
+ * - hostage85: 「볼모·85 대기」. 볼모 위주와 같이 들이되, 친밀 85까지 기다려 혼인한다(T48 비교용).
  * - neglect: 「가문 방치」. 가문에 아무것도 하지 않는다(방침 없음, 혼인 없음).
  * 방치가 아니면 가문 모두에게 선물과 공동 행사를 건다. 새 사람은 배우자 정원이 빌 때만 들인다.
  *
@@ -25,8 +26,13 @@ import type { Child, Clock, EduPolicy, FamilyMember, GameState } from "./types";
  * - neglect: 교육 방침을 주지 않는다.
  */
 
-export type AutoFamily = "courtship85" | "hostage40" | "neglect";
-export const AUTO_FAMILIES: readonly AutoFamily[] = ["courtship85", "hostage40", "neglect"];
+export type AutoFamily = "courtship85" | "hostage40" | "hostage85" | "neglect";
+export const AUTO_FAMILIES: readonly AutoFamily[] = [
+  "courtship85",
+  "hostage40",
+  "hostage85",
+  "neglect",
+];
 export type AutoEducation = "focus" | "neglect";
 export const AUTO_EDUCATIONS: readonly AutoEducation[] = ["focus", "neglect"];
 
@@ -38,8 +44,8 @@ export interface AutoFamilyOptions {
 /** 3단계 세월 넘기기와 같은 동작(가문에 손대지 않는다). */
 export const NO_FAMILY: AutoFamilyOptions = { family: "neglect", education: "neglect" };
 
-/** 「구애 위주」가 혼인을 기다리는 친밀. 개발 도구 방침의 정의다(작업 지시서 T47). */
-const COURTSHIP_WAIT = 85;
+/** 「구애 위주」「볼모·85 대기」가 혼인을 기다리는 친밀. 개발 도구 방침의 정의다(작업 지시서 T47·T48). */
+const WAIT_AFFINITY = 85;
 
 const ROW_POLICY: Record<Row, EduPolicy> = { F: "front", M: "middle", B: "back" };
 const ROWS: readonly Row[] = ["F", "M", "B"];
@@ -50,7 +56,7 @@ function orElse(r: Result<GameState>, fallback: GameState): GameState {
 
 /** 혼인을 기다리는 친밀. */
 function marryAt(policy: AutoFamily, content: Content): number {
-  return policy === "courtship85" ? COURTSHIP_WAIT : content.campaign.marriage.minAffinity;
+  return policy === "hostage40" ? content.campaign.marriage.minAffinity : WAIT_AFFINITY;
 }
 
 /** 새 사람을 들일 자리: 배우자 정원 − (가문 사람 + 진행 중인 구애). */
@@ -185,7 +191,8 @@ export function familyAfterBattle(
   content: Content,
 ): GameState {
   const exp = state.expedition;
-  if (opts.family !== "hostage40" || exp === null || exp.targetKind !== "kingdom") return state;
+  const hostages = opts.family === "hostage40" || opts.family === "hostage85";
+  if (!hostages || exp === null || exp.targetKind !== "kingdom") return state;
   return takeHostages(state, [exp.targetId], content);
 }
 
