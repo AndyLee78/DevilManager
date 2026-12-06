@@ -156,6 +156,18 @@ describe("세월 넘기기 점령 방침", () => {
     expect(r.state.player.units.length).toBeGreaterThan(11);
   });
 
+  it("공성 전투에는 야전 뒤 남은 부대 수가 붙는다 (T36)", () => {
+    const battles = runs.conquestRuin!.seasons.flatMap((s) => s.battles);
+    const sieges = battles.filter((b) => b.siege !== undefined);
+    expect(sieges.length).toBeGreaterThan(0);
+    // 공성은 야전 승리 뒤에만 붙으므로 야전이 공성보다 적을 수 없다.
+    expect(battles.length - sieges.length).toBeGreaterThanOrEqual(sieges.length);
+    for (const b of sieges) {
+      expect(b.siege!.playerLeft).toBeGreaterThan(0);
+      expect(b.siege!.kingdomLeft).toBeGreaterThanOrEqual(0);
+    }
+  });
+
   it("속국 방치는 주둔을 비우고 반란이 난다. 반란 칸은 그 계절 끝 반란이다", () => {
     const r = runs.vassalNeglect!;
     const rebels = r.seasons.flatMap((s) => s.rebels);
