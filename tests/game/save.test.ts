@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { loadContent } from "@content/load";
 import { advanceWeek, declareExpedition } from "@game/expedition";
 import { migrate } from "@game/migrations";
-import { newGame } from "@game/newGame";
+import { atRank } from "@game/levels";
+import { newGame as freshGame } from "@game/newGame";
 import type { Result } from "@game/result";
 import { AUTO_SLOT, parseSave, SAVE_SLOTS, serializeGame, shouldAutosave } from "@game/save";
 import { applyDecision, endSeason } from "@game/season";
@@ -13,6 +14,11 @@ import { createIndexedDbStorage, createMemoryStorage } from "@platform/storage";
 /** 2단계 T20: 세이브. 기술 설계서 8절. */
 
 const content = loadContent();
+
+/** 3단계 T28: 잔불은 왕국에 원정할 수 없다. 왕국 원정을 다루는 이 테스트들은 흉마귀에서 시작한다. */
+function newGame(seed: number, c: typeof content) {
+  return atRank(freshGame(seed, c), "fiend", c);
+}
 
 function must(r: Result<GameState>): GameState {
   if (!r.ok) throw new Error(r.error);
@@ -127,7 +133,7 @@ describe("세이브 (작업 지시서 T20)", () => {
       const scouted = must(applyDecision(s0, { kind: "pass" }, content));
       expect(shouldAutosave(s0, scouted)).toBe(false);
       const declared = must(
-        declareExpedition(s0, { kind: "dungeon", id: "jackalDen" }, units, [], content),
+        declareExpedition(s0, { kind: "kingdom", id: "edel" }, units, [], content),
       );
       expect(shouldAutosave(s0, declared)).toBe(false);
       const gathered = must(advanceWeek(declared, "continue", content));

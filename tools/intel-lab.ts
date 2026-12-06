@@ -1,6 +1,7 @@
 import { loadContent } from "@content/load";
 import type { Content } from "@content/schema";
 import { autoRun, INTEL_POLICIES, type FormationBasis } from "@game/autoplay";
+import { atRank } from "@game/levels";
 import { newGame } from "@game/newGame";
 import type { GameState } from "@game/types";
 import { unitAbility } from "@game/units";
@@ -93,7 +94,8 @@ function measure(o: Options, content: Content, parity: boolean): Record<Policy, 
     };
     const t0 = performance.now();
     for (let i = 0; i < o.n; i += 1) {
-      const start = newGame(o.seed + i, content);
+      // 3단계 T28: 잔불은 왕국에 원정하지 못하므로 흉마귀에서 시작한다(측정 조건).
+      const start = atRank(newGame(o.seed + i, content), "fiend", content);
       const r = autoRun(parity ? equalize(start, content) : start, o.seasons, policy, content);
       for (const s of r.seasons) {
         for (const b of s.battles) {

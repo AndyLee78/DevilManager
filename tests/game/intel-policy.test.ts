@@ -9,13 +9,19 @@ import {
   mirrorFormation,
 } from "@game/intelPolicy";
 import { BEATS } from "@game/kingdomAi";
-import { newGame } from "@game/newGame";
+import { atRank } from "@game/levels";
+import { newGame as freshGame } from "@game/newGame";
 import type { Result } from "@game/result";
 import type { GameState, ReportL3 } from "@game/types";
 
 /** 2단계 T24: 정보 가치 측정 방침. */
 
 const content = loadContent();
+
+/** 3단계 T28: 잔불은 왕국에 원정할 수 없다. 왕국 원정을 다루는 이 테스트들은 흉마귀에서 시작한다. */
+function newGame(seed: number, c: typeof content) {
+  return atRank(freshGame(seed, c), "fiend", c);
+}
 const target = content.kingdoms[0]!.id;
 
 function must(r: Result<GameState>): GameState {

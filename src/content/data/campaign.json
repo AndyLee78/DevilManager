@@ -101,6 +101,49 @@
     },
     "formationTactic": "bulwark"
   },
+  "levels": {
+    "xpBase": 60,
+    "xpPerLevel": 12,
+    "ranks": [
+      {
+        "id": "ember",
+        "level": 1,
+        "generalSlots": 2,
+        "scouts": 1,
+        "wars": 0,
+        "barracksCap": 2,
+        "moraleBonus": 0
+      },
+      {
+        "id": "fiend",
+        "level": 5,
+        "generalSlots": 3,
+        "scouts": 1,
+        "wars": 1,
+        "barracksCap": 2,
+        "moraleBonus": 3
+      },
+      {
+        "id": "demon",
+        "level": 16,
+        "generalSlots": 5,
+        "scouts": 2,
+        "wars": 1,
+        "barracksCap": 3,
+        "moraleBonus": 6
+      }
+    ]
+  },
+  "xp": {
+    "frontierDungeon": 40,
+    "supplyDungeon": 60,
+    "remnantDungeon": 60,
+    "repeatDungeonMult": 0.25,
+    "fieldWin": { "minor": 80, "middle": 140, "major": 220 },
+    "conquest": { "minor": 200, "middle": 350, "major": 550 },
+    "veteranUnitPerSeason": 10,
+    "veteranThreshold": 70
+  },
   "generalStartAge": 32,
   "siege": {
     "gateHp": { "minor": 300, "middle": 450, "major": 600 },

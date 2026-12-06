@@ -1,5 +1,6 @@
 import type { Content } from "@content/schema";
 import { fail, ok, type Result } from "./result";
+import { generalSlots } from "./levels";
 import type { GameState } from "./types";
 
 /**
@@ -43,6 +44,16 @@ export function assignGeneral(
     return fail("unitAway");
   }
   if ((unit.generalId ?? null) === generalId) return ok(state);
+  // 장군 슬롯(3단계 T28): 장군이 붙은 부대 수가 늘어나는 경우만 막는다. 옮기기와 바꾸기는 수가 같다.
+  const led = state.player.units.filter((u) => u.generalId !== undefined).length;
+  if (
+    generalId !== null &&
+    unit.generalId === undefined &&
+    holder === undefined &&
+    led >= generalSlots(state, content)
+  ) {
+    return fail("generalSlots");
+  }
 
   const next = structuredClone(state);
   const u = next.player.units.find((x) => x.id === unitId)!;

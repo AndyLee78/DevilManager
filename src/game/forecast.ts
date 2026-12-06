@@ -1,5 +1,6 @@
 import type { Content } from "@content/schema";
 import { foughtThisSeason, shortestPath } from "./expedition";
+import { canWar, frontierOpen } from "./levels";
 import type { Clock, GameState, IntelReport, LedgerKind, PendingScout } from "./types";
 
 /**
@@ -83,6 +84,8 @@ export interface MapNodeView {
   foughtThisSeason: boolean;
   /** 던전: 이번 계절 보상을 이미 받았다. */
   rewardedThisSeason: boolean;
+  /** 등급 때문에 원정할 수 없다(3단계 T28). 값은 declareExpedition의 거부 코드와 같다. */
+  locked?: "rankNoWar" | "dungeonClosed";
 }
 
 export interface MapView {
@@ -91,7 +94,17 @@ export interface MapView {
 }
 
 export function mapView(state: GameState, content: Content): MapView {
+  const war = canWar(state, content);
+  const frontier = frontierOpen(state, content);
   const nodes = content.map.nodes.map((n): MapNodeView => {
+    const locked =
+      n.kind === "kingdom" && !war
+        ? "rankNoWar"
+        : n.kind === "dungeon" &&
+            !frontier &&
+            content.dungeons.find((d) => d.id === n.id)?.kind === "frontier"
+          ? "dungeonClosed"
+          : undefined;
     const report = state.intel[n.id];
     const pending = state.pendingScouts.find((p) => p.kingdomId === n.id);
     const dungeon = state.dungeons[n.id];
@@ -106,6 +119,7 @@ export function mapView(state: GameState, content: Content): MapView {
       foughtThisSeason: n.kind === "kingdom" && foughtThisSeason(state, n.id),
       rewardedThisSeason:
         dungeon?.lastRewardAt != null && sameSeason(dungeon.lastRewardAt, state.clock),
+      ...(locked === undefined ? {} : { locked }),
     };
   });
   return { nodes, edges: content.map.edges.map((e) => ({ ...e })) };

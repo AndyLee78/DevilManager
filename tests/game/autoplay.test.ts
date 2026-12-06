@@ -3,13 +3,19 @@ import { loadContent } from "@content/load";
 import { finishBattle, isFinished, stepRound } from "@engine/battle/simulate";
 import { autoRun, autoSeason } from "@game/autoplay";
 import { advanceWeek, declareExpedition, startExpeditionBattle } from "@game/expedition";
-import { newGame } from "@game/newGame";
+import { atRank } from "@game/levels";
+import { newGame as freshGame } from "@game/newGame";
 import type { Result } from "@game/result";
 import type { Clock, GameState } from "@game/types";
 
 /** 2단계 T23: 세월 넘기기. */
 
 const content = loadContent();
+
+/** 3단계 T28: 잔불은 왕국에 원정할 수 없다. 왕국 원정을 다루는 이 테스트들은 흉마귀에서 시작한다. */
+function newGame(seed: number, c: typeof content) {
+  return atRank(freshGame(seed, c), "fiend", c);
+}
 const SEASONS = 8;
 
 function must(r: Result<GameState>): GameState {
@@ -46,7 +52,7 @@ describe("autoRun", () => {
   });
 
   it("dungeon은 던전하고만 싸운다", () => {
-    const r = autoRun(newGame(5, content), 4, "dungeon", content);
+    const r = autoRun(freshGame(5, content), 4, "dungeon", content);
     const ids = new Set(content.dungeons.map((d) => d.id));
     const battles = r.seasons.flatMap((s) => s.battles);
     expect(battles.length).toBeGreaterThan(0);
@@ -68,7 +74,7 @@ describe("autoRun", () => {
   });
 
   it("계절을 넘긴 원정도 다음 계절에 마저 끝낸다", () => {
-    let s = newGame(13, content);
+    let s = freshGame(13, content);
     const units = Object.values(s.player.formation.cells) as string[];
     s = { ...s, clock: { ...s.clock, week: content.campaign.season.weeks - 1 } };
     s = must(

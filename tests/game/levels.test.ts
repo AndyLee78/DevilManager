@@ -1,0 +1,260 @@
+import { describe, expect, it } from "vitest";
+import { loadContent } from "@content/load";
+import { finishBattle, isFinished, stepRound } from "@engine/battle/simulate";
+import type { BattleResult } from "@engine/battle/types";
+import { assignGeneral } from "@game/barracks";
+import {
+  advanceWeek,
+  declareExpedition,
+  resolveExpeditionBattle,
+  startExpeditionBattle,
+  type ExpeditionTarget,
+} from "@game/expedition";
+import { mapView } from "@game/forecast";
+import {
+  atRank,
+  barracksCap,
+  canSiege,
+  levelForXp,
+  rankForLevel,
+  rankUps,
+  withRankBonus,
+  xpForLevel,
+} from "@game/levels";
+import { newGame } from "@game/newGame";
+import type { Result } from "@game/result";
+import { applyDecision, endSeason } from "@game/season";
+import type { GameState, RankId } from "@game/types";
+import { generalFromAbility } from "@game/units";
+
+/** 3단계 T28: 레벨, 경험, 등급. 기획서 5장, 데이터 명세 9.3 levels·xp. */
+
+const content = loadContent();
+const xp = content.campaign.xp;
+
+function must(r: Result<GameState>): GameState {
+  if (!r.ok) throw new Error(r.error);
+  return r.state;
+}
+
+function at(rank: RankId, seed = 1): GameState {
+  return atRank(newGame(seed, content), rank, content);
+}
+
+function sortie(s: GameState): string[] {
+  return Object.values(s.player.formation.cells) as string[];
+}
+
+function declare(s: GameState, target: ExpeditionTarget): Result<GameState> {
+  return declareExpedition(s, target, sortie(s), [], content);
+}
+
+/** 도착할 때까지 행군한다. */
+function arrive(s: GameState): GameState {
+  let cur = s;
+  while (cur.expedition!.phase !== "battle") cur = must(advanceWeek(cur, "continue", content));
+  return cur;
+}
+
+/** 전투를 실제로 돌리되 승패만 정해서 결과를 처리한다. 경험 계산을 보려는 것이라 승패를 고정한다. */
+function settleBattle(s: GameState, winner: "a" | "b"): GameState {
+  const session = startExpeditionBattle(s, content, { recordEvents: false });
+  while (!isFinished(session)) stepRound(session);
+  const result: BattleResult = { ...finishBattle(session), winner, reason: "rout" };
+  return must(resolveExpeditionBattle(s, result, content));
+}
+
+describe("레벨과 누적 경험 (기획서 5장 표)", () => {
+  it("레벨별 누적 필요 경험: 5까지 360, 16까지 2,340, 24까지 4,692, 32까지 7,812, 40까지 11,700", () => {
+    expect(xpForLevel(1, content)).toBe(0);
+    expect(xpForLevel(2, content)).toBe(72);
+    expect(xpForLevel(5, content)).toBe(360);
+    expect(xpForLevel(16, content)).toBe(2340);
+    expect(xpForLevel(24, content)).toBe(4692);
+    expect(xpForLevel(32, content)).toBe(7812);
+    expect(xpForLevel(40, content)).toBe(11700);
+  });
+
+  it("경계: 359는 레벨 4, 360은 레벨 5", () => {
+    expect(levelForXp(0, content)).toBe(1);
+    expect(levelForXp(359, content)).toBe(4);
+    expect(levelForXp(360, content)).toBe(5);
+    expect(levelForXp(2339, content)).toBe(15);
+    expect(levelForXp(2340, content)).toBe(16);
+  });
+
+  it("등급: 1~4 잔불, 5~15 흉마귀, 16 이상 악마. 레벨 24 이상도 3단계에서는 악마다", () => {
+    expect(rankForLevel(4, content).id).toBe("ember");
+    expect(rankForLevel(5, content).id).toBe("fiend");
+    expect(rankForLevel(15, content).id).toBe("fiend");
+    expect(rankForLevel(16, content).id).toBe("demon");
+    expect(rankForLevel(30, content).id).toBe("demon");
+  });
+});
+
+describe("경험은 일이 일어날 때, 레벨과 등급은 계절 끝에", () => {
+  it("변방 던전 승리: 경험 40, 레벨은 계절 끝까지 그대로", () => {
+    let s = newGame(3, content);
+    s = { ...s, lord: { ...s.lord, xp: 340 } };
+    s = settleBattle(arrive(must(declare(s, { kind: "dungeon", id: "ruinedWatch" }))), "a");
+    expect(s.lord.xp).toBe(340 + xp.frontierDungeon);
+    expect(s.lord).toMatchObject({ level: 1, rank: "ember" });
+    const ended = endSeason(s, content);
+    expect(ended.lord).toMatchObject({ level: 5, rank: "fiend" });
+  });
+
+  it("같은 계절에 같은 던전을 다시 깨면 경험은 1/4", () => {
+    let s = newGame(5, content);
+    s = settleBattle(arrive(must(declare(s, { kind: "dungeon", id: "jackalDen" }))), "a");
+    while (s.expedition!.phase !== "done") s = must(advanceWeek(s, "continue", content));
+    s = settleBattle(arrive(must(declare(s, { kind: "dungeon", id: "jackalDen" }))), "a");
+    expect(s.lord.xp).toBe(xp.frontierDungeon * (1 + xp.repeatDungeonMult));
+  });
+
+  it("보급로 던전 승리는 60, 지면 경험이 없다", () => {
+    const win = settleBattle(
+      arrive(must(declare(at("fiend"), { kind: "dungeon", id: "kronCanal" }))),
+      "a",
+    );
+    expect(win.lord.xp - at("fiend").lord.xp).toBe(xp.supplyDungeon);
+    const loss = settleBattle(
+      arrive(must(declare(at("fiend"), { kind: "dungeon", id: "kronCanal" }))),
+      "b",
+    );
+    expect(loss.lord.xp).toBe(at("fiend").lord.xp);
+  });
+
+  it("약소국 야전 승리는 80", () => {
+    const s0 = at("fiend");
+    const s = settleBattle(arrive(must(declare(s0, { kind: "kingdom", id: "bern" }))), "a");
+    expect(s.lord.xp - s0.lord.xp).toBe(xp.fieldWin.minor);
+  });
+
+  it("연대 70 이상 부대 유지 보조금: 계절 끝에 그런 부대 하나당 10", () => {
+    const s = newGame(7, content);
+    const veterans = structuredClone(s);
+    for (const u of veterans.player.units.slice(0, 3)) u.cohesion = xp.veteranThreshold;
+    veterans.player.units[3]!.cohesion = xp.veteranThreshold - 0.5;
+    expect(endSeason(veterans, content).lord.xp).toBe(3 * xp.veteranUnitPerSeason);
+    expect(endSeason(s, content).lord.xp).toBe(0);
+  });
+
+  it("같은 계절에 두 구간을 넘으면 등급이 두 번 오른다(잔불 → 흉마귀 → 악마)", () => {
+    const s = newGame(9, content);
+    const rich = { ...s, lord: { ...s.lord, xp: 2340 } };
+    const ended = endSeason(rich, content);
+    expect(ended.lord).toMatchObject({ level: 16, rank: "demon" });
+    expect(rankUps(s.lord.rank, ended.lord.rank, content)).toEqual(["fiend", "demon"]);
+    expect(rankUps("demon", "demon", content)).toEqual([]);
+  });
+
+  it("레벨 24를 넘어도 경험만 쌓이고 등급은 악마에 머문다", () => {
+    const s = newGame(9, content);
+    const ended = endSeason({ ...s, lord: { ...s.lord, xp: 5000 } }, content);
+    expect(ended.lord.level).toBe(24);
+    expect(ended.lord.rank).toBe("demon");
+  });
+});
+
+describe("등급 제한 거부", () => {
+  it("잔불은 왕국에 원정할 수 없고, 흉마귀는 할 수 있다", () => {
+    expect(declare(newGame(1, content), { kind: "kingdom", id: "edel" })).toEqual({
+      ok: false,
+      error: "rankNoWar",
+    });
+    expect(declare(at("fiend"), { kind: "kingdom", id: "edel" }).ok).toBe(true);
+  });
+
+  it("흉마귀가 되면 변방 던전은 닫히고, 보급로 던전은 열려 있다", () => {
+    expect(declare(newGame(1, content), { kind: "dungeon", id: "ruinedWatch" }).ok).toBe(true);
+    expect(declare(at("fiend"), { kind: "dungeon", id: "ruinedWatch" })).toEqual({
+      ok: false,
+      error: "dungeonClosed",
+    });
+    expect(declare(at("demon"), { kind: "dungeon", id: "jackalDen" })).toEqual({
+      ok: false,
+      error: "dungeonClosed",
+    });
+    expect(declare(at("fiend"), { kind: "dungeon", id: "kronCanal" }).ok).toBe(true);
+  });
+
+  it("지도에도 같은 잠금이 보인다", () => {
+    const lock = (s: GameState, id: string) => mapView(s, content).nodes.find((n) => n.id === id)!;
+    expect(lock(newGame(1, content), "edel").locked).toBe("rankNoWar");
+    expect(lock(newGame(1, content), "ruinedWatch").locked).toBeUndefined();
+    expect(lock(at("fiend"), "edel").locked).toBeUndefined();
+    expect(lock(at("fiend"), "ruinedWatch").locked).toBe("dungeonClosed");
+    expect(lock(at("fiend"), "kronCanal").locked).toBeUndefined();
+  });
+
+  it("공성은 악마부터다", () => {
+    expect(canSiege(newGame(1, content), content)).toBe(false);
+    expect(canSiege(at("fiend"), content)).toBe(false);
+    expect(canSiege(at("demon"), content)).toBe(true);
+  });
+
+  it("장군 슬롯을 넘는 배속은 거부하고, 옮기기와 바꾸기는 받는다", () => {
+    const base = newGame(2, content);
+    base.player.generals.push(
+      generalFromAbility({ id: "p-g3", name: "셋째", ability: 60, naturalRow: "M" }, content),
+    );
+    const [u1, u2, u3] = base.player.units.map((u) => u.id);
+    let s = must(assignGeneral(base, u1!, "p-g1", content));
+    s = must(assignGeneral(s, u2!, "p-g2", content));
+    // 잔불은 슬롯 2.
+    expect(assignGeneral(s, u3!, "p-g3", content)).toEqual({ ok: false, error: "generalSlots" });
+    // 이미 장군이 붙은 부대의 장군을 바꾸거나, 다른 부대로 옮기는 것은 수가 늘지 않는다.
+    expect(assignGeneral(s, u1!, "p-g3", content).ok).toBe(true);
+    expect(assignGeneral(s, u3!, "p-g1", content).ok).toBe(true);
+    // 흉마귀는 슬롯 3.
+    expect(assignGeneral(atRank(s, "fiend", content), u3!, "p-g3", content).ok).toBe(true);
+  });
+
+  it("동시 정찰: 잔불·흉마귀는 1, 악마는 2", () => {
+    const scout = (s: GameState, id: string) =>
+      applyDecision(s, { kind: "scout", kingdomId: id, mode: "scout" }, content);
+    const one = must(scout(newGame(4, content), "edel"));
+    expect(scout(one, "bern")).toEqual({ ok: false, error: "scoutBusy" });
+    const fiend = must(scout(at("fiend", 4), "edel"));
+    expect(scout(fiend, "bern")).toEqual({ ok: false, error: "scoutBusy" });
+    const two = must(scout(must(scout(at("demon", 4), "edel")), "bern"));
+    expect(two.pendingScouts).toHaveLength(2);
+    expect(scout(two, "kron")).toEqual({ ok: false, error: "scoutBusy" });
+  });
+
+  it("병영 등급 상한: 잔불·흉마귀 2, 악마 3", () => {
+    expect(barracksCap(newGame(1, content), content)).toBe(2);
+    expect(barracksCap(at("fiend"), content)).toBe(2);
+    expect(barracksCap(at("demon"), content)).toBe(3);
+  });
+});
+
+describe("등급 오라 (rankBonus)", () => {
+  it("플레이어 부대만 시작 사기가 등급 보정만큼 오른다", () => {
+    const ember = newGame(6, content);
+    const go = (s: GameState) => arrive(must(declare(s, { kind: "dungeon", id: "kronCanal" })));
+    const base = startExpeditionBattle(go(ember), content);
+    for (const rank of ["fiend", "demon"] as const) {
+      const bonus = content.campaign.levels.ranks.find((r) => r.id === rank)!.moraleBonus;
+      const s = startExpeditionBattle(go(atRank(ember, rank, content)), content);
+      for (const u of s.units) {
+        const b = base.units.find((x) => x.id === u.id)!;
+        expect(u.morale - b.morale).toBe(u.side === "a" ? bonus : 0);
+      }
+    }
+  });
+
+  it("예비대에도 같은 보정이 붙는다", () => {
+    const u = { id: "x", troop: "shield" as const, cell: "F1" as const, ability: 50, cohesion: 20 };
+    const army = withRankBonus({ units: [u], reserves: [{ ...u, id: "r" }] }, 3);
+    expect(army.units[0]!.rankBonus).toBe(3);
+    expect(army.reserves![0]!.rankBonus).toBe(3);
+    expect(withRankBonus({ units: [u] }, 0).units[0]!.rankBonus).toBeUndefined();
+  });
+
+  it("잔불은 보정 0이라 전투 입력이 바뀌지 않는다", () => {
+    const s = arrive(must(declare(newGame(6, content), { kind: "dungeon", id: "ruinedWatch" })));
+    const session = startExpeditionBattle(s, content);
+    expect(session.input.a.units.every((u) => u.rankBonus === undefined)).toBe(true);
+  });
+});

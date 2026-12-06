@@ -4,7 +4,8 @@ import { createRng } from "@engine/rng";
 import { deployView } from "@game/deployView";
 import { advanceWeek, declareExpedition } from "@game/expedition";
 import { projectReport } from "@game/intel";
-import { newGame } from "@game/newGame";
+import { atRank } from "@game/levels";
+import { newGame as freshGame } from "@game/newGame";
 import type { Result } from "@game/result";
 import type { GameState, IntelLevel } from "@game/types";
 
@@ -15,13 +16,19 @@ import type { GameState, IntelLevel } from "@game/types";
 
 const content = loadContent();
 
+/** 3단계 T28: 새 게임은 잔불이다. 왕국에 원정할 때만 흉마귀로 올려 둔다. */
+function newGame(seed: number, c: typeof content, kind: "kingdom" | "dungeon" = "kingdom") {
+  const s = freshGame(seed, c);
+  return kind === "kingdom" ? atRank(s, "fiend", c) : s;
+}
+
 function must(r: Result<GameState>): GameState {
   if (!r.ok) throw new Error(r.error);
   return r.state;
 }
 
 function arrivedAt(seed: number, id: string, kind: "kingdom" | "dungeon" = "kingdom") {
-  let s = newGame(seed, content);
+  let s = newGame(seed, content, kind);
   const units = Object.values(s.player.formation.cells) as string[];
   s = must(declareExpedition(s, { kind, id }, units, [], content));
   while (s.expedition!.phase !== "battle") s = must(advanceWeek(s, "continue", content));

@@ -4,6 +4,7 @@ import { createRng, type Rng } from "@engine/rng";
 import { TACTIC_IDS } from "./formation";
 import { kingdomContext, onDetected } from "./kingdomAi";
 import { cultureWeights } from "./kingdomGen";
+import { scoutLimit } from "./levels";
 import { fail, ok, type Result } from "./result";
 import type {
   Band,
@@ -28,7 +29,6 @@ const GAUGE_MAX = 10;
 const BAND_WIDE = 20;
 const BAND_NARROW = 10;
 /** 2단계 동시 정찰 수. */
-const MAX_PENDING_SCOUTS = 1;
 /** 발각되면 표시 등급은 이 값을 넘지 않는다(기획서 11.1절). */
 const DETECTED_LEVEL_CAP = 2;
 
@@ -178,7 +178,7 @@ export function sendScout(
   if (state.kingdoms[kingdomId] === undefined) {
     return "unknownKingdom";
   }
-  if (state.pendingScouts.length >= MAX_PENDING_SCOUTS) {
+  if (state.pendingScouts.length >= scoutLimit(state, content)) {
     return "scoutBusy";
   }
   const spec = content.campaign.intel[mode];

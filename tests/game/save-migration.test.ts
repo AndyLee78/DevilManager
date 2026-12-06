@@ -145,10 +145,12 @@ describe("세이브 1 → 2 (작업 지시서 T27)", () => {
     expect(pick(cur)).toEqual(JSON.parse(read("v1-expedition.next")));
   });
 
+  // 잔불은 왕국에 원정하지 못하므로(T28) 던전 방침으로 이어 한다. 기록은 2단계 코드(main 4272776)로 만들었다.
   it("v1-late: 장군이 붙은 군대로 두 계절 더 싸운 결과가 2단계 코드의 결과와 같다", () => {
     const loaded = must(parseSave(read("v1-late"), content));
     expect(loaded.player.units.some((u) => u.generalId !== undefined)).toBe(true);
-    const r = autoRun(loaded, 2, "grade3", content);
+    const r = autoRun(loaded, 2, "dungeon", content);
+    expect(r.seasons.flatMap((x) => x.battles).length).toBeGreaterThan(0);
     expect(pick(r.state)).toEqual(JSON.parse(read("v1-late.next")));
   });
 

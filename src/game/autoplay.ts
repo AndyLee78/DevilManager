@@ -13,6 +13,7 @@ import {
 import { assignGeneral } from "./barracks";
 import { currentLevel, powerGauge } from "./intel";
 import { bestAgainstSnapshot, counterTactic, tacticFormation } from "./intelPolicy";
+import { frontierOpen } from "./levels";
 import type { Result } from "./result";
 import { applyDecision, endSeason } from "./season";
 import type { Clock, FormationState, GameState, TacticId } from "./types";
@@ -109,11 +110,13 @@ function weakestKingdom(state: GameState, content: Content): string | undefined 
   return best;
 }
 
-function nearestDungeon(content: Content): string | undefined {
+function nearestDungeon(state: GameState, content: Content): string | undefined {
   let best: string | undefined;
   let bestWeeks = Infinity;
+  const frontier = frontierOpen(state, content);
   for (const d of content.dungeons) {
     if (d.reward.tribute <= 0) continue;
+    if (d.kind === "frontier" && !frontier) continue;
     const weeks = shortestPath(d.id, content)?.weeks ?? Infinity;
     if (weeks < bestWeeks) {
       best = d.id;
@@ -183,7 +186,7 @@ function decide(state: GameState, policy: AutoPolicy, content: Content): GameSta
     return declare(next, { kind: "kingdom", id: rotationTarget(next, content) }, content);
   }
   if (policy === "dungeon") {
-    const id = nearestDungeon(content);
+    const id = nearestDungeon(state, content);
     return id === undefined ? state : declare(state, { kind: "dungeon", id }, content);
   }
   const id = weakestKingdom(state, content);

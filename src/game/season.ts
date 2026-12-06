@@ -3,6 +3,7 @@ import type { StatId } from "@engine/battle/types";
 import { createRng } from "@engine/rng";
 import { arriveScouts, decayReport, sendScout, type ScoutMode } from "./intel";
 import { kingdomContext, seasonTick } from "./kingdomAi";
+import { settleLevels } from "./levels";
 import { addNews, generateNews } from "./news";
 import { fail, ok, type Result } from "./result";
 import type {
@@ -194,6 +195,9 @@ export function endSeason(state: GameState, content: Content): GameState {
       unit.cohesion = Math.max(0, unit.cohesion + content.campaign.economy.bankruptCohPerSeason);
     }
   }
+
+  // 3-1. 경험 보조금, 레벨과 등급(3단계 T28). 공물 정산 다음.
+  settleLevels(next, content);
 
   // 4. 왕국 AI 계절 처리(T16). 왕국마다 게임 rng에서 갈라낸 rng를 쓰고, 게임 rng는 한 걸음 나아간다.
   const rng = createRng(next.rngState);

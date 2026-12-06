@@ -1,0 +1,157 @@
+import type { Content } from "@content/schema";
+import type { ArmyInput } from "@engine/battle/types";
+import type { GameState, RankId } from "./types";
+
+/**
+ * 레벨, 경험, 등급(3단계 T28). 기획서 5장, 데이터 명세 9.3 levels·xp.
+ * - 경험은 일이 일어난 때 더한다(gainXp).
+ * - 레벨과 등급은 계절 끝, 공물 정산 다음에 정한다(settleLevels). 등급은 떨어지지 않는다.
+ */
+
+export type RankDef = Content["campaign"]["levels"]["ranks"][number];
+
+/** 공성과 점령이 열리는 등급(기획서 5장 표). */
+export const SIEGE_RANK: RankId = "demon";
+/** 변방 던전이 닫히는 등급(기획서 5장 「등급이 오를 때」). */
+export const FRONTIER_CLOSES_AT: RankId = "fiend";
+
+/** 레벨 L에서 L+1로 가는 데 필요한 경험: xpBase + xpPerLevel × L. */
+export function xpToNext(level: number, content: Content): number {
+  const l = content.campaign.levels;
+  return l.xpBase + l.xpPerLevel * level;
+}
+
+/** 레벨 1에서 그 레벨에 닿기까지의 누적 경험. */
+export function xpForLevel(level: number, content: Content): number {
+  let total = 0;
+  for (let l = 1; l < level; l += 1) total += xpToNext(l, content);
+  return total;
+}
+
+/** 누적 경험으로 닿는 레벨. 레벨에는 끝이 없다(등급만 3단계 범위에서 멈춘다). */
+export function levelForXp(xp: number, content: Content): number {
+  let level = 1;
+  let need = xpToNext(level, content);
+  let left = xp;
+  while (left >= need) {
+    left -= need;
+    level += 1;
+    need = xpToNext(level, content);
+  }
+  return level;
+}
+
+function ranks(content: Content): readonly RankDef[] {
+  return content.campaign.levels.ranks;
+}
+
+/** 그 레벨의 등급: 구간 시작 레벨이 그 레벨 이하인 마지막 등급. */
+export function rankForLevel(level: number, content: Content): RankDef {
+  const list = ranks(content);
+  let found = list[0]!;
+  for (const r of list) {
+    if (r.level <= level) found = r;
+  }
+  return found;
+}
+
+export function rankDef(rank: RankId, content: Content): RankDef {
+  const r = ranks(content).find((x) => x.id === rank);
+  if (r === undefined) throw new Error(`unknown rank ${rank}`);
+  return r;
+}
+
+export function currentRank(state: GameState, content: Content): RankDef {
+  return rankDef(state.lord.rank, content);
+}
+
+function rankIndex(rank: RankId, content: Content): number {
+  return ranks(content).findIndex((x) => x.id === rank);
+}
+
+/** 등급이 기준 등급 이상인가. */
+export function rankAtLeast(rank: RankId, base: RankId, content: Content): boolean {
+  return rankIndex(rank, content) >= rankIndex(base, content);
+}
+
+/** 이전 등급에서 새 등급까지 지나간 등급들(의식 화면이 차례로 보인다). 같으면 빈 배열. */
+export function rankUps(prev: RankId, next: RankId, content: Content): RankId[] {
+  const list = ranks(content);
+  return list.slice(rankIndex(prev, content) + 1, rankIndex(next, content) + 1).map((r) => r.id);
+}
+
+/** 경험을 더한다. state를 직접 바꾼다(호출하는 쪽이 복사본을 넘긴다). 레벨은 계절 끝에 정한다. */
+export function gainXp(state: GameState, amount: number): void {
+  state.lord.xp += amount;
+}
+
+/**
+ * 계절 끝의 경험·레벨·등급 처리. state를 직접 바꾼다.
+ * 1. 연대 veteranThreshold 이상인 부대마다 보조금 veteranUnitPerSeason.
+ * 2. 누적 경험으로 레벨을 정하고, 레벨로 등급을 정한다. 한 계절에 구간 둘을 넘으면 등급도 둘 오른다.
+ */
+export function settleLevels(state: GameState, content: Content): void {
+  const xp = content.campaign.xp;
+  const veterans = state.player.units.filter((u) => u.cohesion >= xp.veteranThreshold).length;
+  gainXp(state, veterans * xp.veteranUnitPerSeason);
+  const level = Math.max(state.lord.level, levelForXp(state.lord.xp, content));
+  const rank = rankForLevel(level, content);
+  state.lord.level = level;
+  if (rankAtLeast(rank.id, state.lord.rank, content)) {
+    state.lord.rank = rank.id;
+  }
+}
+
+/** 동시 정찰 수(기획서 5장 표). */
+export function scoutLimit(state: GameState, content: Content): number {
+  return currentRank(state, content).scouts;
+}
+
+/** 장군을 붙일 수 있는 부대 수. */
+export function generalSlots(state: GameState, content: Content): number {
+  return currentRank(state, content).generalSlots;
+}
+
+/** 병영 등급 상한(기획서 20.1절). 시설 건설(T30)이 읽는다. */
+export function barracksCap(state: GameState, content: Content): number {
+  return currentRank(state, content).barracksCap;
+}
+
+/** 왕국에 원정할 수 있는가. 잔불은 동시 전쟁 0이라 던전만 간다. */
+export function canWar(state: GameState, content: Content): boolean {
+  return currentRank(state, content).wars > 0;
+}
+
+/** 공성을 할 수 있는가. 흉마귀는 야전까지만(기획서 5장). 원정에 공성 붙이기(T31)가 읽는다. */
+export function canSiege(state: GameState, content: Content): boolean {
+  return rankAtLeast(state.lord.rank, SIEGE_RANK, content);
+}
+
+/** 변방 던전이 아직 지도에 있는가. */
+export function frontierOpen(state: GameState, content: Content): boolean {
+  return !rankAtLeast(state.lord.rank, FRONTIER_CLOSES_AT, content);
+}
+
+/** 등급 오라: 플레이어 전투 입력의 모든 부대(예비대 포함) 시작 사기 보정. */
+export function withRankBonus(army: ArmyInput, bonus: number): ArmyInput {
+  if (bonus === 0) return army;
+  return {
+    ...army,
+    units: army.units.map((u) => ({ ...u, rankBonus: bonus })),
+    ...(army.reserves === undefined
+      ? {}
+      : { reserves: army.reserves.map((u) => ({ ...u, rankBonus: bonus })) }),
+  };
+}
+
+/**
+ * 개발·측정용: 군주를 그 등급의 첫 레벨로 올린 상태. 게임 규칙이 아니다.
+ * 정보 가치 측정(T24)처럼 처음부터 왕국과 싸우는 측정 도구가 쓴다.
+ */
+export function atRank(state: GameState, rank: RankId, content: Content): GameState {
+  const def = rankDef(rank, content);
+  return {
+    ...state,
+    lord: { ...state.lord, rank, level: def.level, xp: xpForLevel(def.level, content) },
+  };
+}

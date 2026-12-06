@@ -266,6 +266,35 @@ export const campaignSchema = z.strictObject({
     formationTactic: tacticIdSchema,
   }),
   /** 기획서 10.2절 규모표. guardTopShare는 Q-005의 임시값. */
+  /** 데이터 명세 9.3 levels (3단계 T28). 등급은 레벨 오름차순이다. */
+  levels: z.strictObject({
+    xpBase: z.number(),
+    xpPerLevel: z.number(),
+    ranks: z
+      .array(
+        z.strictObject({
+          id: z.enum(["ember", "fiend", "demon"]),
+          level: z.number().int().min(1),
+          generalSlots: z.number().int().nonnegative(),
+          scouts: z.number().int().nonnegative(),
+          wars: z.number().int().nonnegative(),
+          barracksCap: z.number().int().nonnegative(),
+          moraleBonus: z.number(),
+        }),
+      )
+      .min(1),
+  }),
+  /** 데이터 명세 9.3 xp (3단계 T28). repeatDungeonMult는 기획서 14장의 「같은 계절 재입장은 경험 1/4」. */
+  xp: z.strictObject({
+    frontierDungeon: z.number(),
+    supplyDungeon: z.number(),
+    remnantDungeon: z.number(),
+    repeatDungeonMult: z.number(),
+    fieldWin: z.strictObject({ minor: z.number(), middle: z.number(), major: z.number() }),
+    conquest: z.strictObject({ minor: z.number(), middle: z.number(), major: z.number() }),
+    veteranUnitPerSeason: z.number(),
+    veteranThreshold: z.number(),
+  }),
   /** 능력 하나에서 만든 장군의 나이: 시작 가신, 왕국 장군, 세이브 1 → 2 마이그레이션(3단계 T27, Q-015). */
   generalStartAge: z.number().int(),
   /** 데이터 명세 9.3 siege (3단계 T26). */
