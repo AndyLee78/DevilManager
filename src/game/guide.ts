@@ -1,0 +1,216 @@
+import type { Content } from "@content/schema";
+import { rankAtLeast, rankDef } from "./levels";
+import type { GameState, GeneralState, GuideState } from "./types";
+
+/**
+ * 진행 안내(캠페인 도입 4절). 처음 일어나는 일에만 시작 가신이 한두 줄로 말한다.
+ * 규칙을 바꾸지 않고, 버튼을 잠그지 않는다. 본 것과 끄기는 세이브의 guide에 둔다.
+ * 어떤 안내를 띄울지와 지금 목표는 여기서 계산하고, 화면은 그 결과만 보인다.
+ */
+
+export const GUIDE_IDS = [
+  "hqFirst",
+  "rebellionFirst",
+  "conquestChoice",
+  "siegeFirst",
+  "demonUp",
+  "rankUp",
+  "deployColumns",
+  "deployBoss",
+  "deployOverlap",
+  "cohesionLesson",
+  "cohesionUp",
+  "vassalFirst",
+  "reportFirst",
+  "reportStale",
+  "kingdomWar",
+  "scoutSuggest",
+  "trainingPolicy",
+  "facilities",
+  "rankGoal",
+] as const;
+
+export type GuideId = (typeof GUIDE_IDS)[number];
+
+/** 화자: 전열 가신(배치와 전투), 후열 가신(정찰과 경영). */
+export type GuideSpeaker = "front" | "back";
+
+const SPEAKER: Record<GuideId, GuideSpeaker> = {
+  hqFirst: "back",
+  rebellionFirst: "front",
+  conquestChoice: "back",
+  siegeFirst: "front",
+  demonUp: "back",
+  rankUp: "back",
+  deployColumns: "front",
+  deployBoss: "front",
+  deployOverlap: "front",
+  cohesionLesson: "front",
+  cohesionUp: "front",
+  vassalFirst: "back",
+  reportFirst: "back",
+  reportStale: "back",
+  kingdomWar: "front",
+  scoutSuggest: "back",
+  trainingPolicy: "front",
+  facilities: "back",
+  rankGoal: "back",
+};
+
+/** 안내가 뜨는 화면. 화면 이름은 UI의 것이지만 여기서는 문자열로만 본다. */
+export type GuideView = "hq" | "deploy" | "expedition" | "barracks" | "other";
+
+export function guideState(state: GameState): GuideState {
+  return state.guide ?? { seen: [], off: false };
+}
+
+export function guideSpeaker(id: GuideId): GuideSpeaker {
+  return SPEAKER[id];
+}
+
+function seenSet(state: GameState): Set<string> {
+  return new Set(guideState(state).seen);
+}
+
+/** 안내마다 계기. 화면과 상태만 본다. */
+function triggered(
+  id: GuideId,
+  state: GameState,
+  view: GuideView,
+  seen: ReadonlySet<string>,
+  content: Content,
+): boolean {
+  const exp = state.expedition;
+  const reports = Object.values(state.intel);
+  switch (id) {
+    case "hqFirst":
+      return view === "hq";
+    case "rebellionFirst":
+      return state.rebellions.length > 0;
+    case "conquestChoice":
+      return exp?.phase === "conquest";
+    case "siegeFirst":
+      return exp?.phase === "siege";
+    case "demonUp":
+      return rankAtLeast(state.lord.rank, "demon", content);
+    case "rankUp":
+      return rankAtLeast(state.lord.rank, "fiend", content);
+    case "deployColumns":
+      return view === "deploy";
+    case "deployBoss":
+      return view === "deploy" && exp?.targetKind === "dungeon" && exp.phase === "battle";
+    case "deployOverlap":
+      return view === "deploy";
+    case "cohesionLesson":
+      return view === "expedition" && exp?.result?.won === false;
+    case "cohesionUp":
+      return view === "expedition" && exp?.result?.won === true;
+    case "vassalFirst":
+      return Object.values(state.territories).some((t) => t.status === "vassal");
+    case "reportFirst":
+      return reports.length > 0;
+    case "reportStale":
+      // 계절이 바뀌어 등급이 내려간 리포트(발각으로 낮게 찍힌 것은 빼려고 찍은 계절과 비교한다).
+      return reports.some(
+        (r) =>
+          r.level < r.takenLevel &&
+          (r.takenAt.year !== state.clock.year || r.takenAt.season !== state.clock.season),
+      );
+    case "kingdomWar":
+      return view === "hq" && seen.has("rankUp") && rankAtLeast(state.lord.rank, "fiend", content);
+    case "scoutSuggest":
+      return (
+        view === "hq" &&
+        reports.length === 0 &&
+        state.pendingScouts.length === 0 &&
+        state.decisionsLeft > 0 &&
+        (exp === null || exp.phase === "done") &&
+        Object.values(state.dungeons).some((d) => d.lastRewardAt !== null)
+      );
+    case "trainingPolicy":
+      return (
+        state.clock.year > content.campaign.start.year ||
+        state.clock.season > 0 ||
+        view === "barracks"
+      );
+    case "facilities":
+      return view === "barracks";
+    case "rankGoal":
+      return state.lord.rank === "ember" && state.lord.level >= 3;
+  }
+}
+
+/** 지금 띄울 안내. 끄였거나 띄울 것이 없으면 undefined. GUIDE_IDS 순서가 우선순위다. */
+export function nextGuide(
+  state: GameState,
+  view: GuideView,
+  content: Content,
+): GuideId | undefined {
+  const g = guideState(state);
+  if (g.off) return undefined;
+  const seen = seenSet(state);
+  return GUIDE_IDS.find((id) => !seen.has(id) && triggered(id, state, view, seen, content));
+}
+
+function withGuide(state: GameState, guide: GuideState): GameState {
+  return { ...state, guide };
+}
+
+/** 안내를 본 것으로 남긴다. */
+export function markGuideSeen(state: GameState, id: GuideId): GameState {
+  const g = guideState(state);
+  if (g.seen.includes(id)) return state;
+  return withGuide(state, { ...g, seen: [...g.seen, id] });
+}
+
+export function setGuideOff(state: GameState, off: boolean): GameState {
+  return withGuide(state, { ...guideState(state), off });
+}
+
+/** 안내 다시 보기: 본 기록을 지우고 켠다. */
+export function resetGuide(state: GameState): GameState {
+  return withGuide(state, { seen: [], off: false });
+}
+
+/** 화자가 될 장군: 시작 가신 중 그 열의 현역, 없으면 아무 현역. 없으면 undefined. */
+export function guideSpeakerGeneral(
+  state: GameState,
+  speaker: GuideSpeaker,
+): GeneralState | undefined {
+  const active = state.player.generals.filter((g) => !g.retired);
+  const row = speaker === "front" ? "F" : "B";
+  return (
+    active.find((g) => g.origin === "retainer" && g.naturalRow === row) ??
+    active.find((g) => g.origin === "retainer") ??
+    active[0]
+  );
+}
+
+export type GoalKey =
+  | "goal.ember"
+  | "goal.fiend"
+  | "goal.demonFirst"
+  | "goal.demonMore"
+  | "goal.demonDone"
+  | "goal.rebellion";
+
+/** 지금 목표 한 줄(캠페인 도입 4절 「지금 목표 줄」). 문자열 키와 인자. */
+export function currentGoal(
+  state: GameState,
+  content: Content,
+): { key: GoalKey; params: Record<string, number> } {
+  if (state.rebellions.length > 0) return { key: "goal.rebellion", params: {} };
+  const level = state.lord.level;
+  if (!rankAtLeast(state.lord.rank, "fiend", content)) {
+    return { key: "goal.ember", params: { level, need: rankDef("fiend", content).level } };
+  }
+  if (!rankAtLeast(state.lord.rank, "demon", content)) {
+    return { key: "goal.fiend", params: { level, need: rankDef("demon", content).level } };
+  }
+  const owned = Object.keys(state.territories).length;
+  if (owned === 0) return { key: "goal.demonFirst", params: {} };
+  const left = content.kingdoms.filter((k) => state.territories[k.id] === undefined).length;
+  return left > 0
+    ? { key: "goal.demonMore", params: { n: left } }
+    : { key: "goal.demonDone", params: {} };
+}

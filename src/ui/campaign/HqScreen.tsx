@@ -6,6 +6,7 @@ import type { GameState } from "@game/types";
 import { Bar, MenuItem, Win } from "@ui/theme/Win";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 import { clockText, money, placeName, signed } from "./format";
+import { GuideToggles } from "./Guide";
 
 /**
  * 본부(2단계 T21): 소식, 수지, 큰 결정, 기다리는 일, 계절 끝내기.
@@ -88,6 +89,7 @@ function Lord({ game }: { game: GameState }) {
           )}
         </div>
       </div>
+      <GuideToggles game={game} />
     </Win>
   );
 }
