@@ -150,7 +150,11 @@ describe("세월 넘기기 점령 방침", () => {
     const vassals = r.state.territories;
     const ids = Object.keys(vassals).filter((id) => vassals[id]!.status === "vassal");
     expect(ids.length).toBeGreaterThan(0);
-    for (const id of ids) expect(vassals[id]!.garrison).toHaveLength(2);
+    // 마지막 계절에 막 속국이 된 곳은 원정 부대가 돌아온 다음 계절에 주둔을 채운다(지도 12국, T50).
+    const before = new Set(r.seasons.at(-2)!.territories.map((t) => t.id));
+    for (const id of ids.filter((x) => before.has(x))) {
+      expect(vassals[id]!.garrison, id).toHaveLength(2);
+    }
     // 첫 속국이 생긴 뒤에도 싸움이 있다.
     const first = r.seasons.findIndex((s) => s.territories.some((t) => t.status === "vassal"));
     expect(first).toBeGreaterThanOrEqual(0);

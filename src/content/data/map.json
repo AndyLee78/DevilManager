@@ -1,12 +1,23 @@
 {
   "nodes": [
-    { "id": "home", "kind": "home", "x": 22, "y": 60 },
-    { "id": "edel", "kind": "kingdom", "x": 16, "y": 22 },
-    { "id": "bern", "kind": "kingdom", "x": 48, "y": 50 },
-    { "id": "kron", "kind": "kingdom", "x": 80, "y": 30 },
-    { "id": "ruinedWatch", "kind": "dungeon", "x": 34, "y": 84 },
-    { "id": "jackalDen", "kind": "dungeon", "x": 12, "y": 86 },
-    { "id": "kronCanal", "kind": "dungeon", "x": 72, "y": 74 }
+    { "id": "home", "kind": "home", "x": 12, "y": 48 },
+    { "id": "edel", "kind": "kingdom", "x": 7, "y": 16 },
+    { "id": "bern", "kind": "kingdom", "x": 28, "y": 44 },
+    { "id": "kron", "kind": "kingdom", "x": 42, "y": 18 },
+    { "id": "rin", "kind": "kingdom", "x": 44, "y": 50 },
+    { "id": "sael", "kind": "kingdom", "x": 24, "y": 80 },
+    { "id": "harmat", "kind": "kingdom", "x": 60, "y": 22 },
+    { "id": "meridan", "kind": "kingdom", "x": 44, "y": 74 },
+    { "id": "ostera", "kind": "kingdom", "x": 60, "y": 58 },
+    { "id": "baien", "kind": "kingdom", "x": 62, "y": 84 },
+    { "id": "arden", "kind": "kingdom", "x": 78, "y": 40 },
+    { "id": "isparen", "kind": "kingdom", "x": 82, "y": 66 },
+    { "id": "garnos", "kind": "kingdom", "x": 82, "y": 12 },
+    { "id": "ruinedWatch", "kind": "dungeon", "x": 20, "y": 26 },
+    { "id": "jackalDen", "kind": "dungeon", "x": 4, "y": 66 },
+    { "id": "kronCanal", "kind": "dungeon", "x": 38, "y": 31 },
+    { "id": "saelSeaRoad", "kind": "dungeon", "x": 15, "y": 68 },
+    { "id": "meridanCaravan", "kind": "dungeon", "x": 33, "y": 60 }
   ],
   "edges": [
     { "a": "home", "b": "ruinedWatch", "weeks": 1 },
@@ -15,6 +26,25 @@
     { "a": "home", "b": "bern", "weeks": 1 },
     { "a": "bern", "b": "kron", "weeks": 2 },
     { "a": "bern", "b": "kronCanal", "weeks": 1 },
-    { "a": "kron", "b": "kronCanal", "weeks": 1 }
+    { "a": "kron", "b": "kronCanal", "weeks": 1 },
+    { "a": "home", "b": "sael", "weeks": 2 },
+    { "a": "home", "b": "saelSeaRoad", "weeks": 1 },
+    { "a": "sael", "b": "saelSeaRoad", "weeks": 1 },
+    { "a": "bern", "b": "rin", "weeks": 1 },
+    { "a": "bern", "b": "meridanCaravan", "weeks": 1 },
+    { "a": "meridan", "b": "meridanCaravan", "weeks": 1 },
+    { "a": "sael", "b": "meridan", "weeks": 2 },
+    { "a": "kron", "b": "harmat", "weeks": 2 },
+    { "a": "rin", "b": "harmat", "weeks": 1 },
+    { "a": "rin", "b": "ostera", "weeks": 2 },
+    { "a": "meridan", "b": "ostera", "weeks": 1 },
+    { "a": "meridan", "b": "baien", "weeks": 2 },
+    { "a": "ostera", "b": "baien", "weeks": 1 },
+    { "a": "harmat", "b": "garnos", "weeks": 2 },
+    { "a": "harmat", "b": "arden", "weeks": 2 },
+    { "a": "ostera", "b": "arden", "weeks": 1 },
+    { "a": "garnos", "b": "arden", "weeks": 2 },
+    { "a": "baien", "b": "isparen", "weeks": 2 },
+    { "a": "arden", "b": "isparen", "weeks": 2 }
   ]
 }

@@ -189,6 +189,44 @@ describe("등급 제한 거부", () => {
     expect(lock(at("fiend"), "kronCanal").locked).toBeUndefined();
   });
 
+  it("중견국은 악마부터, 강국은 이 단계에서 열리지 않는다 (5단계 T50)", () => {
+    // 길로 닿게 하려고 사이의 왕국을 속국으로 둔다(인접 규칙은 그대로).
+    const reach = (rank: RankId, ...ids: string[]) => {
+      const s = at(rank);
+      for (const id of ids) {
+        s.territories[id] = {
+          kingdomId: id,
+          status: "vassal",
+          since: { ...s.clock },
+          garrison: [],
+        };
+      }
+      return s;
+    };
+    const lock = (s: GameState, id: string) =>
+      mapView(s, content).nodes.find((n) => n.id === id)!.locked;
+    // 약소국 린은 흉마귀부터.
+    expect(declare(reach("fiend", "bern"), { kind: "kingdom", id: "rin" }).ok).toBe(true);
+    // 중견국 하르마트: 흉마귀는 거부, 악마는 허용.
+    expect(declare(reach("fiend", "bern", "rin"), { kind: "kingdom", id: "harmat" })).toEqual({
+      ok: false,
+      error: "rankTooLowForSize",
+    });
+    expect(lock(reach("fiend", "bern", "rin"), "harmat")).toBe("rankTooLowForSize");
+    expect(declare(reach("demon", "bern", "rin"), { kind: "kingdom", id: "harmat" }).ok).toBe(true);
+    expect(lock(reach("demon", "bern", "rin"), "harmat")).toBeUndefined();
+    // 강국 아르덴: 악마(이 단계의 최고 등급)에서도 거부.
+    expect(
+      declare(reach("demon", "bern", "rin", "harmat"), { kind: "kingdom", id: "arden" }),
+    ).toEqual({ ok: false, error: "rankTooLowForSize" });
+    expect(lock(reach("demon", "bern", "rin", "harmat"), "arden")).toBe("rankTooLowForSize");
+    // 이어지지 않은 중견국은 악마라도 인접 규칙으로 막힌다.
+    expect(declare(at("demon"), { kind: "kingdom", id: "harmat" })).toEqual({
+      ok: false,
+      error: "notAdjacent",
+    });
+  });
+
   it("공성은 악마부터다", () => {
     expect(canSiege(newGame(1, content), content)).toBe(false);
     expect(canSiege(at("fiend"), content)).toBe(false);

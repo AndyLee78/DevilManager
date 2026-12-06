@@ -96,7 +96,8 @@ describe("소식 (기획서 11.4절)", () => {
     const expected: Record<string, number> = { edel: 0.6, bern: 0.5, kron: 0.45 };
     const hit: Record<string, number> = { edel: 0, bern: 0, kron: 0 };
     const seen: Record<string, number> = { edel: 0, bern: 0, kron: 0 };
-    for (let seed = 1; seed <= 600; seed += 1) {
+    // 왕국이 12개라(T50) 세 나라의 경향 소식이 줄어 표본을 늘렸다.
+    for (let seed = 1; seed <= 900; seed += 1) {
       const s1 = endSeason(newGame(seed, content), content);
       const s2 = endSeason(s1, content);
       for (const it of s1.news) {

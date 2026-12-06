@@ -31,7 +31,7 @@ import { awayOnExpedition } from "./expeditionRoster";
 import { currentLevel, powerGauge, unitsGauge } from "./intel";
 import { bestAgainstSnapshot, counterTactic, tacticFormation } from "./intelPolicy";
 import { activeGenerals, ageAllGenerals } from "./generals";
-import { canSiege, canWar, frontierOpen } from "./levels";
+import { canSiege, canWar, frontierOpen, kingdomSizeOpen } from "./levels";
 import type { Result } from "./result";
 import { isAdjacent } from "./territory";
 import {
@@ -205,6 +205,11 @@ function sameSeason(a: Clock, b: Clock): boolean {
   return a.year === b.year && a.season === b.season;
 }
 
+/** 원정을 선포할 수 있는 왕국인가: 이어져 있고 규모가 지금 등급에서 열렸다(T50). */
+function declarable(state: GameState, id: string, content: Content): boolean {
+  return isAdjacent(state, id, content) && kingdomSizeOpen(state, id, content);
+}
+
 function orElse(r: Result<GameState>, fallback: GameState): GameState {
   return r.ok ? r.state : fallback;
 }
@@ -213,7 +218,7 @@ function orElse(r: Result<GameState>, fallback: GameState): GameState {
 function weakestKingdom(state: GameState, content: Content): string | undefined {
   const candidates = content.kingdoms
     .map((k) => k.id)
-    .filter((id) => !foughtThisSeason(state, id) && isAdjacent(state, id, content));
+    .filter((id) => !foughtThisSeason(state, id) && declarable(state, id, content));
   let best: string | undefined;
   let bestPower = Infinity;
   for (const id of candidates) {
@@ -264,7 +269,7 @@ function seasonIndex(c: Clock): number {
  * 3단계 T32부터 본거지나 영지와 이어진 왕국만 칠 수 있다(기획서 10.3절, Q-020).
  */
 function rotationTarget(state: GameState, content: Content, offset = 0): string {
-  const ids = content.kingdoms.map((k) => k.id).filter((id) => isAdjacent(state, id, content));
+  const ids = content.kingdoms.map((k) => k.id).filter((id) => declarable(state, id, content));
   return ids[(seasonIndex(state.clock) + offset) % ids.length]!;
 }
 
@@ -289,7 +294,7 @@ function scoutStale(state: GameState, content: Content): GameState {
     .filter(
       (k) =>
         state.territories[k] === undefined &&
-        isAdjacent(state, k, content) &&
+        declarable(state, k, content) &&
         currentLevel(state, k) < FIGHT_LEVEL,
     )
     .sort(

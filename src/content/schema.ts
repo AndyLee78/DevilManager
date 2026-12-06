@@ -484,6 +484,15 @@ export const campaignSchema = z.strictObject({
         }),
       )
       .min(1),
+    /**
+     * 규모별로 원정을 선포할 수 있는 첫 등급(5단계 T50, 기획서 5장 표).
+     * 강국은 대악마부터인데 그 등급이 아직 데이터에 없어 null(열리지 않음)이다.
+     */
+    kingdomSizeRank: z.strictObject({
+      minor: z.enum(["ember", "fiend", "demon"]).nullable(),
+      middle: z.enum(["ember", "fiend", "demon"]).nullable(),
+      major: z.enum(["ember", "fiend", "demon"]).nullable(),
+    }),
   }),
   /** 데이터 명세 9.3 xp (3단계 T28). repeatDungeonMult는 기획서 14장의 「같은 계절 재입장은 경험 1/4」. */
   xp: z.strictObject({

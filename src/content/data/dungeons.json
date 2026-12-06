@@ -62,5 +62,49 @@
       ]
     },
     "reward": { "tribute": 0 }
+  },
+  {
+    "id": "saelSeaRoad",
+    "kind": "supply",
+    "targetKingdom": "sael",
+    "army": {
+      "bossCell": "M4",
+      "units": [
+        { "cell": "F2", "troop": "shield", "ability": 51, "cohesion": 32 },
+        { "cell": "F4", "troop": "shield", "ability": 53, "cohesion": 36 },
+        { "cell": "F6", "troop": "shield", "ability": 50, "cohesion": 30 },
+        { "cell": "M3", "troop": "priest", "ability": 52, "cohesion": 34 },
+        { "cell": "M4", "troop": "priest", "ability": 55, "cohesion": 40 },
+        { "cell": "M5", "troop": "priest", "ability": 51, "cohesion": 33 },
+        { "cell": "B1", "troop": "archer", "ability": 50, "cohesion": 31 },
+        { "cell": "B3", "troop": "archer", "ability": 52, "cohesion": 35 },
+        { "cell": "B4", "troop": "archer", "ability": 54, "cohesion": 38 },
+        { "cell": "B5", "troop": "archer", "ability": 52, "cohesion": 34 },
+        { "cell": "B7", "troop": "archer", "ability": 50, "cohesion": 30 }
+      ]
+    },
+    "reward": { "tribute": 0 }
+  },
+  {
+    "id": "meridanCaravan",
+    "kind": "supply",
+    "targetKingdom": "meridan",
+    "army": {
+      "bossCell": "M4",
+      "units": [
+        { "cell": "F2", "troop": "shield", "ability": 59, "cohesion": 42 },
+        { "cell": "F4", "troop": "shield", "ability": 61, "cohesion": 46 },
+        { "cell": "F6", "troop": "shield", "ability": 58, "cohesion": 40 },
+        { "cell": "M3", "troop": "priest", "ability": 60, "cohesion": 44 },
+        { "cell": "M4", "troop": "priest", "ability": 63, "cohesion": 50 },
+        { "cell": "M5", "troop": "priest", "ability": 59, "cohesion": 43 },
+        { "cell": "B1", "troop": "archer", "ability": 58, "cohesion": 41 },
+        { "cell": "B3", "troop": "archer", "ability": 60, "cohesion": 45 },
+        { "cell": "B4", "troop": "archer", "ability": 62, "cohesion": 48 },
+        { "cell": "B5", "troop": "archer", "ability": 60, "cohesion": 44 },
+        { "cell": "B7", "troop": "archer", "ability": 58, "cohesion": 40 }
+      ]
+    },
+    "reward": { "tribute": 0 }
   }
 ]

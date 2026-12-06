@@ -51,12 +51,69 @@ describe("캠페인 콘텐츠", () => {
     expect(weeks("kron", "kronCanal")).toBe(1);
   });
 
-  it("왕국: 약소국 3개, 문화는 작업 지시서대로", () => {
-    const byId = Object.fromEntries(content.kingdoms.map((k) => [k.id, k]));
-    expect(byId.edel?.cultures).toEqual(["horse"]);
-    expect(byId.bern?.cultures).toEqual(["knight"]);
-    expect(byId.kron?.cultures).toEqual(["arcane", "merchant"]);
-    for (const k of content.kingdoms) expect(k.size).toBe("minor");
+  it("지도 12국: 왕국끼리의 길만으로 모든 왕국에 닿고, 중견·강국은 본거지와 바로 잇지 않는다 (T50)", () => {
+    const size = new Map(content.kingdoms.map((k) => [k.id, k.size]));
+    for (const e of content.map.edges) {
+      expect(e.weeks).toBeGreaterThanOrEqual(1);
+      expect(e.weeks).toBeLessThanOrEqual(3);
+    }
+    // 원정은 본거지나 영지와 바로 이어진 왕국에만 선포한다(10.3절). 던전을 거치지 않고 왕국을 하나씩
+    // 점령해 나가면 모든 왕국에 닿아야 한다.
+    const owned = new Set(["home"]);
+    let grew = true;
+    while (grew) {
+      grew = false;
+      for (const e of content.map.edges) {
+        for (const [from, to] of [
+          [e.a, e.b],
+          [e.b, e.a],
+        ] as const) {
+          if (owned.has(from) && size.has(to) && !owned.has(to)) {
+            owned.add(to);
+            grew = true;
+          }
+        }
+      }
+    }
+    expect(owned.size).toBe(content.kingdoms.length + 1);
+    const homeNeighbors = content.map.edges
+      .filter((e) => e.a === "home" || e.b === "home")
+      .map((e) => (e.a === "home" ? e.b : e.a))
+      .filter((id) => size.has(id));
+    for (const id of homeNeighbors) expect(size.get(id), id).toBe("minor");
+    // 보급로 던전은 노리는 왕국과 길 하나로 잇는다.
+    for (const d of content.dungeons.filter((x) => x.kind === "supply")) {
+      const t = d.targetKingdom!;
+      expect(
+        content.map.edges.some((e) => (e.a === d.id && e.b === t) || (e.a === t && e.b === d.id)),
+        d.id,
+      ).toBe(true);
+    }
+  });
+
+  it("왕국: 12개(약소 5, 중견 4, 강국 3), 규모와 문화는 세계관-이름 4절 표대로 (T50)", () => {
+    const table: Record<string, [string, string[]]> = {
+      edel: ["minor", ["horse"]],
+      bern: ["minor", ["knight"]],
+      kron: ["minor", ["arcane", "merchant"]],
+      rin: ["minor", ["knight", "mountain"]],
+      sael: ["minor", ["sea"]],
+      harmat: ["middle", ["mountain"]],
+      meridan: ["middle", ["merchant"]],
+      ostera: ["middle", ["theocracy"]],
+      baien: ["middle", ["arcane", "sea"]],
+      arden: ["major", ["knight", "theocracy"]],
+      isparen: ["major", ["merchant", "sea"]],
+      garnos: ["major", ["horse", "mountain"]],
+    };
+    expect(content.kingdoms.map((k) => k.id).sort()).toEqual(Object.keys(table).sort());
+    // 생산과 성벽은 기획서 10.2절 규모표.
+    const byScale = { minor: [60, 10], middle: [100, 20], major: [160, 30] } as const;
+    for (const k of content.kingdoms) {
+      expect([k.size, k.cultures], k.id).toEqual(table[k.id]);
+      expect([k.production, k.wall], k.id).toEqual(byScale[k.size]);
+    }
+    expect(new Set(content.kingdoms.map((k) => k.seed)).size).toBe(content.kingdoms.length);
   });
 
   it("던전: 우두머리 칸에 부대가 있고 칸이 겹치지 않는다", () => {
@@ -71,12 +128,15 @@ describe("캠페인 콘텐츠", () => {
     }
   });
 
-  it("던전: 보급로 던전은 크론을 노리고 능력 50~55", () => {
+  it("던전: 보급로 던전은 크론·사엘·메리단을 노린다. 약소국 길은 능력 50~55, 메리단은 58~63 (T50)", () => {
     const supply = content.dungeons.filter((d) => d.kind === "supply");
-    expect(supply.map((d) => d.targetKingdom)).toEqual(["kron"]);
-    for (const u of supply[0]!.army.units) {
-      expect(u.ability).toBeGreaterThanOrEqual(50);
-      expect(u.ability).toBeLessThanOrEqual(55);
+    expect(supply.map((d) => d.targetKingdom)).toEqual(["kron", "sael", "meridan"]);
+    for (const d of supply) {
+      const [lo, hi] = d.targetKingdom === "meridan" ? [58, 63] : [50, 55];
+      for (const u of d.army.units) {
+        expect(u.ability, d.id).toBeGreaterThanOrEqual(lo);
+        expect(u.ability, d.id).toBeLessThanOrEqual(hi);
+      }
     }
   });
 

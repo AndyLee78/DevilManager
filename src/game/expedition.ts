@@ -23,7 +23,15 @@ import { interruptCourtship } from "./courtship";
 import { familyAuras, startMoraleBonus } from "./family";
 import { addNews } from "./news";
 import { kingdomContext, onDeclared, weeklyShift } from "./kingdomAi";
-import { canSiege, canWar, currentRank, frontierOpen, gainXp, withRankBonus } from "./levels";
+import {
+  canSiege,
+  canWar,
+  currentRank,
+  frontierOpen,
+  gainXp,
+  kingdomSizeOpen,
+  withRankBonus,
+} from "./levels";
 import { fail, ok, type Result } from "./result";
 import { endSeason } from "./season";
 import type {
@@ -167,6 +175,9 @@ export function declareExpedition(
   }
   // 등급 제한(3단계 T28): 잔불은 왕국에 원정하지 못하고, 변방 던전은 흉마귀부터 닫힌다.
   if (target.kind === "kingdom" && !canWar(state, content)) return fail("rankNoWar");
+  if (target.kind === "kingdom" && !kingdomSizeOpen(state, target.id, content)) {
+    return fail("rankTooLowForSize");
+  }
   // 영지는 원정 대상이 아니고, 본거지나 영지와 길로 이어진 왕국만 칠 수 있다(기획서 10.3절, T32).
   if (target.kind === "kingdom" && isTerritory(state, target.id)) return fail("ownTerritory");
   if (target.kind === "kingdom" && !isAdjacent(state, target.id, content)) {

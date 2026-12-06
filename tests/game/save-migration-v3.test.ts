@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { loadContent } from "@content/load";
+import { prototypeContent } from "../helpers/prototypeWorld";
 import { autoRun } from "@game/autoplay";
 import { CURRENT_SAVE_VERSION, migrate } from "@game/migrations";
 import { migrateV2toV3 } from "@game/migrations/v2to3";
@@ -17,7 +18,8 @@ import type { GameState } from "@game/types";
  * 다시 뽑았다. 3단계 코드는 반란으로 독립한 영지의 주둔 부대가 돌아와도 편성에 넣지 않아 10칸으로 싸웠다.
  */
 
-const content = loadContent();
+// 골든 세이브는 3국 지도의 코드로 만들었으므로 같은 지도로 돌린다(5단계 T50). 12국 올리기는 v6 테스트가 본다.
+const content = prototypeContent(loadContent());
 const DIR = "tests/fixtures/saves";
 type Raw = Record<string, unknown>;
 
