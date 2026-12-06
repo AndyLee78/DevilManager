@@ -25,7 +25,7 @@ import { newGame } from "@game/newGame";
 import type { Result } from "@game/result";
 import { AUTO_SLOT, shouldAutosave } from "@game/save";
 import { applyDecision, endSeason, setDrill } from "@game/season";
-import type { ConstructionKind, DrillPolicy, GameState, RankId } from "@game/types";
+import type { ConstructionKind, DrillPolicy, GameState, LineageId, RankId } from "@game/types";
 import { setPortraitFiles } from "@render/art/portrait";
 import { useBattleStore } from "@ui/battle/battleStore";
 import { portraitUrl } from "@ui/theme/portraitUrl";
@@ -63,7 +63,7 @@ interface CampaignStore {
   /** 등급 상승 의식(3단계 T34). 계절 끝에 등급이 오르면 채우고, 받들면 비운다. */
   rankUp: { from: RankId; to: RankId; level: number } | null;
   dismissRankUp: () => void;
-  start: (seed: number) => void;
+  start: (seed: number, lineage?: LineageId) => void;
   /** 개발 도구(T23): 세월 넘기기 결과나 불러온 JSON으로 상태를 바꾼다. 자동 저장하지 않는다. */
   replaceGame: (game: GameState) => void;
   continueAuto: () => Promise<boolean>;
@@ -131,9 +131,9 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
     dismissRankUp: () => {
       set({ rankUp: null });
     },
-    start: (seed) => {
+    start: (seed, lineage) => {
       set({
-        game: newGame(seed, content),
+        game: newGame(seed, content, lineage),
         screen: "hq",
         selected: null,
         error: null,

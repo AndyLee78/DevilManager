@@ -46,24 +46,34 @@ describe("newGame (작업 지시서 T14)", () => {
 
   it("시작 상태: 공물, 시계, 결정 수, 시설 (기획서 9장, 4.1절)", () => {
     const s = newGame(7, content);
-    expect(s.saveVersion).toBe(2);
+    expect(s.saveVersion).toBe(3);
     expect(s.tribute).toBe(campaign.start.tribute);
     expect(s.clock).toEqual({ year: campaign.start.year, season: 0, week: 0 });
     expect(s.decisionsLeft).toBe(campaign.season.decisions);
     expect(s.player.facilities).toEqual(campaign.start.facilities);
     expect(s.expedition).toBeNull();
     expect(s.intel).toEqual({});
-    // 3단계 T27: 레벨 1, 경험 0, 잔불, 위협도 0, 영지 없음, 공사 없음.
-    expect(s.lord).toEqual({ level: 1, xp: 0, rank: "ember", threat: 0 });
+    // 3단계 T27: 레벨 1, 경험 0, 잔불, 위협도 0, 영지 없음, 공사 없음. T37: 기본 출신은 잿불.
+    expect(s.lord).toEqual({
+      level: 1,
+      xp: 0,
+      rank: "ember",
+      threat: 0,
+      lineage: campaign.lineageDefault,
+      freeScout: false,
+    });
     expect(s.territories).toEqual({});
     expect(s.construction).toBeNull();
     expect(s.rngState).toHaveLength(4);
     expect(Object.keys(s.dungeons).sort()).toEqual(content.dungeons.map((d) => d.id).sort());
   });
 
+  // 출신이 더하는 부대(T37)는 맨 뒤에 붙는다. 그 검사는 tests/game/lineage.test.ts.
   it("시작 로스터: 방패대 4, 사제대 4, 궁대 3, 능력 40~46, 연대 15~25", () => {
+    const base = Object.values(campaign.start.roster).reduce((a, n) => a + n, 0);
     for (let seed = 1; seed <= 50; seed += 1) {
-      const { units, generals, formation } = newGame(seed, content).player;
+      const { units: all, generals, formation } = newGame(seed, content).player;
+      const units = all.slice(0, base);
       const counts: Record<string, number> = {};
       for (const u of units) counts[u.troop] = (counts[u.troop] ?? 0) + 1;
       expect(counts).toEqual(campaign.start.roster);
@@ -92,7 +102,7 @@ describe("newGame (작업 지시서 T14)", () => {
           retired: false,
         });
       }
-      expectValidFormation(formation, units);
+      expectValidFormation(formation, all);
     }
   });
 

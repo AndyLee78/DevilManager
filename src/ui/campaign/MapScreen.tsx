@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { t } from "@content/text";
 import { mapView, type MapNodeView, type MapView } from "@game/forecast";
-import { detectChance, type ScoutMode } from "@game/intel";
+import { detectChance, scoutCost, type ScoutMode } from "@game/intel";
 import { scoutLimit } from "@game/levels";
 import { dungeonDef } from "@game/territory";
 import type { GameState } from "@game/types";
@@ -121,8 +121,10 @@ function MapCanvas({ view }: { view: MapView }) {
 
 function ScoutConfirm({ id, mode, onDone }: { id: string; mode: ScoutMode; onDone: () => void }) {
   const scout = useCampaignStore((s) => s.scout);
+  const game = useCampaignStore((s) => s.game);
   const content = campaignContent();
   const spec = content.campaign.intel[mode];
+  const cost = game === null ? spec.cost : scoutCost(game, mode, content);
   const result =
     mode === "scout"
       ? t("ui.scout.resultGain", {
@@ -136,7 +138,7 @@ function ScoutConfirm({ id, mode, onDone }: { id: string; mode: ScoutMode; onDon
         {t("ui.scout.summary", {
           target: placeName(id),
           mode: t(`scout.mode.${mode}`),
-          cost: spec.cost,
+          cost,
         })}
       </div>
       <div>

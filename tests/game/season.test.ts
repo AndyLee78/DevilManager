@@ -116,8 +116,9 @@ describe("계절 턴 (작업 지시서 T15)", () => {
 });
 
 describe("공물 정산 (기획서 20.1절)", () => {
+  // 출신 보정이 로스터와 시설을 바꾸지 않는 그림자(T37)로 기획서 9장의 시작 그대로 본다.
   it("내역이 log에 남고, 합이 변화량과 같다. 시작 계절 흑자는 100 − 71 = 29", () => {
-    const s = newGame(1, content);
+    const s = newGame(1, content, "shadow");
     const next = endSeason(s, content);
     const added = next.log.filter((e) => e.when.season === 0 && e.when.year === 1);
     const sum = added.reduce((a, e) => a + e.amount, 0);

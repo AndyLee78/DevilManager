@@ -203,11 +203,18 @@ export interface LedgerEntry {
 /** 데이터 명세 9.4. 3단계 범위는 악마까지다. */
 export type RankId = "ember" | "fiend" | "demon";
 
+/** 군주 출신 혈족(4단계 T37, 기획서 5.1절). */
+export type LineageId = "ember" | "ironhorn" | "shadow" | "windmane";
+
 export interface LordState {
   level: number;
   xp: number;
   rank: RankId;
   threat: number;
+  /** 출신 혈족(T37). 군주 능력과 혈통 특성은 출신과 등급에서 계산한다(lineage.ts). */
+  lineage: LineageId;
+  /** 그림자 혈족의 「첫 정찰 비용 없음」이 남아 있는가(T37). */
+  freeScout: boolean;
 }
 
 export type ConstructionKind = "training" | "barracks" | "wall";
@@ -235,7 +242,7 @@ export interface TerritoryState {
 }
 
 export interface GameState {
-  saveVersion: 2;
+  saveVersion: 3;
   seed: number;
   rngState: number[];
   clock: Clock;

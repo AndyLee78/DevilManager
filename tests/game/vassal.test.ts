@@ -83,8 +83,10 @@ describe("주둔 (작업 지시서 T33)", () => {
     expect(s.decisionsLeft).toBe(s0.decisionsLeft);
     const now = Object.values(s.player.formation.cells) as string[];
     for (const id of pick) expect(now).not.toContain(id);
-    // 시작 로스터는 11개라 빈 칸을 채울 부대가 없다.
-    expect(now).toHaveLength(fielded.length - pick.length);
+    // 빈 칸은 남은 부대(잿불 시작은 예비대 1개)로 채운다. 모자라면 빈 칸으로 둔다.
+    const spare = s0.player.formation.reserves.length;
+    expect(now).toHaveLength(fielded.length - pick.length + Math.min(spare, pick.length));
+    for (const id of s0.player.formation.reserves.slice(0, pick.length)) expect(now).toContain(id);
 
     const six = s0.player.units.slice(0, 6).map((x) => x.id);
     expect(setGarrison(s0, V, six, content)).toEqual({ ok: false, error: "garrisonFull" });

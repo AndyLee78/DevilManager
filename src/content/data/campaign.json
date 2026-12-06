@@ -103,6 +103,43 @@
     },
     "formationTactic": "bulwark"
   },
+  "lineages": [
+    {
+      "id": "ember",
+      "trait": "spear",
+      "culture": "knight",
+      "profileTroop": "archer",
+      "mainNeg": false,
+      "start": { "extraUnit": { "troop": "archer", "cohesion": 30 } }
+    },
+    {
+      "id": "ironhorn",
+      "trait": "fortress",
+      "culture": "mountain",
+      "profileTroop": "shield",
+      "mainNeg": false,
+      "start": { "barracks": 1 }
+    },
+    {
+      "id": "shadow",
+      "trait": "arcana",
+      "culture": "arcane",
+      "profileTroop": "priest",
+      "mainNeg": true,
+      "start": { "freeFirstScout": true }
+    },
+    {
+      "id": "windmane",
+      "trait": "riding",
+      "culture": "horse",
+      "profileTroop": "cavalry",
+      "mainNeg": false,
+      "start": { "extraUnit": { "troop": "cavalry" } }
+    }
+  ],
+  "lineageDefault": "ember",
+  "lineageLegacy": "ironhorn",
+  "lordProfile": { "main": 70, "other": 55, "perRankStep": 3 },
   "levels": {
     "xpBase": 60,
     "xpPerLevel": 12,

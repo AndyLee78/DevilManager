@@ -1,6 +1,7 @@
 import { t } from "@content/text";
 import { seasonForecast } from "@game/forecast";
 import { xpProgress } from "@game/levels";
+import { lineageDef } from "@game/lineage";
 import { territoryIncome } from "@game/territory";
 import type { GameState } from "@game/types";
 import { Bar, MenuItem, Win } from "@ui/theme/Win";
@@ -39,6 +40,12 @@ function Lord({ game }: { game: GameState }) {
           </div>
           <div>
             {t("ui.hq.threat")} <span className="red hq-threat">{game.lord.threat}</span>
+          </div>
+          <div className="tiny dim">
+            {t("ui.hq.lineage", {
+              lineage: t(`lineage.${game.lord.lineage}`),
+              trait: t(`trait.${lineageDef(game.lord.lineage, content).trait}`),
+            })}
           </div>
         </div>
         <div className="small">
