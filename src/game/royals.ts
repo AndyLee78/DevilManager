@@ -78,6 +78,7 @@ export function nameBookOf(state: GameState): NameBook {
   }
   // 세이브 3 → 4 마이그레이션 때는 가문 칸이 아직 없다.
   for (const m of (state.family as FamilyMember[] | undefined) ?? []) book.used.add(m.profile.name);
+  for (const c of state.children ?? []) book.used.add(c.name);
   return book;
 }
 

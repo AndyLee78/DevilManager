@@ -12,6 +12,7 @@ import { yearlyRoyals } from "./royals";
 import { settleCourtship, startCourtship } from "./courtship";
 import { familyAuras, homeIncome, settleFamily } from "./family";
 import { marry } from "./marriage";
+import { yearlyBirths } from "./birth";
 import { isRuined, territoryIncome } from "./territory";
 import { garrisonedUnits, garrisonOf, rollRemnants, settleUnrest } from "./vassal";
 import { fail, ok, type Result } from "./result";
@@ -335,6 +336,12 @@ export function endSeason(state: GameState, content: Content): GameState {
     addNews(
       next,
       yearlyRoyals(next, content, createRng(next.rngState).fork(`royals:${next.clock.year}`)),
+      next.clock,
+    );
+    // 가문 나이와 출생(4단계 T43). 게임 rng에서 갈라 쓰고 게임 rng는 그대로다.
+    addNews(
+      next,
+      yearlyBirths(next, content, createRng(next.rngState).fork(`birth:${next.clock.year}`)),
       next.clock,
     );
   }

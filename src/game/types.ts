@@ -123,6 +123,26 @@ export interface FamilyMember {
   joinedAt: Clock;
 }
 
+/** 가문의 아이(4단계 T43, 기획서 16.2절). 성년 의식(T44) 전까지 여기 있다. */
+export interface Child {
+  /** `{어머니 id}-c{n}`. */
+  id: string;
+  /** 어머니(가문의 배우자) id. */
+  motherId: string;
+  name: string;
+  sex: "f" | "m";
+  age: number;
+  bornAt: Clock;
+  /** 혈통 특성. 0~1개. */
+  traits: TraitId[];
+  /** 시드: 성년 능력의 기준값. 화면에는 shownRange 범위로만 보인다. */
+  seed: { stats: StatBlock; lead: number; neg: number };
+  /** 개인 특성(Q-027): 긍정 / 불신. 없으면 없다. */
+  personal?: "positive" | "distrust";
+  /** 시드가 보이는 범위(±). */
+  shownRange: number;
+}
+
 /** 한 사람의 계절 방침(기획서 15.4절, Q-026). 둘 다 꺼져 있으면 머무름이다. */
 export interface FamilyPolicy {
   gift: boolean;
@@ -365,6 +385,8 @@ export interface GameState {
   family: FamilyMember[];
   /** 진행 중인 구애. 동시에 1건(T39). */
   courtship: Courtship | null;
+  /** 가문의 아이(T43). 없으면 없다. */
+  children?: Child[];
   /** 가문 축제(T41). 켜 두면 계절 끝마다 연다. 없으면 꺼짐. */
   festival?: boolean;
   /** 군주가 연속으로 원정에 나가 있던 계절 수(T41 방치). 없으면 0. */

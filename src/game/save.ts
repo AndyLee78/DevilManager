@@ -248,6 +248,23 @@ const gameStateSchema = z.object({
       startedAt: clock,
     })
     .nullable(),
+  // 가문의 아이(T43). 없던 세이브는 아이가 없다.
+  children: z
+    .array(
+      z.object({
+        id: z.string(),
+        motherId: z.string(),
+        name: z.string(),
+        sex: z.enum(["f", "m"]),
+        age: z.number().int(),
+        bornAt: clock,
+        traits: z.array(z.enum(["spear", "fortress", "arcana", "riding"])),
+        seed: z.object({ stats: statBlock, lead: z.number(), neg: z.number() }),
+        personal: z.enum(["positive", "distrust"]).optional(),
+        shownRange: z.number(),
+      }),
+    )
+    .optional(),
   // 가문 생활(T41). 없던 세이브는 축제 꺼짐, 연속 원정 0.
   festival: z.boolean().optional(),
   awaySeasons: z.number().int().min(0).optional(),

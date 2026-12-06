@@ -1,0 +1,191 @@
+import type { Content } from "@content/schema";
+import type { StatBlock, StatId } from "@engine/battle/types";
+import type { Rng } from "@engine/rng";
+import { lineageDef, lordStats } from "./lineage";
+import { manorLevel } from "./marriage";
+import { personName } from "./names";
+import { nameBookOf, traitStats } from "./royals";
+import type { Child, FamilyMember, GameState, NewsItem, TraitId } from "./types";
+
+/**
+ * 출생과 시드(4단계 T43, 기획서 16장·16.2절).
+ * 해마다 봄, 혼인한 배우자마다: 판정 제외 → 그해 친밀 구간의 확률 → 출생.
+ * 시드[능력] = (군주 + 배우자) / 2 × 혈통 계수 × 관계 품질 × 무작위, 상한 statCap.
+ * state를 직접 바꾼다(호출하는 쪽이 복사본을 넘긴다).
+ */
+
+const STATS: readonly StatId[] = ["hp", "def", "thr", "atk", "crit", "mind", "spd", "sup"];
+
+export type BirthSkip = "unmarried" | "age" | "children" | "lastYear" | "capacity" | "affinity";
+
+type Band = Content["campaign"]["birth"]["bands"][number];
+
+/** 그해 친밀의 구간. 첫 하한 미만이면 undefined(판정하지 않는다). */
+export function birthBand(affinity: number, content: Content): Band | undefined {
+  let found: Band | undefined;
+  for (const b of content.campaign.birth.bands) if (affinity >= b.min) found = b;
+  return found;
+}
+
+/** 지금 저택의 아이 정원. 등급이 표보다 높으면 표의 마지막 값(Q-027). */
+export function childCap(content: Content): number {
+  const caps = content.campaign.birth.childrenByManor;
+  return caps[Math.min(manorLevel(), caps.length) - 1]!;
+}
+
+/** 이 배우자의 출생 판정을 건너뛰는 이유. 판정하면 undefined. */
+export function birthSkip(
+  state: GameState,
+  spouse: FamilyMember,
+  content: Content,
+): BirthSkip | undefined {
+  const b = content.campaign.birth;
+  const children = state.children ?? [];
+  if (spouse.marriedAt === undefined) return "unmarried";
+  if (spouse.age >= b.spouseMaxAge) return "age";
+  const own = children.filter((c) => c.motherId === spouse.id);
+  if (own.length >= b.maxChildren) return "children";
+  if (own.some((c) => c.bornAt.year === state.clock.year - 1)) return "lastYear";
+  if (children.length >= childCap(content)) return "capacity";
+  if (birthBand(spouse.affinity, content) === undefined) return "affinity";
+  return undefined;
+}
+
+/** 관계 품질의 범위: 원한이 남아 있으면 grudgeQuality, 아니면 그해 친밀 구간의 범위. */
+export function qualityRange(spouse: FamilyMember, content: Content): readonly [number, number] {
+  const b = content.campaign.birth;
+  if (spouse.grudge === true) return b.grudgeQuality;
+  const band = birthBand(spouse.affinity, content);
+  if (band === undefined) throw new Error(`no birth band for affinity ${spouse.affinity}`);
+  return band.quality;
+}
+
+/** 군주의 혈통 특성(출신의 특성). */
+export function lordTrait(state: Pick<GameState, "lord">, content: Content): TraitId {
+  return lineageDef(state.lord.lineage, content).trait;
+}
+
+/** 양쪽이 같은 혈통 특성. 없으면 undefined. */
+export function sharedTrait(
+  state: Pick<GameState, "lord">,
+  spouse: FamilyMember,
+  content: Content,
+): TraitId | undefined {
+  const t = lordTrait(state, content);
+  return spouse.profile.traits.includes(t) ? t : undefined;
+}
+
+/**
+ * 능력마다의 혈통 계수: 같은 특성이 가리키는 능력은 lineageBoth, 한쪽 특성이 가리키는 능력은 lineageOne,
+ * 나머지 1. 통솔·교섭은 특성이 가리키지 않으므로 1이다(Q-027).
+ */
+export function lineageFactors(
+  state: Pick<GameState, "lord">,
+  spouse: FamilyMember,
+  content: Content,
+): Record<StatId, number> {
+  const b = content.campaign.birth;
+  const shared = sharedTrait(state, spouse, content);
+  const both = new Set(shared === undefined ? [] : traitStats(shared, content));
+  const one = new Set(
+    [lordTrait(state, content), ...spouse.profile.traits].flatMap((t) => traitStats(t, content)),
+  );
+  return Object.fromEntries(
+    STATS.map((s) => [s, both.has(s) ? b.lineageBoth : one.has(s) ? b.lineageOne : 1]),
+  ) as Record<StatId, number>;
+}
+
+/** 시드. 관계 품질은 호출하는 쪽이 뽑아 넘긴다. 능력마다 무작위를 따로 뽑는다. */
+export function childSeed(
+  state: Pick<GameState, "lord">,
+  spouse: FamilyMember,
+  quality: number,
+  content: Content,
+  rng: Rng,
+): Child["seed"] {
+  const b = content.campaign.birth;
+  const lord = lordStats(state, content);
+  const factors = lineageFactors(state, spouse, content);
+  const one = (a: number, c: number, factor: number) =>
+    Math.min(b.statCap, ((a + c) / 2) * factor * quality * rng.uniform(b.roll[0], b.roll[1]));
+  const stats = Object.fromEntries(
+    STATS.map((s) => [s, one(lord.stats[s], spouse.profile.stats[s], factors[s])]),
+  ) as StatBlock;
+  return {
+    stats,
+    lead: one(lord.lead, spouse.profile.lead, 1),
+    neg: one(lord.neg, spouse.profile.neg, 1),
+  };
+}
+
+/** 혈통 특성 유전: 같으면 확정. 아니면 부모 특성마다 traitInherit, 붙은 것 중 하나, 없으면 없다. */
+export function inheritTraits(
+  state: Pick<GameState, "lord">,
+  spouse: FamilyMember,
+  content: Content,
+  rng: Rng,
+): TraitId[] {
+  const shared = sharedTrait(state, spouse, content);
+  if (shared !== undefined) return [shared];
+  const p = content.campaign.birth.traitInherit;
+  const hits = [lordTrait(state, content), ...spouse.profile.traits].filter(() => rng.chance(p));
+  if (hits.length === 0) return [];
+  return [hits[rng.int(0, hits.length - 1)]!];
+}
+
+/** 한 배우자의 아이. 판정은 끝났다고 본다. */
+function bear(state: GameState, spouse: FamilyMember, content: Content, rng: Rng): Child {
+  const b = content.campaign.birth;
+  const [lo, hi] = qualityRange(spouse, content);
+  const quality = rng.uniform(lo, hi);
+  const seed = childSeed(state, spouse, quality, content, rng);
+  const traits = inheritTraits(state, spouse, content, rng);
+  let personal: Child["personal"];
+  if (spouse.grudge === true) {
+    if (rng.chance(b.distrust)) personal = "distrust";
+  } else if (quality >= b.positive.minQuality && rng.chance(b.positive.chance)) {
+    personal = "positive";
+  }
+  const sex: Child["sex"] = rng.chance(b.girlShare) ? "f" : "m";
+  const culture = lineageDef(state.lord.lineage, content).culture;
+  const n = (state.children ?? []).filter((c) => c.motherId === spouse.id).length + 1;
+  return {
+    id: `${spouse.id}-c${n}`,
+    motherId: spouse.id,
+    name: personName(content, nameBookOf(state), rng, culture, sex),
+    sex,
+    age: 0,
+    bornAt: { ...state.clock },
+    traits,
+    seed,
+    ...(personal === undefined ? {} : { personal }),
+    shownRange: b.shownRange,
+  };
+}
+
+/**
+ * 해마다 봄(시계가 봄으로 넘어간 직후, 왕족 명부 다음). 배우자마다 rng를 갈라 쓴다.
+ * 판정 전에 가문 사람의 나이를 +1 한다. 출생 소식은 그 계절에 들어온 확인된 사실이다.
+ */
+export function yearlyBirths(state: GameState, content: Content, rng: Rng): NewsItem[] {
+  const now = state.clock;
+  for (const m of state.family) m.age += 1;
+  const news: NewsItem[] = [];
+  for (const spouse of state.family) {
+    if (birthSkip(state, spouse, content) !== undefined) continue;
+    const r = rng.fork(spouse.id);
+    if (!r.chance(birthBand(spouse.affinity, content)!.chance)) continue;
+    const child = bear(state, spouse, content, r);
+    state.children = [...(state.children ?? []), child];
+    news.push({
+      id: `news-${now.year}-${now.season}-birth-${child.id}`,
+      when: { ...now },
+      kind: "person",
+      textKey: "news.person.birth",
+      params: { name: spouse.profile.name, child: child.name },
+      confirmed: true,
+      wrong: false,
+    });
+  }
+  return news;
+}

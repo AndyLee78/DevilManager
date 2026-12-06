@@ -158,6 +158,26 @@
     "intelFloor": 2,
     "fieldRank": "fiend"
   },
+  "birth": {
+    "bands": [
+      { "min": 40, "chance": 0.3, "quality": [0.85, 1.0] },
+      { "min": 60, "chance": 0.45, "quality": [1.05, 1.15] },
+      { "min": 85, "chance": 0.55, "quality": [1.2, 1.3] }
+    ],
+    "grudgeQuality": [0.8, 0.9],
+    "spouseMaxAge": 40,
+    "maxChildren": 4,
+    "childrenByManor": [6],
+    "roll": [0.85, 1.15],
+    "statCap": 100,
+    "lineageOne": 1.1,
+    "lineageBoth": 1.2,
+    "traitInherit": 0.5,
+    "positive": { "minQuality": 1.2, "chance": 0.6 },
+    "distrust": 0.3,
+    "girlShare": 0.5,
+    "shownRange": 20
+  },
   "marriage": { "minAffinity": 40, "spousesByManor": [2, 3, 4] },
   "family": {
     "affinityMax": 100,

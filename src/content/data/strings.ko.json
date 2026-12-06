@@ -162,6 +162,7 @@
   "news.person.royalLeft": "{kingdom}의 공주 {name}, 국내 귀족과 혼인했다는 소식이다.",
   "news.person.hostage": "{kingdom}의 공주 {name}, 볼모로 본거지에 왔다.",
   "news.person.marriage": "군주가 {kingdom}에서 온 {name}와 혼인했다.",
+  "news.person.birth": "{name}가 아이를 낳았다. 이름은 {child}.",
   "news.person.twistedPride": "{kingdom}에서 온 {name}의 원한이 비틀린 긍지로 바뀌었다.",
   "news.person.courtshipJoined": "{kingdom}의 공주 {name}, 구애를 받아들여 본거지로 왔다.",
   "news.person.courtshipFailed": "예물이 끊겨 {kingdom}의 공주 {name}에 대한 구애가 끝났다.",
