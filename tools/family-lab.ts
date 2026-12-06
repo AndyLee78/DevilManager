@@ -6,6 +6,7 @@ import { autoSeason, type AutoPolicy } from "@game/autoplay";
 import { activeGenerals } from "@game/generals";
 import { generalSlots } from "@game/levels";
 import { newGame } from "@game/newGame";
+import { autoPrologue } from "@game/prologue";
 import type { GameState, GeneralState } from "@game/types";
 
 /**
@@ -29,6 +30,9 @@ import type { GameState, GeneralState } from "@game/types";
  * 1. 「빠른 획득은 나쁜 혈통을 남긴다.」 구애·85의 성년 자식 평균 능력 − 볼모·40 ≥ 15.
  * 2. 「장군의 본체는 가문이다.」 20년 차 가문 출신 장군 평균 능력 > 가신·투항 장군 평균.
  * 거짓이면 실패로 끝내지 않고 docs/질문.md에 기록한다. 기획 쪽이 수치를 조정한다.
+ *
+ * 탈환 공주(T49): 모든 표를 탈환 공주가 없는 판(탈환전을 건너뜀)과 있는 판(새 게임의 편성 그대로
+ * 탈환전을 이길 때까지 치름)으로 두 번 낸다. 두 검증 문장이 탈환 공주 때문에 달라지는지 끝에 비교한다.
  */
 
 interface Options {
@@ -79,6 +83,9 @@ interface Config {
   family: AutoFamily;
   education: AutoEducation;
 }
+
+/** 탈환전을 이길 때까지 다시 도전하는 횟수 상한(측정용). */
+const PROLOGUE_TRIES = 20;
 
 const CONFIGS: readonly Config[] = [
   { key: "c85", label: "구애·85 대기", family: "courtship85", education: "focus" },
@@ -132,9 +139,24 @@ function familyInField(state: GameState): boolean {
   );
 }
 
-function runOne(row: Row, seed: number, o: Options, cfg: Config, content: Content): void {
+/** 측정의 시작 상태: 탈환 공주가 있으면 탈환전을 치르고, 없으면 탈환전을 건너뛴다. */
+function startState(seed: number, keep: boolean, content: Content): GameState {
+  const g = newGame(seed, content);
+  if (keep) return autoPrologue(g, content, PROLOGUE_TRIES);
+  delete g.prologue;
+  return g;
+}
+
+function runOne(
+  row: Row,
+  seed: number,
+  o: Options,
+  cfg: Config,
+  keep: boolean,
+  content: Content,
+): void {
   const opts: AutoFamilyOptions = { family: cfg.family, education: cfg.education };
-  let state = newGame(seed, content);
+  let state = startState(seed, keep, content);
   let born = false;
   let played = false;
   let ready = false;
@@ -180,7 +202,7 @@ function runOne(row: Row, seed: number, o: Options, cfg: Config, content: Conten
   }
 }
 
-function measure(o: Options, cfg: Config, content: Content): Row {
+function measure(o: Options, cfg: Config, keep: boolean, content: Content): Row {
   const row: Row = {
     grown: [],
     births: 0,
@@ -200,7 +222,7 @@ function measure(o: Options, cfg: Config, content: Content): Row {
     ms: 0,
   };
   const t0 = performance.now();
-  for (let i = 0; i < o.n; i += 1) runOne(row, o.seed + i, o, cfg, content);
+  for (let i = 0; i < o.n; i += 1) runOne(row, o.seed + i, o, cfg, keep, content);
   row.ms = performance.now() - t0;
   return row;
 }
@@ -223,17 +245,23 @@ function pct(a: number, b: number): string {
   return b === 0 ? "—" : `${((a / b) * 100).toFixed(1)}%`;
 }
 
-function main(): void {
-  const o = parseArgs(process.argv.slice(2));
-  const content = loadContent();
+interface Verdict {
+  c85?: number;
+  h40?: number;
+  gap?: number;
+  lineage: boolean;
+  family?: number;
+  others?: number;
+  body: boolean;
+}
+
+/** 한 묶음(탈환 공주 있음/없음)의 표를 모두 찍고 검증 문장의 값을 돌려준다. */
+function report(o: Options, keep: boolean, content: Content): Verdict {
   const out = process.stdout;
-  out.write("가문 측정 (4단계 T48)\n");
-  out.write(
-    `시드 ${o.seed}~${o.seed + o.n - 1}, ${o.years}년(${o.years * SEASONS_PER_YEAR}계절), 방침마다 ${o.n}판, 군사 방침 속국 위주\n\n`,
-  );
+  out.write(`\n===== ${keep ? "탈환 공주 있음" : "탈환 공주 없음"} =====\n`);
   const rows = new Map<string, Row>();
   for (const cfg of CONFIGS) {
-    rows.set(cfg.key, measure(o, cfg, content));
+    rows.set(cfg.key, measure(o, cfg, keep, content));
     out.write(`  ${cfg.label}: ${(rows.get(cfg.key)!.ms / 1000).toFixed(1)}s\n`);
   }
   const row = (key: string) => rows.get(key)!;
@@ -309,13 +337,39 @@ function main(): void {
   const othersN = v.retainer.n + v.surrendered.n;
   const others = othersN === 0 ? undefined : (v.retainer.sum + v.surrendered.sum) / othersN;
   const body = family !== undefined && others !== undefined && family > others;
+  const verdict: Verdict = { lineage, body };
+  if (c85 !== undefined) verdict.c85 = c85;
+  if (h40 !== undefined) verdict.h40 = h40;
+  if (gap !== undefined) verdict.gap = gap;
+  if (family !== undefined) verdict.family = family;
+  if (others !== undefined) verdict.others = others;
+  return verdict;
+}
+
+function verdictLines(v: Verdict): string[] {
+  return [
+    `1. 빠른 획득은 나쁜 혈통을 남긴다: 구애·85 ${num(v.c85)} − 볼모·40 ${num(v.h40)} = ${num(v.gap)} ≥ ${QUALITY_GAP}: ${v.lineage ? "맞다" : "아니다 → docs/질문.md"}`,
+    `2. 장군의 본체는 가문이다(구애·85, ${VERDICT_YEAR}년 차): 가문 ${num(v.family)} > 가신·투항 ${num(v.others)}: ${v.body ? "맞다" : "아니다 → docs/질문.md"}`,
+  ];
+}
+
+function main(): void {
+  const o = parseArgs(process.argv.slice(2));
+  const content = loadContent();
+  const out = process.stdout;
+  out.write("가문 측정 (4단계 T48, T49 탈환 공주)\n");
+  out.write(
+    `시드 ${o.seed}~${o.seed + o.n - 1}, ${o.years}년(${o.years * SEASONS_PER_YEAR}계절), 방침마다 ${o.n}판, 군사 방침 속국 위주\n`,
+  );
+  const without = report(o, false, content);
+  const withKeep = report(o, true, content);
   out.write("\n검증 문장\n");
-  out.write(
-    `1. 빠른 획득은 나쁜 혈통을 남긴다: 구애·85 ${num(c85)} − 볼모·40 ${num(h40)} = ${num(gap)} ≥ ${QUALITY_GAP}: ${lineage ? "맞다" : "아니다 → docs/질문.md"}\n`,
-  );
-  out.write(
-    `2. 장군의 본체는 가문이다(구애·85, ${VERDICT_YEAR}년 차): 가문 ${num(family)} > 가신·투항 ${num(others)}: ${body ? "맞다" : "아니다 → docs/질문.md"}\n`,
-  );
+  out.write("탈환 공주 없음\n");
+  for (const line of verdictLines(without)) out.write(`  ${line}\n`);
+  out.write("탈환 공주 있음\n");
+  for (const line of verdictLines(withKeep)) out.write(`  ${line}\n`);
+  const same = without.lineage === withKeep.lineage && without.body === withKeep.body;
+  out.write(`탈환 공주 때문에 판정이 ${same ? "달라지지 않는다" : "달라진다 → docs/질문.md"}\n`);
 }
 
 main();

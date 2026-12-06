@@ -403,6 +403,11 @@ export interface GameState {
   family: FamilyMember[];
   /** 진행 중인 구애. 동시에 1건(T39). */
   courtship: Courtship | null;
+  /**
+   * 본거지 탈환전(T49)을 기다린다. 새 게임에만 있고 이기면 지운다. 없으면 탈환이 끝났거나
+   * 탈환 프롤로그 전에 시작한 판이다(탈환 공주를 주지 않는다). attempts는 진 횟수.
+   */
+  prologue?: { attempts: number };
   /** 가문의 아이(T43). 없으면 없다. */
   children?: Child[];
   /** 가문 축제(T41). 켜 두면 계절 끝마다 연다. 없으면 꺼짐. */

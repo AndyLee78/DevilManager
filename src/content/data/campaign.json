@@ -343,6 +343,23 @@
     "remnantYearly": 0.005,
     "remnantIncomeMult": 0.5
   },
+  "prologue": {
+    "army": {
+      "bossCell": "F4",
+      "units": [
+        { "cell": "F3", "troop": "shield", "ability": 33, "cohesion": 14 },
+        { "cell": "F4", "troop": "shield", "ability": 36, "cohesion": 20 },
+        { "cell": "F5", "troop": "shield", "ability": 32, "cohesion": 12 },
+        { "cell": "M3", "troop": "priest", "ability": 31, "cohesion": 15 },
+        { "cell": "M5", "troop": "priest", "ability": 30, "cohesion": 10 },
+        { "cell": "B2", "troop": "archer", "ability": 31, "cohesion": 13 },
+        { "cell": "B4", "troop": "archer", "ability": 34, "cohesion": 17 },
+        { "cell": "B6", "troop": "archer", "ability": 30, "cohesion": 11 }
+      ]
+    },
+    "reward": { "tribute": 20 },
+    "princessAge": [18, 22]
+  },
   "remnant": {
     "army": {
       "bossCell": "M4",

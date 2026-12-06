@@ -1,5 +1,6 @@
 import type { Content } from "@content/schema";
 import { rankAtLeast, rankDef } from "./levels";
+import { KEEP_ID, prologuePending } from "./prologue";
 import type { GameState, GeneralState, GuideState } from "./types";
 
 /**
@@ -28,6 +29,8 @@ export const GUIDE_IDS = [
   "trainingPolicy",
   "facilities",
   "rankGoal",
+  "familyFirst",
+  "affinityFirst",
 ] as const;
 
 export type GuideId = (typeof GUIDE_IDS)[number];
@@ -55,10 +58,12 @@ const SPEAKER: Record<GuideId, GuideSpeaker> = {
   trainingPolicy: "front",
   facilities: "back",
   rankGoal: "back",
+  familyFirst: "back",
+  affinityFirst: "back",
 };
 
 /** 안내가 뜨는 화면. 화면 이름은 UI의 것이지만 여기서는 문자열로만 본다. */
-export type GuideView = "hq" | "deploy" | "expedition" | "barracks" | "other";
+export type GuideView = "hq" | "deploy" | "expedition" | "barracks" | "family" | "other";
 
 export function guideState(state: GameState): GuideState {
   return state.guide ?? { seen: [], off: false };
@@ -98,7 +103,11 @@ function triggered(
     case "deployColumns":
       return view === "deploy";
     case "deployBoss":
-      return view === "deploy" && exp?.targetKind === "dungeon" && exp.phase === "battle";
+      // 탈환전(T49)이 첫 우두머리 전투다.
+      return (
+        view === "deploy" &&
+        (prologuePending(state) || (exp?.targetKind === "dungeon" && exp.phase === "battle"))
+      );
     case "deployOverlap":
       return view === "deploy";
     case "cohesionLesson":
@@ -137,6 +146,16 @@ function triggered(
       return view === "barracks";
     case "rankGoal":
       return state.lord.rank === "ember" && state.lord.level >= 3;
+    case "familyFirst":
+      // 탈환 뒤 가문 화면 첫 진입(캠페인 도입 4절).
+      return view === "family" && state.family.some((m) => m.kingdomId === KEEP_ID);
+    case "affinityFirst":
+      return state.family.some(
+        (m) =>
+          m.joinedBy === "hostage" &&
+          m.marriedAt === undefined &&
+          m.affinity >= content.campaign.marriage.minAffinity,
+      );
   }
 }
 

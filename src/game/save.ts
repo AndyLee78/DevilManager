@@ -254,6 +254,8 @@ const gameStateSchema = z.object({
       startedAt: clock,
     })
     .nullable(),
+  // 본거지 탈환전 대기(T49). 없던 세이브는 탈환이 끝난 판이다.
+  prologue: z.object({ attempts: z.number().int().min(0) }).optional(),
   // 가문의 아이(T43). 없던 세이브는 아이가 없다.
   children: z
     .array(
@@ -337,6 +339,10 @@ function sameSeason(a: Clock, b: Clock): boolean {
  */
 export function shouldAutosave(prev: GameState, next: GameState): boolean {
   if (!sameSeason(prev.clock, next.clock)) {
+    return true;
+  }
+  // 탈환전에 이긴 때(4단계 T49).
+  if (prev.prologue !== undefined && next.prologue === undefined) {
     return true;
   }
   const before = prev.expedition;

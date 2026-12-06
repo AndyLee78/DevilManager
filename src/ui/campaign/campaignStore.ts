@@ -25,6 +25,12 @@ import {
 } from "@game/vassal";
 import type { ScoutMode } from "@game/intel";
 import { newGame } from "@game/newGame";
+import {
+  prologuePending,
+  resolvePrologue,
+  setPrologueFormation,
+  startPrologueBattle,
+} from "@game/prologue";
 import type { Result } from "@game/result";
 import { AUTO_SLOT, shouldAutosave } from "@game/save";
 import { applyDecision, endSeason, setDrill } from "@game/season";
@@ -64,8 +70,13 @@ export type CampaignScreen =
   | "battle"
   /** 가문(4단계 T46): 배우자·후보, 아이, 축제, 가문 시설, 가문 지출. */
   | "family"
+  /** 탈환 프롤로그 장면(4단계 T49): 도입 두 장, 또는 승리와 볼모 공주. */
+  | "prologue"
   /** 개발 빌드 전용 개발 도구(T23). */
   | "dev";
+
+/** 탈환 프롤로그 장면(4단계 T49). intro: 탈환전 앞, victory: 이긴 뒤. */
+export type PrologueScene = "intro" | "victory";
 
 /** 성년 의식 화면에 보일 것(4단계 T46). 장군이 된 아이의 아이 시절 기록을 함께 둔다. */
 export interface Ceremony {
@@ -86,6 +97,10 @@ interface CampaignStore {
   /** 성년 의식(4단계 T46). 봄에 아이가 장군이 되면 채우고, 하나씩 닫는다. */
   ceremonies: Ceremony[];
   dismissCeremony: () => void;
+  /** 탈환 프롤로그 장면(T49). screen이 "prologue"일 때 무엇을 보일지. */
+  prologueScene: PrologueScene;
+  /** 장면을 닫는다: intro는 탈환전 배치로, victory는 가문 화면으로. */
+  leavePrologueScene: () => void;
   start: (seed: number, lineage?: LineageId) => void;
   /** 개발 도구(T23): 세월 넘기기 결과나 불러온 JSON으로 상태를 바꾼다. 자동 저장하지 않는다. */
   replaceGame: (game: GameState) => void;
@@ -176,10 +191,16 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
     dismissCeremony: () => {
       set({ ceremonies: get().ceremonies.slice(1) });
     },
+    prologueScene: "intro",
+    leavePrologueScene: () => {
+      set({ screen: get().prologueScene === "intro" ? "deploy" : "family", error: null });
+    },
     start: (seed, lineage) => {
+      // 새 게임은 본거지 탈환으로 시작한다(T49): 도입 장면 → 탈환전 배치.
       set({
         game: newGame(seed, content, lineage),
-        screen: "hq",
+        screen: "prologue",
+        prologueScene: "intro",
         selected: null,
         error: null,
         rankUp: null,
@@ -199,7 +220,14 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
         set({ error: loaded.error });
         return false;
       }
-      set({ game: loaded.state, screen: "hq", selected: null, error: null, rankUp: null });
+      set({
+        game: loaded.state,
+        // 탈환전 전에 저장된 판은 탈환전 배치로 돌아간다(T49).
+        screen: prologuePending(loaded.state) ? "deploy" : "hq",
+        selected: null,
+        error: null,
+        rankUp: null,
+      });
       return true;
     },
     setScreen: (screen) => {
@@ -259,6 +287,16 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
       apply((g) => assignGeneral(g, unitId, generalId, content));
     },
     fight: (cells, reserves) => {
+      // 탈환전(T49): 원정 없이 가진 부대로.
+      const pending = get().game;
+      if (pending !== null && prologuePending(pending)) {
+        if (!apply((g) => setPrologueFormation(g, cells, reserves, content))) return false;
+        const game = get().game!;
+        setPortraitFiles(portraitFiles(game));
+        useBattleStore.getState().beginFromSession(startPrologueBattle(game, content), "a");
+        set({ screen: "battle" });
+        return true;
+      }
       // 반란 주둔 전투(T33): 주둔 부대가 a, 교체 없음.
       if (get().game?.rebellions.length) {
         if (!apply((g) => setRebellionFormation(g, cells))) return false;
@@ -311,6 +349,15 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
       apply((g) => setEducation(g, childId, policy, content));
     },
     resolveBattle: (result) => {
+      const pending = get().game;
+      if (pending !== null && prologuePending(pending)) {
+        apply((g) => resolvePrologue(g, result, content));
+        useBattleStore.getState().reset();
+        // 지면 다시 배치로, 이기면 승리와 볼모 공주 장면.
+        if (prologuePending(get().game!)) set({ screen: "deploy" });
+        else set({ screen: "prologue", prologueScene: "victory" });
+        return;
+      }
       if (get().game?.rebellions.length) {
         apply((g) => resolveRebellion(g, result, content));
         useBattleStore.getState().reset();

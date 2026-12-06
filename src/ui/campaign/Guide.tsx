@@ -15,7 +15,13 @@ import { campaignContent, useCampaignStore, type CampaignScreen } from "./campai
 /** 진행 안내(캠페인 도입 4절): 지금 목표 한 줄과, 화면 아래 가신의 한두 줄. */
 
 function viewOf(screen: CampaignScreen): GuideView {
-  if (screen === "hq" || screen === "deploy" || screen === "expedition" || screen === "barracks") {
+  if (
+    screen === "hq" ||
+    screen === "deploy" ||
+    screen === "expedition" ||
+    screen === "barracks" ||
+    screen === "family"
+  ) {
     return screen;
   }
   return "other";
@@ -24,6 +30,7 @@ function viewOf(screen: CampaignScreen): GuideView {
 /** 안내 문자열의 인자. 수치는 데이터에서 읽는다. */
 function guideParams(id: GuideId): Record<string, number> {
   if (id === "vassalFirst") return { th: campaignContent().campaign.unrest.rebelThreshold };
+  if (id === "familyFirst") return { min: campaignContent().campaign.marriage.minAffinity };
   return {};
 }
 
