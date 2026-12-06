@@ -53,8 +53,8 @@ function Ledger({ game }: { game: GameState }) {
               <td className="num">{signed(l.amount)}</td>
               <td className="tiny dim">
                 {l.count !== undefined && l.count > 0 && !l.booked
-                  ? t("ui.hq.count", { n: l.count })
-                  : ""}{" "}
+                  ? `${t("ui.hq.count", { n: l.count })} `
+                  : ""}
                 {l.booked ? t("ui.hq.booked") : t("ui.hq.atSeasonEnd")}
               </td>
             </tr>

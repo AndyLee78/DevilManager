@@ -12,6 +12,7 @@ import {
   type ExpeditionTarget,
 } from "@game/expedition";
 import { newGame } from "@game/newGame";
+import { endSeason } from "@game/season";
 import type { Result } from "@game/result";
 import type { GameState } from "@game/types";
 
@@ -356,5 +357,23 @@ describe("원정 (작업 지시서 T19)", () => {
     const r2 = run();
     expect(JSON.stringify(s0)).toBe(snap);
     expect(r2).toEqual(r1);
+  });
+});
+
+describe("끝난 원정의 정리", () => {
+  it("끝난 원정은 그 계절에는 남고, 계절이 끝나면 지워진다", () => {
+    let s = declare(newGame(1, content), { kind: "dungeon", id: content.dungeons[0]!.id });
+    s = untilDone(fight(marchToBattle(s)).state);
+    expect(s.expedition!.phase).toBe("done");
+    expect(s.expedition!.result).toBeDefined();
+    const next = endSeason(s, content);
+    expect(next.expedition).toBeNull();
+  });
+
+  it("계절을 넘기는 원정은 지우지 않는다", () => {
+    const s = declare(newGame(1, content), { kind: "dungeon", id: content.dungeons[0]!.id });
+    const next = endSeason(s, content);
+    expect(next.expedition).not.toBeNull();
+    expect(next.expedition!.crossedSeason).toBe(true);
   });
 });
