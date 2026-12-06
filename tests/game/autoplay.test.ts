@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { loadContent } from "@content/load";
 import { finishBattle, isFinished, stepRound } from "@engine/battle/simulate";
-import { autoRun, autoSeason } from "@game/autoplay";
+import { ageGeneralsOnly, autoRun, autoSeason } from "@game/autoplay";
 import { advanceWeek, declareExpedition, startExpeditionBattle } from "@game/expedition";
-import { atRank } from "@game/levels";
+import { atRank, xpForLevel } from "@game/levels";
 import { newGame as freshGame } from "@game/newGame";
 import type { Result } from "@game/result";
 import type { Clock, GameState } from "@game/types";
@@ -105,5 +105,117 @@ describe("startExpeditionBattle recordEvents", () => {
     expect(fast.events).toHaveLength(0);
     expect(full.events.length).toBeGreaterThan(0);
     expect({ ...fast, events: [] }).toEqual({ ...full, events: [] });
+  });
+});
+
+/** 3단계 T35: 점령 방침, 요약 확장, 장군만 늙히기. */
+describe("세월 넘기기 점령 방침", () => {
+  const YEARS6 = 24;
+
+  /** 기본 능력으로는 악마 등급에서도 왕국을 못 이긴다(밸런스는 나중). 점령 흐름을 보려고 능력을 올린다. */
+  function strongDemon(seed: number): GameState {
+    const s = atRank(freshGame(seed, content), "demon", content);
+    for (const u of s.player.units) {
+      for (const k of Object.keys(u.stats)) (u.stats as Record<string, number>)[k] = 95;
+      u.cohesion = 80;
+    }
+    return s;
+  }
+
+  const runs = Object.fromEntries(
+    (["conquestRuin", "conquestVassal", "vassalNeglect"] as const).map((p) => [
+      p,
+      autoRun(strongDemon(5), YEARS6, p, content),
+    ]),
+  );
+
+  it("6년(24계절)을 진행하고, 같은 시드면 같은 결과다", () => {
+    for (const p of ["conquestRuin", "conquestVassal", "vassalNeglect"] as const) {
+      const r = runs[p]!;
+      expect(r.seasons).toHaveLength(YEARS6);
+      expect(JSON.stringify(autoRun(strongDemon(5), YEARS6, p, content))).toBe(JSON.stringify(r));
+    }
+  });
+
+  it("멸망 위주는 점령한 왕국을 모두 멸망시킨다", () => {
+    const last = runs.conquestRuin!.seasons.at(-1)!;
+    expect(last.territories.length).toBeGreaterThan(0);
+    expect(last.territories.every((t) => t.status === "ruined")).toBe(true);
+  });
+
+  it("속국 위주는 속국에 2개를 주둔시키고, 빠진 출전 부대를 채워 원정을 이어 간다", () => {
+    const r = runs.conquestVassal!;
+    const vassals = r.state.territories;
+    const ids = Object.keys(vassals).filter((id) => vassals[id]!.status === "vassal");
+    expect(ids.length).toBeGreaterThan(0);
+    for (const id of ids) expect(vassals[id]!.garrison).toHaveLength(2);
+    // 첫 속국이 생긴 뒤에도 싸움이 있다.
+    const first = r.seasons.findIndex((s) => s.territories.some((t) => t.status === "vassal"));
+    expect(first).toBeGreaterThanOrEqual(0);
+    expect(r.seasons.slice(first + 1).some((s) => s.battles.length > 0)).toBe(true);
+    expect(r.state.player.units.length).toBeGreaterThan(11);
+  });
+
+  it("속국 방치는 주둔을 비우고 반란이 난다. 반란 칸은 그 계절 끝 반란이다", () => {
+    const r = runs.vassalNeglect!;
+    const rebels = r.seasons.flatMap((s) => s.rebels);
+    expect(rebels.length).toBeGreaterThan(0);
+    for (const s of r.seasons) {
+      for (const t of s.territories) if (t.status === "vassal") expect(t.garrison).toBe(0);
+    }
+  });
+
+  it("요약의 레벨·등급·위협도·명부는 그 계절을 마친 상태와 맞는다", () => {
+    const r = runs.conquestRuin!;
+    const last = r.seasons.at(-1)!;
+    expect(last.level).toBe(r.state.lord.level);
+    expect(last.rank).toBe(r.state.lord.rank);
+    expect(last.threat).toBe(r.state.lord.threat);
+    const active = r.state.player.generals.filter((g) => !g.retired);
+    expect(last.roster.active).toBe(active.length);
+    const joined = r.seasons.flatMap((s) => s.roster.joined);
+    expect(joined.length).toBeGreaterThan(0);
+    for (const j of joined) expect(["surrendered", "awakened"]).toContain(j.origin);
+  });
+
+  it("등급이 오르면 rankUps에 그 계절이 남는다", () => {
+    const start = freshGame(5, content);
+    const fiend = content.campaign.levels.ranks.find((x) => x.id === "fiend")!;
+    start.lord = { ...start.lord, xp: xpForLevel(fiend.level, content) - 1 };
+    const r = autoRun(start, 4, "dungeon", content);
+    expect(r.rankUps[0]?.rank).toBe("fiend");
+    const i = r.seasons.findIndex(
+      (s) =>
+        s.clock.year === r.rankUps[0]!.clock.year && s.clock.season === r.rankUps[0]!.clock.season,
+    );
+    expect(r.seasons[i]!.rank).toBe("fiend");
+    expect(i === 0 ? start.lord.rank : r.seasons[i - 1]!.rank).toBe("ember");
+  });
+
+  it("6년 점령 세월 넘기기가 30초 안에 끝난다", () => {
+    const t0 = performance.now();
+    autoRun(strongDemon(8), YEARS6, "conquestVassal", content);
+    expect(performance.now() - t0).toBeLessThan(30_000);
+  });
+});
+
+describe("ageGeneralsOnly", () => {
+  it("나이만 N년 흘리고 시계·공물은 그대로다. 같은 상태면 같은 결과다", () => {
+    const start = freshGame(5, content);
+    const r = ageGeneralsOnly(start, 30, content);
+    expect(r.state.clock).toEqual(start.clock);
+    expect(r.state.tribute).toBe(start.tribute);
+    // 은퇴하면 그해부터 나이를 더 먹지 않는다. 은퇴하지 않은 장군은 30년을 다 먹는다.
+    for (const g of start.player.generals) {
+      const after = r.state.player.generals.find((x) => x.id === g.id)!;
+      if (after.retired) expect(after.age).toBeLessThanOrEqual(g.age + 30);
+      else expect(after.age).toBe(g.age + 30);
+      expect(after.age).toBeGreaterThan(g.age);
+    }
+    for (const name of r.retired) {
+      expect(r.state.player.generals.find((g) => g.name === name)!.retired).toBe(true);
+    }
+    expect(r.retired.length).toBeGreaterThan(0);
+    expect(JSON.stringify(ageGeneralsOnly(start, 30, content))).toBe(JSON.stringify(r));
   });
 });
