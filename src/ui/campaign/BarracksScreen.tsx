@@ -3,6 +3,7 @@ import { t } from "@content/text";
 import type { StatId } from "@engine/battle/types";
 import { drillLimit } from "@game/season";
 import type { DrillPolicy, GameState, UnitState } from "@game/types";
+import { activeGenerals } from "@game/generals";
 import { generalAbility, unitAbility } from "@game/units";
 import { MenuItem, Win } from "@ui/theme/Win";
 import { campaignContent, useCampaignStore } from "./campaignStore";
@@ -117,7 +118,7 @@ function UnitDetail({ game, unit }: { game: GameState; unit: UnitState }) {
 
       <h3 className="win-sub-title">{t("ui.barracks.general")}</h3>
       <div className="menu barracks-menu">
-        {game.player.generals.map((g) => {
+        {activeGenerals(game.player.generals).map((g) => {
           const holder = game.player.units.find((u) => u.generalId === g.id);
           return (
             <MenuItem

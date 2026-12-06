@@ -151,7 +151,15 @@ describe("세이브 1 → 2 (작업 지시서 T27)", () => {
     expect(loaded.player.units.some((u) => u.generalId !== undefined)).toBe(true);
     const r = autoRun(loaded, 2, "dungeon", content);
     expect(r.seasons.flatMap((x) => x.battles).length).toBeGreaterThan(0);
-    expect(pick(r.state)).toEqual(JSON.parse(read("v1-late.next")));
+    // T29부터 전사한 장군(diedRoll)을 지우고 그 부대 연대와 봉급이 바뀐다. 2단계 코드에는 없던 규칙이라
+    // 전투 자체(전투 기록, 난수 상태, 왕국 부대)만 비교한다. 이 기록에서는 p-g1이 전사한다.
+    const want = JSON.parse(read("v1-late.next")) as ReturnType<typeof pick>;
+    const got = pick(r.state);
+    expect(got.battleHistory).toEqual(want.battleHistory);
+    expect(got.rngState).toEqual(want.rngState);
+    expect(got.clock).toEqual(want.clock);
+    expect(got.kingdomUnits).toEqual(want.kingdomUnits);
+    expect(r.state.player.generals.map((g) => g.id)).toEqual(["p-g2"]);
   });
 
   it("등급 4 리포트에 담긴 장군도 바꾼다", () => {

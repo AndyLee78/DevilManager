@@ -1,0 +1,182 @@
+import type { Content } from "@content/schema";
+import type { FallenGeneral, Row } from "@engine/battle/types";
+import type { Rng } from "@engine/rng";
+import { generalSlots } from "./levels";
+import { createNameBook, demonName } from "./names";
+import type { GameState, GeneralState, UnitState } from "./types";
+import { generalFromAbility, unitAbility } from "./units";
+
+/**
+ * 장군 노화, 은퇴, 적응, 사망, 각성(3단계 T29). 기획서 6.1, 6.2, 7.1절, 데이터 명세 9.3 aging·attach·awakening.
+ * 모두 state를 직접 바꾼다(호출하는 쪽이 복사본을 넘긴다). 무작위는 인자로 받은 rng에서만 나온다.
+ */
+
+/** 연대 눈금의 끝. 구조 상수다. */
+const COHESION_MAX = 100;
+
+function clampCohesion(v: number): number {
+  return Math.min(COHESION_MAX, Math.max(0, v));
+}
+
+/** 은퇴하지 않은 장군. 봉급, 배속, 리포트는 이것만 본다. */
+export function activeGenerals(generals: readonly GeneralState[]): GeneralState[] {
+  return generals.filter((g) => !g.retired);
+}
+
+/** 장군을 붙인 부대에서 떼어 낸다. 연대는 바뀌지 않는다. */
+function detach(units: UnitState[], generalId: string): void {
+  for (const u of units) {
+    if (u.generalId === generalId) delete u.generalId;
+  }
+}
+
+/**
+ * 한 해 노화(봄 계절 턴 시작). 나이 +1, 그 나이에 따라 신체 능력 하락(0 아래로는 내려가지 않음),
+ * 그다음 은퇴 판정. 은퇴한 장군은 부대에서 떨어지고 명부에 retired로 남는다(3단계는 명예 은퇴만).
+ */
+export function ageGeneralList(
+  generals: GeneralState[],
+  units: UnitState[],
+  content: Content,
+  rng: Rng,
+): void {
+  const a = content.campaign.aging;
+  for (const g of generals) {
+    if (g.retired) continue;
+    g.age += 1;
+    const decline = g.age >= a.decline2From ? a.decline2 : g.age >= a.declineFrom ? a.decline1 : 0;
+    if (decline > 0) {
+      for (const s of a.physicalStats) g.stats[s] = Math.max(0, g.stats[s] - decline);
+    }
+    const retire =
+      g.age >= a.forcedRetire || (g.age >= a.retireRollFrom && rng.chance(a.retireChance));
+    if (retire) {
+      g.retired = true;
+      detach(units, g.id);
+    }
+  }
+}
+
+/** 플레이어와 모든 왕국의 장군을 한 해 늙힌다. 왕국마다 rng를 갈라 쓴다. */
+export function ageAllGenerals(state: GameState, content: Content, rng: Rng): void {
+  ageGeneralList(state.player.generals, state.player.units, content, rng.fork("player"));
+  for (const id of Object.keys(state.kingdoms).sort()) {
+    const k = state.kingdoms[id]!;
+    ageGeneralList(k.generals, k.units, content, rng.fork(`kingdom:${id}`));
+  }
+}
+
+/** 새로 배속한 장군의 적응을 시작한다. */
+export function startAdaptation(general: GeneralState, content: Content): void {
+  general.adaptWeeksLeft = content.campaign.attach.adaptWeeks;
+}
+
+/**
+ * 적응 주 수를 줄인다. 주 하나마다 1, 그 부대가 본거지에서 합동 훈련 중이면 jointDrillWeekCounts.
+ * away: 그 주에 원정에 나가 있던 부대 id(훈련을 받지 않는다).
+ */
+export function tickAdaptation(
+  state: GameState,
+  weeks: number,
+  away: ReadonlySet<string>,
+  content: Content,
+): void {
+  if (weeks <= 0) return;
+  for (const u of state.player.units) {
+    if (u.generalId === undefined) continue;
+    const g = state.player.generals.find((x) => x.id === u.generalId);
+    if (g === undefined || g.adaptWeeksLeft <= 0) continue;
+    const perWeek =
+      u.drill === "joint" && !away.has(u.id) ? content.campaign.attach.jointDrillWeekCounts : 1;
+    g.adaptWeeksLeft = Math.max(0, g.adaptWeeksLeft - perWeek * weeks);
+  }
+}
+
+/**
+ * 전투에서 쓰러진 장군 중 엔진이 사망으로 굴린 장군(diedRoll)을 지운다. 그 부대의 연대 −30(기획서 7장 표).
+ * 플레이어는 진영 a, 왕국은 b다. 던전 장군은 상태에 없으므로 건너뛴다.
+ */
+export function applyGeneralDeaths(
+  state: GameState,
+  fallen: readonly FallenGeneral[],
+  kingdomId: string | undefined,
+  content: Content,
+): void {
+  const coh = content.campaign.roster.generalDeathCoh;
+  for (const f of fallen) {
+    if (f.diedRoll !== true) continue;
+    const side =
+      f.side === "a"
+        ? state.player
+        : kingdomId === undefined
+          ? undefined
+          : state.kingdoms[kingdomId];
+    if (side === undefined) continue;
+    if (!side.generals.some((g) => g.id === f.generalId)) continue;
+    for (const u of side.units) {
+      if (u.generalId === f.generalId) {
+        u.cohesion = clampCohesion(u.cohesion + coh);
+        delete u.generalId;
+      }
+    }
+    side.generals = side.generals.filter((g) => g.id !== f.generalId);
+  }
+}
+
+/** 각성 한 번의 판정(전투 1회, 부대 하나). */
+export function awakeningRoll(rng: Rng, content: Content): boolean {
+  return rng.chance(content.campaign.awakening.chance);
+}
+
+/** 병종의 자연 열. 경기병(측면)은 전열로 본다(작업 지시서 T29). */
+function troopRow(unit: UnitState, content: Content): Row {
+  const natural = content.troops.find((t) => t.id === unit.troop)?.natural;
+  return natural === "M" || natural === "B" ? natural : "F";
+}
+
+/**
+ * 전투 뒤 각성 판정. candidates는 전투 전 상태의 부대다(그 전투에서 연대 minCohesion 이상이었는가).
+ * 각성 장군은 그 부대 능력 + abilityBonus(상한 abilityCap), 자연 열은 병종의 자연 열, 나이는 age 구간.
+ * 그 부대에 장군이 없고 슬롯이 남으면 곧바로 배속한다(연대 하락·적응 없음). 아니면 명부에서 대기한다.
+ */
+export function rollAwakenings(
+  state: GameState,
+  candidates: readonly UnitState[],
+  content: Content,
+  rng: Rng,
+): GeneralState[] {
+  const aw = content.campaign.awakening;
+  const born: GeneralState[] = [];
+  const book = createNameBook();
+  for (const g of state.player.generals) book.used.add(g.name);
+  let serial = state.player.generals.length + 1;
+  for (const before of candidates) {
+    if (before.cohesion < aw.minCohesion) continue;
+    if (!awakeningRoll(rng, content)) continue;
+    const unit = state.player.units.find((u) => u.id === before.id);
+    if (unit === undefined) continue;
+    let id = `p-g${serial}`;
+    while (state.player.generals.some((g) => g.id === id)) id = `p-g${++serial}`;
+    serial += 1;
+    const general: GeneralState = {
+      ...generalFromAbility(
+        {
+          id,
+          name: demonName(content, book, rng),
+          ability: Math.min(aw.abilityCap, unitAbility(before, content) + aw.abilityBonus),
+          naturalRow: troopRow(unit, content),
+        },
+        content,
+      ),
+      age: rng.int(aw.age[0], aw.age[1]),
+      origin: "awakened",
+    };
+    state.player.generals.push(general);
+    const led = state.player.units.filter((u) => u.generalId !== undefined).length;
+    if (unit.generalId === undefined && led < generalSlots(state, content)) {
+      unit.generalId = general.id;
+    }
+    born.push(general);
+  }
+  return born;
+}

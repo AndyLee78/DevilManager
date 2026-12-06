@@ -1,6 +1,7 @@
 import type { Content } from "@content/schema";
 import type { CellId, TroopId } from "@engine/battle/types";
 import type { FormationState, GameState, IntelLevel, ReportL2, TacticId, UnitState } from "./types";
+import { activeGenerals } from "./generals";
 import { generalAbility, unitAbility } from "./units";
 
 /**
@@ -99,7 +100,7 @@ export function deployView(state: GameState, content: Content): DeployView | und
     targetId: exp.targetId,
     pool: units.map((u) => deployUnit(u, unitAbility(u, content))),
     formation: { cells, reserves: exp.reserves.filter((id) => pool.has(id)) },
-    generals: state.player.generals.map((g) => ({
+    generals: activeGenerals(state.player.generals).map((g) => ({
       id: g.id,
       name: g.name,
       ability: generalAbility(g, content),

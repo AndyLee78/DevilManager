@@ -3,6 +3,7 @@ import type { StatId } from "@engine/battle/types";
 import { createRng } from "@engine/rng";
 import { arriveScouts, decayReport, sendScout, type ScoutMode } from "./intel";
 import { kingdomContext, seasonTick } from "./kingdomAi";
+import { activeGenerals, ageAllGenerals, tickAdaptation } from "./generals";
 import { settleLevels } from "./levels";
 import { addNews, generateNews } from "./news";
 import { fail, ok, type Result } from "./result";
@@ -157,7 +158,7 @@ function settleTribute(state: GameState, content: Content) {
   const when = state.clock;
   addLedger(state, when, "income.home", e.homeIncome);
   addLedger(state, when, "upkeep.units", -e.unitUpkeep * p.units.length);
-  addLedger(state, when, "upkeep.salary", -e.salary * p.generals.length);
+  addLedger(state, when, "upkeep.salary", -e.salary * activeGenerals(p.generals).length);
   addLedger(state, when, "upkeep.facilities", -e.facilityUpkeep * p.facilities.training);
 }
 
@@ -186,6 +187,14 @@ export function endSeason(state: GameState, content: Content): GameState {
   // 2. 훈련. 원정에 나간 주는 빼고.
   for (const unit of next.player.units) {
     trainUnit(unit, weeks - (next.awayWeeks[unit.id] ?? 0), content);
+  }
+  // 2-1. 장군 적응(3단계 T29). 원정 중에 흐른 주는 passWeek가 이미 셌다. 남은 주를 센다.
+  {
+    const exp = next.expedition;
+    const away = new Set(
+      exp !== null && exp.phase !== "done" ? [...exp.units, ...exp.reserves] : [],
+    );
+    tickAdaptation(next, weeks - next.clock.week, away, content);
   }
 
   // 3. 공물 정산. 파산이면 모든 부대 연대가 떨어진다.
@@ -231,6 +240,10 @@ export function endSeason(state: GameState, content: Content): GameState {
     next.expedition!.crossedSeason = true;
   }
   next.clock = nextClock(next.clock);
+  // 해마다 봄 계절 턴 시작: 모든 장군 노화와 은퇴(3단계 T29). 게임 rng에서 갈라 쓰고 게임 rng는 그대로다.
+  if (next.clock.season === 0) {
+    ageAllGenerals(next, content, createRng(next.rngState).fork(`aging:${next.clock.year}`));
+  }
   next.decisionsLeft = content.campaign.season.decisions - (crossing ? 1 : 0);
   next.awayWeeks = {};
 

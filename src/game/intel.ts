@@ -4,6 +4,7 @@ import { createRng, type Rng } from "@engine/rng";
 import { TACTIC_IDS } from "./formation";
 import { kingdomContext, onDetected } from "./kingdomAi";
 import { cultureWeights } from "./kingdomGen";
+import { activeGenerals } from "./generals";
 import { scoutLimit } from "./levels";
 import { fail, ok, type Result } from "./result";
 import type {
@@ -128,7 +129,7 @@ export function projectReport(
       troop: u.troop,
       cohesionBand: band(u.cohesion, width),
     })),
-    generals: kingdom.generals.map((g) => ({
+    generals: activeGenerals(kingdom.generals).map((g) => ({
       name: g.name,
       abilityBand: band(generalAbility(g, content), width),
     })),
@@ -151,7 +152,10 @@ export function projectReport(
   return {
     level: 4,
     ...base3,
-    exact: { units: structuredClone(kingdom.units), generals: structuredClone(kingdom.generals) },
+    exact: {
+      units: structuredClone(kingdom.units),
+      generals: structuredClone(activeGenerals(kingdom.generals)),
+    },
   };
 }
 

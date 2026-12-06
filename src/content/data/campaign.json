@@ -31,7 +31,8 @@
     "routCoh": -5
   },
   "roster": {
-    "assignGeneralCoh": -12
+    "assignGeneralCoh": -12,
+    "generalDeathCoh": -30
   },
   "intel": {
     "scout": {
@@ -143,6 +144,24 @@
     "conquest": { "minor": 200, "middle": 350, "major": 550 },
     "veteranUnitPerSeason": 10,
     "veteranThreshold": 70
+  },
+  "aging": {
+    "physicalStats": ["hp", "def", "thr", "atk", "crit", "spd"],
+    "declineFrom": 35,
+    "decline1": 2,
+    "decline2From": 45,
+    "decline2": 4,
+    "retireRollFrom": 45,
+    "retireChance": 0.2,
+    "forcedRetire": 55
+  },
+  "attach": { "adaptWeeks": 12, "jointDrillWeekCounts": 2 },
+  "awakening": {
+    "chance": 0.004,
+    "minCohesion": 60,
+    "abilityCap": 70,
+    "abilityBonus": 5,
+    "age": [20, 26]
   },
   "generalStartAge": 32,
   "siege": {

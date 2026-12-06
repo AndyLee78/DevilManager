@@ -11,6 +11,7 @@ import type {
 import { createRng } from "@engine/rng";
 import { TACTIC_IDS } from "./formation";
 import { arriveScouts, confirmScout, expeditionDecay } from "./intel";
+import { applyGeneralDeaths, rollAwakenings, tickAdaptation } from "./generals";
 import { kingdomContext, onDeclared, weeklyShift } from "./kingdomAi";
 import { canWar, currentRank, frontierOpen, gainXp, withRankBonus } from "./levels";
 import { fail, ok, type Result } from "./result";
@@ -208,8 +209,11 @@ function passWeek(state: GameState, content: Content): GameState {
   state.rngState = rng.getState();
 
   if (state.clock.week + 1 >= content.campaign.season.weeks) {
+    // 계절의 마지막 주는 endSeason이 남은 주로 센다(적응 포함).
     return endSeason(state, content);
   }
+  // 장군 적응(3단계 T29): 이 주에 원정에 나간 부대는 합동 훈련을 받지 않는다.
+  tickAdaptation(state, 1, new Set([...exp.units, ...exp.reserves]), content);
   state.clock = { ...state.clock, week: state.clock.week + 1 };
   return state;
 }
@@ -304,6 +308,8 @@ function generalInput(
         stats: g.stats,
         naturalRow: g.naturalRow,
         lead: g.lead,
+        // 적응 중에는 통솔 보정이 없다(기획서 7.1절).
+        ...(g.adaptWeeksLeft > 0 ? { adapting: true } : {}),
       };
 }
 
@@ -489,8 +495,8 @@ function applyAftermath(
  * 야전 결과를 반영한다: 연대, 배상·던전 보상, 보급로 차단, battleHistory, 회군 시작.
  * 플레이어는 진영 a다.
  *
- * TODO(Q-012): 패주한 왕국 부대의 충원 비율(KingdomCtx.routed)과 전사한 장군의 처리는
- * 기획이 정해질 때까지 반영하지 않는다.
+ * TODO(Q-012): 패주한 왕국 부대의 충원 비율(KingdomCtx.routed)은 기획이 정해질 때까지 반영하지 않는다.
+ * 장군 사망과 각성은 3단계 T29부터 반영한다.
  */
 export function resolveExpeditionBattle(
   state: GameState,
@@ -505,6 +511,9 @@ export function resolveExpeditionBattle(
   const exp = next.expedition!;
   const won = result.winner === "a";
   const routed = result.reason === "rout";
+  // 각성 판정은 전투 전 연대로 한다(기획서 6.1절 「그 전투에서 연대 60 이상」).
+  const fought = new Set([...exp.units, ...exp.reserves]);
+  const before = state.player.units.filter((u) => fought.has(u.id));
 
   applyAftermath(
     next.player.units,
@@ -549,6 +558,24 @@ export function resolveExpeditionBattle(
     if (def.targetKingdom !== undefined && next.kingdoms[def.targetKingdom] !== undefined) {
       next.kingdoms[def.targetKingdom]!.supplyCutUntil = { ...next.clock };
     }
+  }
+
+  // 장군 사망(3단계 T29): 엔진이 굴린 diedRoll대로. 그 부대 연대 −30.
+  applyGeneralDeaths(
+    next,
+    result.fallenGenerals,
+    exp.targetKind === "kingdom" ? exp.targetId : undefined,
+    content,
+  );
+  // 각성: 플레이어가 패주로 지지 않았을 때만(Q-016). 게임 rng에서 갈라 쓰고 게임 rng는 그대로다.
+  if (won || !routed) {
+    const c = next.clock;
+    rollAwakenings(
+      next,
+      before,
+      content,
+      createRng(next.rngState).fork(`awaken:${c.year}.${c.season}.${c.week}`),
+    );
   }
 
   next.battleHistory.push({
