@@ -63,6 +63,23 @@ const formation = z.object({
   reserves: z.array(z.string()),
 });
 
+// 왕족 명부(T38).
+const royal = z.object({
+  id: z.string(),
+  sex: z.enum(["f", "m"]),
+  age: z.number().int().min(0),
+  profile: z
+    .object({
+      name: z.string(),
+      traits: z.array(z.enum(["spear", "fortress", "arcana", "riding"])).min(1),
+      aura: z.enum(["finance", "training", "scouting", "morale", "craft", "command"]),
+      stats: statBlock,
+      lead: z.number(),
+      neg: z.number(),
+    })
+    .optional(),
+});
+
 /** 리포트 스냅샷 안쪽은 등급마다 모양이 달라 겉(등급, 전력 눈금)만 본다. */
 const reportBase = z.object({ level: intelLevel, powerGauge: z.number() }).loose();
 
@@ -104,6 +121,8 @@ const gameStateSchema = z.object({
       lastTactic: tacticIdSchema,
       supplyCutUntil: clock.optional(),
       betrayed: z.boolean().optional(),
+      royals: z.array(royal),
+      royalSeq: z.number().int().min(0),
     }),
   ),
   dungeons: z.record(z.string(), z.object({ id: z.string(), lastRewardAt: clock.nullable() })),

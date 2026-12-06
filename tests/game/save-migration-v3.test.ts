@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { loadContent } from "@content/load";
 import { autoRun } from "@game/autoplay";
-import { migrate } from "@game/migrations";
+import { CURRENT_SAVE_VERSION, migrate } from "@game/migrations";
 import { migrateV2toV3 } from "@game/migrations/v2to3";
 import type { Result } from "@game/result";
 import { parseSave, serializeGame } from "@game/save";
@@ -33,11 +33,11 @@ function must(r: Result<GameState>): GameState {
 }
 
 describe("세이브 2 → 3 (작업 지시서 T37)", () => {
-  it("3단계 세이브가 버전 3이 되고, 군주 출신은 철뿔, 무료 정찰은 없다", () => {
+  it("3단계 세이브가 최신 버전이 되고, 군주 출신은 철뿔, 무료 정찰은 없다", () => {
     const raw = JSON.parse(read("v2-demon")) as Raw;
     expect(raw.saveVersion).toBe(2);
     const s = must(parseSave(read("v2-demon"), content));
-    expect(s.saveVersion).toBe(3);
+    expect(s.saveVersion).toBe(CURRENT_SAVE_VERSION);
     expect(s.lord).toEqual({
       ...(raw.lord as Raw),
       lineage: content.campaign.lineageLegacy,
@@ -45,7 +45,8 @@ describe("세이브 2 → 3 (작업 지시서 T37)", () => {
     });
     expect(content.campaign.lineageLegacy).toBe("ironhorn");
     // 군주 밖의 칸은 그대로다. 철뿔의 시작 보정(병영 +1)은 주지 않는다.
-    const keys = ["lord", "saveVersion"];
+    // 왕국의 왕족 명부와 리포트의 왕족 칸은 3 → 4가 더한다(save-migration-v4.test.ts).
+    const keys = ["lord", "saveVersion", "kingdoms", "intel"];
     expect(omit(JSON.parse(serializeGame(s)) as Raw, keys)).toEqual(omit(raw, keys));
   });
 

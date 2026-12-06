@@ -72,6 +72,33 @@ export interface KingdomState {
   supplyCutUntil?: Clock;
   /** 속국이었다가 반란으로 독립한 적이 있다. 다시 점령하면 멸망만(기획서 19.1절 4번, T33). */
   betrayed?: boolean;
+  /** 왕족 명부(4단계 T38). 멸망하면 비운다. */
+  royals: Royal[];
+  /** 다음 왕족 id 번호. 떠난 왕족의 id를 다시 쓰지 않는다. */
+  royalSeq: number;
+}
+
+/** 혈통 특성(데이터 명세 10.1, Q-024)과 내정 오라(기획서 15.4절). */
+export type TraitId = "spear" | "fortress" | "arcana" | "riding";
+export type AuraId = "finance" | "training" | "scouting" | "morale" | "craft" | "command";
+
+/** 성년 공주의 신상(4단계 T38). 성년이 되는 순간 만든다. 그 전에는 나이만 있다. */
+export interface RoyalProfile {
+  name: string;
+  /** 문화에서 하나, 개인 변이로 하나 더 붙을 수 있다. */
+  traits: TraitId[];
+  aura: AuraId;
+  stats: StatBlock;
+  lead: number;
+  neg: number;
+}
+
+/** 왕족 명부의 한 사람(기획서 15.2절). 성년 왕자는 7단계까지 존재만 있다(profile 없음). */
+export interface Royal {
+  id: string;
+  sex: "f" | "m";
+  age: number;
+  profile?: RoyalProfile;
 }
 
 /** 던전은 고정 편성(dungeons.json)이라 상태에는 보상 시점만 둔다(기획서 14장: 보상은 계절당 한 번). */
@@ -98,11 +125,29 @@ export interface ReportL1 {
   treasury: Treasury;
 }
 
+/** 리포트의 성년 공주(T38). 등급 2~3은 존재와 나이만. */
+export interface PrincessSighting {
+  royalId: string;
+  age: number;
+}
+
+/** 등급 4: 이름, 특성, 오라, 능력 구간. */
+export interface PrincessDetail extends PrincessSighting {
+  name: string;
+  traits: TraitId[];
+  aura: AuraId;
+  abilityBand: Band;
+}
+
 export interface ReportL2 extends Omit<ReportL1, "level"> {
   level: 2;
   units: { name: string; troop: TroopId; cohesionBand: Band }[];
   generals: { name: string; abilityBand: Band; portraitId?: string }[];
   usualTactic: TacticId;
+  /** 성년 공주(T38). */
+  adultPrincesses: PrincessSighting[];
+  /** 성년 전 왕족마다 성년까지 남은 해. 오름차순. 예상 성년 해 = 찍은 해 + 이 값. */
+  minorRoyals: number[];
 }
 
 export interface ReportL3 extends Omit<ReportL2, "level"> {
@@ -111,8 +156,9 @@ export interface ReportL3 extends Omit<ReportL2, "level"> {
   reserveCount: number;
 }
 
-export interface ReportL4 extends Omit<ReportL3, "level"> {
+export interface ReportL4 extends Omit<ReportL3, "level" | "adultPrincesses"> {
   level: 4;
+  adultPrincesses: PrincessDetail[];
   exact: { units: UnitState[]; generals: GeneralState[] };
 }
 
@@ -242,7 +288,7 @@ export interface TerritoryState {
 }
 
 export interface GameState {
-  saveVersion: 3;
+  saveVersion: 4;
   seed: number;
   rngState: number[];
   clock: Clock;

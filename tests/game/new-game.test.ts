@@ -46,7 +46,7 @@ describe("newGame (작업 지시서 T14)", () => {
 
   it("시작 상태: 공물, 시계, 결정 수, 시설 (기획서 9장, 4.1절)", () => {
     const s = newGame(7, content);
-    expect(s.saveVersion).toBe(3);
+    expect(s.saveVersion).toBe(4);
     expect(s.tribute).toBe(campaign.start.tribute);
     expect(s.clock).toEqual({ year: campaign.start.year, season: 0, week: 0 });
     expect(s.decisionsLeft).toBe(campaign.season.decisions);
@@ -129,10 +129,19 @@ describe("newGame (작업 지시서 T14)", () => {
     }
   });
 
+  // 왕족 명부(T38)만 판마다 다르다.
   it("왕국은 게임 시드와 상관없이 kingdoms.json의 seed로 정해진다", () => {
-    const a = newGame(1, content).kingdoms;
-    const b = newGame(999, content).kingdoms;
-    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+    const strip = (seed: number) =>
+      Object.values(newGame(seed, content).kingdoms).map((k) => {
+        const c: Partial<typeof k> = { ...k };
+        delete c.royals;
+        delete c.royalSeq;
+        return c;
+      });
+    expect(JSON.stringify(strip(1))).toBe(JSON.stringify(strip(999)));
+    const royals = (seed: number) =>
+      JSON.stringify(Object.values(newGame(seed, content).kingdoms).map((k) => k.royals));
+    expect(royals(1)).not.toBe(royals(999));
   });
 });
 

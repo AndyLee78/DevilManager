@@ -313,6 +313,27 @@ export const campaignSchema = z.strictObject({
   /** 새 게임의 기본 출신(캠페인 도입 3절)과 출신이 없던 세이브의 출신(T37). */
   lineageDefault: z.enum(["ember", "ironhorn", "shadow", "windmane"]),
   lineageLegacy: z.enum(["ember", "ironhorn", "shadow", "windmane"]),
+  /**
+   * 왕족 명부(4단계 T38, 기획서 15.2절). 나이는 해마다 봄에 1씩 먹는다.
+   * mainAbility: 규모별 성년 공주 주 능력 구간. 나머지 능력과 통솔·교섭은 balance.unit.offStatMult배.
+   */
+  royals: z.strictObject({
+    start: z.strictObject({
+      adultPrincesses: intRange,
+      adultAge: intRange,
+      minors: intRange,
+      minorAge: intRange,
+    }),
+    adultAge: z.number().int(),
+    leaveAge: z.number().int(),
+    birthChance: z.number(),
+    princessShare: z.number(),
+    variantChance: z.number(),
+    mainAbility: z.record(kingdomSizeIdSchema, intRange),
+    auras: z
+      .array(z.enum(["finance", "training", "scouting", "morale", "craft", "command"]))
+      .min(1),
+  }),
   /** 군주 능력(기획서 16.2절): 주 능력, 나머지, 등급 단계마다 더하는 값. */
   lordProfile: z.strictObject({ main: z.number(), other: z.number(), perRankStep: z.number() }),
   /** 기획서 10.2절 규모표. guardTopShare는 Q-005의 임시값. */

@@ -119,7 +119,9 @@ function runStep(
       }
       return;
     case "royals":
-      // 왕족은 4단계에서 처리한다(기획서 18.1절 5번). 3단계에는 왕족 상태가 없다.
+      // 멸망: 앞으로 출생하지 않고, 가문에 없는 왕족은 명부에서 빠진다(기획서 18장, T38).
+      // 가문에 든 왕족은 이미 명부에 없다(T39~). 속국은 명부가 그대로 이어진다.
+      if (choice === "ruin") kingdom.royals = [];
       return;
     case "territory":
       state.territories[kingdomId] = {

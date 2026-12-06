@@ -19,7 +19,8 @@ const SAMPLE_KINGDOM = "bern";
 
 function sample(level: IntelLevel, stale: boolean, detected: boolean): IntelReport {
   const content = campaignContent();
-  const game = newGame(1, content);
+  // seed 2: 베른에 성년 공주가 있어 왕족 줄(T38)도 보인다.
+  const game = newGame(2, content);
   const kingdom = game.kingdoms[SAMPLE_KINGDOM]!;
   const shown = detected ? Math.min(level, 2) : stale ? Math.max(0, level - 1) : level;
   return {

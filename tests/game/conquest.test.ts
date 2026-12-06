@@ -184,6 +184,14 @@ describe("점령 처리 (작업 지시서 T32)", () => {
     expect(s.player.generals).toEqual(base.player.generals);
   });
 
+  it("왕족(T38): 멸망하면 명부가 비고, 속국은 명부가 그대로다", () => {
+    expect(base.kingdoms[TARGET]!.royals.length).toBeGreaterThan(0);
+    expect(must(conquer(base, "ruin", content)).kingdoms[TARGET]!.royals).toEqual([]);
+    expect(must(conquer(base, "vassal", content)).kingdoms[TARGET]!.royals).toEqual(
+      base.kingdoms[TARGET]!.royals,
+    );
+  });
+
   it("점령 선택 미리보기가 실제 처리와 같다", () => {
     for (const choice of ["ruin", "vassal"] as const) {
       const p = conquestPreview(TARGET, choice, content);

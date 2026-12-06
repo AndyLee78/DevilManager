@@ -8,6 +8,7 @@ import { completeConstruction, startConstruction } from "./facilities";
 import { activeGenerals, ageAllGenerals, tickAdaptation } from "./generals";
 import { settleLevels } from "./levels";
 import { addNews, generateNews } from "./news";
+import { yearlyRoyals } from "./royals";
 import { isRuined, territoryIncome } from "./territory";
 import { garrisonedUnits, garrisonOf, rollRemnants, settleUnrest } from "./vassal";
 import { fail, ok, type Result } from "./result";
@@ -300,6 +301,12 @@ export function endSeason(state: GameState, content: Content): GameState {
     next.lord.threat = Math.max(0, next.lord.threat - content.campaign.threat.yearlyDecay);
     // 잔당(T33): 멸망 영지마다 해마다 한 번.
     rollRemnants(next, content);
+    // 왕족 명부(4단계 T38): 나이, 떠남, 성년, 출생. 게임 rng에서 갈라 쓰고 게임 rng는 그대로다.
+    addNews(
+      next,
+      yearlyRoyals(next, content, createRng(next.rngState).fork(`royals:${next.clock.year}`)),
+      next.clock,
+    );
   }
   // 시설 완공(3단계 T30): 새 계절 0주에 올라간다.
   completeConstruction(next, content);
