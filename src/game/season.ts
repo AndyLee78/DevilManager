@@ -146,7 +146,7 @@ function raiseCohesion(unit: UnitState, gain: number) {
 /**
  * 한 부대를 weeks주 훈련한다(기획서 8.1절).
  * - 대형 훈련의 적성 진척은 2단계에서 쓰지 않는다(데이터 명세 8.4: aptitudeBonus는 비워 둔다).
- * - 합동 훈련은 방침을 받은 부대에만 적용한다(Q-010).
+ * - 합동 훈련을 받을 부대인지는 부르는 쪽이 `jointActive`로 가린다(Q-010 C).
  */
 export function trainUnit(unit: UnitState, weeks: number, content: Content, mult = 1) {
   const policy = unit.drill;
@@ -217,6 +217,23 @@ export function nextClock(c: Clock): Clock {
     : { year: c.year, season: (c.season + 1) as Season, week: 0 };
 }
 
+/**
+ * 이번 계절 합동 훈련이 듣는 부대(Q-010 C, 5단계 T51). 기획서 8.1절 「같은 레인을 예정한 토큰들」:
+ * 출전 편성에서 같은 레인(칸 번호)에 선 합동 훈련 부대가 둘 이상이면 그 부대들이 함께 큰다.
+ * 혼자이거나 편성 밖(예비대·미배치·주둔)이면 자라지 않는다. 방침 수 제한은 그대로다.
+ */
+export function jointActive(state: GameState): Set<string> {
+  const drills = new Map(state.player.units.map((u) => [u.id, u.drill]));
+  const garrisoned = garrisonedUnits(state);
+  const byLane = new Map<string, string[]>();
+  for (const [cell, id] of Object.entries(state.player.formation.cells)) {
+    if (id === undefined || drills.get(id) !== "joint" || garrisoned.has(id)) continue;
+    const lane = cell.slice(1);
+    byLane.set(lane, [...(byLane.get(lane) ?? []), id]);
+  }
+  return new Set([...byLane.values()].filter((ids) => ids.length >= 2).flat());
+}
+
 /** 계절 끝. 순서는 작업 지시서 T15에 고정되어 있다. */
 export function endSeason(state: GameState, content: Content): GameState {
   const next = clone(state);
@@ -232,10 +249,13 @@ export function endSeason(state: GameState, content: Content): GameState {
   // 2. 훈련. 원정에 나간 주는 빼고.
   // 주둔 부대는 훈련하지 않는다(T33).
   // 훈련 오라(T41)는 상승량에 곱한다.
+  // 합동 훈련은 같은 레인의 짝이 있을 때만 든다(Q-010 C).
   const garrisoned = garrisonedUnits(next);
+  const joint = jointActive(next);
   const trainMult = 1 + familyAuras(next, content).training;
   for (const unit of next.player.units) {
     if (garrisoned.has(unit.id)) continue;
+    if (unit.drill === "joint" && !joint.has(unit.id)) continue;
     trainUnit(unit, weeks - (next.awayWeeks[unit.id] ?? 0), content, trainMult);
   }
   // 2-1. 장군 적응(3단계 T29). 원정 중에 흐른 주는 passWeek가 이미 셌다. 남은 주를 센다.

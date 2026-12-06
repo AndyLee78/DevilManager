@@ -2,7 +2,7 @@ import type { Content } from "@content/schema";
 import type { CellId, TroopId } from "@engine/battle/types";
 import type { FormationState, GameState, IntelLevel, ReportL2, TacticId, UnitState } from "./types";
 import { battlePending, classifyTactic, siegeOptions } from "./expedition";
-import { defaultRebellionFormation } from "./vassal";
+import { defaultRebellionFormation, rebelFormation } from "./vassal";
 import { activeGenerals } from "./generals";
 import { BAND_WIDE, band } from "./intel";
 import { KEEP_ID, prologueFieldSize } from "./prologue";
@@ -55,6 +55,8 @@ export interface DeployView {
   formation: FormationState;
   generals: { id: string; name: string; ability: number }[];
   enemy: EnemyView;
+  /** 주둔 전투의 반란군 규모(T51): 서는 부대 수(출전 + 예비)와 그 속국의 불만. */
+  rebels?: { units: number; unrest: number };
 }
 
 /** 출전 부대 수. 구조 상수다. */
@@ -140,6 +142,7 @@ export function deployView(state: GameState, content: Content): DeployView | und
 /** 주둔 전투 배치: 주둔 부대만, 예비대 없이. 적은 그 속국의 리포트로 보인다. */
 function rebellionView(state: GameState, kingdomId: string, content: Content): DeployView {
   const r = state.rebellions[0]!;
+  const rebels = rebelFormation(state, kingdomId, content);
   const garrison = new Set(state.territories[kingdomId]?.garrison ?? []);
   const units = state.player.units.filter((u) => garrison.has(u.id));
   const formation =
@@ -163,6 +166,12 @@ function rebellionView(state: GameState, kingdomId: string, content: Content): D
       ability: generalAbility(g, content),
     })),
     enemy: enemyView(state, kingdomId),
+    rebels: {
+      units:
+        Object.values(rebels.cells).filter((id) => id !== undefined).length +
+        rebels.reserves.length,
+      unrest: state.territories[kingdomId]?.unrest ?? 0,
+    },
   };
 }
 

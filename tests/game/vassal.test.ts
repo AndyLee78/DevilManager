@@ -17,6 +17,8 @@ import {
   garrisonGauge,
   kingdomGauge,
   rebelChance,
+  rebelFormation,
+  rebelShare,
   resolveRebellion,
   rollRemnants,
   setGarrison,
@@ -31,6 +33,7 @@ import {
 
 const content = loadContent();
 const u = content.campaign.unrest;
+const m = content.campaign.battleAftermath;
 const V = "bern";
 
 function must(r: Result<GameState>): GameState {
@@ -298,19 +301,31 @@ describe("반란 (작업 지시서 T33)", () => {
     expect(setRebellionFormation(s, two)).toEqual({ ok: false, error: "sortieCount" });
   });
 
-  it("주둔 승리: 불만 −30, 반란군 연대 −10, 위협도 그대로", () => {
+  it("주둔 승리: 7장 뒤처리 다음 불만 −30, 반란군 연대 −10, 위협도 그대로 (T51)", () => {
     let s0 = withVassal();
-    s0 = must(setGarrison(s0, V, [s0.player.units[0]!.id], content));
+    const id = s0.player.units[0]!.id;
+    s0 = must(setGarrison(s0, V, [id], content));
     s0.territories[V]!.unrest = 100;
     let s = untilRebel(s0, V);
     s = must(setRebellionFormation(s, deployView(s, content)!.formation.cells));
     const before = s.territories[V]!.unrest!;
-    const coh = s.kingdoms[V]!.units.map((x) => x.cohesion);
+    const mine = s.player.units.find((x) => x.id === id)!.cohesion;
+    const rebels = rebelFormation(s, V, content);
+    const fielded = new Set(Object.values(rebels.cells));
+    const coh = s.kingdoms[V]!.units.map((x) => [x.id, x.cohesion] as const);
+    // 반란군이 패주로 졌다(fake): 출전 반란군은 패주 −5, 예비대와 나머지는 그대로, 그다음 진압 −10.
     const won = must(resolveRebellion(s, fake("a"), content));
     expect(won.rebellions).toEqual([]);
     expect(won.territories[V]!.unrest).toBe(Math.max(0, before + u.suppressedUnrest));
     expect(won.kingdoms[V]!.units.map((x) => x.cohesion)).toEqual(
-      coh.map((c) => Math.max(0, c + u.suppressedRebelCoh)),
+      coh.map(([uid, c]) => {
+        const routed = fielded.has(uid) ? Math.max(0, c + m.routCoh) : c;
+        return Math.max(0, routed + u.suppressedRebelCoh);
+      }),
+    );
+    // 주둔 부대는 이긴 출전 부대의 연대를 받는다.
+    expect(won.player.units.find((x) => x.id === id)!.cohesion).toBe(
+      Math.min(100, mine + m.winCoh),
     );
     expect(won.lord.threat).toBe(s.lord.threat);
   });
@@ -325,12 +340,81 @@ describe("반란 (작업 지시서 T33)", () => {
     const coh = s.player.units.find((x) => x.id === id)!.cohesion;
     const lost = must(resolveRebellion(s, fake("b"), content));
     expect(lost.territories[V]).toBeUndefined();
+    // 패주로 졌다: 7장 패주 −5(T51) 다음 독립의 주둔 연대 −5.
     expect(lost.player.units.find((x) => x.id === id)!.cohesion).toBe(
-      Math.max(0, coh + u.lostGarrisonCoh),
+      Math.max(0, Math.max(0, coh + m.routCoh) + u.lostGarrisonCoh),
     );
     expect(conquestChoices(lost, V)).toEqual(["ruin"]);
     // 이제 독립국이라 다시 원정할 수 있다.
     expect(mapView(lost, content).nodes.find((n) => n.id === V)!.territory).toBeUndefined();
+  });
+
+  it("반란군은 불만에 비례한다: 70에서 편성의 절반, 100에서 전부 (Q-023 (5), T51)", () => {
+    const s0 = withVassal();
+    const k = s0.kingdoms[V]!;
+    const fielded = Object.values(k.formation.cells).filter((x) => x !== undefined).length;
+    const reserves = k.formation.reserves.length;
+    const at = (unrest: number) => {
+      const s = structuredClone(s0);
+      s.territories[V]!.unrest = unrest;
+      const f = rebelFormation(s, V, content);
+      return [Object.keys(f.cells).length, f.reserves.length];
+    };
+    const [lo, hi] = u.rebelArmy.share;
+    expect(rebelShare(60, content)).toBe(lo);
+    expect(rebelShare(70, content)).toBe(lo);
+    expect(rebelShare(85, content)).toBeCloseTo((lo + hi) / 2, 10);
+    expect(rebelShare(100, content)).toBe(hi);
+    expect(at(100)).toEqual([fielded, reserves]);
+    expect(at(70)).toEqual([Math.ceil(fielded * lo), Math.ceil(reserves * lo)]);
+    // 남는 쪽은 연대가 높은 부대이고, 칸은 원래 자리다.
+    const s = structuredClone(s0);
+    s.territories[V]!.unrest = 70;
+    const f = rebelFormation(s, V, content);
+    const coh = new Map(k.units.map((x) => [x.id, x.cohesion]));
+    const kept = Object.values(f.cells).map((x) => coh.get(x!)!);
+    const dropped = Object.entries(k.formation.cells)
+      .filter(([cell]) => !(cell in f.cells))
+      .map(([, x]) => coh.get(x!)!);
+    expect(Math.min(...kept)).toBeGreaterThanOrEqual(Math.max(...dropped));
+    for (const [cell, x] of Object.entries(f.cells)) {
+      expect((k.formation.cells as Record<string, string>)[cell]).toBe(x);
+    }
+    // 배치 화면에 반란군 규모가 보인다.
+    let r = must(setGarrison(s, V, [s.player.units[0]!.id], content));
+    r = untilRebel(
+      { ...r, territories: { ...r.territories, [V]: { ...r.territories[V]!, unrest: 100 } } },
+      V,
+    );
+    expect(deployView(r, content)!.rebels).toEqual({
+      units:
+        Object.keys(rebelFormation(r, V, content).cells).length +
+        rebelFormation(r, V, content).reserves.length,
+      unrest: r.territories[V]!.unrest,
+    });
+  });
+
+  it("주둔 전투의 장군 사망도 7장대로: 그 부대 연대 −30, 장군이 명부에서 빠진다 (T51)", () => {
+    let s0 = withVassal();
+    const unit = s0.player.units[0]!;
+    s0 = must(setGarrison(s0, V, [unit.id], content));
+    const g = s0.player.generals[0]!;
+    s0.player.units.find((x) => x.id === unit.id)!.generalId = g.id;
+    s0.territories[V]!.unrest = 100;
+    let s = untilRebel(s0, V);
+    s = must(setRebellionFormation(s, deployView(s, content)!.formation.cells));
+    const coh = s.player.units.find((x) => x.id === unit.id)!.cohesion;
+    const result: BattleResult = {
+      ...fake("a"),
+      fallenGenerals: [{ side: "a", generalId: g.id, diedRoll: true }],
+    };
+    const won = must(resolveRebellion(s, result, content));
+    expect(won.player.generals.some((x) => x.id === g.id)).toBe(false);
+    const after = won.player.units.find((x) => x.id === unit.id)!;
+    expect(after.generalId).toBeUndefined();
+    expect(after.cohesion).toBe(
+      Math.max(0, Math.min(100, coh + m.winCoh) + content.campaign.roster.generalDeathCoh),
+    );
   });
 
   it("반란 전파: 인접 속국 불만 +5", () => {

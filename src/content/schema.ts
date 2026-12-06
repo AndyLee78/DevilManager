@@ -598,6 +598,14 @@ export const campaignSchema = z.strictObject({
     spreadToNeighbors: z.number(),
     remnantYearly: z.number().min(0).max(1),
     remnantIncomeMult: z.number().min(0).max(1),
+    /**
+     * 반란군 규모(Q-023 (5), 5단계 T51): 불만 unrest[0]에서 왕조 군대 편성의 share[0], unrest[1]에서 share[1].
+     * 사이는 선형, 바깥은 끝값.
+     */
+    rebelArmy: z.strictObject({
+      unrest: z.tuple([z.number(), z.number()]),
+      share: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]),
+    }),
   }),
   /** 잔당 던전의 틀(3단계 T33, 기획서 14장·26장 「잔당 1(틀)」). 멸망 영지마다 이 편성으로 생긴다. */
   /** 본거지 탈환전(4단계 T49, 기획서 15.5절). 성채 수비대의 고정 편성, 보상, 탈환 공주의 나이. */

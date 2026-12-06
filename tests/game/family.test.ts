@@ -247,7 +247,8 @@ describe("오라가 닿는 계산 지점 (작업 지시서 T41)", () => {
     const prep = (s: GameState) => {
       const next = structuredClone(s);
       const u = next.player.units[0]!;
-      u.drill = "joint";
+      // 합동 훈련은 같은 레인의 짝이 있어야 들으므로(Q-010 C) 혼자 크는 대형 훈련으로 잰다.
+      u.drill = "formation";
       u.cohesion = 0;
       return next;
     };

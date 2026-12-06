@@ -251,6 +251,10 @@ function print(o: Options, rows: Record<Policy, Row>, title: string): Verdicts {
 
   const sieges = CONQUEST_POLICIES.flatMap((p) => rows[p].sieges);
   out.write(`\n공성 난이도 (세 방침 합계 ${sieges.length}회). 칸: 성공률 (횟수)\n`);
+  // 성문 내구도(campaign.siege.gateHp)를 맞추는 기준(Q-023 (3), 5단계 T51·T60).
+  out.write(
+    `공성 성공률 전체: ${sieges.length === 0 ? "—" : pct(sieges.filter((s) => s.won).length, sieges.length)}\n`,
+  );
   out.write(
     `${"플레이어 \\ 왕국".padEnd(14)}${BANDS.map((b) => bandLabel(b).padStart(14)).join("")}\n`,
   );
