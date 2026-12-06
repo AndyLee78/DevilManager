@@ -2,6 +2,7 @@ import type { Content } from "@content/schema";
 import type { Rng } from "@engine/rng";
 import { TACTIC_IDS } from "./formation";
 import { kingdomContext, tacticWeights } from "./kingdomAi";
+import { isRuined } from "./territory";
 import type { Clock, GameState, NewsItem, TacticId } from "./types";
 
 /**
@@ -67,8 +68,9 @@ function drafts(state: GameState, content: Content): { events: Draft[]; trends: 
     }
   }
 
+  // 멸망한 왕국은 소식에서 빠진다(T32).
   const trends: Draft[] = kingdomIds
-    .filter((id) => state.kingdoms[id] !== undefined)
+    .filter((id) => state.kingdoms[id] !== undefined && !isRuined(state, id))
     .map((id) => {
       const tactic = trendTactic(state, id, content);
       return {

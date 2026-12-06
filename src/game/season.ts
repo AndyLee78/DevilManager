@@ -8,6 +8,7 @@ import { completeConstruction, startConstruction } from "./facilities";
 import { activeGenerals, ageAllGenerals, tickAdaptation } from "./generals";
 import { settleLevels } from "./levels";
 import { addNews, generateNews } from "./news";
+import { isRuined, territoryIncome } from "./territory";
 import { fail, ok, type Result } from "./result";
 import type {
   Clock,
@@ -170,6 +171,13 @@ function settleTribute(state: GameState, content: Content) {
   const p = state.player;
   const when = state.clock;
   addLedger(state, when, "income.home", e.homeIncome);
+  // 영지 수입(3단계 T32): 멸망 100%, 속국은 세율만큼. 영지가 여럿이면 한 줄로 모은다.
+  addLedger(
+    state,
+    when,
+    "income.territory",
+    territoryIncome(state, content).reduce((a, [, v]) => a + v, 0),
+  );
   addLedger(state, when, "upkeep.units", -e.unitUpkeep * p.units.length);
   addLedger(state, when, "upkeep.salary", -e.salary * activeGenerals(p.generals).length);
   addLedger(state, when, "upkeep.facilities", -e.facilityUpkeep * p.facilities.training);
@@ -222,6 +230,8 @@ export function endSeason(state: GameState, content: Content): GameState {
   // 4. 왕국 AI 계절 처리(T16). 왕국마다 게임 rng에서 갈라낸 rng를 쓰고, 게임 rng는 한 걸음 나아간다.
   const rng = createRng(next.rngState);
   for (const id of Object.keys(next.kingdoms).sort()) {
+    // 멸망한 왕국은 AI 처리에서 빠진다(T32). 갈라낸 rng 이름이 왕국 id라 다른 왕국은 영향이 없다.
+    if (isRuined(next, id)) continue;
     const ctx = kingdomContext(next, id, content);
     next.kingdoms[id] = seasonTick(next.kingdoms[id]!, ctx, content, rng.fork(`kingdom:${id}`));
   }
@@ -238,6 +248,8 @@ export function endSeason(state: GameState, content: Content): GameState {
 
   // 6. 리포트 등급 낡음.
   for (const id of Object.keys(next.intel)) {
+    // 멸망 영지는 내부 등급 4로 고정이다(기획서 18.1절 6번).
+    if (isRuined(next, id)) continue;
     decayReport(next, id, content.campaign.intel.seasonDecay);
   }
 
@@ -254,6 +266,8 @@ export function endSeason(state: GameState, content: Content): GameState {
   // 해마다 봄 계절 턴 시작: 모든 장군 노화와 은퇴(3단계 T29). 게임 rng에서 갈라 쓰고 게임 rng는 그대로다.
   if (next.clock.season === 0) {
     ageAllGenerals(next, content, createRng(next.rngState).fork(`aging:${next.clock.year}`));
+    // 위협도는 해마다 봄에 줄어든다(3단계 T32, 기획서 21.1절). 0 아래로는 내려가지 않는다.
+    next.lord.threat = Math.max(0, next.lord.threat - content.campaign.threat.yearlyDecay);
   }
   // 시설 완공(3단계 T30): 새 계절 0주에 올라간다.
   completeConstruction(next, content);

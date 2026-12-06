@@ -26,13 +26,18 @@ function NodeButton({
   return (
     <button
       type="button"
-      className={`map-node map-node-${node.kind}${selected ? " active" : ""}`}
+      className={`map-node map-node-${node.kind}${selected ? " active" : ""}${
+        node.territory === undefined ? "" : ` map-node-${node.territory}`
+      }`}
       style={{ left: `${node.x}%`, top: `${node.y}%` }}
       onClick={onSelect}
       aria-pressed={selected}
     >
       <span className="map-node-name">{placeName(node.id)}</span>
-      {node.kind === "kingdom" && (
+      {node.territory !== undefined && (
+        <span className="map-node-territory tiny">{t(`territory.${node.territory}`)}</span>
+      )}
+      {node.kind === "kingdom" && node.territory !== "ruined" && (
         <span className="map-node-grade">
           <GradeBoxes level={level ?? 0} taken={node.report?.takenLevel} />
         </span>
@@ -188,6 +193,9 @@ function Detail({ node, game }: { node: MapNodeView; game: GameState }) {
       {node.foughtThisSeason && <div className="small red">{t("ui.map.fought")}</div>}
       {node.rewardedThisSeason && <div className="small dim">{t("ui.map.rewarded")}</div>}
       {node.locked !== undefined && <div className="small red">{t(`error.${node.locked}`)}</div>}
+      {node.territory !== undefined && (
+        <div className="small gold">{t(`ui.map.territory.${node.territory}`)}</div>
+      )}
 
       {pending === null && (
         <div className="map-actions">
@@ -195,7 +203,7 @@ function Detail({ node, game }: { node: MapNodeView; game: GameState }) {
             <>
               <button
                 type="button"
-                disabled={noDecision || scoutBusy}
+                disabled={noDecision || scoutBusy || node.territory === "ruined"}
                 onClick={() => {
                   setPending({ kind: "scout", mode: "scout" });
                 }}
@@ -204,7 +212,7 @@ function Detail({ node, game }: { node: MapNodeView; game: GameState }) {
               </button>
               <button
                 type="button"
-                disabled={noDecision || scoutBusy}
+                disabled={noDecision || scoutBusy || node.territory === "ruined"}
                 onClick={() => {
                   setPending({ kind: "scout", mode: "force" });
                 }}
@@ -215,7 +223,13 @@ function Detail({ node, game }: { node: MapNodeView; game: GameState }) {
           )}
           <button
             type="button"
-            disabled={noDecision || expOpen || node.foughtThisSeason || node.locked !== undefined}
+            disabled={
+              noDecision ||
+              expOpen ||
+              node.foughtThisSeason ||
+              node.locked !== undefined ||
+              node.territory !== undefined
+            }
             onClick={() => {
               setPending({ kind: "declare" });
             }}

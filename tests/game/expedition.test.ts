@@ -40,9 +40,20 @@ function sortie(s: GameState) {
   };
 }
 
+/**
+ * 3단계 T32: 본거지와 이어지지 않은 kron은 bern이 영지여야 칠 수 있다(기획서 10.3절 인접).
+ * 길 계산을 보는 테스트라 bern을 속국으로 놓아 둔다.
+ */
+function reachKron(s0: GameState): GameState {
+  const s = structuredClone(s0);
+  s.territories.bern = { kingdomId: "bern", status: "vassal", since: { ...s.clock }, garrison: [] };
+  return s;
+}
+
 function declare(s0: GameState, target: ExpeditionTarget): GameState {
+  const s1 = target.kind === "kingdom" && target.id === "kron" ? reachKron(s0) : s0;
   const s =
-    target.kind === "kingdom" && s0.lord.rank === "ember" ? atRank(s0, "fiend", content) : s0;
+    target.kind === "kingdom" && s1.lord.rank === "ember" ? atRank(s1, "fiend", content) : s1;
   const { units, reserves } = sortie(s);
   return must(declareExpedition(s, target, units, reserves, content));
 }

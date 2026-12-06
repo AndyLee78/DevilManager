@@ -17,6 +17,7 @@ import { assignFormation, TACTIC_IDS, unitAptitude } from "./formation";
 import { arriveScouts, confirmScout, expeditionDecay, fieldSighting } from "./intel";
 import { applyGeneralDeaths, rollAwakenings, tickAdaptation } from "./generals";
 import { assignPortraits } from "./portraits";
+import { isAdjacent, isTerritory } from "./territory";
 import { kingdomContext, onDeclared, weeklyShift } from "./kingdomAi";
 import { canSiege, canWar, currentRank, frontierOpen, gainXp, withRankBonus } from "./levels";
 import { fail, ok, type Result } from "./result";
@@ -156,6 +157,11 @@ export function declareExpedition(
   }
   // 등급 제한(3단계 T28): 잔불은 왕국에 원정하지 못하고, 변방 던전은 흉마귀부터 닫힌다.
   if (target.kind === "kingdom" && !canWar(state, content)) return fail("rankNoWar");
+  // 영지는 원정 대상이 아니고, 본거지나 영지와 길로 이어진 왕국만 칠 수 있다(기획서 10.3절, T32).
+  if (target.kind === "kingdom" && isTerritory(state, target.id)) return fail("ownTerritory");
+  if (target.kind === "kingdom" && !isAdjacent(state, target.id, content)) {
+    return fail("notAdjacent");
+  }
   if (
     target.kind === "dungeon" &&
     content.dungeons.find((d) => d.id === target.id)?.kind === "frontier" &&
@@ -251,7 +257,7 @@ function marchedWeeks(exp: Expedition, content: Content): number {
   }
 }
 
-function startReturn(exp: Expedition, weeks: number) {
+export function startReturn(exp: Expedition, weeks: number) {
   exp.phase = weeks > 0 ? "return" : "done";
   exp.weeksLeftInPhase = weeks;
 }
@@ -279,7 +285,8 @@ export function advanceWeek(
     addLedger(next, "reward.kingdom", def.production);
     exp.result = { won: true, reason: exp.siege!.field.reason };
   }
-  // TODO(T32): 점령 선택(conquer)이 생기면 공성 승리 뒤의 회군은 없어진다. 지금은 점령 없이 돌아온다.
+  // 공성에서 이기면 반드시 멸망이나 속국을 고른다(기획서 18장). 회군은 conquer가 시작한다.
+  if (exp.phase === "conquest") return fail("conquestPending");
   if (choice === "retreat" && exp.phase !== "return") {
     startReturn(exp, marchedWeeks(exp, content));
     if (exp.phase === "done") return ok(next);
@@ -304,7 +311,6 @@ export function advanceWeek(
   }
 
   if (exp.phase === "battle" || siegePending(exp)) return fail("battlePending");
-  if (exp.phase === "conquest") return fail("conquestPending");
 
   next = passWeek(next, content);
   const e = next.expedition!;

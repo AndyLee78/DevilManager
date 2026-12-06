@@ -354,6 +354,28 @@ export const campaignSchema = z.strictObject({
     defenderThrMult: z.number(),
     gateDamageRatio: z.number(),
   }),
+  /**
+   * 데이터 명세 9.3 conquest (3단계 T32). 기획서 18.1절. 속국 수입은 세율(vassalTax)만큼이다.
+   * 장군 운명 세 확률은 합이 1이다.
+   */
+  conquest: z.strictObject({
+    ruinLootSeasons: z.number(),
+    vassalStartUnrest: z.number(),
+    vassalTax: z.number().min(0).max(1),
+    generalFate: z
+      .strictObject({
+        surrender: z.number().min(0).max(1),
+        exile: z.number().min(0).max(1),
+        vanish: z.number().min(0).max(1),
+      })
+      .refine((f) => Math.abs(f.surrender + f.exile + f.vanish - 1) < 1e-9, {
+        message: "generalFate must sum to 1",
+      }),
+    surrenderLoyalty: z.number(),
+    threat: z.strictObject({ ruin: z.number(), vassal: z.number() }),
+  }),
+  /** 데이터 명세 9.3 threat (3단계 T32). 해마다 봄에 위협도가 이만큼 줄어든다(기획서 21.1절). */
+  threat: z.strictObject({ yearlyDecay: z.number() }),
   kingdomSizes: z.strictObject({
     minor: kingdomSizeSchema,
     middle: kingdomSizeSchema,

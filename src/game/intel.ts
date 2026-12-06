@@ -5,6 +5,7 @@ import { TACTIC_IDS } from "./formation";
 import { kingdomContext, onDetected } from "./kingdomAi";
 import { cultureWeights } from "./kingdomGen";
 import { activeGenerals } from "./generals";
+import { isRuined } from "./territory";
 import { scoutLimit } from "./levels";
 import { fail, ok, type Result } from "./result";
 import type {
@@ -183,6 +184,8 @@ export function sendScout(
   if (state.kingdoms[kingdomId] === undefined) {
     return "unknownKingdom";
   }
+  // 멸망 영지는 내부 등급 4로 고정이라 정찰할 것이 없다(T32).
+  if (isRuined(state, kingdomId)) return "ownTerritory";
   if (state.pendingScouts.length >= scoutLimit(state, content)) {
     return "scoutBusy";
   }

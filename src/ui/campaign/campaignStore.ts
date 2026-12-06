@@ -11,6 +11,7 @@ import {
   startExpeditionBattle,
   type WeekChoice,
 } from "@game/expedition";
+import { conquer, type ConquestChoice } from "@game/conquest";
 import { foundUnit } from "@game/facilities";
 import type { ScoutMode } from "@game/intel";
 import { newGame } from "@game/newGame";
@@ -63,6 +64,8 @@ interface CampaignStore {
   found: (troop: TroopId) => void;
   declare: (kind: "kingdom" | "dungeon", id: string) => boolean;
   advance: (choice: WeekChoice) => void;
+  /** 점령 선택(3단계 T32). 고르면 회군이 시작된다. */
+  conquer: (choice: ConquestChoice) => void;
   endSeason: () => void;
   setDrill: (unitId: string, policy: DrillPolicy | null) => void;
   assignGeneral: (unitId: string, generalId: string | null) => void;
@@ -153,6 +156,9 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
     },
     advance: (choice) => {
       apply((g) => advanceWeek(g, choice, content));
+    },
+    conquer: (choice) => {
+      apply((g) => conquer(g, choice, content));
     },
     endSeason: () => {
       const game = get().game;

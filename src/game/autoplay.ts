@@ -11,11 +11,13 @@ import {
   type ExpeditionTarget,
 } from "./expedition";
 import { assignGeneral } from "./barracks";
+import { conquer } from "./conquest";
 import { currentLevel, powerGauge } from "./intel";
 import { bestAgainstSnapshot, counterTactic, tacticFormation } from "./intelPolicy";
 import { activeGenerals } from "./generals";
 import { frontierOpen } from "./levels";
 import type { Result } from "./result";
+import { isAdjacent } from "./territory";
 import { applyDecision, endSeason } from "./season";
 import type { Clock, FormationState, GameState, TacticId } from "./types";
 import { unitAbility } from "./units";
@@ -98,7 +100,9 @@ function orElse(r: Result<GameState>, fallback: GameState): GameState {
 
 /** 리포트로 아는 전력이 가장 낮은 왕국. 리포트가 없는 왕국은 맨 뒤, 같으면 콘텐츠 순서. */
 function weakestKingdom(state: GameState, content: Content): string | undefined {
-  const candidates = content.kingdoms.map((k) => k.id).filter((id) => !foughtThisSeason(state, id));
+  const candidates = content.kingdoms
+    .map((k) => k.id)
+    .filter((id) => !foughtThisSeason(state, id) && isAdjacent(state, id, content));
   let best: string | undefined;
   let bestPower = Infinity;
   for (const id of candidates) {
@@ -144,9 +148,12 @@ function seasonIndex(c: Clock): number {
   return c.year * 4 + c.season;
 }
 
-/** T24 방침의 원정 대상: 계절마다 왕국 목록을 차례로 돈다. offset 1은 다음 계절의 대상. */
+/**
+ * T24 방침의 원정 대상: 계절마다 원정할 수 있는 왕국 목록을 차례로 돈다. offset 1은 다음 계절의 대상.
+ * 3단계 T32부터 본거지나 영지와 이어진 왕국만 칠 수 있다(기획서 10.3절, Q-020).
+ */
 function rotationTarget(state: GameState, content: Content, offset = 0): string {
-  const ids = content.kingdoms.map((k) => k.id);
+  const ids = content.kingdoms.map((k) => k.id).filter((id) => isAdjacent(state, id, content));
   return ids[(seasonIndex(state.clock) + offset) % ids.length]!;
 }
 
@@ -286,7 +293,14 @@ function runExpedition(
       continue;
     }
     // 공성(3단계 T31): 자동 진행은 배상받고 회군한다. 공성 방침은 세월 넘기기 확장(T35)에서 더한다.
-    if (exp.phase === "siege" || exp.phase === "conquest") {
+    // 그래도 점령 선택에 이르면 멸망을 고른다(TODO T35: 「멸망 위주」「속국 위주」 방침).
+    if (exp.phase === "conquest") {
+      const r = conquer(next, "ruin", content);
+      if (!r.ok) break;
+      next = r.state;
+      continue;
+    }
+    if (exp.phase === "siege") {
       const r = advanceWeek(next, "retreat", content);
       if (!r.ok) break;
       next = r.state;

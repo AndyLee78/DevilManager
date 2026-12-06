@@ -188,7 +188,9 @@ export type LedgerKind =
   | "reward.kingdom"
   | "reward.dungeon"
   | "build.facility"
-  | "found.unit";
+  | "found.unit"
+  | "income.territory"
+  | "conquest.loot";
 
 export interface LedgerEntry {
   when: Clock;
