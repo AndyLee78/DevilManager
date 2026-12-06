@@ -24,6 +24,8 @@ function must(r: Result<GameState>): GameState {
 function asV3(s: GameState): Raw {
   const raw = JSON.parse(serializeGame(s)) as Raw;
   raw.saveVersion = 3;
+  delete raw.family;
+  delete raw.courtship;
   for (const k of Object.values(raw.kingdoms as Record<string, Raw>)) {
     delete k.royals;
     delete k.royalSeq;
@@ -36,8 +38,8 @@ function asV3(s: GameState): Raw {
 }
 
 describe("세이브 3 → 4 (작업 지시서 T38)", () => {
-  it("현재 버전은 4다", () => {
-    expect(CURRENT_SAVE_VERSION).toBe(4);
+  it("현재 버전은 5다(T39)", () => {
+    expect(CURRENT_SAVE_VERSION).toBe(5);
   });
 
   it("왕국마다 시작 명부를 만들고, 게임 rng와 다른 칸은 그대로다", () => {
@@ -65,7 +67,7 @@ describe("세이브 3 → 4 (작업 지시서 T38)", () => {
       },
     };
     const got = must(parseSave(JSON.stringify(raw), content));
-    expect(got.saveVersion).toBe(4);
+    expect(got.saveVersion).toBe(CURRENT_SAVE_VERSION);
     expect(got.rngState).toEqual(s.rngState);
     for (const k of Object.values(got.kingdoms)) {
       expect(k.royals.length).toBeGreaterThan(0);
@@ -116,7 +118,7 @@ describe("세이브 3 → 4 (작업 지시서 T38)", () => {
 
   it("3단계 세이브(v2-demon)도 4까지 올라가 명부가 생긴다", () => {
     const s = must(parseSave(readFileSync("tests/fixtures/saves/v2-demon.json", "utf8"), content));
-    expect(s.saveVersion).toBe(4);
+    expect(s.saveVersion).toBe(CURRENT_SAVE_VERSION);
     for (const k of Object.values(s.kingdoms)) expect(k.royals.length).toBeGreaterThan(0);
   });
 });

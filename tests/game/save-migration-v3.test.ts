@@ -46,7 +46,8 @@ describe("세이브 2 → 3 (작업 지시서 T37)", () => {
     expect(content.campaign.lineageLegacy).toBe("ironhorn");
     // 군주 밖의 칸은 그대로다. 철뿔의 시작 보정(병영 +1)은 주지 않는다.
     // 왕국의 왕족 명부와 리포트의 왕족 칸은 3 → 4가 더한다(save-migration-v4.test.ts).
-    const keys = ["lord", "saveVersion", "kingdoms", "intel"];
+    // 가문과 구애 칸은 4 → 5가 더한다.
+    const keys = ["lord", "saveVersion", "kingdoms", "intel", "family", "courtship"];
     expect(omit(JSON.parse(serializeGame(s)) as Raw, keys)).toEqual(omit(raw, keys));
   });
 

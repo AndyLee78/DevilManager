@@ -140,6 +140,16 @@
   "lineageDefault": "ember",
   "lineageLegacy": "ironhorn",
   "lordProfile": { "main": 70, "other": 55, "perRankStep": 3 },
+  "courtship": {
+    "seasons": { "minor": 4, "middle": 5, "major": 6 },
+    "gift": { "minor": 20, "middle": 35, "major": 50 },
+    "affinity": [70, 90],
+    "vassalSeasonsMult": 0.4,
+    "vassalGiftMult": 0.5,
+    "vassalAffinity": [75, 90],
+    "minIntel": 2,
+    "missLimit": 2
+  },
   "royals": {
     "start": {
       "adultPrincesses": [0, 2],

@@ -192,6 +192,25 @@ describe("점령 처리 (작업 지시서 T32)", () => {
     );
   });
 
+  it("구애(T39): 멸망하면 그 왕국과의 구애가 끝나고, 속국이면 이어진다", () => {
+    const royal = base.kingdoms[TARGET]!.royals[0]!;
+    const courting = structuredClone(base);
+    courting.courtship = {
+      kingdomId: TARGET,
+      royalId: royal.id,
+      progress: 1,
+      need: 4,
+      gift: 20,
+      missed: 0,
+      vassal: false,
+      startedAt: { ...base.clock },
+    };
+    const ruined = must(conquer(courting, "ruin", content));
+    expect(ruined.courtship).toBeNull();
+    expect(ruined.news.some((n) => n.textKey === "news.person.courtshipEnded")).toBe(true);
+    expect(must(conquer(courting, "vassal", content)).courtship).toEqual(courting.courtship);
+  });
+
   it("점령 선택 미리보기가 실제 처리와 같다", () => {
     for (const choice of ["ruin", "vassal"] as const) {
       const p = conquestPreview(TARGET, choice, content);

@@ -19,6 +19,8 @@ import { applyGeneralDeaths, rollAwakenings, tickAdaptation } from "./generals";
 import { assignPortraits } from "./portraits";
 import { dungeonDef, isAdjacent, isTerritory, mapNodeOf, remnantKingdom } from "./territory";
 import { garrisonOf, suppressRemnant } from "./vassal";
+import { interruptCourtship } from "./courtship";
+import { addNews } from "./news";
 import { kingdomContext, onDeclared, weeklyShift } from "./kingdomAi";
 import { canSiege, canWar, currentRank, frontierOpen, gainXp, withRankBonus } from "./levels";
 import { fail, ok, type Result } from "./result";
@@ -212,6 +214,8 @@ export function declareExpedition(
       rng,
     );
     next.rngState = rng.getState();
+    // 그 왕국과의 구애는 원정을 선포하면 끝난다(기획서 15.3절, T39).
+    addNews(next, interruptCourtship(next, target.id), next.clock);
   }
   return ok(next);
 }

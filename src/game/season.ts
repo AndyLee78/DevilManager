@@ -9,6 +9,7 @@ import { activeGenerals, ageAllGenerals, tickAdaptation } from "./generals";
 import { settleLevels } from "./levels";
 import { addNews, generateNews } from "./news";
 import { yearlyRoyals } from "./royals";
+import { settleCourtship, startCourtship } from "./courtship";
 import { isRuined, territoryIncome } from "./territory";
 import { garrisonedUnits, garrisonOf, rollRemnants, settleUnrest } from "./vassal";
 import { fail, ok, type Result } from "./result";
@@ -35,7 +36,8 @@ const COHESION_MAX = 100;
 export type Decision =
   | { kind: "pass" }
   | { kind: "scout"; kingdomId: string; mode: ScoutMode }
-  | { kind: "build"; facility: ConstructionKind };
+  | { kind: "build"; facility: ConstructionKind }
+  | { kind: "courtship"; kingdomId: string; royalId: string };
 
 /** 방침마다 오르는 능력(기획서 8.1절 표). */
 const DRILL_STATS: Record<DrillPolicy, readonly StatId[]> = {
@@ -81,6 +83,11 @@ export function applyDecision(
       if (error !== undefined) {
         return fail(error);
       }
+      break;
+    }
+    case "courtship": {
+      const error = startCourtship(next, decision.kingdomId, decision.royalId, content);
+      if (error !== undefined) return fail(error);
       break;
     }
   }
@@ -234,6 +241,13 @@ export function endSeason(state: GameState, content: Content): GameState {
 
   // 3-1. 경험 보조금, 레벨과 등급(3단계 T28). 공물 정산 다음.
   settleLevels(next, content);
+
+  // 3-2. 구애 예물과 진척(4단계 T39). 게임 rng에서 갈라 쓰고 게임 rng는 그대로다.
+  {
+    const arrives = nextClock(next.clock);
+    const rng = createRng(next.rngState).fork(`courtship:${next.clock.year}.${next.clock.season}`);
+    addNews(next, settleCourtship(next, content, rng, arrives), arrives);
+  }
 
   // 4. 왕국 AI 계절 처리(T16). 왕국마다 게임 rng에서 갈라낸 rng를 쓰고, 게임 rng는 한 걸음 나아간다.
   const rng = createRng(next.rngState);

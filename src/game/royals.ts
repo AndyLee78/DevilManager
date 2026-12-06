@@ -3,7 +3,15 @@ import type { StatBlock, StatId } from "@engine/battle/types";
 import type { Rng } from "@engine/rng";
 import { createNameBook, personName, type NameBook } from "./names";
 import { isRuined } from "./territory";
-import type { GameState, KingdomState, NewsItem, Royal, RoyalProfile, TraitId } from "./types";
+import type {
+  FamilyMember,
+  GameState,
+  KingdomState,
+  NewsItem,
+  Royal,
+  RoyalProfile,
+  TraitId,
+} from "./types";
 
 /**
  * 왕족 명부(4단계 T38, 기획서 15.2절).
@@ -68,6 +76,8 @@ export function nameBookOf(state: GameState): NameBook {
   for (const k of Object.values(state.kingdoms)) {
     for (const r of k.royals) if (r.profile !== undefined) book.used.add(r.profile.name);
   }
+  // 세이브 3 → 4 마이그레이션 때는 가문 칸이 아직 없다.
+  for (const m of (state.family as FamilyMember[] | undefined) ?? []) book.used.add(m.profile.name);
   return book;
 }
 

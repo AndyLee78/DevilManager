@@ -64,20 +64,19 @@ const formation = z.object({
 });
 
 // 왕족 명부(T38).
+const royalProfile = z.object({
+  name: z.string(),
+  traits: z.array(z.enum(["spear", "fortress", "arcana", "riding"])).min(1),
+  aura: z.enum(["finance", "training", "scouting", "morale", "craft", "command"]),
+  stats: statBlock,
+  lead: z.number(),
+  neg: z.number(),
+});
 const royal = z.object({
   id: z.string(),
   sex: z.enum(["f", "m"]),
   age: z.number().int().min(0),
-  profile: z
-    .object({
-      name: z.string(),
-      traits: z.array(z.enum(["spear", "fortress", "arcana", "riding"])).min(1),
-      aura: z.enum(["finance", "training", "scouting", "morale", "craft", "command"]),
-      stats: statBlock,
-      lead: z.number(),
-      neg: z.number(),
-    })
-    .optional(),
+  profile: royalProfile.optional(),
 });
 
 /** 리포트 스냅샷 안쪽은 등급마다 모양이 달라 겉(등급, 전력 눈금)만 본다. */
@@ -220,6 +219,30 @@ const gameStateSchema = z.object({
   rebellions: z
     .array(z.object({ kingdomId: z.string(), formation: formation.nullable() }))
     .optional(),
+  // 가문과 구애(4단계 T39).
+  family: z.array(
+    z.object({
+      id: z.string(),
+      kingdomId: z.string(),
+      age: z.number().int(),
+      profile: royalProfile,
+      affinity: z.number(),
+      joinedBy: z.literal("courtship"),
+      joinedAt: clock,
+    }),
+  ),
+  courtship: z
+    .object({
+      kingdomId: z.string(),
+      royalId: z.string(),
+      progress: z.number().int().min(0),
+      need: z.number().int().min(1),
+      gift: z.number(),
+      missed: z.number().int().min(0),
+      vassal: z.boolean(),
+      startedAt: clock,
+    })
+    .nullable(),
   // 진행 안내. 없던 세이브는 아무것도 보지 않은 것으로 본다.
   guide: z.object({ seen: z.array(z.string()), off: z.boolean() }).optional(),
 });
