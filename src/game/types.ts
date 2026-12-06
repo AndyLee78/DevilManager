@@ -56,7 +56,8 @@ export interface PlayerState {
   units: UnitState[];
   generals: GeneralState[];
   formation: FormationState;
-  facilities: { training: number; barracks: number };
+  /** wall: 본거지 성벽 수치(3단계 T30, 기획서 20.1절). */
+  facilities: { training: number; barracks: number; wall: number };
 }
 
 export interface KingdomState {
@@ -165,7 +166,9 @@ export type LedgerKind =
   | "intel.confirm"
   | "expedition.upkeep"
   | "reward.kingdom"
-  | "reward.dungeon";
+  | "reward.dungeon"
+  | "build.facility"
+  | "found.unit";
 
 export interface LedgerEntry {
   when: Clock;

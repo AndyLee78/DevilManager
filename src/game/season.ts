@@ -3,12 +3,14 @@ import type { StatId } from "@engine/battle/types";
 import { createRng } from "@engine/rng";
 import { arriveScouts, decayReport, sendScout, type ScoutMode } from "./intel";
 import { kingdomContext, seasonTick } from "./kingdomAi";
+import { completeConstruction, startConstruction } from "./facilities";
 import { activeGenerals, ageAllGenerals, tickAdaptation } from "./generals";
 import { settleLevels } from "./levels";
 import { addNews, generateNews } from "./news";
 import { fail, ok, type Result } from "./result";
 import type {
   Clock,
+  ConstructionKind,
   DrillPolicy,
   GameState,
   LedgerEntry,
@@ -25,8 +27,11 @@ import type {
 /** 연대 눈금의 끝. 구조 상수다. */
 const COHESION_MAX = 100;
 
-/** 2단계의 큰 결정. 원정 선포는 expedition.ts의 declareExpedition이 따로 받는다. */
-export type Decision = { kind: "pass" } | { kind: "scout"; kingdomId: string; mode: ScoutMode };
+/** 큰 결정. 원정 선포는 expedition.ts의 declareExpedition이 따로 받는다. build는 3단계 T30. */
+export type Decision =
+  | { kind: "pass" }
+  | { kind: "scout"; kingdomId: string; mode: ScoutMode }
+  | { kind: "build"; facility: ConstructionKind };
 
 /** 방침마다 오르는 능력(기획서 8.1절 표). */
 const DRILL_STATS: Record<DrillPolicy, readonly StatId[]> = {
@@ -64,6 +69,13 @@ export function applyDecision(
         return fail(error);
       }
       next.rngState = rng.getState();
+      break;
+    }
+    case "build": {
+      const error = startConstruction(next, decision.facility, content);
+      if (error !== undefined) {
+        return fail(error);
+      }
       break;
     }
   }
@@ -244,6 +256,8 @@ export function endSeason(state: GameState, content: Content): GameState {
   if (next.clock.season === 0) {
     ageAllGenerals(next, content, createRng(next.rngState).fork(`aging:${next.clock.year}`));
   }
+  // 시설 완공(3단계 T30): 새 계절 0주에 올라간다.
+  completeConstruction(next, content);
   next.decisionsLeft = content.campaign.season.decisions - (crossing ? 1 : 0);
   next.awayWeeks = {};
 

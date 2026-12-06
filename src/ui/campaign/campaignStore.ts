@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { loadContent } from "@content/load";
-import type { BattleResult, CellId } from "@engine/battle/types";
+import type { BattleResult, CellId, TroopId } from "@engine/battle/types";
 import { assignGeneral } from "@game/barracks";
 import {
   advanceWeek,
@@ -10,12 +10,13 @@ import {
   startExpeditionBattle,
   type WeekChoice,
 } from "@game/expedition";
+import { foundUnit } from "@game/facilities";
 import type { ScoutMode } from "@game/intel";
 import { newGame } from "@game/newGame";
 import type { Result } from "@game/result";
 import { AUTO_SLOT, shouldAutosave } from "@game/save";
 import { applyDecision, endSeason, setDrill } from "@game/season";
-import type { DrillPolicy, GameState } from "@game/types";
+import type { ConstructionKind, DrillPolicy, GameState } from "@game/types";
 import { useBattleStore } from "@ui/battle/battleStore";
 import { useSaveStore } from "@ui/save/saveStore";
 
@@ -53,6 +54,10 @@ interface CampaignStore {
   clearError: () => void;
   pass: () => void;
   scout: (kingdomId: string, mode: ScoutMode) => boolean;
+  /** 시설 건설(3단계 T30). 큰 결정 1회. */
+  build: (facility: ConstructionKind) => void;
+  /** 부대 창설(3단계 T30). 병영 행동이라 큰 결정을 쓰지 않는다. */
+  found: (troop: TroopId) => void;
   declare: (kind: "kingdom" | "dungeon", id: string) => boolean;
   advance: (choice: WeekChoice) => void;
   endSeason: () => void;
@@ -124,6 +129,12 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
     },
     scout: (kingdomId, mode) =>
       apply((g) => applyDecision(g, { kind: "scout", kingdomId, mode }, content)),
+    build: (facility) => {
+      apply((g) => applyDecision(g, { kind: "build", facility }, content));
+    },
+    found: (troop) => {
+      apply((g) => foundUnit(g, troop, content));
+    },
     declare: (kind, id) => {
       const done = apply((g) =>
         declareExpedition(

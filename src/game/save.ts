@@ -75,7 +75,12 @@ const gameStateSchema = z.object({
     units: z.array(unit),
     generals: z.array(general),
     formation,
-    facilities: z.object({ training: z.number().int(), barracks: z.number().int() }),
+    // 성벽은 3단계 T30에 더했다. 그 전의 세이브는 0이다.
+    facilities: z.object({
+      training: z.number().int(),
+      barracks: z.number().int(),
+      wall: z.number().int().default(0),
+    }),
   }),
   kingdoms: z.record(
     z.string(),
@@ -188,7 +193,10 @@ export function parseSave(text: string, content: Content): Result<GameState> {
     return fail("saveCorrupt");
   }
   // 스키마는 구조를 본다. 리포트 스냅샷처럼 겉만 본 부분은 원본 그대로 둔다.
-  return ok(migrated.state as unknown as GameState);
+  const state = migrated.state as unknown as GameState;
+  // 성벽(3단계 T30)이 생기기 전의 세이브(1과 2 모두)는 성벽 0이다. 새 버전을 올릴 만한 변화가 아니다.
+  state.player.facilities.wall ??= 0;
+  return ok(state);
 }
 
 /** 세이브 목록에 보일 요약. 화면이 문자열로 옮긴다. */

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { t } from "@content/text";
 import type { StatId } from "@engine/battle/types";
+import { barracksCapacity, foundAbility, foundCost } from "@game/facilities";
 import { drillLimit } from "@game/season";
 import type { DrillPolicy, GameState, UnitState } from "@game/types";
 import { activeGenerals } from "@game/generals";
@@ -8,7 +9,7 @@ import { generalAbility, unitAbility } from "@game/units";
 import { MenuItem, Win } from "@ui/theme/Win";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 
-/** 병영(2단계 T22): 부대 목록, 8능력, 훈련 방침, 장군 배속. */
+/** 병영(2단계 T22): 부대 목록, 8능력, 훈련 방침, 장군 배속. 부대 창설은 3단계 T30. */
 
 const STATS: readonly StatId[] = ["hp", "def", "thr", "atk", "crit", "mind", "spd", "sup"];
 const POLICIES: readonly DrillPolicy[] = ["front", "middle", "back", "formation", "joint"];
@@ -159,6 +160,52 @@ function UnitDetail({ game, unit }: { game: GameState; unit: UnitState }) {
   );
 }
 
+/** 부대 창설(3단계 T30). 큰 결정이 아니다. */
+function FoundPanel({ game }: { game: GameState }) {
+  const found = useCampaignStore((s) => s.found);
+  const content = campaignContent();
+  const cap = barracksCapacity(game, content);
+  const cost = foundCost(game, content);
+  const full = game.player.units.length >= cap;
+  const poor = game.tribute < cost;
+  return (
+    <>
+      <h3 className="win-sub-title">
+        {t("ui.barracks.foundTitle")}{" "}
+        <span className="tiny dim">
+          {t("ui.barracks.capacity", {
+            n: game.player.units.length,
+            cap,
+            level: game.player.facilities.barracks,
+          })}
+        </span>
+      </h3>
+      <div className="tiny dim">
+        {t("ui.barracks.foundHint", {
+          cost,
+          ability: foundAbility(game, content),
+          c: content.campaign.facilities.foundCohesion,
+        })}
+      </div>
+      <div className="menu barracks-menu">
+        {content.troops.map((troop) => (
+          <MenuItem
+            key={troop.id}
+            disabled={full || poor}
+            onClick={() => {
+              found(troop.id);
+            }}
+          >
+            {t(`troop.${troop.id}`)}
+          </MenuItem>
+        ))}
+      </div>
+      {full && <div className="tiny red">{t("error.barracksFull")}</div>}
+      {!full && poor && <div className="tiny red">{t("error.notEnoughTribute")}</div>}
+    </>
+  );
+}
+
 export function BarracksScreen({ game }: { game: GameState }) {
   const content = campaignContent();
   const [selected, setSelected] = useState<string>(game.player.units[0]?.id ?? "");
@@ -229,6 +276,7 @@ export function BarracksScreen({ game }: { game: GameState }) {
             ))}
           </tbody>
         </table>
+        <FoundPanel game={game} />
       </Win>
       {unit === undefined ? (
         <Win className="barracks-detail">{t("ui.barracks.select")}</Win>
