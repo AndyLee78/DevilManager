@@ -5,6 +5,7 @@ import { assignGeneral } from "@game/barracks";
 import {
   advanceWeek,
   declareExpedition,
+  playerSide as expeditionPlayerSide,
   resolveExpeditionBattle,
   setExpeditionFormation,
   startExpeditionBattle,
@@ -170,7 +171,8 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
       const game = get().game!;
       const session = startExpeditionBattle(game, content);
       setPortraitFiles(portraitFiles(game));
-      useBattleStore.getState().beginFromSession(session);
+      // 공성(3단계 T31)은 플레이어가 b다. 전투 화면이 좌우를 뒤집어 보인다.
+      useBattleStore.getState().beginFromSession(session, expeditionPlayerSide(game.expedition!));
       set({ screen: "battle" });
       return true;
     },

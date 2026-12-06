@@ -20,8 +20,6 @@ type Cells = Partial<Record<CellId, string>>;
 
 const ENEMY_PREFIX = "enemy-";
 /** 출전 부대 수(구조 상수, AGENTS 규칙 4). */
-const FIELD_SIZE = 11;
-
 function cellOf(cells: Cells, id: string): CellId | undefined {
   return (Object.keys(cells) as CellId[]).find((c) => cells[c] === id);
 }
@@ -54,9 +52,17 @@ function EnemyInfo({ view }: { view: DeployView }) {
   if (view.targetKind === "dungeon") {
     return <div className="tiny dim">{t("ui.exp.dungeonNote")}</div>;
   }
+  const siege =
+    view.siege === undefined ? null : (
+      <div className="small gold">
+        {t("ui.deploy.siege", { gate: view.siege.gateHp, wall: view.siege.wall })}
+        <div className="tiny dim">{t("ui.deploy.siegeNote")}</div>
+      </div>
+    );
   if (e.kind === "silhouette") {
     return (
       <div className="small">
+        {siege}
         <div className="gold">{t("ui.deploy.silhouette", { n: e.level })}</div>
         <div>{t("ui.deploy.reserveCount", { n: e.reserveCount })}</div>
         {e.stale && <div className="tiny red">{t("ui.deploy.stale")}</div>}
@@ -65,6 +71,7 @@ function EnemyInfo({ view }: { view: DeployView }) {
   }
   return (
     <div className="small">
+      {siege}
       <div className="dim">{t("ui.deploy.fog", { n: e.level })}</div>
       {e.usualTactic !== undefined && (
         <div>{t("ui.deploy.usual", { tactic: t(`tactic.${e.usualTactic}`) })}</div>
@@ -100,7 +107,7 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
 
   const byId = useMemo(() => new Map(view.pool.map((u) => [u.id, u])), [view.pool]);
   const fielded = Object.keys(cells).length;
-  const ready = fielded === FIELD_SIZE && reserves.length <= maxReserves;
+  const ready = fielded === view.fieldSize && reserves.length <= maxReserves;
 
   const canvasUnits = useMemo(() => {
     const mine: CanvasUnit[] = (Object.keys(cells) as CellId[]).map((cell) => {
@@ -154,8 +161,8 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
 
   const applyTactic = (tactic: TacticId) => {
     const units = game.player.units.filter((u) => byId.has(u.id));
-    if (units.length < FIELD_SIZE) return;
-    const f = assignFormation(units, tactic, content);
+    if (units.length < view.fieldSize) return;
+    const f = assignFormation(units, tactic, content, { allowShort: true });
     setCells(f.cells);
     setReserves(f.reserves);
     setSelected(null);
@@ -249,7 +256,7 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
           ))}
         </div>
         <h3 className="win-sub-title">
-          {t("ui.exp.sortie")} {fielded} / {FIELD_SIZE} · {t("ui.deploy.reserves")}{" "}
+          {t("ui.exp.sortie")} {fielded} / {view.fieldSize} · {t("ui.deploy.reserves")}{" "}
           {reserves.length} / {maxReserves}
         </h3>
         <div className="menu deploy-units">

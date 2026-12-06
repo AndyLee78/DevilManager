@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { t } from "@content/text";
 import type { StatId } from "@engine/battle/types";
+import { awayOnExpedition } from "@game/expeditionRoster";
 import { barracksCapacity, foundAbility, foundCost } from "@game/facilities";
 import { drillLimit } from "@game/season";
 import type { DrillPolicy, GameState, UnitState } from "@game/types";
@@ -26,10 +27,7 @@ const DRILL_STATS: Record<DrillPolicy, readonly StatId[]> = {
 const STAT_BAR_MAX = 100;
 
 function isAway(game: GameState, unitId: string): boolean {
-  const e = game.expedition;
-  return (
-    e !== null && e.phase !== "done" && (e.units.includes(unitId) || e.reserves.includes(unitId))
-  );
+  return awayOnExpedition(game, unitId);
 }
 
 function drillHint(policy: DrillPolicy): string {

@@ -285,6 +285,13 @@ function runExpedition(
       next = r.state;
       continue;
     }
+    // 공성(3단계 T31): 자동 진행은 배상받고 회군한다. 공성 방침은 세월 넘기기 확장(T35)에서 더한다.
+    if (exp.phase === "siege" || exp.phase === "conquest") {
+      const r = advanceWeek(next, "retreat", content);
+      if (!r.ok) break;
+      next = r.state;
+      continue;
+    }
     const r = advanceWeek(next, "continue", content);
     if (!r.ok) break;
     next = r.state;

@@ -2,19 +2,23 @@ import type { Content, DungeonDef } from "@content/schema";
 import { startBattle } from "@engine/battle/simulate";
 import type {
   ArmyInput,
+  BattleInput,
   BattleResult,
   BattleSession,
   CellId,
   GeneralInput,
+  SiegeOptions,
+  Side,
   UnitInput,
 } from "@engine/battle/types";
 import { createRng } from "@engine/rng";
-import { TACTIC_IDS } from "./formation";
-import { arriveScouts, confirmScout, expeditionDecay } from "./intel";
+import { expeditionMembers } from "./expeditionRoster";
+import { assignFormation, TACTIC_IDS, unitAptitude } from "./formation";
+import { arriveScouts, confirmScout, expeditionDecay, fieldSighting } from "./intel";
 import { applyGeneralDeaths, rollAwakenings, tickAdaptation } from "./generals";
 import { assignPortraits } from "./portraits";
 import { kingdomContext, onDeclared, weeklyShift } from "./kingdomAi";
-import { canWar, currentRank, frontierOpen, gainXp, withRankBonus } from "./levels";
+import { canSiege, canWar, currentRank, frontierOpen, gainXp, withRankBonus } from "./levels";
 import { fail, ok, type Result } from "./result";
 import { endSeason } from "./season";
 import type {
@@ -30,10 +34,11 @@ import type {
 import { generalAbility, unitAbility } from "./units";
 
 /**
- * 원정(2단계 T19). 기획서 4.3절, 7.2절, 14장.
- * 2단계의 원정은 야전 하나로 끝난다(공성 없음).
+ * 원정(2단계 T19). 기획서 4.3절, 7.2절, 13.4.1절, 14장.
  *
  * 흐름: 선포 → 집결 1주 → 이동(길의 주수) → 도착(battle) → [확인 정찰 1주] → 야전 → 회군 → done.
+ * 3단계 T31: 악마 등급부터 왕국 야전에서 이기면 siege가 붙는다.
+ *   야전 승리 → siege(1주: 공성 / 배상받고 회군) → 공성 → 이기면 conquest(점령 선택, T32), 지면 회군.
  * 모든 함수는 입력 상태를 바꾸지 않고 새 상태를 돌려준다.
  */
 
@@ -117,6 +122,20 @@ function isOpen(state: GameState): boolean {
   return state.expedition !== null && state.expedition.phase !== "done";
 }
 
+/** 공성을 기다리는가(야전 승리 다음 주가 되었고 아직 치르지 않음). */
+export function siegePending(exp: Expedition | null): boolean {
+  return (
+    exp !== null && exp.phase === "siege" && exp.weeksLeftInPhase <= 0 && exp.result === undefined
+  );
+}
+
+/** 전투(야전 또는 공성)를 기다리는가. 배치와 전투 시작은 이때만 된다. */
+export function battlePending(exp: Expedition | null): boolean {
+  return (
+    exp !== null && ((exp.phase === "battle" && exp.result === undefined) || siegePending(exp))
+  );
+}
+
 /** 큰 결정 「원정」. 출전 11개 부대와 예비대를 정한다. */
 export function declareExpedition(
   state: GameState,
@@ -198,7 +217,7 @@ function passWeek(state: GameState, content: Content): GameState {
   exp.weeksOut += 1;
   const perUnitWeek = content.campaign.economy.expeditionPerUnitWeek;
   addLedger(state, "expedition.upkeep", -perUnitWeek * exp.units.length);
-  for (const id of [...exp.units, ...exp.reserves]) {
+  for (const id of expeditionMembers(exp)) {
     state.awayWeeks[id] = (state.awayWeeks[id] ?? 0) + 1;
   }
   const rng = createRng(state.rngState);
@@ -214,7 +233,7 @@ function passWeek(state: GameState, content: Content): GameState {
     return endSeason(state, content);
   }
   // 장군 적응(3단계 T29): 이 주에 원정에 나간 부대는 합동 훈련을 받지 않는다.
-  tickAdaptation(state, 1, new Set([...exp.units, ...exp.reserves]), content);
+  tickAdaptation(state, 1, new Set(expeditionMembers(exp)), content);
   state.clock = { ...state.clock, week: state.clock.week + 1 };
   return state;
 }
@@ -242,6 +261,8 @@ function startReturn(exp: Expedition, weeks: number) {
  * - continue: 집결·이동·회군을 한 주 진행한다. 도착(battle)한 뒤에는 쓸 수 없다(전투를 치른다).
  * - confirmScout: 도착한 뒤, 대상 왕국에 1주 확인 정찰. 던전에는 쓸 수 없다.
  * - retreat: 전투 전이면 지금까지 간 만큼 돌아온다. 집결 중이면 바로 끝난다.
+ *   공성 전(siege)이면 배상받고 회군한다. 흉마귀의 야전 승리와 같다(T31).
+ * 공성 전에는 확인 정찰을 할 수 없다(siegeNoScout). 야전에서 본 목록이 리포트에 남아 있다.
  */
 export function advanceWeek(
   state: GameState,
@@ -252,12 +273,20 @@ export function advanceWeek(
   let next = clone(state);
   const exp = next.expedition!;
 
+  if (choice === "retreat" && exp.phase === "siege") {
+    // 배상받고 회군: 흉마귀의 야전 승리와 같다. 경험은 야전에서 이미 받았다.
+    const def = content.kingdoms.find((d) => d.id === exp.targetId)!;
+    addLedger(next, "reward.kingdom", def.production);
+    exp.result = { won: true, reason: exp.siege!.field.reason };
+  }
+  // TODO(T32): 점령 선택(conquer)이 생기면 공성 승리 뒤의 회군은 없어진다. 지금은 점령 없이 돌아온다.
   if (choice === "retreat" && exp.phase !== "return") {
     startReturn(exp, marchedWeeks(exp, content));
     if (exp.phase === "done") return ok(next);
   }
 
   if (choice === "confirmScout") {
+    if (exp.phase === "siege") return fail("siegeNoScout");
     if (exp.phase !== "battle") return fail("notArrived");
     if (exp.targetKind !== "kingdom") return fail("confirmNotKingdom");
     // 한 주를 쓰고 그 주 끝에 사진을 찍는다. 그래야 같은 주의 원정 낡음(3주마다)을 맞지 않는다.
@@ -274,7 +303,8 @@ export function advanceWeek(
     return ok(scouted.state);
   }
 
-  if (exp.phase === "battle") return fail("battlePending");
+  if (exp.phase === "battle" || siegePending(exp)) return fail("battlePending");
+  if (exp.phase === "conquest") return fail("conquestPending");
 
   next = passWeek(next, content);
   const e = next.expedition!;
@@ -380,11 +410,14 @@ export function setExpeditionFormation(
   content: Content,
 ): Result<GameState> {
   const exp = state.expedition;
-  if (exp === null || exp.phase !== "battle" || exp.result !== undefined) {
+  if (exp === null || !battlePending(exp)) {
     return fail("notArrived");
   }
   const fielded = Object.values(cells).filter((id): id is string => id !== undefined);
-  if (fielded.length !== SORTIE) return fail("sortieCount");
+  // 공성(T31)은 야전에서 이탈한 부대가 빠져 11개가 안 될 수 있다. 남은 부대로 채울 수 있는 만큼 선다.
+  const need =
+    exp.phase === "siege" ? Math.min(SORTIE, exp.units.length + exp.reserves.length) : SORTIE;
+  if (fielded.length !== need) return fail("sortieCount");
   if (reserves.length > content.balance.substitution.maxReserves) return fail("reserveCount");
   const all = [...fielded, ...reserves];
   if (new Set(all).size !== all.length) return fail("duplicateUnit");
@@ -408,14 +441,37 @@ function dungeonXp(kind: DungeonDef["kind"], content: Content): number {
   return kind === "frontier" ? xp.frontierDungeon : xp.supplyDungeon;
 }
 
-/** 도착한 원정의 야전을 연다. 플레이어는 지금의 편성, 적은 왕국의 실제 편성이다(리포트가 아니다). */
+/** 왕국 규모와 문화로 공성 입력을 만든다(기획서 13.4.1, 데이터 명세 9.2·9.3 siege). */
+export function siegeOptions(kingdomId: string, content: Content): SiegeOptions {
+  const def = content.kingdoms.find((d) => d.id === kingdomId);
+  if (def === undefined) throw new Error(`unknown kingdom ${kingdomId}`);
+  const s = content.campaign.siege;
+  // 문화 보정은 가진 문화 중 가장 큰 것 하나(Q-018).
+  const bonus = Math.max(0, ...def.cultures.map((c) => s.wallCultureBonus[c] ?? 0));
+  return {
+    gateHp: s.gateHp[def.size],
+    wall: def.wall + bonus,
+    defenderThrMult: s.defenderThrMult,
+    gateDamageRatio: s.gateDamageRatio,
+  };
+}
+
+/** 이 전투에서 플레이어가 선 진영. 공성은 수비가 a이므로 플레이어가 b다. */
+export function playerSide(exp: Expedition): Side {
+  return exp.phase === "siege" ? "b" : "a";
+}
+
+/**
+ * 도착한 원정의 전투를 연다. 플레이어는 지금의 편성, 적은 왕국의 실제 편성이다(리포트가 아니다).
+ * 공성(T31)이면 왕국이 수비(a), 플레이어가 공격(b)이고, 왕국 편성은 야전 뒤에 다시 짠 것이다.
+ */
 export function startExpeditionBattle(
   state: GameState,
   content: Content,
   opts: { recordEvents?: boolean } = {},
 ): BattleSession {
   const exp = state.expedition;
-  if (exp === null || exp.phase !== "battle" || exp.result !== undefined) {
+  if (exp === null || !battlePending(exp)) {
     throw new Error("no expedition waiting for battle");
   }
   // 등급 오라(3단계 T28): 플레이어 부대만 시작 사기 보정을 받는다.
@@ -430,6 +486,25 @@ export function startExpeditionBattle(
     ),
     currentRank(state, content).moraleBonus,
   );
+  const c = state.clock;
+  if (exp.phase === "siege") {
+    const k = state.kingdoms[exp.targetId]!;
+    const defender = armyFrom(
+      k.units,
+      k.generals,
+      k.formation,
+      undefined,
+      k.formation.reserves,
+      content,
+    );
+    const input: BattleInput = { a: defender, b: a, siege: siegeOptions(exp.targetId, content) };
+    const rng = createRng(state.rngState).fork(`siege:${c.year}.${c.season}.${c.week}`);
+    return startBattle(
+      opts.recordEvents === false ? { ...input, recordEvents: false } : input,
+      content,
+      rng,
+    );
+  }
   let b: ArmyInput;
   if (exp.targetKind === "kingdom") {
     const k = state.kingdoms[exp.targetId]!;
@@ -447,7 +522,6 @@ export function startExpeditionBattle(
       bossUnitId: dungeonUnitId(def.id, def.army.bossCell as CellId),
     };
   }
-  const c = state.clock;
   const rng = createRng(state.rngState).fork(`battle:${c.year}.${c.season}.${c.week}`);
   // 세월 넘기기(T23)는 이벤트를 기록하지 않는다. 결과는 같다.
   return startBattle(
@@ -493,8 +567,86 @@ function applyAftermath(
 }
 
 /**
- * 야전 결과를 반영한다: 연대, 배상·던전 보상, 보급로 차단, battleHistory, 회군 시작.
- * 플레이어는 진영 a다.
+ * 야전 뒤 플레이어의 공성 편성: 이탈하지 않은 출전 부대는 그 칸에 그대로 두고,
+ * 빈 칸은 예비대 중 그 칸 적성이 가장 높은 부대(같으면 연대 높은 부대)로 채운다(기획서 13.4.1).
+ * 남은 부대는 예비대. 배치 화면에서 바꿀 수 있다.
+ */
+function siegeFormation(
+  state: GameState,
+  exp: Expedition,
+  out: ReadonlySet<string>,
+  content: Content,
+): FormationState {
+  const sortie = new Set(exp.units);
+  const cells: Partial<Record<CellId, string>> = {};
+  const empty: CellId[] = [];
+  for (const [cell, id] of Object.entries(state.player.formation.cells) as [CellId, string][]) {
+    if (!sortie.has(id)) continue;
+    if (out.has(id)) empty.push(cell);
+    else cells[cell] = id;
+  }
+  const byId = new Map(state.player.units.map((u) => [u.id, u]));
+  const bench = exp.reserves
+    .filter((id) => !out.has(id))
+    .map((id) => byId.get(id))
+    .filter((u): u is UnitState => u !== undefined);
+  for (const cell of empty) {
+    let best: UnitState | undefined;
+    for (const u of bench) {
+      if (best === undefined) {
+        best = u;
+        continue;
+      }
+      const d = unitAptitude(u, cell, content) - unitAptitude(best, cell, content);
+      if (d > 0 || (d === 0 && u.cohesion > best.cohesion)) best = u;
+    }
+    if (best === undefined) break;
+    cells[cell] = best.id;
+    bench.splice(bench.indexOf(best), 1);
+  }
+  return { cells, reserves: bench.map((u) => u.id) };
+}
+
+/**
+ * 악마 등급의 왕국 야전 승리: 공성을 준비한다(T31). state를 직접 바꾼다.
+ * - 야전에서 본 왕국 부대(칸에 선 부대와 들어와 이탈한 예비대)를 등급 2 리포트로 남긴다.
+ * - 왕국은 이탈하지 않은 부대로 지난 전술의 편성 규칙을 다시 돌린다. 11개가 안 되면 칸을 비운다.
+ * - 플레이어는 이탈한 부대를 빼고 예비대로 빈 칸을 채운다.
+ */
+function prepareSiege(state: GameState, result: BattleResult, content: Content): void {
+  const exp = state.expedition!;
+  const k = state.kingdoms[exp.targetId]!;
+  const kingdomOut = new Set(result.outUnits.b);
+  const playerOut = new Set(result.outUnits.a);
+  const seen = [...Object.values(k.formation.cells), ...result.outUnits.b].filter(
+    (id): id is string => id !== undefined,
+  );
+  fieldSighting(state, exp.targetId, seen, content);
+  k.formation = assignFormation(
+    k.units.filter((u) => !kingdomOut.has(u.id)),
+    k.lastTactic,
+    content,
+    { allowShort: true },
+  );
+  const formation = siegeFormation(state, exp, playerOut, content);
+  state.player.formation = formation;
+  const members = new Set([...exp.units, ...exp.reserves]);
+  exp.siege = {
+    field: { won: true, reason: result.reason },
+    playerOut: [...members].filter((id) => playerOut.has(id)),
+    kingdomOut: [...kingdomOut],
+  };
+  exp.units = Object.values(formation.cells).filter((id): id is string => id !== undefined);
+  exp.reserves = formation.reserves;
+  exp.phase = "siege";
+  exp.weeksLeftInPhase = 1;
+}
+
+/**
+ * 전투 결과를 반영한다: 연대, 배상·던전 보상, 보급로 차단, battleHistory, 공성 준비, 회군 시작.
+ * 야전은 플레이어가 진영 a, 공성은 진영 b다(T31).
+ * - 야전 승리: 경험. 흉마귀는 배상받고 회군, 악마 이상은 공성 준비(배상은 공성을 포기할 때).
+ * - 공성 승리: 점령 선택을 기다린다(conquest, T32). 공성 패배: 회군. battleHistory에는 야전만 남긴다.
  *
  * TODO(Q-012): 패주한 왕국 부대의 충원 비율(KingdomCtx.routed)은 기획이 정해질 때까지 반영하지 않는다.
  * 장군 사망과 각성은 3단계 T29부터 반영한다.
@@ -505,12 +657,14 @@ export function resolveExpeditionBattle(
   content: Content,
 ): Result<GameState> {
   const exp0 = state.expedition;
-  if (exp0 === null || exp0.phase !== "battle" || exp0.result !== undefined) {
+  if (exp0 === null || !battlePending(exp0)) {
     return fail("noBattle");
   }
   const next = clone(state);
   const exp = next.expedition!;
-  const won = result.winner === "a";
+  const siege = exp.phase === "siege";
+  const side = playerSide(exp);
+  const won = result.winner === side;
   const routed = result.reason === "rout";
   // 각성 판정은 전투 전 연대로 한다(기획서 6.1절 「그 전투에서 연대 60 이상」).
   const fought = new Set([...exp.units, ...exp.reserves]);
@@ -525,6 +679,7 @@ export function resolveExpeditionBattle(
     content,
   );
 
+  let toSiege = false;
   if (exp.targetKind === "kingdom") {
     const k = next.kingdoms[exp.targetId]!;
     applyAftermath(
@@ -535,10 +690,14 @@ export function resolveExpeditionBattle(
       routed,
       content,
     );
-    if (won) {
+    if (won && !siege) {
       const def = content.kingdoms.find((d) => d.id === exp.targetId)!;
-      addLedger(next, "reward.kingdom", def.production);
       gainXp(next, content.campaign.xp.fieldWin[def.size]);
+      if (canSiege(next, content)) {
+        toSiege = true;
+      } else {
+        addLedger(next, "reward.kingdom", def.production);
+      }
     }
   } else if (won) {
     const def = content.dungeons.find((d) => d.id === exp.targetId)!;
@@ -567,6 +726,7 @@ export function resolveExpeditionBattle(
     result.fallenGenerals,
     exp.targetKind === "kingdom" ? exp.targetId : undefined,
     content,
+    side,
   );
   // 각성: 플레이어가 패주로 지지 않았을 때만(Q-016). 게임 rng에서 갈라 쓰고 게임 rng는 그대로다.
   if (won || !routed) {
@@ -575,20 +735,33 @@ export function resolveExpeditionBattle(
       next,
       before,
       content,
-      createRng(next.rngState).fork(`awaken:${c.year}.${c.season}.${c.week}`),
+      createRng(next.rngState).fork(
+        `${siege ? "awakenSiege" : "awaken"}:${c.year}.${c.season}.${c.week}`,
+      ),
     );
     assignPortraits(next, content);
   }
 
-  next.battleHistory.push({
-    kingdomId: exp.targetId,
-    tactic: classifyTactic(next.player.formation, content),
-    won,
-    when: { ...next.clock },
-  });
-  next.battleHistory = next.battleHistory.slice(-HISTORY_KEEP);
+  if (!siege) {
+    next.battleHistory.push({
+      kingdomId: exp.targetId,
+      tactic: classifyTactic(next.player.formation, content),
+      won,
+      when: { ...next.clock },
+    });
+    next.battleHistory = next.battleHistory.slice(-HISTORY_KEEP);
+  }
 
+  if (toSiege) {
+    prepareSiege(next, result, content);
+    return ok(next);
+  }
   exp.result = { won, reason: result.reason };
+  if (siege && won) {
+    exp.phase = "conquest";
+    exp.weeksLeftInPhase = 0;
+    return ok(next);
+  }
   startReturn(exp, pathWeeks(exp.path, content));
   return ok(next);
 }
