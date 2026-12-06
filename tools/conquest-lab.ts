@@ -219,6 +219,14 @@ function inBand(x: number, [lo, hi]: [number, number]): boolean {
   return x >= lo && x <= hi;
 }
 
+/** 상관을 잴 수 없는 까닭. */
+function noSpread(sieges: readonly SiegeRecord[]): string {
+  if (sieges.length === 0) return "공성 표본 없음";
+  if (sieges.every((s) => s.won)) return `공성 ${sieges.length}회가 모두 성공`;
+  if (sieges.every((s) => !s.won)) return `공성 ${sieges.length}회가 모두 실패`;
+  return "남은 부대 차가 모두 같음";
+}
+
 interface Verdicts {
   ruinRicher: boolean;
   siegeEasier: boolean | undefined;
@@ -302,7 +310,7 @@ function print(o: Options, rows: Record<Policy, Row>, title: string): Verdicts {
     `1. 멸망 위주 공물(${(rows.conquestRuin.tribute / n).toFixed(1)}) > 속국 위주 공물(${(rows.conquestVassal.tribute / n).toFixed(1)}): ${ruinRicher ? "맞다" : "아니다 → docs/질문.md"}\n`,
   );
   out.write(
-    `2. 야전을 크게 이길수록 공성이 쉽다(상관 > 0): ${siegeEasier === undefined ? "판정 불가(공성 표본 없음) → docs/질문.md" : siegeEasier ? "맞다" : "아니다 → docs/질문.md"}\n`,
+    `2. 야전을 크게 이길수록 공성이 쉽다(상관 > 0): ${siegeEasier === undefined ? `판정 불가(${noSpread(sieges)}) → docs/질문.md` : siegeEasier ? "맞다" : "아니다 → docs/질문.md"}\n`,
   );
   out.write(
     `등급 시점(시기표 ±${TOLERANCE_YEARS}년): ${rankOff.length === 0 ? "맞다" : `어긋남 ${rankOff.length}건 → docs/질문.md`}\n`,

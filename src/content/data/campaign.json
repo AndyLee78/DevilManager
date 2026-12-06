@@ -14,7 +14,7 @@
     "bankruptCohPerSeason": -3
   },
   "growth": {
-    "drillStatPerWeek": 0.25,
+    "drillStatPerWeek": 0.4,
     "drillCohPerWeek": 0.25,
     "formationCohPerWeek": 0.5,
     "jointCohPerWeek": 0.5,
@@ -22,7 +22,7 @@
     "capOverFound": 25,
     "nearCapRange": 5,
     "nearCapMult": 0.5,
-    "unitsPerFacility": 2
+    "unitsPerFacility": 3
   },
   "battleAftermath": {
     "winCoh": 4,
@@ -137,11 +137,11 @@
     ]
   },
   "xp": {
-    "frontierDungeon": 40,
-    "supplyDungeon": 60,
-    "remnantDungeon": 60,
+    "frontierDungeon": 80,
+    "supplyDungeon": 120,
+    "remnantDungeon": 120,
     "repeatDungeonMult": 0.25,
-    "fieldWin": { "minor": 80, "middle": 140, "major": 220 },
+    "fieldWin": { "minor": 120, "middle": 210, "major": 330 },
     "conquest": { "minor": 200, "middle": 350, "major": 550 },
     "veteranUnitPerSeason": 10,
     "veteranThreshold": 70
