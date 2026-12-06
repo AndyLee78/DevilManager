@@ -73,6 +73,13 @@ describe("familyDecide", () => {
     expect(n.family.find((m) => m.id === "m2")!.marriedAt).toEqual(g.clock);
   });
 
+  it("볼모·85 대기는 친밀 85까지 혼인하지 않는다", () => {
+    const g = withFamily([member("m1", 84, { joinedBy: "hostage" }), member("m2", 85)]);
+    const n = familyDecide(g, { family: "hostage85", education: "neglect" }, content);
+    expect(n.family.find((m) => m.id === "m1")!.marriedAt).toBeUndefined();
+    expect(n.family.find((m) => m.id === "m2")!.marriedAt).toEqual(g.clock);
+  });
+
   it("구애 위주는 정보가 모자라면 위력 정찰을 보내고, 등급이 되면 구애를 시작한다", () => {
     const g = newGame(7, content);
     const scouted = familyDecide(g, { family: "courtship85", education: "neglect" }, content);

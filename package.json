@@ -18,6 +18,7 @@
     "sim": "vite-node tools/battle-lab.ts",
     "intel-lab": "vite-node tools/intel-lab.ts",
     "conquest-lab": "vite-node tools/conquest-lab.ts",
+    "family-lab": "vite-node tools/family-lab.ts",
     "portraits": "vite-node tools/portraits.ts"
   },
   "dependencies": {
