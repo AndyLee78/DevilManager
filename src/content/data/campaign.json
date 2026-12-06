@@ -197,6 +197,12 @@
     "lordXp": 150,
     "flankRow": "F"
   },
+  "manor": {
+    "expandCostPerLevel": 150,
+    "tutorCost": 80,
+    "tutorMax": 3,
+    "upkeep": { "member": 3, "child": 2, "tutor": 6 }
+  },
   "marriage": { "minAffinity": 40, "spousesByManor": [2, 3, 4] },
   "family": {
     "affinityMax": 100,

@@ -1,6 +1,7 @@
 import type { Content } from "@content/schema";
 import type { Row, StatBlock, StatId } from "@engine/battle/types";
 import type { Rng } from "@engine/rng";
+import { tutorCount } from "./family";
 import { gainXp } from "./levels";
 import { assignPortraits } from "./portraits";
 import { fail, ok, type Result } from "./result";
@@ -20,11 +21,10 @@ const ROWS: readonly Row[] = ["F", "M", "B"];
 /** 교육 방침이 가리키는 열. 통솔·교섭은 열 집계에서 뺀다. 구조 대응이다. */
 const POLICY_ROW: Partial<Record<EduPolicy, Row>> = { front: "F", middle: "M", back: "B" };
 
-/** 교육 슬롯: slots + 가정교사 × slotsPerTutor. 가정교사 시설은 T45에서 생긴다. 그 전까지 0이다. */
-export function eduSlots(content: Content): number {
+/** 교육 슬롯: slots + 가정교사 시설 × slotsPerTutor. */
+export function eduSlots(state: Pick<GameState, "player">, content: Content): number {
   const e = content.campaign.education;
-  const tutors = 0;
-  return e.slots + tutors * e.slotsPerTutor;
+  return e.slots + tutorCount(state) * e.slotsPerTutor;
 }
 
 export function inSchoolAge(age: number, content: Content): boolean {
@@ -45,7 +45,7 @@ export function setEducation(
   if (policy !== null) {
     if (!inSchoolAge(child.age, content)) return fail("notSchoolAge");
     const taken = children.filter((c) => c.id !== childId && c.eduPolicy !== undefined).length;
-    if (taken >= eduSlots(content)) return fail("eduSlots");
+    if (taken >= eduSlots(state, content)) return fail("eduSlots");
   }
   const next = structuredClone(state);
   const c = next.children!.find((x) => x.id === childId)!;

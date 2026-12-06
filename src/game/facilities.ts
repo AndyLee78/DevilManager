@@ -1,7 +1,7 @@
 import type { Content } from "@content/schema";
 import type { TroopId } from "@engine/battle/types";
 import { createRng } from "@engine/rng";
-import { familyAuras } from "./family";
+import { familyAuras, manorLevel, manorMax, tutorCount } from "./family";
 import { barracksCap } from "./levels";
 import { createNameBook, unitName } from "./names";
 import { fail, ok, type Result } from "./result";
@@ -9,12 +9,19 @@ import type { Clock, ConstructionKind, GameState, Season, UnitState } from "./ty
 import { statsFromAbility } from "./units";
 
 /**
- * 시설 건설과 부대 창설(3단계 T30). 기획서 9장, 20.1절, 데이터 명세 9.3 facilities.
+ * 시설 건설과 부대 창설(3단계 T30). 저택과 가정교사 시설(4단계 T45)도 같은 규칙으로 짓는다. 기획서 9장, 20.1절, 데이터 명세 9.3 facilities.
  * - 건설은 큰 결정(season.ts applyDecision의 build)이다. 공물은 시작할 때 낸다. 완공은 buildSeasons 뒤 계절 시작.
  * - 창설은 병영 화면의 행동이다. 큰 결정을 쓰지 않는다.
  */
 
-export const CONSTRUCTION_KINDS: readonly ConstructionKind[] = ["training", "barracks", "wall"];
+/** 병영 화면의 시설. 칸 이름이 player.facilities의 키와 같다. */
+export const CONSTRUCTION_KINDS = [
+  "training",
+  "barracks",
+  "wall",
+] as const satisfies readonly ConstructionKind[];
+/** 가문 시설(T45). 가문 화면(T46)이 쓴다. */
+export const FAMILY_CONSTRUCTION_KINDS: readonly ConstructionKind[] = ["manor", "tutor"];
 
 function clockIndex(c: Clock): number {
   return c.year * 4 + c.season;
@@ -74,6 +81,11 @@ export function buildCost(state: GameState, kind: ConstructionKind, content: Con
       return (state.player.facilities.barracks + 1) * f.barracksCostPerLevel;
     case "wall":
       return f.wallCost;
+    // 가문 시설(4단계 T45).
+    case "manor":
+      return (manorLevel(state) + 1) * content.campaign.manor.expandCostPerLevel;
+    case "tutor":
+      return content.campaign.manor.tutorCost;
   }
 }
 
@@ -89,6 +101,10 @@ function maxError(state: GameState, kind: ConstructionKind, content: Content): s
       return p.barracks >= barracksCap(state, content) ? "barracksRank" : undefined;
     case "wall":
       return p.wall + f.wallStep > f.wallMax ? "facilityMax" : undefined;
+    case "manor":
+      return manorLevel(state) >= manorMax(content) ? "facilityMax" : undefined;
+    case "tutor":
+      return tutorCount(state) >= content.campaign.manor.tutorMax ? "facilityMax" : undefined;
   }
 }
 
@@ -139,6 +155,12 @@ export function completeConstruction(state: GameState, content: Content): void {
       break;
     case "wall":
       p.wall += content.campaign.facilities.wallStep;
+      break;
+    case "manor":
+      p.manor = manorLevel(state) + 1;
+      break;
+    case "tutor":
+      p.tutors = tutorCount(state) + 1;
       break;
   }
   state.construction = null;

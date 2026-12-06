@@ -10,7 +10,7 @@ import { settleLevels } from "./levels";
 import { addNews, generateNews } from "./news";
 import { yearlyRoyals } from "./royals";
 import { settleCourtship, startCourtship } from "./courtship";
-import { familyAuras, homeIncome, settleFamily } from "./family";
+import { familyAuras, familyUpkeep, homeIncome, settleFamily } from "./family";
 import { marry } from "./marriage";
 import { yearlyBirths } from "./birth";
 import { yearlyEducation } from "./education";
@@ -203,6 +203,8 @@ function settleTribute(state: GameState, content: Content) {
   addLedger(state, when, "upkeep.units", -e.unitUpkeep * p.units.length);
   addLedger(state, when, "upkeep.salary", -e.salary * activeGenerals(p.generals).length);
   addLedger(state, when, "upkeep.facilities", -e.facilityUpkeep * p.facilities.training);
+  // 가문 유지비(4단계 T45): 배우자·후보, 아이, 가정교사 운영.
+  addLedger(state, when, "upkeep.family", -familyUpkeep(state, content));
 }
 
 function seasonIndex(c: Clock): number {

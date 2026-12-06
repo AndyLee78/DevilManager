@@ -59,7 +59,15 @@ export interface PlayerState {
   generals: GeneralState[];
   formation: FormationState;
   /** wall: 본거지 성벽 수치(3단계 T30, 기획서 20.1절). */
-  facilities: { training: number; barracks: number; wall: number };
+  facilities: {
+    training: number;
+    barracks: number;
+    wall: number;
+    /** 저택 등급(4단계 T45). 없으면 1. */
+    manor?: number;
+    /** 가정교사 시설 수(T45). 없으면 0. */
+    tutors?: number;
+  };
 }
 
 export interface KingdomState {
@@ -303,6 +311,7 @@ export type LedgerKind =
   | "upkeep.units"
   | "upkeep.salary"
   | "upkeep.facilities"
+  | "upkeep.family"
   | "intel.scout"
   | "intel.force"
   | "intel.confirm"
@@ -340,7 +349,7 @@ export interface LordState {
   freeScout: boolean;
 }
 
-export type ConstructionKind = "training" | "barracks" | "wall";
+export type ConstructionKind = "training" | "barracks" | "wall" | "manor" | "tutor";
 
 export interface ConstructionState {
   kind: ConstructionKind;

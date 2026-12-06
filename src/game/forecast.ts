@@ -1,6 +1,6 @@
 import type { Content } from "@content/schema";
 import { foughtThisSeason, shortestPath } from "./expedition";
-import { homeIncome } from "./family";
+import { familyUpkeep, homeIncome } from "./family";
 import { activeGenerals } from "./generals";
 import { canWar, frontierOpen } from "./levels";
 import { isAdjacent, territoryIncome } from "./territory";
@@ -87,6 +87,7 @@ function settleLines(state: GameState, content: Content): LedgerLine[] {
       count: p.facilities.training,
       booked: false,
     },
+    { kind: "upkeep.family", amount: -familyUpkeep(state, content), booked: false },
   ];
 }
 
