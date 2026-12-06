@@ -395,6 +395,38 @@ export const campaignSchema = z.strictObject({
     minAffinity: z.number(),
     spousesByManor: z.array(z.number().int().min(1)).min(1),
   }),
+  /**
+   * 출생과 시드(4단계 T43, 기획서 16장·16.2절).
+   * bands: 그해 친밀 하한별 출생 확률과 관계 품질 범위(하한 오름차순, 첫 하한 미만은 판정하지 않는다).
+   * grudgeQuality: 원한이 남은 배우자의 관계 품질. 제외: 배우자 spouseMaxAge 이상, 아이 maxChildren,
+   * 지난해 출생, 아이 정원(childrenByManor[저택 등급 − 1]) 가득.
+   * 시드 = (군주 + 배우자) / 2 × 혈통 계수 × 관계 품질 × 무작위(roll), 상한 statCap.
+   * 혈통 계수: 한쪽 특성이 가리키는 능력 lineageOne, 같은 특성이면 그 능력 lineageBoth(그 특성은 확정 유전).
+   */
+  birth: z.strictObject({
+    bands: z
+      .array(
+        z.strictObject({
+          min: z.number(),
+          chance: z.number(),
+          quality: z.tuple([z.number(), z.number()]),
+        }),
+      )
+      .min(1),
+    grudgeQuality: z.tuple([z.number(), z.number()]),
+    spouseMaxAge: z.number().int(),
+    maxChildren: z.number().int().min(1),
+    childrenByManor: z.array(z.number().int().min(1)).min(1),
+    roll: z.tuple([z.number(), z.number()]),
+    statCap: z.number(),
+    lineageOne: z.number(),
+    lineageBoth: z.number(),
+    traitInherit: z.number(),
+    positive: z.strictObject({ minQuality: z.number(), chance: z.number() }),
+    distrust: z.number(),
+    girlShare: z.number(),
+    shownRange: z.number(),
+  }),
   /** 군주 능력(기획서 16.2절): 주 능력, 나머지, 등급 단계마다 더하는 값. */
   lordProfile: z.strictObject({ main: z.number(), other: z.number(), perRankStep: z.number() }),
   /** 기획서 10.2절 규모표. guardTopShare는 Q-005의 임시값. */
