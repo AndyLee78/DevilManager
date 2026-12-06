@@ -6,6 +6,7 @@ import { kingdomContext, onDetected } from "./kingdomAi";
 import { cultureWeights } from "./kingdomGen";
 import { activeGenerals } from "./generals";
 import { isRuined } from "./territory";
+import { hostageIntelFloor } from "./hostageEffects";
 import { adultPrincesses, minorRoyals, royalAbility } from "./royals";
 import { scoutLimit } from "./levels";
 import { fail, ok, type Result } from "./result";
@@ -298,11 +299,15 @@ export function arriveScouts(state: GameState, uptoWeek: number, content: Conten
   }
 }
 
-/** 표시 등급을 n 낮춘다(최소 0). 스냅샷은 그대로다. */
-export function decayReport(state: GameState, kingdomId: string, n: number) {
+/**
+ * 표시 등급을 n 낮춘다(최소 0). 스냅샷은 그대로다.
+ * 독립국 출신 볼모가 가문에 있으면 하한 2(T40). 이미 그보다 낮으면 올리지 않는다.
+ */
+export function decayReport(state: GameState, kingdomId: string, n: number, content: Content) {
   const r = state.intel[kingdomId];
   if (r !== undefined) {
-    r.level = Math.max(0, r.level - n) as IntelLevel;
+    const floor = Math.min(hostageIntelFloor(state, kingdomId, content), r.level);
+    r.level = Math.max(floor, r.level - n) as IntelLevel;
   }
 }
 
@@ -315,7 +320,7 @@ export function expeditionDecay(
 ) {
   const every = content.campaign.intel.expeditionDecayEveryWeeks;
   if (weeksOnExpedition > 0 && weeksOnExpedition % every === 0) {
-    decayReport(state, kingdomId, 1);
+    decayReport(state, kingdomId, 1, content);
   }
 }
 

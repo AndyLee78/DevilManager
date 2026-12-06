@@ -349,6 +349,18 @@ export const campaignSchema = z.strictObject({
     minIntel: z.number().int(),
     missLimit: z.number().int().min(1),
   }),
+  /**
+   * 볼모(4단계 T40, 기획서 15.3절). 시작 친밀, 출신 속국 불만(한 번), 위협도,
+   * 볼모가 있는 동안 그 속국 반란 확률 배율, 독립국 출신 볼모의 정보 등급 하한, 야전 볼모가 열리는 등급.
+   */
+  hostage: z.strictObject({
+    affinity: intRange,
+    unrest: z.number(),
+    threat: z.number(),
+    rebelMult: z.number(),
+    intelFloor: z.number().int(),
+    fieldRank: z.enum(["ember", "fiend", "demon"]),
+  }),
   /** 군주 능력(기획서 16.2절): 주 능력, 나머지, 등급 단계마다 더하는 값. */
   lordProfile: z.strictObject({ main: z.number(), other: z.number(), perRankStep: z.number() }),
   /** 기획서 10.2절 규모표. guardTopShare는 Q-005의 임시값. */

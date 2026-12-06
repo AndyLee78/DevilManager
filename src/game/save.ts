@@ -184,6 +184,7 @@ const gameStateSchema = z.object({
           kingdomOut: z.array(z.string()),
         })
         .optional(),
+      reparation: z.number().optional(),
     })
     .nullable(),
   battleHistory: z.array(
@@ -227,7 +228,8 @@ const gameStateSchema = z.object({
       age: z.number().int(),
       profile: royalProfile,
       affinity: z.number(),
-      joinedBy: z.literal("courtship"),
+      joinedBy: z.enum(["courtship", "hostage"]),
+      grudge: z.boolean().optional(),
       joinedAt: clock,
     }),
   ),

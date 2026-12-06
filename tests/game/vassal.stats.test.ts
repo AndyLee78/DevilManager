@@ -36,5 +36,32 @@ describe("반란 확률 (통계)", () => {
       if (settleUnrest(s, content).includes(V)) rebels += 1;
     }
     expect(Math.abs(rebels / n - 0.3)).toBeLessThan(0.02);
+
+    // 4단계 T40: 그 속국 출신 볼모가 가문에 있으면 반란 확률이 절반(15% ± 2%p).
+    const held = structuredClone(base);
+    held.family.push({
+      id: "hostage-test",
+      kingdomId: V,
+      age: 20,
+      profile: {
+        name: "볼모시험",
+        traits: ["spear"],
+        aura: "finance",
+        stats: { hp: 50, def: 50, thr: 50, atk: 50, crit: 50, mind: 50, spd: 50, sup: 50 },
+        lead: 30,
+        neg: 30,
+      },
+      affinity: 10,
+      joinedBy: "hostage",
+      grudge: true,
+      joinedAt: { ...base.clock },
+    });
+    let heldRebels = 0;
+    for (let i = 0; i < n; i += 1) {
+      const s = structuredClone(held);
+      s.clock = { year: 1 + Math.floor(i / 4), season: (i % 4) as 0 | 1 | 2 | 3, week: 0 };
+      if (settleUnrest(s, content).includes(V)) heldRebels += 1;
+    }
+    expect(Math.abs(heldRebels / n - 0.15)).toBeLessThan(0.02);
   });
 });

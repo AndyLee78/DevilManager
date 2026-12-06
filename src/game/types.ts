@@ -111,7 +111,9 @@ export interface FamilyMember {
   profile: RoyalProfile;
   /** 친밀 0~100(기획서 15.4절). */
   affinity: number;
-  joinedBy: "courtship";
+  joinedBy: "courtship" | "hostage";
+  /** 원한(볼모, T40). 없으면 원한이 없다. */
+  grudge?: boolean;
   joinedAt: Clock;
 }
 
@@ -250,6 +252,8 @@ export interface Expedition {
   /** 선포 뒤 흐른 주 수. 리포트 낡음(3주마다)에 쓴다(T19). */
   weeksOut: number;
   siege?: ExpeditionSiege;
+  /** 이 원정에서 받은 야전 배상(T40). 배상 대신 볼모를 고르면 되돌리고 지운다. */
+  reparation?: number;
 }
 
 /** 공물 수입·지출 한 줄. 수입은 양수, 지출은 음수. */

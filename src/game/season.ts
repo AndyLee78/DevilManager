@@ -295,7 +295,7 @@ export function endSeason(state: GameState, content: Content): GameState {
   for (const id of Object.keys(next.intel)) {
     // 멸망 영지는 내부 등급 4로 고정이다(기획서 18.1절 6번).
     if (isRuined(next, id)) continue;
-    decayReport(next, id, content.campaign.intel.seasonDecay);
+    decayReport(next, id, content.campaign.intel.seasonDecay, content);
   }
 
   // 7. 시계와 결정 수. 원정이 계절을 넘기면 다음 계절 결정이 하나 적다(기획서 4.1절).
@@ -334,7 +334,7 @@ export function endSeason(state: GameState, content: Content): GameState {
     const rng = createRng(next.rngState);
     arriveScouts(next, 0, content, rng);
     next.rngState = rng.getState();
-    for (const id of late) decayReport(next, id, content.campaign.intel.seasonDecay);
+    for (const id of late) decayReport(next, id, content.campaign.intel.seasonDecay, content);
   }
 
   // 공물 내역은 최근 4계절분만 둔다(데이터 명세 8.4).
