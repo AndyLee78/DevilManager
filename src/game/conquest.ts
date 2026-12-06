@@ -3,7 +3,9 @@ import { createRng, type Rng } from "@engine/rng";
 import { pathWeeks, startReturn } from "./expedition";
 import { seasonSettleTotal } from "./forecast";
 import { activeGenerals } from "./generals";
+import { interruptCourtship } from "./courtship";
 import { projectReport } from "./intel";
+import { addNews } from "./news";
 import { gainXp } from "./levels";
 import { fail, ok, type Result } from "./result";
 import type { GameState, GeneralState } from "./types";
@@ -121,7 +123,11 @@ function runStep(
     case "royals":
       // 멸망: 앞으로 출생하지 않고, 가문에 없는 왕족은 명부에서 빠진다(기획서 18장, T38).
       // 가문에 든 왕족은 이미 명부에 없다(T39~). 속국은 명부가 그대로 이어진다.
-      if (choice === "ruin") kingdom.royals = [];
+      if (choice === "ruin") {
+        // 그 왕국과의 구애도 끝난다(기획서 18장, T39).
+        addNews(state, interruptCourtship(state, kingdomId), state.clock);
+        kingdom.royals = [];
+      }
       return;
     case "territory":
       state.territories[kingdomId] = {

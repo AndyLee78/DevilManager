@@ -101,6 +101,35 @@ export interface Royal {
   profile?: RoyalProfile;
 }
 
+/** 가문에 든 사람(4단계 T39~). 왕족 명부에서 빠져 여기로 온다. */
+export interface FamilyMember {
+  /** 왕족 명부의 id를 그대로 쓴다. */
+  id: string;
+  /** 출신 왕국. */
+  kingdomId: string;
+  age: number;
+  profile: RoyalProfile;
+  /** 친밀 0~100(기획서 15.4절). */
+  affinity: number;
+  joinedBy: "courtship";
+  joinedAt: Clock;
+}
+
+/** 진행 중인 구애(T39). 필요 계절과 예물은 착수할 때 정한다. */
+export interface Courtship {
+  kingdomId: string;
+  royalId: string;
+  /** 예물을 낸 계절 수. */
+  progress: number;
+  need: number;
+  gift: number;
+  /** 예물을 연속으로 못 낸 계절 수. */
+  missed: number;
+  /** 착수할 때 속국이었는가(시작 친밀 구간). */
+  vassal: boolean;
+  startedAt: Clock;
+}
+
 /** 던전은 고정 편성(dungeons.json)이라 상태에는 보상 시점만 둔다(기획서 14장: 보상은 계절당 한 번). */
 export interface DungeonState {
   id: string;
@@ -238,7 +267,8 @@ export type LedgerKind =
   | "build.facility"
   | "found.unit"
   | "income.territory"
-  | "conquest.loot";
+  | "conquest.loot"
+  | "courtship.gift";
 
 export interface LedgerEntry {
   when: Clock;
@@ -288,7 +318,7 @@ export interface TerritoryState {
 }
 
 export interface GameState {
-  saveVersion: 4;
+  saveVersion: 5;
   seed: number;
   rngState: number[];
   clock: Clock;
@@ -313,6 +343,10 @@ export interface GameState {
    * 다 치르기 전에는 큰 결정·원정·계절 끝내기를 하지 않는다. formation은 플레이어가 고른 주둔 배치.
    */
   rebellions: RebellionState[];
+  /** 가문(4단계 T39~). */
+  family: FamilyMember[];
+  /** 진행 중인 구애. 동시에 1건(T39). */
+  courtship: Courtship | null;
   /** 진행 안내(캠페인 도입 4절). 없으면 아무것도 보지 않았고 켜져 있다. */
   guide?: GuideState;
 }

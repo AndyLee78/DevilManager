@@ -334,6 +334,21 @@ export const campaignSchema = z.strictObject({
       .array(z.enum(["finance", "training", "scouting", "morale", "craft", "command"]))
       .min(1),
   }),
+  /**
+   * 구애(4단계 T39, 기획서 15.3절 표). 규모별 필요 계절과 계절 예물, 시작 친밀.
+   * 속국 대상은 필요 계절 × vassalSeasonsMult(올림), 예물 × vassalGiftMult, 시작 친밀 vassalAffinity.
+   * 예물을 missLimit 계절 연속 못 내면 끝난다.
+   */
+  courtship: z.strictObject({
+    seasons: z.record(kingdomSizeIdSchema, z.number().int().min(1)),
+    gift: z.record(kingdomSizeIdSchema, z.number()),
+    affinity: intRange,
+    vassalSeasonsMult: z.number(),
+    vassalGiftMult: z.number(),
+    vassalAffinity: intRange,
+    minIntel: z.number().int(),
+    missLimit: z.number().int().min(1),
+  }),
   /** 군주 능력(기획서 16.2절): 주 능력, 나머지, 등급 단계마다 더하는 값. */
   lordProfile: z.strictObject({ main: z.number(), other: z.number(), perRankStep: z.number() }),
   /** 기획서 10.2절 규모표. guardTopShare는 Q-005의 임시값. */

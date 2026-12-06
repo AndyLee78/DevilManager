@@ -102,7 +102,7 @@ export function newGame(
   }
 
   const state: GameState = {
-    saveVersion: 4,
+    saveVersion: 5,
     seed,
     rngState: rng.getState(),
     clock: { year: start.year, season: 0, week: 0 },
@@ -127,6 +127,8 @@ export function newGame(
     construction: null,
     territories: {},
     rebellions: [],
+    family: [],
+    courtship: null,
   };
   // 왕족 명부(T38). 다른 내용이 바뀌지 않게 따로 가른 난수를 쓴다.
   seedRoyals(state, content, rng.fork("royals"), book);
