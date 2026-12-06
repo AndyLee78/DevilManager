@@ -1,0 +1,324 @@
+import { t } from "@content/text";
+import type { StatId } from "@engine/battle/types";
+import { childCap } from "@game/birth";
+import { eduSlots, inSchoolAge, projectChild } from "@game/education";
+import { buildCost, buildError, FAMILY_CONSTRUCTION_KINDS } from "@game/facilities";
+import { familyUpkeep, manorLevel, tutorCount } from "@game/family";
+import { marriageBlock, spouseCap, spouseCount } from "@game/marriage";
+import type { Child, EduPolicy, FamilyMember, GameState } from "@game/types";
+import { Bar, MenuItem, Win } from "@ui/theme/Win";
+import { campaignContent, useCampaignStore } from "./campaignStore";
+import { money, placeName } from "./format";
+
+/**
+ * 가문(4단계 T46): 배우자·후보 카드, 아이 목록, 축제, 가문 시설, 이번 계절 가문 지출.
+ * 값은 game 함수가 계산한 것을 보인다. 아이는 이름·나이·가문 문장·교육 기록만 보인다(수위 규칙).
+ */
+
+const STATS: readonly StatId[] = ["hp", "def", "thr", "atk", "crit", "mind", "spd", "sup"];
+const EDU: readonly EduPolicy[] = ["front", "middle", "back", "lead", "neg"];
+
+function MemberCard({ m, game }: { m: FamilyMember; game: GameState }) {
+  const content = campaignContent();
+  const f = content.campaign.family;
+  const setPolicy = useCampaignStore((s) => s.setFamilyPolicy);
+  const marry = useCampaignStore((s) => s.marry);
+  const policy = m.policy ?? { gift: false, event: false };
+  const block = marriageBlock(game, m.id, content);
+  const married = m.marriedAt !== undefined;
+  return (
+    <div className="family-card">
+      <div className="family-card-head">
+        <b className="gold">{m.profile.name}</b>{" "}
+        <span className="tiny dim">
+          {t("ui.family.age", { n: m.age })} · {placeName(m.kingdomId)}
+        </span>{" "}
+        <span className="pill">{t(`ui.family.joined.${m.joinedBy}`)}</span>
+        {married && <span className="pill ok">{t("ui.family.married")}</span>}
+        {m.grudge === true && <span className="pill rumor">{t("ui.family.grudge")}</span>}
+        {m.twistedPride === true && <span className="pill">{t("ui.family.twistedPride")}</span>}
+      </div>
+      <div className="small family-affinity">
+        <span className="dim">{t("ui.family.affinity")}</span> <b>{Math.round(m.affinity)}</b>
+        <Bar ratio={m.affinity / f.affinityMax} />
+      </div>
+      <div className="tiny">
+        {t("ui.family.aura")}{" "}
+        <span className={m.grudge === true ? "red" : "gold"}>{t(`aura.${m.profile.aura}`)}</span>
+        {m.grudge === true && <span className="dim"> ({t("ui.family.auraPenalty")})</span>} ·{" "}
+        {t("ui.family.traits")} {m.profile.traits.map((x) => t(`trait.${x}`)).join("·")}
+      </div>
+      <div className="small family-policy">
+        <span className="dim">{t("ui.family.policy")}</span>{" "}
+        <label>
+          <input
+            type="checkbox"
+            checked={policy.gift}
+            onChange={() => {
+              setPolicy(m.id, { ...policy, gift: !policy.gift });
+            }}
+          />{" "}
+          {t("ui.family.gift", { cost: f.gift.cost })}
+        </label>{" "}
+        <label>
+          <input
+            type="checkbox"
+            checked={policy.event}
+            onChange={() => {
+              setPolicy(m.id, { ...policy, event: !policy.event });
+            }}
+          />{" "}
+          {t("ui.family.event")}
+        </label>
+        {!policy.gift && !policy.event && (
+          <span className="tiny dim"> · {t("ui.family.stay")}</span>
+        )}
+      </div>
+      {!married && (
+        <div className="family-marry">
+          <button
+            type="button"
+            disabled={block !== undefined || game.decisionsLeft <= 0}
+            onClick={() => {
+              marry(m.id);
+            }}
+          >
+            {t("ui.family.marry")}
+          </button>{" "}
+          <span className="tiny dim">
+            {block !== undefined
+              ? t(`error.${block}`)
+              : t("ui.family.marryNote", { n: content.campaign.marriage.minAffinity })}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** 가문 문장 실루엣. 아이에게는 얼굴 초상을 쓰지 않는다. */
+function Crest() {
+  return <span className="family-crest" aria-hidden="true" />;
+}
+
+function bandText(b: [number, number]): string {
+  return `${Math.round(b[0])}~${Math.round(b[1])}`;
+}
+
+function ChildRow({ c, game }: { c: Child; game: GameState }) {
+  const content = campaignContent();
+  const setEdu = useCampaignStore((s) => s.setEducation);
+  const view = projectChild(c);
+  const mother = game.family.find((m) => m.id === c.motherId)?.profile.name;
+  const school = inSchoolAge(c.age, content);
+  return (
+    <tr>
+      <td>
+        <Crest />
+      </td>
+      <td className="gold">{c.name}</td>
+      <td className="num">{c.age}</td>
+      <td className="tiny dim">{mother ?? "—"}</td>
+      <td className="tiny family-pot">
+        {STATS.map((s) => (
+          <span key={s} className="family-band">
+            {t(`stat.${s}`)} {bandText(view.seedBand[s])}
+          </span>
+        ))}
+        <span className="family-band">
+          {t("ui.roster.col.lead")} {bandText(view.seedBand.lead)}
+        </span>
+      </td>
+      <td className="num">{t("ui.family.eduYears", { n: view.eduYears })}</td>
+      <td>
+        {view.aptitude === undefined ? <span className="faint">—</span> : t(`row.${view.aptitude}`)}
+      </td>
+      <td>
+        {school ? (
+          <select
+            value={c.eduPolicy ?? ""}
+            aria-label={t("ui.family.eduPolicy")}
+            onChange={(e) => {
+              const v = e.target.value;
+              setEdu(c.id, v === "" ? null : (v as EduPolicy));
+            }}
+          >
+            <option value="">{t("ui.family.edu.none")}</option>
+            {EDU.map((p) => (
+              <option key={p} value={p}>
+                {t(`ui.family.edu.${p}`)}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <span className="tiny dim">
+            {c.age < content.campaign.education.ages[0]
+              ? t("ui.family.tooYoung")
+              : t("ui.family.schoolDone")}
+          </span>
+        )}
+      </td>
+    </tr>
+  );
+}
+
+function Children({ game }: { game: GameState }) {
+  const content = campaignContent();
+  const children = game.children ?? [];
+  const taught = children.filter((c) => c.eduPolicy !== undefined).length;
+  return (
+    <Win
+      title={t("ui.family.children")}
+      sub={t("ui.family.childrenSub", {
+        n: children.length,
+        cap: childCap(game, content),
+        taught,
+        slots: eduSlots(game, content),
+      })}
+      className="family-children"
+    >
+      {children.length === 0 ? (
+        <div className="small dim">{t("ui.family.noChildren")}</div>
+      ) : (
+        <table className="table family-table">
+          <thead>
+            <tr>
+              <th />
+              <th>{t("ui.roster.col.name")}</th>
+              <th className="num">{t("ui.roster.col.age")}</th>
+              <th>{t("ui.family.col.mother")}</th>
+              <th>{t("ui.family.col.potential")}</th>
+              <th className="num">{t("ui.family.col.edu")}</th>
+              <th>{t("ui.family.col.aptitude")}</th>
+              <th>{t("ui.family.eduPolicy")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {children.map((c) => (
+              <ChildRow key={c.id} c={c} game={game} />
+            ))}
+          </tbody>
+        </table>
+      )}
+      <div className="tiny dim">{t("ui.family.childNote")}</div>
+    </Win>
+  );
+}
+
+/** 이번 계절 가문 지출: 유지비(정산), 선물·축제(방침, 공물이 모자라면 일어나지 않는다). */
+function Expenses({ game }: { game: GameState }) {
+  const content = campaignContent();
+  const f = content.campaign.family;
+  const setFestival = useCampaignStore((s) => s.setFestival);
+  const gifts = game.family.filter((m) => m.policy?.gift === true).length * f.gift.cost;
+  const festival = game.festival === true && game.family.length > 0 ? f.festival.cost : 0;
+  const upkeep = familyUpkeep(game, content);
+  return (
+    <Win title={t("ui.family.expenses")} className="family-expenses">
+      <div className="small family-festival">
+        <label>
+          <input
+            type="checkbox"
+            checked={game.festival === true}
+            onChange={() => {
+              setFestival(game.festival !== true);
+            }}
+          />{" "}
+          {t("ui.family.festival", { cost: f.festival.cost, n: f.festival.gain })}
+        </label>
+      </div>
+      <table className="table small">
+        <tbody>
+          <tr>
+            <td>{t("ledger.upkeep.family")}</td>
+            <td className="num red">{money(-upkeep)}</td>
+          </tr>
+          <tr>
+            <td>{t("ledger.family.gift")}</td>
+            <td className="num red">{money(-gifts)}</td>
+          </tr>
+          <tr>
+            <td>{t("ledger.family.festival")}</td>
+            <td className="num red">{money(-festival)}</td>
+          </tr>
+          <tr>
+            <td className="gold">{t("ui.family.total")}</td>
+            <td className="num gold">{money(-(upkeep + gifts + festival))}</td>
+          </tr>
+        </tbody>
+      </table>
+      <div className="tiny dim">{t("ui.family.expensesNote")}</div>
+    </Win>
+  );
+}
+
+function Facilities({ game }: { game: GameState }) {
+  const content = campaignContent();
+  const build = useCampaignStore((s) => s.build);
+  const now = { manor: manorLevel(game), tutor: tutorCount(game) } as Record<string, number>;
+  return (
+    <Win title={t("ui.family.facilities")} className="family-facilities">
+      <div className="small">
+        {t("ui.family.manorLine", {
+          level: manorLevel(game),
+          spouses: spouseCount(game),
+          cap: spouseCap(game, content),
+        })}
+      </div>
+      {game.construction !== null && (
+        <div className="small gold">
+          {t("ui.hq.waitBuild", { facility: t(`facility.${game.construction.kind}`) })}
+        </div>
+      )}
+      <div className="menu">
+        {FAMILY_CONSTRUCTION_KINDS.map((kind) => {
+          const error = buildError(game, kind, content);
+          return (
+            <MenuItem
+              key={kind}
+              disabled={game.decisionsLeft <= 0 || error !== undefined}
+              onClick={() => {
+                build(kind);
+              }}
+            >
+              {t(`facility.${kind}`)}{" "}
+              <span className="tiny dim">
+                ·{" "}
+                {t("ui.hq.buildHint", {
+                  now: now[kind] ?? 0,
+                  cost: buildCost(game, kind, content),
+                })}
+                {error !== undefined && error !== "notEnoughTribute" && ` · ${t(`error.${error}`)}`}
+              </span>
+            </MenuItem>
+          );
+        })}
+      </div>
+    </Win>
+  );
+}
+
+export function FamilyScreen({ game }: { game: GameState }) {
+  return (
+    <div className="family">
+      <Win
+        title={t("ui.family.members")}
+        sub={t("ui.family.membersSub", { n: game.family.length })}
+        className="family-members"
+      >
+        {game.family.length === 0 ? (
+          <div className="small dim">{t("ui.family.noMembers")}</div>
+        ) : (
+          <div className="family-cards">
+            {game.family.map((m) => (
+              <MemberCard key={m.id} m={m} game={game} />
+            ))}
+          </div>
+        )}
+      </Win>
+      <Children game={game} />
+      <Expenses game={game} />
+      <Facilities game={game} />
+    </div>
+  );
+}

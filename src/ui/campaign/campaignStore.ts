@@ -12,7 +12,10 @@ import {
   type WeekChoice,
 } from "@game/expedition";
 import { conquer, type ConquestChoice } from "@game/conquest";
+import { setEducation } from "@game/education";
 import { foundUnit } from "@game/facilities";
+import { setFamilyPolicy, setFestival } from "@game/family";
+import { takeHostage } from "@game/hostage";
 import { markGuideSeen, resetGuide, setGuideOff, type GuideId } from "@game/guide";
 import {
   resolveRebellion,
@@ -25,7 +28,16 @@ import { newGame } from "@game/newGame";
 import type { Result } from "@game/result";
 import { AUTO_SLOT, shouldAutosave } from "@game/save";
 import { applyDecision, endSeason, setDrill } from "@game/season";
-import type { ConstructionKind, DrillPolicy, GameState, LineageId, RankId } from "@game/types";
+import type {
+  Child,
+  ConstructionKind,
+  DrillPolicy,
+  EduPolicy,
+  FamilyPolicy,
+  GameState,
+  LineageId,
+  RankId,
+} from "@game/types";
 import { setPortraitFiles } from "@render/art/portrait";
 import { useBattleStore } from "@ui/battle/battleStore";
 import { portraitUrl } from "@ui/theme/portraitUrl";
@@ -50,8 +62,16 @@ export type CampaignScreen =
   | "expedition"
   | "deploy"
   | "battle"
+  /** 가문(4단계 T46): 배우자·후보, 아이, 축제, 가문 시설, 가문 지출. */
+  | "family"
   /** 개발 빌드 전용 개발 도구(T23). */
   | "dev";
+
+/** 성년 의식 화면에 보일 것(4단계 T46). 장군이 된 아이의 아이 시절 기록을 함께 둔다. */
+export interface Ceremony {
+  generalId: string;
+  child: Child;
+}
 
 interface CampaignStore {
   game: GameState | null;
@@ -63,6 +83,9 @@ interface CampaignStore {
   /** 등급 상승 의식(3단계 T34). 계절 끝에 등급이 오르면 채우고, 받들면 비운다. */
   rankUp: { from: RankId; to: RankId; level: number } | null;
   dismissRankUp: () => void;
+  /** 성년 의식(4단계 T46). 봄에 아이가 장군이 되면 채우고, 하나씩 닫는다. */
+  ceremonies: Ceremony[];
+  dismissCeremony: () => void;
   start: (seed: number, lineage?: LineageId) => void;
   /** 개발 도구(T23): 세월 넘기기 결과나 불러온 JSON으로 상태를 바꾼다. 자동 저장하지 않는다. */
   replaceGame: (game: GameState) => void;
@@ -93,6 +116,13 @@ interface CampaignStore {
   seeGuide: (id: GuideId) => void;
   setGuideOff: (off: boolean) => void;
   replayGuide: () => void;
+  /** 가문(4단계 T41~T46). 혼인과 구애는 큰 결정, 나머지는 결정을 쓰지 않는다. */
+  setFamilyPolicy: (memberId: string, policy: FamilyPolicy) => void;
+  setFestival: (on: boolean) => void;
+  marry: (memberId: string) => void;
+  court: (kingdomId: string, royalId: string) => void;
+  takeHostage: (kingdomId: string, royalId: string) => void;
+  setEducation: (childId: string, policy: EduPolicy | null) => void;
 }
 
 export const useCampaignStore = create<CampaignStore>((set, get) => {
@@ -104,6 +134,17 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
       // 한 계절에 두 등급을 넘어도 의식은 한 번, 처음 등급에서 마지막 등급까지 모아 보인다.
       const from = get().rankUp?.from ?? prev.lord.rank;
       set({ rankUp: { from, to: next.lord.rank, level: next.lord.level } });
+    }
+    // 성년 의식(T46): 아이 목록에서 빠지고 장군 명부에 든 가문 자식.
+    if (prev !== null) {
+      const before = new Set(prev.player.generals.map((g) => g.id));
+      const grown = next.player.generals
+        .filter((g) => g.origin === "family" && !before.has(g.id))
+        .flatMap((g) => {
+          const child = (prev.children ?? []).find((c) => c.id === g.id);
+          return child === undefined ? [] : [{ generalId: g.id, child }];
+        });
+      if (grown.length > 0) set({ ceremonies: [...get().ceremonies, ...grown] });
     }
     if (prev !== null && shouldAutosave(prev, next)) {
       void useSaveStore.getState().save(AUTO_SLOT, next);
@@ -131,6 +172,10 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
     dismissRankUp: () => {
       set({ rankUp: null });
     },
+    ceremonies: [],
+    dismissCeremony: () => {
+      set({ ceremonies: get().ceremonies.slice(1) });
+    },
     start: (seed, lineage) => {
       set({
         game: newGame(seed, content, lineage),
@@ -138,6 +183,7 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
         selected: null,
         error: null,
         rankUp: null,
+        ceremonies: [],
       });
     },
     replaceGame: (game) => {
@@ -244,6 +290,25 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
     replayGuide: () => {
       const game = get().game;
       if (game !== null) commit(resetGuide(game));
+    },
+    setFamilyPolicy: (memberId, policy) => {
+      apply((g) => setFamilyPolicy(g, memberId, policy));
+    },
+    setFestival: (on) => {
+      const game = get().game;
+      if (game !== null) commit(setFestival(game, on));
+    },
+    marry: (memberId) => {
+      apply((g) => applyDecision(g, { kind: "marriage", memberId }, content));
+    },
+    court: (kingdomId, royalId) => {
+      apply((g) => applyDecision(g, { kind: "courtship", kingdomId, royalId }, content));
+    },
+    takeHostage: (kingdomId, royalId) => {
+      apply((g) => takeHostage(g, kingdomId, royalId, content));
+    },
+    setEducation: (childId, policy) => {
+      apply((g) => setEducation(g, childId, policy, content));
     },
     resolveBattle: (result) => {
       if (get().game?.rebellions.length) {

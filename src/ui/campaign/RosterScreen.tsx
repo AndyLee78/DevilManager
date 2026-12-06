@@ -8,16 +8,28 @@ import { Win } from "@ui/theme/Win";
 import { campaignContent } from "./campaignStore";
 
 /**
- * 장군 명부(3단계 T34): 나이, 8능력, 통솔, 적응 남은 주, 출신(가신/투항/각성), 은퇴 목록.
+ * 장군 명부(3단계 T34): 나이, 8능력, 통솔, 적응 남은 주, 출신(가신/투항/각성/가문), 은퇴 목록.
+ * 가문 자식은 어머니를 함께 보인다(4단계 T46).
  * 값은 GameState를 그대로 보인다. 다시 계산하지 않는다.
  */
 
 const STATS: readonly StatId[] = ["hp", "def", "thr", "atk", "crit", "mind", "spd", "sup"];
 
-function Origin({ g }: { g: GeneralState }) {
+/** 가문 자식의 어머니: 장군 id는 아이 id(`{어머니 id}-c{n}`)를 그대로 쓴다. */
+function motherName(g: GeneralState, game: GameState): string | undefined {
+  if (g.origin !== "family") return undefined;
+  const motherId = g.id.replace(/-c\d+$/, "");
+  return game.family.find((m) => m.id === motherId)?.profile.name;
+}
+
+function Origin({ g, game }: { g: GeneralState; game: GameState }) {
+  const mother = motherName(g, game);
   return (
     <span className={`origin origin-${g.origin}`}>
       {t(`origin.${g.origin}`)}
+      {mother !== undefined && (
+        <span className="tiny dim"> · {t("ui.roster.parents", { mother })}</span>
+      )}
       {g.loyalty !== undefined && (
         <span className="tiny dim"> · {t("ui.roster.loyalty", { n: g.loyalty })}</span>
       )}
@@ -78,7 +90,7 @@ export function RosterScreen({ game }: { game: GameState }) {
                       : "—"}
                   </td>
                   <td>
-                    <Origin g={g} />
+                    <Origin g={g} game={game} />
                   </td>
                   <td>{unitOf.get(g.id) ?? <span className="faint">—</span>}</td>
                 </tr>
@@ -96,7 +108,7 @@ export function RosterScreen({ game }: { game: GameState }) {
               <li key={g.id}>
                 <Portrait id={g.portraitId} size="sm" /> <span>{g.name}</span>{" "}
                 <span className="dim">
-                  {t("ui.roster.col.age")} {g.age} · <Origin g={g} />
+                  {t("ui.roster.col.age")} {g.age} · <Origin g={g} game={game} />
                 </span>
               </li>
             ))}

@@ -6,6 +6,7 @@ import type { GameState, TerritoryState } from "@game/types";
 import { garrisonGauge, garrisonOf, kingdomGauge, unrestOutlook } from "@game/vassal";
 import { Win } from "@ui/theme/Win";
 import { campaignContent, useCampaignStore } from "./campaignStore";
+import { HostageOffer } from "./FamilyPanels";
 import { clockText, money, placeName, signed } from "./format";
 
 /**
@@ -98,6 +99,7 @@ function VassalDetail({ tr, game }: { tr: TerritoryState; game: GameState }) {
           </tr>
         </tbody>
       </table>
+      <HostageOffer game={game} kingdomId={tr.kingdomId} />
       <div className="tiny dim">
         {t("ui.terr.chanceNote", {
           th: u.rebelThreshold,

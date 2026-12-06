@@ -1118,3 +1118,101 @@
   gap: 14px;
   margin-top: 8px;
 }
+
+/* 가문(4단계 T46) */
+.family {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+.family-members,
+.family-children {
+  grid-column: 1;
+}
+.family-expenses,
+.family-facilities {
+  grid-column: 2;
+}
+.family-expenses {
+  grid-row: 1;
+}
+.family-facilities {
+  grid-row: 2;
+}
+.family-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 8px;
+}
+.family-card {
+  border: 1px solid var(--line, #3a2a2a);
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.family-card .pill {
+  margin-left: 4px;
+}
+.family-affinity {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  gap: 6px;
+  align-items: center;
+}
+.family-policy label {
+  white-space: nowrap;
+}
+.family-crest {
+  display: inline-block;
+  width: 18px;
+  height: 22px;
+  background: currentColor;
+  opacity: 0.35;
+  clip-path: polygon(0 0, 100% 0, 100% 60%, 50% 100%, 0 60%);
+}
+.family-band {
+  display: inline-block;
+  margin-right: 6px;
+  white-space: nowrap;
+}
+.family-table {
+  width: 100%;
+}
+.family-table th,
+.family-table td {
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.family-table td.family-pot {
+  white-space: normal;
+  width: 100%;
+}
+.court-panel {
+  margin-top: 10px;
+}
+.court-list li {
+  margin: 3px 0;
+}
+.hostage-offer {
+  margin-top: 8px;
+  border-top: 1px dashed var(--line, #3a2a2a);
+  padding-top: 6px;
+}
+.hostage-offer ul {
+  margin: 2px 0 4px 16px;
+  padding: 0;
+}
+.coa {
+  width: min(560px, 94vw);
+}
+.coa-body {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  text-align: left;
+}
+.coa-stats {
+  margin: 8px auto 0;
+}
