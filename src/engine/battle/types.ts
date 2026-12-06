@@ -11,6 +11,8 @@ export type Balance = Content["balance"];
 export interface GeneralInput {
   id: string;
   ability: number;
+  /** 데이터 명세 9.1: 장군 8능력. 있으면 gStat에 그대로 쓴다. 없으면 ability로 1단계와 같다. */
+  stats?: Partial<StatBlock>;
   naturalRow?: Row;
   lead?: number;
   adapting?: boolean;
