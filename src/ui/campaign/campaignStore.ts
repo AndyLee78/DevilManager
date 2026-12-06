@@ -13,6 +13,7 @@ import {
 } from "@game/expedition";
 import { conquer, type ConquestChoice } from "@game/conquest";
 import { foundUnit } from "@game/facilities";
+import { markGuideSeen, resetGuide, setGuideOff, type GuideId } from "@game/guide";
 import {
   resolveRebellion,
   setGarrison,
@@ -88,6 +89,10 @@ interface CampaignStore {
   fight: (cells: Partial<Record<CellId, string>>, reserves: string[]) => boolean;
   /** 끝난 전투의 결과를 반영하고 원정 화면(회군)으로 돌아간다. */
   resolveBattle: (result: BattleResult) => void;
+  /** 진행 안내(캠페인 도입 4절): 본 것으로 남기기, 끄기·켜기, 다시 보기. 큰 결정을 쓰지 않는다. */
+  seeGuide: (id: GuideId) => void;
+  setGuideOff: (off: boolean) => void;
+  replayGuide: () => void;
 }
 
 export const useCampaignStore = create<CampaignStore>((set, get) => {
@@ -227,6 +232,18 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
       useBattleStore.getState().beginFromSession(session, expeditionPlayerSide(game.expedition!));
       set({ screen: "battle" });
       return true;
+    },
+    seeGuide: (id) => {
+      const game = get().game;
+      if (game !== null) commit(markGuideSeen(game, id));
+    },
+    setGuideOff: (off) => {
+      const game = get().game;
+      if (game !== null) commit(setGuideOff(game, off));
+    },
+    replayGuide: () => {
+      const game = get().game;
+      if (game !== null) commit(resetGuide(game));
     },
     resolveBattle: (result) => {
       if (get().game?.rebellions.length) {

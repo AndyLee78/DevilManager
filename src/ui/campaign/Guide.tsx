@@ -1,0 +1,105 @@
+import { t } from "@content/text";
+import {
+  currentGoal,
+  guideSpeaker,
+  guideSpeakerGeneral,
+  guideState,
+  nextGuide,
+  type GuideId,
+  type GuideView,
+} from "@game/guide";
+import type { GameState } from "@game/types";
+import { Portrait } from "@ui/theme/Portrait";
+import { campaignContent, useCampaignStore, type CampaignScreen } from "./campaignStore";
+
+/** 진행 안내(캠페인 도입 4절): 지금 목표 한 줄과, 화면 아래 가신의 한두 줄. */
+
+function viewOf(screen: CampaignScreen): GuideView {
+  if (screen === "hq" || screen === "deploy" || screen === "expedition" || screen === "barracks") {
+    return screen;
+  }
+  return "other";
+}
+
+/** 안내 문자열의 인자. 수치는 데이터에서 읽는다. */
+function guideParams(id: GuideId): Record<string, number> {
+  if (id === "vassalFirst") return { th: campaignContent().campaign.unrest.rebelThreshold };
+  return {};
+}
+
+export function GoalLine({ game }: { game: GameState }) {
+  if (guideState(game).off) return null;
+  const goal = currentGoal(game, campaignContent());
+  return (
+    <div className="camp-goal small">
+      <span className="pill">{t("ui.guide.goal")}</span> {t(goal.key, goal.params)}
+    </div>
+  );
+}
+
+export function Advisor({ game }: { game: GameState }) {
+  const screen = useCampaignStore((s) => s.screen);
+  const rankUp = useCampaignStore((s) => s.rankUp);
+  const seeGuide = useCampaignStore((s) => s.seeGuide);
+  const setGuideOff = useCampaignStore((s) => s.setGuideOff);
+  // 등급 의식이 떠 있는 동안에는 기다린다.
+  if (rankUp !== null) return null;
+  const id = nextGuide(game, viewOf(screen), campaignContent());
+  if (id === undefined) return null;
+  const speaker = guideSpeaker(id);
+  const general = guideSpeakerGeneral(game, speaker);
+  return (
+    <aside className="advisor" role="status" aria-live="polite">
+      <Portrait id={general?.portraitId} size="sm" />
+      <div className="advisor-body">
+        <div className="tiny dim">
+          {general?.name ?? t("ui.guide.speaker")} ·{" "}
+          {t(speaker === "front" ? "ui.guide.frontRole" : "ui.guide.backRole")}
+        </div>
+        <div className="small">{t(`tutorial.${id}`, guideParams(id))}</div>
+      </div>
+      <div className="advisor-actions">
+        <button
+          type="button"
+          onClick={() => {
+            seeGuide(id);
+          }}
+        >
+          {t("ui.guide.ok")}
+        </button>
+        <button
+          type="button"
+          className="link-button tiny"
+          onClick={() => {
+            setGuideOff(true);
+          }}
+        >
+          {t("ui.guide.off")}
+        </button>
+      </div>
+    </aside>
+  );
+}
+
+/** 본부 군주 창 아래: 안내 끄기·켜기와 다시 보기. */
+export function GuideToggles({ game }: { game: GameState }) {
+  const setGuideOff = useCampaignStore((s) => s.setGuideOff);
+  const replayGuide = useCampaignStore((s) => s.replayGuide);
+  const off = guideState(game).off;
+  return (
+    <div className="guide-toggles tiny">
+      <button
+        type="button"
+        className="link-button"
+        onClick={() => {
+          setGuideOff(!off);
+        }}
+      >
+        {t(off ? "ui.guide.on" : "ui.guide.off")}
+      </button>
+      <button type="button" className="link-button" onClick={replayGuide}>
+        {t("ui.guide.replay")}
+      </button>
+    </div>
+  );
+}

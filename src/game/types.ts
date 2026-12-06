@@ -260,6 +260,14 @@ export interface GameState {
    * 다 치르기 전에는 큰 결정·원정·계절 끝내기를 하지 않는다. formation은 플레이어가 고른 주둔 배치.
    */
   rebellions: RebellionState[];
+  /** 진행 안내(캠페인 도입 4절). 없으면 아무것도 보지 않았고 켜져 있다. */
+  guide?: GuideState;
+}
+
+/** 본 안내 id와 끄기. 게임 규칙에는 쓰지 않는다. */
+export interface GuideState {
+  seen: string[];
+  off: boolean;
 }
 
 export interface RebellionState {

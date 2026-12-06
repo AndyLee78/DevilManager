@@ -199,6 +199,8 @@ const gameStateSchema = z.object({
   rebellions: z
     .array(z.object({ kingdomId: z.string(), formation: formation.nullable() }))
     .optional(),
+  // 진행 안내. 없던 세이브는 아무것도 보지 않은 것으로 본다.
+  guide: z.object({ seen: z.array(z.string()), off: z.boolean() }).optional(),
 });
 
 export function serializeGame(state: GameState): string {

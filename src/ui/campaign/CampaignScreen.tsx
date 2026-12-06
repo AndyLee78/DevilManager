@@ -9,6 +9,7 @@ import { clockText, money, placeName, signed } from "./format";
 import { BarracksScreen } from "./BarracksScreen";
 import { DeployScreen } from "./DeployScreen";
 import { ExpeditionScreen } from "./ExpeditionScreen";
+import { Advisor, GoalLine } from "./Guide";
 import { HqScreen } from "./HqScreen";
 import { MapScreen } from "./MapScreen";
 import { RankUpCeremony } from "./RankUp";
@@ -110,6 +111,7 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
   return (
     <div className="campaign">
       <Band game={game} />
+      <GoalLine game={game} />
       <nav className="camp-nav">
         {NAV.map((s) => (
           <button
@@ -148,6 +150,7 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
           </Suspense>
         )}
       </div>
+      <Advisor game={game} />
       <RankUpCeremony />
     </div>
   );
