@@ -231,6 +231,7 @@ const gameStateSchema = z.object({
       joinedBy: z.enum(["courtship", "hostage"]),
       grudge: z.boolean().optional(),
       twistedPride: z.boolean().optional(),
+      marriedAt: clock.optional(),
       policy: z.object({ gift: z.boolean(), event: z.boolean() }).optional(),
       joinedAt: clock,
     }),
