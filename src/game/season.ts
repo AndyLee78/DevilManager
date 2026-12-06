@@ -246,7 +246,27 @@ export function endSeason(state: GameState, content: Content): GameState {
   next.rngState = rng.getState();
 
   // 4-1. 속국 불만·반란 판정(3단계 T33). 왕국 AI 다음, 소식 앞. 게임 rng는 그대로다.
-  settleUnrest(next, content);
+  {
+    const rebels = settleUnrest(next, content);
+    // 주둔이 없어 전투 없이 독립한 속국은 다음 계절 소식으로 알린다(확인된 사실).
+    const arrives = nextClock(next.clock);
+    const waiting = new Set(next.rebellions.map((r) => r.kingdomId));
+    addNews(
+      next,
+      rebels
+        .filter((id) => next.territories[id] === undefined && !waiting.has(id))
+        .map((id) => ({
+          id: `news-${arrives.year}-${arrives.season}-independence-${id}`,
+          when: { ...arrives },
+          kind: "war" as const,
+          textKey: "news.war.independence",
+          params: { kingdom: id },
+          confirmed: true,
+          wrong: false,
+        })),
+      arrives,
+    );
+  }
 
   // 5. 소식. 다음 계절 시작에 들어온다.
   {

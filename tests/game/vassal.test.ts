@@ -231,6 +231,18 @@ describe("반란 (작업 지시서 T33)", () => {
     expect(conquestChoices(s, V)).toEqual(["ruin"]);
   });
 
+  it("주둔 없이 독립하면 다음 계절 소식으로 알린다", () => {
+    let s = withVassal();
+    for (let i = 0; i < 40 && s.territories[V] !== undefined; i += 1) {
+      s.territories[V]!.unrest = 100;
+      s = endSeason(s, content);
+    }
+    expect(s.territories[V]).toBeUndefined();
+    const item = s.news.find((n) => n.textKey === "news.war.independence");
+    expect(item).toMatchObject({ kind: "war", params: { kingdom: V }, confirmed: true });
+    expect(item!.when).toEqual(s.clock);
+  });
+
   it("주둔이 있으면 주둔 전투를 기다리고, 그동안 큰 결정·원정은 막힌다", () => {
     let s0 = withVassal();
     const ids = s0.player.units.slice(0, 3).map((x) => x.id);
