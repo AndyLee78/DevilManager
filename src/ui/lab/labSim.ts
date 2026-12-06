@@ -126,7 +126,16 @@ export function runLabBattle(
 }
 
 function emptyReasons(): Record<EndReason, number> {
-  return { bossDown: 0, rout: 0, frontLanes: 0, hpSum: 0, defenderTie: 0 };
+  // 실험실은 공성을 돌리지 않으므로 gateBroken·siegeHeld는 늘 0이다.
+  return {
+    bossDown: 0,
+    gateBroken: 0,
+    siegeHeld: 0,
+    rout: 0,
+    frontLanes: 0,
+    hpSum: 0,
+    defenderTie: 0,
+  };
 }
 
 /**

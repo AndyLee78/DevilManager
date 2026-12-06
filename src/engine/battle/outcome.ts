@@ -1,4 +1,4 @@
-import type { Balance, BattleUnit, EndReason, Side } from "./types";
+import type { Balance, BattleUnit, EndReason, SiegeState, Side } from "./types";
 
 export interface OutcomeDecision {
   winner: Side;
@@ -28,6 +28,22 @@ export function bossWinner(
     return aDown ? lateOutcome(units) : undefined;
   }
   return { winner: aDown ? "b" : "a", reason: "bossDown", survivors: countAlive(units) };
+}
+
+/** 데이터 명세 9.2: 라운드 끝에 성문이 0 이하이면 공격 측(b)이 이긴다. 패주 판정보다 먼저다. */
+export function gateWinner(
+  units: readonly BattleUnit[],
+  siege: SiegeState | undefined,
+): OutcomeDecision | undefined {
+  if (siege === undefined || siege.gateHp > 0) {
+    return undefined;
+  }
+  return { winner: "b", reason: "gateBroken", survivors: countAlive(units) };
+}
+
+/** 데이터 명세 9.2: 공성에서 성문도 패주도 없이 끝나면 다른 판정 없이 수비 측(a)이 이긴다. */
+export function siegeHeld(units: readonly BattleUnit[]): OutcomeDecision {
+  return { winner: "a", reason: "siegeHeld", survivors: countAlive(units) };
 }
 
 /** 패주 인원 차로 즉시 끝나는 경우. 동수이거나 임계 밖이면 undefined. */

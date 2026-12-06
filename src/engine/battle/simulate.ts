@@ -1,12 +1,14 @@
 import type { Content } from "@content/schema";
 import type { Rng } from "../rng";
 import { createRng } from "../rng";
-import { applyCondition, buildArmy } from "./build";
+import { applyCondition, applySiegeThreat, buildArmy } from "./build";
 import { resolveDuels } from "./duel";
 import { record } from "./events";
 import {
   bossWinner,
+  gateWinner,
   lateOutcome,
+  siegeHeld,
   routWinner,
   shouldStopForEqualRout,
   type OutcomeDecision,
@@ -33,6 +35,7 @@ export function startBattle(input: BattleInput, content: Content, rng: Rng): Bat
     ...buildArmy(input.a, "a", content),
     ...buildArmy(input.b, "b", content),
   ];
+  for (const unit of units) applySiegeThreat(unit, input.siege);
   units = applyCondition(units, content.balance, rng);
   const duels = resolveDuels(units, content.balance, rng, eventSink);
   const unitSources: Record<string, UnitInput> = {};
@@ -61,6 +64,15 @@ export function startBattle(input: BattleInput, content: Content, rng: Rng): Bat
     duels,
     fallenGenerals: [],
     lastSubstitutionFailures: [],
+    ...(input.siege === undefined
+      ? {}
+      : {
+          siege: {
+            wall: input.siege.wall,
+            gateDamageRatio: input.siege.gateDamageRatio,
+            gateHp: input.siege.gateHp,
+          },
+        }),
   };
 }
 
@@ -90,6 +102,7 @@ export function stepRound(session: BattleSession, orders: RoundOrders = {}): Bat
     units: session.units,
     events: session.events,
     recordEvents,
+    ...(session.siege === undefined ? {} : { siege: session.siege }),
   };
   runRound(roundState, orders, session.balance, rng);
   session.round = roundState.round;
@@ -112,7 +125,7 @@ export function finishBattle(session: BattleSession): BattleResult {
   if (session.result !== undefined) {
     return session.result;
   }
-  const decision = lateOutcome(session.units);
+  const decision = lateDecision(session);
   const recordEvents = session.input.recordEvents !== false;
   finalize(session, decision, recordEvents ? session.events : undefined);
   if (session.result === undefined) {
@@ -129,7 +142,9 @@ export function simulateBattle(input: BattleInput, content: Content, rng: Rng): 
   return finishBattle(session);
 }
 
-/** 라운드 끝 승패 판정. 우두머리(8.2) → 패주 → 동수 패주 → 마지막 라운드 순서다. */
+/**
+ * 라운드 끝 승패 판정. 우두머리(8.2) → 성문(9.2) → 패주 → 동수 패주 → 마지막 라운드 순서다.
+ */
 export function decideAfterRound(session: BattleSession): OutcomeDecision | undefined {
   const boss = bossWinner(session.units, {
     a: session.input.a.bossUnitId,
@@ -138,17 +153,26 @@ export function decideAfterRound(session: BattleSession): OutcomeDecision | unde
   if (boss) {
     return boss;
   }
+  const gate = gateWinner(session.units, session.siege);
+  if (gate) {
+    return gate;
+  }
   const immediate = routWinner(session.units, session.balance);
   if (immediate) {
     return immediate;
   }
   if (shouldStopForEqualRout(session.units, session.balance)) {
-    return lateOutcome(session.units);
+    return lateDecision(session);
   }
   if (session.round >= session.balance.outcome.maxRounds) {
-    return lateOutcome(session.units);
+    return lateDecision(session);
   }
   return undefined;
+}
+
+/** 패주 없이 끝난 전투의 판정. 공성이면 수비 측이 지킨 것이다(9.2, Q-014). */
+function lateDecision(session: BattleSession): OutcomeDecision {
+  return session.siege === undefined ? lateOutcome(session.units) : siegeHeld(session.units);
 }
 
 function rollFallenGenerals(session: BattleSession, previouslyAlive: BattleUnit[], rng: Rng): void {

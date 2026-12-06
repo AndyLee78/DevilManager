@@ -1,5 +1,11 @@
 import type { Content } from "@content/schema";
-import { buildUnit, generalLeadValue, leadBonusFromPeers, type LeadPeer } from "./build";
+import {
+  applySiegeThreat,
+  buildUnit,
+  generalLeadValue,
+  leadBonusFromPeers,
+  type LeadPeer,
+} from "./build";
 import { record } from "./events";
 import type {
   BattleEvent,
@@ -101,6 +107,7 @@ function applyOne(
   const peers = leadPeersForSide(session, side, placed);
   const leadBonus = leadBonusFromPeers(Number(cell.slice(1)), peers, session.balance.general.leadK);
   const incoming = buildUnit(placed, side, content, leadBonus, nextRound);
+  applySiegeThreat(incoming, session.input.siege);
   session.units.push(incoming);
   session.unitSources[incoming.id] = placed;
   session.reserves[side].splice(reserveIndex, 1);

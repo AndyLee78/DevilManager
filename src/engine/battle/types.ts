@@ -36,10 +36,31 @@ export interface ArmyInput {
   bossUnitId?: string;
 }
 
+/** 데이터 명세 9.2: 공성 입력. 수비 측은 항상 a다. */
+export interface SiegeOptions {
+  /** 성문 내구도. 약소 300, 중견 450, 강국 600. */
+  gateHp: number;
+  /** 성벽 수치 = 우회 피해 경감 %. 문화 보정 포함. */
+  wall: number;
+  /** 수비 전열의 유효 위협 배율. */
+  defenderThrMult: number;
+  /** 공격 측 후열 사격 피해 중 성문에 들어가는 비율. */
+  gateDamageRatio: number;
+}
+
+/** 전투 중 성문 상태. 세션과 라운드가 같은 객체를 공유한다. */
+export interface SiegeState {
+  wall: number;
+  gateDamageRatio: number;
+  gateHp: number;
+}
+
 export interface BattleInput {
   a: ArmyInput;
   b: ArmyInput;
   recordEvents?: boolean;
+  /** 데이터 명세 9.2. 없으면 공성이 아니다. */
+  siege?: SiegeOptions;
 }
 
 export interface BattleUnit {
@@ -62,7 +83,8 @@ export interface BattleUnit {
 }
 
 export type Phase = "initiativeFire" | "rangedFire" | "frontClash" | "middle" | "morale";
-export type EndReason = "bossDown" | "rout" | "frontLanes" | "hpSum" | "defenderTie";
+export type EndReason =
+  "bossDown" | "gateBroken" | "siegeHeld" | "rout" | "frontLanes" | "hpSum" | "defenderTie";
 export type MiddleDirective = "auto" | "heal" | "attack";
 
 export interface Substitution {
@@ -101,6 +123,8 @@ export type BattleEvent =
       covered: number;
     }
   | { t: "heal"; round: number; src: string; dst: string; amount: number }
+  /** 데이터 명세 9.2: 공격 측 후열 사격 하나가 성문에 준 피해. gateHp는 적용 뒤 남은 내구도(0 이상). */
+  | { t: "gate"; round: number; src: string; amount: number; gateHp: number }
   | {
       t: "morale";
       round: number;
@@ -128,6 +152,7 @@ export interface RoundState {
   units: BattleUnit[];
   events: BattleEvent[];
   recordEvents: boolean;
+  siege?: SiegeState;
 }
 
 export interface DuelSummary {
@@ -169,6 +194,8 @@ export interface BattleSession {
   duels: DuelSummary[];
   fallenGenerals: FallenGeneral[];
   lastSubstitutionFailures: SubstitutionFailure[];
+  /** 공성이면 성문 상태. */
+  siege?: SiegeState;
 }
 
 export type SubstitutionError =

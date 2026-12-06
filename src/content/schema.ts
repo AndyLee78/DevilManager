@@ -266,6 +266,13 @@ export const campaignSchema = z.strictObject({
     formationTactic: tacticIdSchema,
   }),
   /** 기획서 10.2절 규모표. guardTopShare는 Q-005의 임시값. */
+  /** 데이터 명세 9.3 siege (3단계 T26). */
+  siege: z.strictObject({
+    gateHp: z.strictObject({ minor: z.number(), middle: z.number(), major: z.number() }),
+    wallCultureBonus: z.record(z.string(), z.number()),
+    defenderThrMult: z.number(),
+    gateDamageRatio: z.number(),
+  }),
   kingdomSizes: z.strictObject({
     minor: kingdomSizeSchema,
     middle: kingdomSizeSchema,

@@ -11,6 +11,7 @@ import type {
   StatId,
   TroopId,
   UnitInput,
+  SiegeOptions,
 } from "./types";
 
 const STATS: readonly StatId[] = ["hp", "def", "thr", "atk", "crit", "mind", "spd", "sup"];
@@ -232,3 +233,14 @@ function blankStats(): StatBlock {
 }
 
 export type { UnitInput };
+
+/**
+ * 데이터 명세 9.2: 공성이면 수비 측(a) 전열 부대의 유효 위협에 defenderThrMult를 곱한다.
+ * 4.3의 계산이 끝난 뒤, 컨디션 전에 부른다. 교체로 전열에 들어온 부대에도 부른다.
+ */
+export function applySiegeThreat(unit: BattleUnit, siege: SiegeOptions | undefined): void {
+  if (siege === undefined || unit.side !== "a" || unit.cell[0] !== "F") {
+    return;
+  }
+  unit.eff.thr *= siege.defenderThrMult;
+}
