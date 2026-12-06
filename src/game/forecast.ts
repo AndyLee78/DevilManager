@@ -2,7 +2,7 @@ import type { Content } from "@content/schema";
 import { foughtThisSeason, shortestPath } from "./expedition";
 import { familyUpkeep, homeIncome } from "./family";
 import { activeGenerals } from "./generals";
-import { canWar, frontierOpen } from "./levels";
+import { canWar, frontierOpen, kingdomSizeOpen } from "./levels";
 import { isAdjacent, territoryIncome } from "./territory";
 import type { Clock, GameState, IntelReport, LedgerKind, PendingScout } from "./types";
 
@@ -108,7 +108,7 @@ export interface MapNodeView {
    * 원정할 수 없는 까닭. 값은 declareExpedition의 거부 코드와 같다.
    * 등급(3단계 T28), 영지가 아직 닿지 않음(T32).
    */
-  locked?: "rankNoWar" | "dungeonClosed" | "notAdjacent";
+  locked?: "rankNoWar" | "rankTooLowForSize" | "dungeonClosed" | "notAdjacent";
   /** 플레이어의 영지(T32). 원정 대상이 아니다. */
   territory?: "ruined" | "vassal";
   /** 속국의 불만(0~100)과 주둔 부대 수(T33). */
@@ -134,13 +134,15 @@ export function mapView(state: GameState, content: Content): MapView {
     const locked =
       n.kind === "kingdom" && territory === undefined && !war
         ? "rankNoWar"
-        : n.kind === "kingdom" && territory === undefined && !isAdjacent(state, n.id, content)
-          ? "notAdjacent"
-          : n.kind === "dungeon" &&
-              !frontier &&
-              content.dungeons.find((d) => d.id === n.id)?.kind === "frontier"
-            ? "dungeonClosed"
-            : undefined;
+        : n.kind === "kingdom" && territory === undefined && !kingdomSizeOpen(state, n.id, content)
+          ? "rankTooLowForSize"
+          : n.kind === "kingdom" && territory === undefined && !isAdjacent(state, n.id, content)
+            ? "notAdjacent"
+            : n.kind === "dungeon" &&
+                !frontier &&
+                content.dungeons.find((d) => d.id === n.id)?.kind === "frontier"
+              ? "dungeonClosed"
+              : undefined;
     const report = state.intel[n.id];
     const pending = state.pendingScouts.find((p) => p.kingdomId === n.id);
     const dungeon = state.dungeons[n.id];

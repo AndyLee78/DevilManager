@@ -46,7 +46,7 @@ describe("newGame (작업 지시서 T14)", () => {
 
   it("시작 상태: 공물, 시계, 결정 수, 시설 (기획서 9장, 4.1절)", () => {
     const s = newGame(7, content);
-    expect(s.saveVersion).toBe(5);
+    expect(s.saveVersion).toBe(6);
     expect(s.tribute).toBe(campaign.start.tribute);
     expect(s.clock).toEqual({ year: campaign.start.year, season: 0, week: 0 });
     expect(s.decisionsLeft).toBe(campaign.season.decisions);
@@ -148,7 +148,7 @@ describe("newGame (작업 지시서 T14)", () => {
 describe("왕국 생성 (기획서 10.2절 규모표)", () => {
   const minor = campaign.kingdomSizes.minor;
 
-  it("시드 100개 × 왕국 3개: 부대 수, 능력, 연대, 장군 수가 규모표 안이고 편성이 유효하다", () => {
+  it("시드 100개 × 왕국 12개(T50): 부대 수, 능력, 연대, 장군 수가 규모표 안이고 편성이 유효하다", () => {
     for (const def of content.kingdoms) {
       const size = campaign.kingdomSizes[def.size];
       for (let seed = 1; seed <= 100; seed += 1) {

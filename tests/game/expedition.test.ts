@@ -12,6 +12,7 @@ import {
   type ExpeditionTarget,
 } from "@game/expedition";
 import { atRank } from "@game/levels";
+import { isAdjacent } from "@game/territory";
 import { newGame as freshGame } from "@game/newGame";
 import { endSeason } from "@game/season";
 import type { Result } from "@game/result";
@@ -44,16 +45,32 @@ function sortie(s: GameState) {
  * 3단계 T32: 본거지와 이어지지 않은 kron은 bern이 영지여야 칠 수 있다(기획서 10.3절 인접).
  * 길 계산을 보는 테스트라 bern을 속국으로 놓아 둔다.
  */
-function reachKron(s0: GameState): GameState {
+/**
+ * 본거지와 이어지지 않은 왕국(크론, 3단계 T32 · 5단계 T50의 바깥 왕국)은 길 하나로 이어진 이웃 왕국을
+ * 속국으로 두어 닿게 한다. 중견국은 악마부터 칠 수 있다.
+ */
+function reach(s0: GameState, id: string): GameState {
+  if (isAdjacent(s0, id, content)) return s0;
   const s = structuredClone(s0);
-  s.territories.bern = { kingdomId: "bern", status: "vassal", since: { ...s.clock }, garrison: [] };
+  const kingdoms = new Set(content.kingdoms.map((k) => k.id));
+  for (const e of content.map.edges) {
+    const other = e.a === id ? e.b : e.b === id ? e.a : undefined;
+    if (other === undefined || !kingdoms.has(other)) continue;
+    s.territories[other] = {
+      kingdomId: other,
+      status: "vassal",
+      since: { ...s.clock },
+      garrison: [],
+    };
+  }
   return s;
 }
 
 function declare(s0: GameState, target: ExpeditionTarget): GameState {
-  const s1 = target.kind === "kingdom" && target.id === "kron" ? reachKron(s0) : s0;
-  const s =
-    target.kind === "kingdom" && s1.lord.rank === "ember" ? atRank(s1, "fiend", content) : s1;
+  let s = target.kind === "kingdom" ? reach(s0, target.id) : s0;
+  const size = content.kingdoms.find((k) => k.id === target.id)?.size;
+  if (size === "middle" && s.lord.rank !== "demon") s = atRank(s, "demon", content);
+  if (target.kind === "kingdom" && s.lord.rank === "ember") s = atRank(s, "fiend", content);
   const { units, reserves } = sortie(s);
   return must(declareExpedition(s, target, units, reserves, content));
 }
@@ -95,8 +112,10 @@ function upkeepTotal(s: GameState): number {
   return s.log.filter((e) => e.kind === "expedition.upkeep").reduce((a, e) => a + e.amount, 0);
 }
 
+// 강국은 대악마부터라 5단계에서는 선포할 수 없다(T50). 거부는 levels 테스트가 본다.
+const majors = new Set(content.kingdoms.filter((k) => k.size === "major").map((k) => k.id));
 const targets: ExpeditionTarget[] = content.map.nodes
-  .filter((n) => n.kind === "kingdom" || n.kind === "dungeon")
+  .filter((n) => (n.kind === "kingdom" && !majors.has(n.id)) || n.kind === "dungeon")
   .map((n) => ({ kind: n.kind as "kingdom" | "dungeon", id: n.id }));
 
 describe("원정 (작업 지시서 T19)", () => {

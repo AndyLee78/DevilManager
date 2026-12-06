@@ -90,8 +90,9 @@ export function makeProfile(
   rng: Rng,
 ): RoyalProfile {
   const r = content.campaign.royals;
-  const own = cultureTrait(def.cultures, content);
-  if (own === undefined) throw new Error(`kingdom ${def.id} has no lineage culture (Q-025)`);
+  // 혈족의 땅이 아니었던 문화뿐인 왕국(사엘·메리단·오스테라·이스파렌)은 기획서에 혈통 특성이 없다.
+  // TODO(Q-031): 임시로 혈족의 네 특성 중 하나를 사람마다 뽑는다.
+  const own = cultureTrait(def.cultures, content) ?? pick(rng, TRAITS);
   const traits: TraitId[] = [own];
   if (rng.chance(r.variantChance)) {
     traits.push(
@@ -132,12 +133,22 @@ function rollSex(rng: Rng, content: Content): Royal["sex"] {
   return rng.chance(content.campaign.royals.princessShare) ? "f" : "m";
 }
 
-/** 시작 명부. 왕국마다 rng를 갈라 쓴다. 이미 명부가 있는 왕국은 건드리지 않는다. */
-export function seedRoyals(state: GameState, content: Content, rng: Rng, book: NameBook) {
+/**
+ * 시작 명부. 왕국마다 rng를 갈라 쓴다. 이미 명부가 있는 왕국은 건드리지 않는다.
+ * `only`를 주면 그 왕국만 채운다(세이브 5 → 6에서 새로 생긴 왕국).
+ */
+export function seedRoyals(
+  state: GameState,
+  content: Content,
+  rng: Rng,
+  book: NameBook,
+  only?: ReadonlySet<string>,
+) {
   const s = content.campaign.royals.start;
   for (const def of content.kingdoms) {
     const kingdom = state.kingdoms[def.id];
     if (kingdom === undefined || kingdom.royals.length > 0 || isRuined(state, def.id)) continue;
+    if (only !== undefined && !only.has(def.id)) continue;
     const kr = rng.fork(def.id);
     const adults = kr.int(s.adultPrincesses[0], s.adultPrincesses[1]);
     for (let i = 0; i < adults; i += 1) {

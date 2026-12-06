@@ -38,11 +38,13 @@ function keysDeep(v: unknown, out = new Set<string>()): Set<string> {
 function checkProfile(s: GameState) {
   for (const def of content.kingdoms) {
     const [lo, hi] = r.mainAbility[def.size];
-    const own = cultureTrait(def.cultures, content)!;
-    const mains = new Set(traitStats(own, content));
+    // 혈족 문화가 없는 왕국은 사람마다 네 특성 중 하나(T50, Q-031).
+    const fixed = cultureTrait(def.cultures, content);
     for (const royal of s.kingdoms[def.id]!.royals) {
       if (royal.profile === undefined) continue;
       const p = royal.profile;
+      const own = fixed ?? p.traits[0]!;
+      const mains = new Set(traitStats(own, content));
       expect(royal.sex).toBe("f");
       expect(royal.age).toBeGreaterThanOrEqual(r.adultAge);
       expect(p.traits[0]).toBe(own);
@@ -89,6 +91,19 @@ describe("왕족 명부 (작업 지시서 T38)", () => {
       }
       checkProfile(s);
     }
+  });
+
+  it("혈족 문화가 없는 왕국(사엘·메리단·오스테라·이스파렌)의 공주는 네 혈통 특성 중 하나다 (T50, Q-031)", () => {
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 40; seed += 1) {
+      const s = newGame(seed, content);
+      for (const id of ["sael", "meridan", "ostera", "isparen"]) {
+        for (const royal of s.kingdoms[id]!.royals) {
+          if (royal.profile !== undefined) seen.add(royal.profile.traits[0]!);
+        }
+      }
+    }
+    expect([...seen].sort()).toEqual(["arcana", "fortress", "riding", "spear"]);
   });
 
   it("같은 시드면 같은 명부이고, 명부는 다른 내용과 게임 rng를 바꾸지 않는다", () => {
@@ -202,7 +217,10 @@ describe("리포트의 왕족 (데이터 명세 8.5 누출 테스트 확장)", (
             for (const key of ["traits", "aura", "profile", "sex", "lead", "neg"]) {
               expect(keys.has(key), `${level}:${key}`).toBe(false);
             }
-            for (const name of names) expect(text.includes(name), `${level}:${name}`).toBe(false);
+            // 이름은 따옴표째로 찾는다(다른 이름 「타타나」 안의 「타나」 같은 부분 일치는 누출이 아니다).
+            for (const name of names) {
+              expect(text.includes(`"${name}"`), `${level}:${name}`).toBe(false);
+            }
           }
           if (view.level === 2 || view.level === 3) {
             expect(view.adultPrincesses).toEqual(

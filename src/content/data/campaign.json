@@ -269,7 +269,8 @@
         "barracksCap": 3,
         "moraleBonus": 6
       }
-    ]
+    ],
+    "kingdomSizeRank": { "minor": "fiend", "middle": "demon", "major": null }
   },
   "xp": {
     "frontierDungeon": 80,

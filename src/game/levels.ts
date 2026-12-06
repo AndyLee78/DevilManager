@@ -157,6 +157,17 @@ export function canWar(state: GameState, content: Content): boolean {
   return currentRank(state, content).wars > 0;
 }
 
+/**
+ * 그 왕국의 규모가 지금 등급에서 열렸는가(5단계 T50): 약소국 흉마귀, 중견국 악마, 강국 대악마.
+ * 모르는 왕국은 false.
+ */
+export function kingdomSizeOpen(state: GameState, kingdomId: string, content: Content): boolean {
+  const def = content.kingdoms.find((k) => k.id === kingdomId);
+  if (def === undefined) return false;
+  const base = content.campaign.levels.kingdomSizeRank[def.size];
+  return base !== null && rankAtLeast(state.lord.rank, base, content);
+}
+
 /** 공성을 할 수 있는가. 흉마귀는 야전까지만(기획서 5장). 원정에 공성 붙이기(T31)가 읽는다. */
 export function canSiege(state: GameState, content: Content): boolean {
   return rankAtLeast(state.lord.rank, SIEGE_RANK, content);

@@ -22,5 +22,77 @@
     "seed": 1303,
     "production": 60,
     "wall": 10
+  },
+  {
+    "id": "rin",
+    "size": "minor",
+    "cultures": ["knight", "mountain"],
+    "seed": 1404,
+    "production": 60,
+    "wall": 10
+  },
+  {
+    "id": "sael",
+    "size": "minor",
+    "cultures": ["sea"],
+    "seed": 1505,
+    "production": 60,
+    "wall": 10
+  },
+  {
+    "id": "harmat",
+    "size": "middle",
+    "cultures": ["mountain"],
+    "seed": 1606,
+    "production": 100,
+    "wall": 20
+  },
+  {
+    "id": "meridan",
+    "size": "middle",
+    "cultures": ["merchant"],
+    "seed": 1707,
+    "production": 100,
+    "wall": 20
+  },
+  {
+    "id": "ostera",
+    "size": "middle",
+    "cultures": ["theocracy"],
+    "seed": 1808,
+    "production": 100,
+    "wall": 20
+  },
+  {
+    "id": "baien",
+    "size": "middle",
+    "cultures": ["arcane", "sea"],
+    "seed": 1909,
+    "production": 100,
+    "wall": 20
+  },
+  {
+    "id": "arden",
+    "size": "major",
+    "cultures": ["knight", "theocracy"],
+    "seed": 2010,
+    "production": 160,
+    "wall": 30
+  },
+  {
+    "id": "isparen",
+    "size": "major",
+    "cultures": ["merchant", "sea"],
+    "seed": 2111,
+    "production": 160,
+    "wall": 30
+  },
+  {
+    "id": "garnos",
+    "size": "major",
+    "cultures": ["horse", "mountain"],
+    "seed": 2212,
+    "production": 160,
+    "wall": 30
   }
 ]

@@ -374,7 +374,7 @@ export interface TerritoryState {
 }
 
 export interface GameState {
-  saveVersion: 5;
+  saveVersion: 6;
   seed: number;
   rngState: number[];
   clock: Clock;

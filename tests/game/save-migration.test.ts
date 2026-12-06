@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { loadContent } from "@content/load";
+import { prototypeContent } from "../helpers/prototypeWorld";
 import { ROW_TROOP } from "@engine/battle/build";
 import { finishBattle, isFinished, stepRound } from "@engine/battle/simulate";
 import type { Row } from "@engine/battle/types";
@@ -20,7 +21,8 @@ import { generalAbility } from "@game/units";
  * v1-*.next.json은 같은 코드로 그 세이브를 불러 이어 한 결과다. 마이그레이션 뒤에도 같아야 한다.
  */
 
-const content = loadContent();
+// 골든 세이브는 3국 지도의 코드로 만들었으므로 같은 지도로 돌린다(5단계 T50). 12국 올리기는 v6 테스트가 본다.
+const content = prototypeContent(loadContent());
 const DIR = "tests/fixtures/saves";
 const SAVES = ["v1-new", "v1-expedition", "v1-late"] as const;
 
@@ -61,8 +63,8 @@ function pick(s: GameState) {
 }
 
 describe("세이브 1 → 2 (작업 지시서 T27)", () => {
-  it("현재 버전은 5다(4단계 T39). 1에서 올릴 때 2~4를 거친다", () => {
-    expect(CURRENT_SAVE_VERSION).toBe(5);
+  it("현재 버전은 6이다(5단계 T50). 1에서 올릴 때 2~5를 거친다", () => {
+    expect(CURRENT_SAVE_VERSION).toBe(6);
   });
 
   for (const name of SAVES) {
