@@ -74,6 +74,7 @@ describe("세이브 1 → 2 (작업 지시서 T27)", () => {
       expect(s.lord).toEqual({ level: 1, xp: 0, rank: "ember", threat: 0 });
       expect(s.construction).toBeNull();
       expect(s.territories).toEqual({});
+      expect(s.player.facilities.wall).toBe(0);
       // 장군 밖의 칸은 그대로다.
       expect(s.player.units).toEqual((raw.player as Raw).units);
       expect(s.rngState).toEqual(raw.rngState);

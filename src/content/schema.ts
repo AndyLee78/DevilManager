@@ -264,7 +264,11 @@ export const campaignSchema = z.strictObject({
     ability: intRange,
     cohesion: intRange,
     retainers: z.strictObject({ rows: z.array(rowSchema).min(1), ability: intRange }),
-    facilities: z.strictObject({ training: z.number().int(), barracks: z.number().int() }),
+    facilities: z.strictObject({
+      training: z.number().int(),
+      barracks: z.number().int(),
+      wall: z.number().int(),
+    }),
     formationTactic: tacticIdSchema,
   }),
   /** 기획서 10.2절 규모표. guardTopShare는 Q-005의 임시값. */
@@ -321,6 +325,26 @@ export const campaignSchema = z.strictObject({
     abilityBonus: z.number(),
     age: intRange,
   }),
+  /**
+   * 데이터 명세 9.3 facilities (3단계 T30). 기획서 9장, 20.1절.
+   * barracksCapacity·foundAbility는 병영 등급 1~5 순서다. foundAbility·foundCohesion은 기획서 9장 표의 수다.
+   */
+  facilities: z
+    .strictObject({
+      buildSeasons: z.number().int().min(1),
+      trainingMax: z.number().int().min(1),
+      trainingCost: z.number(),
+      barracksCostPerLevel: z.number(),
+      barracksCapacity: z.array(z.number().int().min(1)).min(1),
+      wallStep: z.number().int().min(1),
+      wallCost: z.number(),
+      wallMax: z.number().int(),
+      foundAbility: z.array(z.number()).min(1),
+      foundCohesion: z.number(),
+    })
+    .refine((f) => f.foundAbility.length === f.barracksCapacity.length, {
+      message: "foundAbility and barracksCapacity must cover the same barracks levels",
+    }),
   /** 능력 하나에서 만든 장군의 나이: 시작 가신, 왕국 장군, 세이브 1 → 2 마이그레이션(3단계 T27, Q-015). */
   generalStartAge: z.number().int(),
   /** 데이터 명세 9.3 siege (3단계 T26). */

@@ -1,6 +1,7 @@
 import { t } from "@content/text";
+import { buildCost, buildError, CONSTRUCTION_KINDS } from "@game/facilities";
 import { seasonForecast } from "@game/forecast";
-import type { GameState } from "@game/types";
+import type { ConstructionKind, GameState } from "@game/types";
 import { MenuItem, Win } from "@ui/theme/Win";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 import { money, placeName, signed } from "./format";
@@ -74,10 +75,17 @@ function Ledger({ game }: { game: GameState }) {
   );
 }
 
+/** 시설의 지금 수준(훈련 시설 수, 병영 등급, 성벽 수치). */
+function facilityLevel(game: GameState, kind: ConstructionKind): number {
+  return game.player.facilities[kind];
+}
+
 function Decisions({ game }: { game: GameState }) {
   const setScreen = useCampaignStore((s) => s.setScreen);
   const pass = useCampaignStore((s) => s.pass);
+  const build = useCampaignStore((s) => s.build);
   const none = game.decisionsLeft <= 0;
+  const content = campaignContent();
   return (
     <Win
       title={t("ui.hq.decisions")}
@@ -104,6 +112,31 @@ function Decisions({ game }: { game: GameState }) {
         <MenuItem disabled={none} onClick={pass}>
           {t("ui.hq.pass")} <span className="tiny dim">· {t("ui.hq.passHint")}</span>
         </MenuItem>
+      </div>
+      <h3 className="win-sub-title">{t("ui.hq.build")}</h3>
+      <div className="menu">
+        {CONSTRUCTION_KINDS.map((kind) => {
+          const error = buildError(game, kind, content);
+          return (
+            <MenuItem
+              key={kind}
+              disabled={none || error !== undefined}
+              onClick={() => {
+                build(kind);
+              }}
+            >
+              {t(`facility.${kind}`)}{" "}
+              <span className="tiny dim">
+                ·{" "}
+                {t("ui.hq.buildHint", {
+                  now: facilityLevel(game, kind),
+                  cost: buildCost(game, kind, content),
+                })}
+                {error !== undefined && error !== "notEnoughTribute" && ` · ${t(`error.${error}`)}`}
+              </span>
+            </MenuItem>
+          );
+        })}
       </div>
     </Win>
   );
@@ -148,7 +181,8 @@ function ExpeditionBox({ game }: { game: GameState }) {
 function Waiting({ game }: { game: GameState }) {
   const endSeason = useCampaignStore((s) => s.endSeason);
   const open = game.expedition !== null && game.expedition.phase !== "done";
-  const empty = game.pendingScouts.length === 0 && game.expedition === null;
+  const empty =
+    game.pendingScouts.length === 0 && game.expedition === null && game.construction === null;
   return (
     <Win title={t("ui.hq.waiting")} className="hq-waiting">
       <div className="small waiting-list">
@@ -163,6 +197,12 @@ function Waiting({ game }: { game: GameState }) {
             })}
           </div>
         ))}
+        {game.construction !== null && (
+          <div>
+            <span className="pill">{t("ui.pill.build")}</span>{" "}
+            {t("ui.hq.waitBuild", { facility: t(`facility.${game.construction.kind}`) })}
+          </div>
+        )}
         <ExpeditionBox game={game} />
       </div>
       <div className="hq-end">

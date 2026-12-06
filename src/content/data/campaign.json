@@ -98,7 +98,8 @@
     },
     "facilities": {
       "training": 1,
-      "barracks": 1
+      "barracks": 1,
+      "wall": 0
     },
     "formationTactic": "bulwark"
   },
@@ -162,6 +163,18 @@
     "abilityCap": 70,
     "abilityBonus": 5,
     "age": [20, 26]
+  },
+  "facilities": {
+    "buildSeasons": 1,
+    "trainingMax": 5,
+    "trainingCost": 80,
+    "barracksCostPerLevel": 100,
+    "barracksCapacity": [16, 20, 26, 32, 40],
+    "wallStep": 10,
+    "wallCost": 120,
+    "wallMax": 40,
+    "foundAbility": [40, 48, 56, 64, 72],
+    "foundCohesion": 10
   },
   "generalStartAge": 32,
   "siege": {
