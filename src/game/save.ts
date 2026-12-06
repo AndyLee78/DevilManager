@@ -111,6 +111,9 @@ const gameStateSchema = z.object({
       training: z.number().int(),
       barracks: z.number().int(),
       wall: z.number().int().default(0),
+      // 저택과 가정교사(4단계 T45). 없던 세이브는 저택 1, 가정교사 0.
+      manor: z.number().int().min(1).optional(),
+      tutors: z.number().int().min(0).optional(),
     }),
   }),
   kingdoms: z.record(
@@ -204,7 +207,7 @@ const gameStateSchema = z.object({
     freeScout: z.boolean(),
   }),
   construction: z
-    .object({ kind: z.enum(["training", "barracks", "wall"]), doneAt: clock })
+    .object({ kind: z.enum(["training", "barracks", "wall", "manor", "tutor"]), doneAt: clock })
     .nullable(),
   territories: z.record(
     z.string(),

@@ -2,7 +2,7 @@ import type { Content } from "@content/schema";
 import type { StatBlock, StatId } from "@engine/battle/types";
 import type { Rng } from "@engine/rng";
 import { lineageDef, lordStats } from "./lineage";
-import { manorLevel } from "./marriage";
+import { manorLevel } from "./family";
 import { personName } from "./names";
 import { nameBookOf, traitStats } from "./royals";
 import type { Child, FamilyMember, GameState, NewsItem, TraitId } from "./types";
@@ -28,9 +28,9 @@ export function birthBand(affinity: number, content: Content): Band | undefined 
 }
 
 /** 지금 저택의 아이 정원. 등급이 표보다 높으면 표의 마지막 값(Q-027). */
-export function childCap(content: Content): number {
+export function childCap(state: Pick<GameState, "player">, content: Content): number {
   const caps = content.campaign.birth.childrenByManor;
-  return caps[Math.min(manorLevel(), caps.length) - 1]!;
+  return caps[Math.min(manorLevel(state), caps.length) - 1]!;
 }
 
 /** 이 배우자의 출생 판정을 건너뛰는 이유. 판정하면 undefined. */
@@ -46,7 +46,7 @@ export function birthSkip(
   const own = children.filter((c) => c.motherId === spouse.id);
   if (own.length >= b.maxChildren) return "children";
   if (own.some((c) => c.bornAt.year === state.clock.year - 1)) return "lastYear";
-  if (children.length >= childCap(content)) return "capacity";
+  if (children.length >= childCap(state, content)) return "capacity";
   if (birthBand(spouse.affinity, content) === undefined) return "affinity";
   return undefined;
 }

@@ -1,4 +1,5 @@
 import type { Content } from "@content/schema";
+import { manorLevel } from "./family";
 import { addNews } from "./news";
 import type { GameState } from "./types";
 
@@ -9,15 +10,10 @@ import type { GameState } from "./types";
  * state를 직접 바꾼다(호출하는 쪽이 복사본을 넘긴다).
  */
 
-/** 저택 등급. 저택 상태는 T45에서 생긴다(그때 state를 받는다). 그 전까지는 1단계다. */
-export function manorLevel(): number {
-  return 1;
-}
-
-/** 지금 저택의 배우자 정원. 등급이 표보다 높으면 표의 마지막 값. */
+/** 지금 저택의 배우자 정원(저택 등급은 T45). 등급이 표보다 높으면 표의 마지막 값. */
 export function spouseCap(state: GameState, content: Content): number {
   const caps = content.campaign.marriage.spousesByManor;
-  return caps[Math.min(manorLevel(), caps.length) - 1]!;
+  return caps[Math.min(manorLevel(state), caps.length) - 1]!;
 }
 
 export function spouseCount(state: GameState): number {

@@ -453,6 +453,17 @@ export const campaignSchema = z.strictObject({
     lordXp: z.number(),
     flankRow: z.enum(["F", "M", "B"]),
   }),
+  /**
+   * 저택과 가정교사, 가문 지출(4단계 T45, 기획서 20.1절). 저택 등급은 1부터 marriage.spousesByManor의 길이까지.
+   * 확장 비용은 올라갈 등급 × expandCostPerLevel. 가정교사 시설은 tutorCost, 최대 tutorMax.
+   * 계절 유지비: 배우자·후보 1인당 member, 아이 1인당 child, 가정교사 시설 하나당 tutor.
+   */
+  manor: z.strictObject({
+    expandCostPerLevel: z.number(),
+    tutorCost: z.number(),
+    tutorMax: z.number().int().min(0),
+    upkeep: z.strictObject({ member: z.number(), child: z.number(), tutor: z.number() }),
+  }),
   /** 군주 능력(기획서 16.2절): 주 능력, 나머지, 등급 단계마다 더하는 값. */
   lordProfile: z.strictObject({ main: z.number(), other: z.number(), perRankStep: z.number() }),
   /** 기획서 10.2절 규모표. guardTopShare는 Q-005의 임시값. */

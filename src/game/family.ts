@@ -45,6 +45,34 @@ export function familyAuras(state: Pick<GameState, "family">, content: Content):
   return out;
 }
 
+/** 저택 등급(T45). 없으면 1. */
+export function manorLevel(state: Pick<GameState, "player">): number {
+  return state.player.facilities.manor ?? 1;
+}
+
+/** 저택 등급의 끝: 배우자 정원 표의 길이. */
+export function manorMax(content: Content): number {
+  return content.campaign.marriage.spousesByManor.length;
+}
+
+/** 가정교사 시설 수(T45). 없으면 0. */
+export function tutorCount(state: Pick<GameState, "player">): number {
+  return state.player.facilities.tutors ?? 0;
+}
+
+/** 계절 가문 유지비(양수): 배우자·후보 × member + 아이 × child + 가정교사 × tutor. */
+export function familyUpkeep(
+  state: Pick<GameState, "player" | "family" | "children">,
+  content: Content,
+): number {
+  const u = content.campaign.manor.upkeep;
+  return (
+    u.member * state.family.length +
+    u.child * (state.children ?? []).length +
+    u.tutor * tutorCount(state)
+  );
+}
+
 /** 본거지 수입: 기본 수입 × (1 + 재정 오라), 정수로 반올림. */
 export function homeIncome(state: Pick<GameState, "family">, content: Content): number {
   return Math.round(
