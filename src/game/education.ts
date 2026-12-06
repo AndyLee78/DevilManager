@@ -94,7 +94,7 @@ export function adultStats(
 }
 
 /** 혈통 특성이 가리키는 열: 같은 특성 출신의 군주 프로필 병종의 자연 열. 특성이 없으면 undefined. */
-function lineageRow(child: Child, content: Content): Row | "flank" | undefined {
+export function lineageRow(child: Child, content: Content): Row | "flank" | undefined {
   const trait = child.traits[0];
   if (trait === undefined) return undefined;
   const l = content.campaign.lineages.find((x) => x.trait === trait);

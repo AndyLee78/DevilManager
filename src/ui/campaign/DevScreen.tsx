@@ -1,16 +1,23 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { t } from "@content/text";
+import {
+  AUTO_EDUCATIONS,
+  AUTO_FAMILIES,
+  type AutoEducation,
+  type AutoFamily,
+  type AutoFamilySeason,
+} from "@game/autoFamily";
 import {
   AUTO_POLICIES,
   ageGeneralsOnly,
-  autoRun,
   type AutoPolicy,
   type AutoRunResult,
   type AutoSeasonSummary,
 } from "@game/autoplay";
 import { parseSave, serializeGame } from "@game/save";
-import type { GameState } from "@game/types";
+import type { Clock, GameState } from "@game/types";
 import { Win } from "@ui/theme/Win";
+import type { AutoRunRequest, AutoRunResponse } from "./autoRunProtocol";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 import { clockText, money, placeName } from "./format";
 
@@ -54,14 +61,63 @@ function AutoRunPanel({ game }: { game: GameState }) {
   const [policy, setPolicy] = useState<AutoPolicy>("scoutWeakest");
   const [rows, setRows] = useState<AutoSeasonSummary[]>([]);
   const [rankUps, setRankUps] = useState<AutoRunResult["rankUps"]>([]);
+  const [family, setFamily] = useState<AutoFamily>("neglect");
+  const [education, setEducation] = useState<AutoEducation>("neglect");
   const [ms, setMs] = useState<number | null>(null);
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const workerRef = useRef<Worker | null>(null);
+  const jobRef = useRef(0);
+
+  const stop = () => {
+    workerRef.current?.terminate();
+    workerRef.current = null;
+    setProgress(null);
+  };
+  useEffect(
+    () => () => {
+      workerRef.current?.terminate();
+      workerRef.current = null;
+    },
+    [],
+  );
+
+  /** 20년을 넘겨도 화면이 멈추지 않도록 Web Worker에서 돌린다(T47). */
   const run = () => {
-    const t0 = performance.now();
-    const r = autoRun(game, seasons, policy, campaignContent());
-    setMs(Math.round(performance.now() - t0));
-    setRows(r.seasons);
-    setRankUps(r.rankUps);
-    replaceGame(r.state);
+    stop();
+    const worker = new Worker(new URL("./autoRun.worker.ts", import.meta.url), { type: "module" });
+    workerRef.current = worker;
+    jobRef.current += 1;
+    const id = jobRef.current;
+    worker.onmessage = (event: MessageEvent<AutoRunResponse>) => {
+      const msg = event.data;
+      if (msg.id !== jobRef.current) return;
+      if (msg.type === "progress") {
+        setProgress({ done: msg.done, total: msg.total });
+        return;
+      }
+      worker.terminate();
+      workerRef.current = null;
+      setProgress(null);
+      if (msg.type === "error") {
+        setError(msg.message);
+        return;
+      }
+      setMs(msg.ms);
+      setRows(msg.result.seasons);
+      setRankUps(msg.result.rankUps);
+      replaceGame(msg.result.state);
+    };
+    const request: AutoRunRequest = {
+      id,
+      state: game,
+      seasons,
+      policy,
+      family: { family, education },
+    };
+    setError(null);
+    setProgress({ done: 0, total: seasons });
+    worker.postMessage(request);
   };
   const kingdomIds = rows[0]?.kingdoms.map((k) => k.id) ?? [];
   return (
@@ -93,12 +149,57 @@ function AutoRunPanel({ game }: { game: GameState }) {
             ))}
           </select>
         </label>
-        <button type="button" onClick={run}>
+        <label>
+          {t("ui.dev.family")}{" "}
+          <select
+            value={family}
+            onChange={(e) => {
+              setFamily(e.target.value as AutoFamily);
+            }}
+          >
+            {AUTO_FAMILIES.map((p) => (
+              <option key={p} value={p}>
+                {t(`ui.dev.family.${p}`)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          {t("ui.dev.education")}{" "}
+          <select
+            value={education}
+            onChange={(e) => {
+              setEducation(e.target.value as AutoEducation);
+            }}
+          >
+            {AUTO_EDUCATIONS.map((p) => (
+              <option key={p} value={p}>
+                {t(`ui.dev.education.${p}`)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button type="button" onClick={run} disabled={progress !== null}>
           {t("ui.dev.run")}
         </button>
-        {ms !== null && <span className="dim">{t("ui.dev.elapsed", { ms })}</span>}
+        {progress !== null && (
+          <>
+            <progress value={progress.done} max={Math.max(1, progress.total)} />
+            <span className="dim">
+              {t("ui.dev.progress", { done: progress.done, total: progress.total })}
+            </span>
+            <button type="button" onClick={stop}>
+              {t("ui.dev.stop")}
+            </button>
+          </>
+        )}
+        {progress === null && ms !== null && (
+          <span className="dim">{t("ui.dev.elapsed", { ms })}</span>
+        )}
       </div>
       <div className="tiny dim">{t(`ui.dev.policyNote.${policy}`)}</div>
+      <div className="tiny dim">{t(`ui.dev.familyNote.${family}`)}</div>
+      {error !== null && <div className="small red">{error}</div>}
       {rows.length > 0 && (
         <div className="tiny">
           {rankUps.length === 0
@@ -125,6 +226,7 @@ function AutoRunPanel({ game }: { game: GameState }) {
                 <th>{t("ui.dev.col.territories")}</th>
                 <th>{t("ui.dev.col.rebels")}</th>
                 <th>{t("ui.dev.col.roster")}</th>
+                <th>{t("ui.dev.col.family")}</th>
                 {kingdomIds.map((id) => (
                   <th key={id}>{placeName(id)}</th>
                 ))}
@@ -195,6 +297,13 @@ function AutoRunPanel({ game }: { game: GameState }) {
                       </span>
                     ))}
                   </td>
+                  <td>
+                    {t("ui.dev.familyCell", {
+                      members: r.family.members,
+                      spouses: r.family.spouses,
+                      children: r.family.children,
+                    })}
+                  </td>
                   {r.kingdoms.map((k) => (
                     <td key={k.id} className="num">
                       {t("ui.dev.kingdomCell", { power: k.power, units: k.units })}
@@ -206,8 +315,79 @@ function AutoRunPanel({ game }: { game: GameState }) {
           </table>
         </div>
       )}
+      {rows.length > 0 && <FamilyChronicle rows={rows} />}
     </Win>
   );
+}
+
+/** 가문 연대기(T47): 배우자, 출생, 성년, 자식 장군의 능력. */
+function FamilyChronicle({ rows }: { rows: AutoSeasonSummary[] }) {
+  const last = rows[rows.length - 1]!.family;
+  const events = rows.flatMap((r) => chronicleLines(r));
+  return (
+    <div className="dev-chronicle small">
+      <div className="gold">
+        {t("ui.dev.chronicle")}{" "}
+        <span className="tiny dim">
+          {t("ui.dev.familyCell", {
+            members: last.members,
+            spouses: last.spouses,
+            children: last.children,
+          })}
+        </span>
+      </div>
+      {events.length === 0 ? (
+        <div className="tiny dim">{t("ui.dev.chronicle.none")}</div>
+      ) : (
+        <ul className="tiny">
+          {events.map(({ when, text }, i) => (
+            <li key={i}>
+              <span className="dim">
+                {t("ui.dev.seasonLabel", {
+                  year: when.year,
+                  season: t(`season.${when.season}`),
+                })}
+              </span>{" "}
+              {text}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** 한 계절 요약의 연대기 줄. 구애 성사·출생·성년은 계절을 마친 뒤(seen)에 보인다. */
+function chronicleLines(r: AutoSeasonSummary): { when: Clock; text: string }[] {
+  const f: AutoFamilySeason = r.family;
+  return [
+    ...f.married.map((name) => ({
+      when: r.clock,
+      text: t("ui.dev.chronicle.married", { name }),
+    })),
+    ...f.joined.map((j) => ({
+      when: j.by === "courtship" ? f.seen : r.clock,
+      text: t("ui.dev.chronicle.joined", {
+        name: j.name,
+        kingdom: placeName(j.kingdomId),
+        by: t(`ui.family.joined.${j.by}`),
+      }),
+    })),
+    ...f.born.map((b) => ({
+      when: f.seen,
+      text: t("ui.dev.chronicle.born", { name: b.name, mother: b.mother }),
+    })),
+    ...f.grown.map((g) => ({
+      when: f.seen,
+      text: t("ui.dev.chronicle.grown", {
+        name: g.name,
+        mother: g.mother,
+        row: t(`row.${g.row}`),
+        avg: g.avg.toFixed(1),
+        lead: Math.round(g.lead),
+      }),
+    })),
+  ];
 }
 
 function AgePanel({ game }: { game: GameState }) {

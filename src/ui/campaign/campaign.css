@@ -3,7 +3,11 @@
 .campaign {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  min-height: 100%;
+  /* 창보다 긴 화면(긴 명부, 세대 넘기기 표)은 안에서 스크롤한다. body는 스크롤하지 않고
+     app-shell이 가운데 정렬이라, 넘치면 위쪽이 잘려 닿을 수 없다. */
+  max-height: 100%;
+  overflow-y: auto;
   background: var(--ink);
 }
 
@@ -639,7 +643,8 @@
 }
 
 .dev-table-wrap {
-  overflow-x: auto;
+  max-height: 60vh;
+  overflow: auto;
   margin-top: 8px;
 }
 
@@ -1215,4 +1220,16 @@
 }
 .coa-stats {
   margin: 8px auto 0;
+}
+
+/* 세대 넘기기(T47) */
+.dev-chronicle {
+  margin-top: 10px;
+}
+
+.dev-chronicle ul {
+  max-height: 260px;
+  overflow: auto;
+  margin: 4px 0 0;
+  padding-left: 18px;
 }
