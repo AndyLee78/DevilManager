@@ -8,6 +8,7 @@ import { unitAbility } from "@game/units";
 import { Win } from "@ui/theme/Win";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 import { ConquestCards } from "./ConquestCards";
+import { HostageOffer } from "./FamilyPanels";
 import { clockText, placeName } from "./format";
 import { GradeBoxes } from "./ReportPanel";
 
@@ -335,6 +336,7 @@ export function ExpeditionScreen({ game }: { game: GameState }) {
         <h3 className="win-sub-title">{t("ui.exp.info")}</h3>
         <Info game={game} exp={exp} />
         <Actions key={`${exp.phase}-${exp.weeksOut}`} exp={exp} game={game} />
+        {exp.targetKind === "kingdom" && <HostageOffer game={game} kingdomId={exp.targetId} />}
       </Win>
       <Sortie game={game} exp={exp} />
     </div>

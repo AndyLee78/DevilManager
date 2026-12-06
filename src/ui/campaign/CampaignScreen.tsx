@@ -9,6 +9,8 @@ import { clockText, money, placeName, signed } from "./format";
 import { BarracksScreen } from "./BarracksScreen";
 import { DeployScreen } from "./DeployScreen";
 import { ExpeditionScreen } from "./ExpeditionScreen";
+import { ComingOfAgeCeremony, CourtshipPanel } from "./FamilyPanels";
+import { FamilyScreen } from "./FamilyScreen";
 import { Advisor, GoalLine } from "./Guide";
 import { HqScreen } from "./HqScreen";
 import { MapScreen } from "./MapScreen";
@@ -32,6 +34,7 @@ const NAV: Screen[] = [
   "report",
   "barracks",
   "roster",
+  "family",
   "expedition",
   ...(DevScreen === null ? [] : (["dev"] as Screen[])),
 ];
@@ -80,6 +83,7 @@ function ReportScreen({ game }: { game: GameState }) {
         ))}
       </div>
       <ReportPanel title={placeName(id)} report={game.intel[id]} />
+      <CourtshipPanel game={game} kingdomId={id} />
     </div>
   );
 }
@@ -141,6 +145,7 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
         {screen === "territory" && <TerritoryScreen game={game} />}
         {screen === "report" && <ReportScreen game={game} />}
         {screen === "roster" && <RosterScreen game={game} />}
+        {screen === "family" && <FamilyScreen game={game} />}
         {screen === "barracks" && <BarracksScreen game={game} />}
         {screen === "expedition" && <ExpeditionScreen game={game} />}
         {screen === "deploy" && <DeployScreen game={game} />}
@@ -152,6 +157,7 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
       </div>
       <Advisor game={game} />
       <RankUpCeremony />
+      <ComingOfAgeCeremony />
     </div>
   );
 }

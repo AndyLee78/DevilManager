@@ -78,6 +78,14 @@ export function ConquestCards({ exp, game }: { exp: Expedition; game: GameState 
                     v: pct(c.generalFate.vanish),
                   })}
                 </li>
+                {choice === "vassal" && (
+                  <li className="dim">
+                    {t("ui.conquest.hostageHint", {
+                      u: content.campaign.hostage.unrest,
+                      th: content.campaign.hostage.threat,
+                    })}
+                  </li>
+                )}
                 <li className="dim">
                   {t(`ui.conquest.after.${choice}`, {
                     p: pct(content.campaign.unrest.remnantYearly),

@@ -5,6 +5,7 @@ import { lineageDef } from "@game/lineage";
 import { territoryIncome } from "@game/territory";
 import type { GameState } from "@game/types";
 import { Bar, MenuItem, Win } from "@ui/theme/Win";
+import { CourtshipBox } from "./FamilyPanels";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 import { clockText, money, placeName, signed } from "./format";
 import { GuideToggles } from "./Guide";
@@ -285,6 +286,7 @@ function Waiting({ game }: { game: GameState }) {
     game.pendingScouts.length === 0 &&
     game.expedition === null &&
     game.construction === null &&
+    game.courtship === null &&
     !rebellion;
   return (
     <Win title={t("ui.hq.waiting")} className="hq-waiting">
@@ -308,6 +310,7 @@ function Waiting({ game }: { game: GameState }) {
           </div>
         )}
         <ExpeditionBox game={game} />
+        <CourtshipBox game={game} />
       </div>
       <div className="hq-end">
         {open && (
