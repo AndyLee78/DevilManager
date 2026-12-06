@@ -2,7 +2,14 @@ import { useState } from "react";
 import { t } from "@content/text";
 import type { StatId } from "@engine/battle/types";
 import { awayOnExpedition } from "@game/expeditionRoster";
-import { barracksCapacity, foundAbility, foundCost } from "@game/facilities";
+import {
+  barracksCapacity,
+  buildCost,
+  buildError,
+  CONSTRUCTION_KINDS,
+  foundAbility,
+  foundCost,
+} from "@game/facilities";
 import { drillLimit } from "@game/season";
 import type { DrillPolicy, GameState, UnitState } from "@game/types";
 import { activeGenerals } from "@game/generals";
@@ -11,7 +18,10 @@ import { Portrait } from "@ui/theme/Portrait";
 import { MenuItem, Win } from "@ui/theme/Win";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 
-/** 병영(2단계 T22): 부대 목록, 8능력, 훈련 방침, 장군 배속. 부대 창설은 3단계 T30. */
+/**
+ * 병영(2단계 T22): 부대 목록, 8능력, 훈련 방침, 장군 배속. 부대 창설은 3단계 T30.
+ * 3단계 T34: 시설 건설(큰 결정 1회)과 정원을 이 화면에 모은다.
+ */
 
 const STATS: readonly StatId[] = ["hp", "def", "thr", "atk", "crit", "mind", "spd", "sup"];
 const POLICIES: readonly DrillPolicy[] = ["front", "middle", "back", "formation", "joint"];
@@ -160,6 +170,50 @@ function UnitDetail({ game, unit }: { game: GameState; unit: UnitState }) {
   );
 }
 
+/** 시설 건설(3단계 T30·T34). 큰 결정 1회, 다음 계절 완공. */
+function FacilityPanel({ game }: { game: GameState }) {
+  const build = useCampaignStore((s) => s.build);
+  const content = campaignContent();
+  const none = game.decisionsLeft <= 0;
+  return (
+    <>
+      <h3 className="win-sub-title">
+        {t("ui.barracks.facilities")}{" "}
+        <span className="tiny dim">{t("ui.barracks.facilitiesSub")}</span>
+      </h3>
+      {game.construction !== null && (
+        <div className="tiny gold">
+          {t("ui.hq.waitBuild", { facility: t(`facility.${game.construction.kind}`) })}
+        </div>
+      )}
+      <div className="menu barracks-menu">
+        {CONSTRUCTION_KINDS.map((kind) => {
+          const error = buildError(game, kind, content);
+          return (
+            <MenuItem
+              key={kind}
+              disabled={none || error !== undefined}
+              onClick={() => {
+                build(kind);
+              }}
+            >
+              {t(`facility.${kind}`)}{" "}
+              <span className="tiny dim">
+                ·{" "}
+                {t("ui.hq.buildHint", {
+                  now: game.player.facilities[kind],
+                  cost: buildCost(game, kind, content),
+                })}
+                {error !== undefined && error !== "notEnoughTribute" && ` · ${t(`error.${error}`)}`}
+              </span>
+            </MenuItem>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
 /** 부대 창설(3단계 T30). 큰 결정이 아니다. */
 function FoundPanel({ game }: { game: GameState }) {
   const found = useCampaignStore((s) => s.found);
@@ -277,6 +331,7 @@ export function BarracksScreen({ game }: { game: GameState }) {
           </tbody>
         </table>
         <FoundPanel game={game} />
+        <FacilityPanel game={game} />
       </Win>
       {unit === undefined ? (
         <Win className="barracks-detail">{t("ui.barracks.select")}</Win>

@@ -152,6 +152,26 @@ export function rebelChance(unrest: number, content: Content): number {
   return Math.max(0, Math.min(1, (unrest - u.rebelOffset) / 100));
 }
 
+/**
+ * 영지 화면(T34)의 전망: 이번 계절 끝 불만 요인, 판정 때의 불만, 그때의 반란 확률.
+ * 다른 속국의 반란이 번지는 몫(+spreadToNeighbors)은 미리 알 수 없어 넣지 않는다.
+ */
+export function unrestOutlook(
+  state: GameState,
+  kingdomId: string,
+  content: Content,
+): {
+  factors: { kind: UnrestFactor; amount: number }[];
+  now: number;
+  next: number;
+  chance: number;
+} {
+  const factors = unrestFactors(state, kingdomId, content);
+  const now = state.territories[kingdomId]?.unrest ?? 0;
+  const next = clampUnrest(now + factors.reduce((a, f) => a + f.amount, 0));
+  return { factors, now, next, chance: rebelChance(next, content) };
+}
+
 function clampUnrest(v: number): number {
   return Math.max(0, Math.min(100, v));
 }

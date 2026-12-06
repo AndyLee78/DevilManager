@@ -1,6 +1,7 @@
 import type { Content } from "@content/schema";
 import { createRng, type Rng } from "@engine/rng";
 import { pathWeeks, startReturn } from "./expedition";
+import { seasonSettleTotal } from "./forecast";
 import { activeGenerals } from "./generals";
 import { projectReport } from "./intel";
 import { gainXp } from "./levels";
@@ -60,6 +61,19 @@ export function conquestPreview(
     seasonIncome: choice === "ruin" ? production : production * c.vassalTax,
     loot: choice === "ruin" ? production * c.ruinLootSeasons : 0,
   };
+}
+
+/**
+ * 점령 선택 화면의 「계절 순수입 예상」: 그 선택을 한 뒤 계절 끝 정산의 합. 복사본에 실제 conquer를 돌려 계산하므로
+ * 투항 장군의 봉급까지 실제 정산과 같다(Q-022). 고를 수 없는 선택이면 undefined.
+ */
+export function conquestNetIncome(
+  state: GameState,
+  choice: ConquestChoice,
+  content: Content,
+): number | undefined {
+  const r = conquer(state, choice, content);
+  return r.ok ? seasonSettleTotal(r.state, content) : undefined;
 }
 
 /** 한 단계를 처리한다. state를 직접 바꾼다. */

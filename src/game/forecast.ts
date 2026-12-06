@@ -33,9 +33,34 @@ function sameSeason(a: Clock, b: Clock): boolean {
 
 /** 이번 계절 예상 수지: 이미 쓴 정찰비·원정비·보상과 계절 끝 정산(수입, 유지비, 봉급, 시설). */
 export function seasonForecast(state: GameState, content: Content): SeasonForecast {
+  const settle = settleLines(state, content);
+  const booked = new Map<LedgerKind, LedgerLine>();
+  for (const entry of state.log) {
+    if (!sameSeason(entry.when, state.clock)) continue;
+    const line = booked.get(entry.kind) ?? { kind: entry.kind, amount: 0, count: 0, booked: true };
+    line.amount += entry.amount;
+    line.count = (line.count ?? 0) + 1;
+    booked.set(entry.kind, line);
+  }
+  const lines = [...settle.filter((l) => l.amount !== 0), ...booked.values()];
+  const settleSum = settle.reduce((a, l) => a + l.amount, 0);
+  return {
+    lines,
+    total: lines.reduce((a, l) => a + l.amount, 0),
+    endBalance: state.tribute + settleSum,
+  };
+}
+
+/** 계절 끝 정산의 합(수입 − 유지비·봉급·시설비). 원정비나 노획처럼 한 번 쓰는 돈은 빠진다. */
+export function seasonSettleTotal(state: GameState, content: Content): number {
+  return settleLines(state, content).reduce((a, l) => a + l.amount, 0);
+}
+
+/** 계절 끝에 정산될 줄들. season.ts의 settleTribute와 같은 순서·같은 식이다. */
+function settleLines(state: GameState, content: Content): LedgerLine[] {
   const e = content.campaign.economy;
   const p = state.player;
-  const settle: LedgerLine[] = [
+  return [
     { kind: "income.home", amount: e.homeIncome, booked: false },
     {
       kind: "income.territory",
@@ -62,21 +87,6 @@ export function seasonForecast(state: GameState, content: Content): SeasonForeca
       booked: false,
     },
   ];
-  const booked = new Map<LedgerKind, LedgerLine>();
-  for (const entry of state.log) {
-    if (!sameSeason(entry.when, state.clock)) continue;
-    const line = booked.get(entry.kind) ?? { kind: entry.kind, amount: 0, count: 0, booked: true };
-    line.amount += entry.amount;
-    line.count = (line.count ?? 0) + 1;
-    booked.set(entry.kind, line);
-  }
-  const lines = [...settle.filter((l) => l.amount !== 0), ...booked.values()];
-  const settleSum = settle.reduce((a, l) => a + l.amount, 0);
-  return {
-    lines,
-    total: lines.reduce((a, l) => a + l.amount, 0),
-    endBalance: state.tribute + settleSum,
-  };
 }
 
 export interface MapNodeView {

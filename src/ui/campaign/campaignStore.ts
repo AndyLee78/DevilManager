@@ -24,7 +24,7 @@ import { newGame } from "@game/newGame";
 import type { Result } from "@game/result";
 import { AUTO_SLOT, shouldAutosave } from "@game/save";
 import { applyDecision, endSeason, setDrill } from "@game/season";
-import type { ConstructionKind, DrillPolicy, GameState } from "@game/types";
+import type { ConstructionKind, DrillPolicy, GameState, RankId } from "@game/types";
 import { setPortraitFiles } from "@render/art/portrait";
 import { useBattleStore } from "@ui/battle/battleStore";
 import { portraitUrl } from "@ui/theme/portraitUrl";
@@ -41,6 +41,10 @@ export type CampaignScreen =
   | "hq"
   | "map"
   | "report"
+  /** 영지(3단계 T34): 속국별 주둔, 불만 요인, 반란 확률. */
+  | "territory"
+  /** 장군 명부(3단계 T34). */
+  | "roster"
   | "barracks"
   | "expedition"
   | "deploy"
@@ -55,6 +59,9 @@ interface CampaignStore {
   selected: string | null;
   /** 마지막 명령의 거부 코드(error.{code}). */
   error: string | null;
+  /** 등급 상승 의식(3단계 T34). 계절 끝에 등급이 오르면 채우고, 받들면 비운다. */
+  rankUp: { from: RankId; to: RankId; level: number } | null;
+  dismissRankUp: () => void;
   start: (seed: number) => void;
   /** 개발 도구(T23): 세월 넘기기 결과나 불러온 JSON으로 상태를 바꾼다. 자동 저장하지 않는다. */
   replaceGame: (game: GameState) => void;
@@ -88,6 +95,11 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
   const commit = (next: GameState) => {
     const prev = get().game;
     set({ game: next, error: null });
+    if (prev !== null && prev.lord.rank !== next.lord.rank) {
+      // 한 계절에 두 등급을 넘어도 의식은 한 번, 처음 등급에서 마지막 등급까지 모아 보인다.
+      const from = get().rankUp?.from ?? prev.lord.rank;
+      set({ rankUp: { from, to: next.lord.rank, level: next.lord.level } });
+    }
     if (prev !== null && shouldAutosave(prev, next)) {
       void useSaveStore.getState().save(AUTO_SLOT, next);
     }
@@ -110,11 +122,21 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
     screen: "hq",
     selected: null,
     error: null,
+    rankUp: null,
+    dismissRankUp: () => {
+      set({ rankUp: null });
+    },
     start: (seed) => {
-      set({ game: newGame(seed, content), screen: "hq", selected: null, error: null });
+      set({
+        game: newGame(seed, content),
+        screen: "hq",
+        selected: null,
+        error: null,
+        rankUp: null,
+      });
     },
     replaceGame: (game) => {
-      set({ game, error: null });
+      set({ game, error: null, rankUp: null });
     },
     continueAuto: async () => {
       const loaded = await useSaveStore.getState().load(AUTO_SLOT, content);
@@ -126,7 +148,7 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
         set({ error: loaded.error });
         return false;
       }
-      set({ game: loaded.state, screen: "hq", selected: null, error: null });
+      set({ game: loaded.state, screen: "hq", selected: null, error: null, rankUp: null });
       return true;
     },
     setScreen: (screen) => {

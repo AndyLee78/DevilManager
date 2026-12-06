@@ -1,12 +1,96 @@
 import { t } from "@content/text";
-import { buildCost, buildError, CONSTRUCTION_KINDS } from "@game/facilities";
 import { seasonForecast } from "@game/forecast";
-import type { ConstructionKind, GameState } from "@game/types";
-import { MenuItem, Win } from "@ui/theme/Win";
+import { xpProgress } from "@game/levels";
+import { territoryIncome } from "@game/territory";
+import type { GameState } from "@game/types";
+import { Bar, MenuItem, Win } from "@ui/theme/Win";
 import { campaignContent, useCampaignStore } from "./campaignStore";
-import { money, placeName, signed } from "./format";
+import { clockText, money, placeName, signed } from "./format";
 
-/** 본부(2단계 T21): 소식, 수지, 큰 결정, 기다리는 일, 계절 끝내기. */
+/**
+ * 본부(2단계 T21): 소식, 수지, 큰 결정, 기다리는 일, 계절 끝내기.
+ * 3단계 T34: 군주(레벨·경험 막대, 등급, 위협도 숫자), 영지 목록과 수입, 공사 상태.
+ */
+
+/** 위협도는 숫자만 보인다. 3단계에서는 반응이 없다(작업 지시서 T34). */
+function Lord({ game }: { game: GameState }) {
+  const setScreen = useCampaignStore((s) => s.setScreen);
+  const select = useCampaignStore((s) => s.select);
+  const content = campaignContent();
+  const xp = xpProgress(game, content);
+  const income = new Map(territoryIncome(game, content));
+  const territories = Object.values(game.territories).sort((a, b) =>
+    a.kingdomId.localeCompare(b.kingdomId),
+  );
+  const build = game.construction;
+  return (
+    <Win title={t("ui.hq.lord")} sub={t(`rank.${game.lord.rank}`)} className="hq-lord">
+      <div className="hq-lord-grid">
+        <div className="hq-lord-stats small">
+          <div>
+            <span className="gold hq-rank">{t(`rank.${game.lord.rank}`)}</span>{" "}
+            {t("ui.hq.lordLevel", { n: game.lord.level })}
+          </div>
+          <Bar ratio={xp.into / xp.need} color="var(--gold)" />
+          <div className="tiny dim">
+            {t("ui.hq.xp", { into: Math.round(xp.into), need: xp.need })}
+            {xp.into >= xp.need && <span className="gold"> · {t("ui.hq.xpReady")}</span>}
+          </div>
+          <div>
+            {t("ui.hq.threat")} <span className="red hq-threat">{game.lord.threat}</span>
+          </div>
+        </div>
+        <div className="small">
+          <div className="dim">{t("ui.hq.territories")}</div>
+          {territories.length === 0 && <div className="tiny dim">{t("ui.hq.noTerritory")}</div>}
+          {territories.map((tr) => (
+            <button
+              key={tr.kingdomId}
+              type="button"
+              className="link-button hq-territory"
+              onClick={() => {
+                select(tr.kingdomId);
+                setScreen("territory");
+              }}
+            >
+              <span className={`swatch territory-${tr.status}`} />
+              {placeName(tr.kingdomId)} · {t(`territory.${tr.status}`)} ·{" "}
+              <span className="gold">
+                {t("ui.hq.territoryIncome", { n: money(income.get(tr.kingdomId) ?? 0) })}
+              </span>
+              {tr.status === "vassal" && (
+                <span
+                  className={
+                    (tr.unrest ?? 0) >= content.campaign.unrest.rebelThreshold ? "red" : "dim"
+                  }
+                >
+                  {" "}
+                  · {t("ui.map.unrest")} {tr.unrest ?? 0}
+                </span>
+              )}
+              {tr.remnantDungeonId !== undefined && (
+                <span className="red"> · {t("ui.hq.territoryRemnant")}</span>
+              )}
+            </button>
+          ))}
+        </div>
+        <div className="small">
+          <div className="dim">{t("ui.hq.construction")}</div>
+          {build === null ? (
+            <div className="tiny dim">{t("ui.hq.noConstruction")}</div>
+          ) : (
+            <div>
+              {t("ui.hq.constructionLine", {
+                facility: t(`facility.${build.kind}`),
+                when: clockText(build.doneAt),
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+    </Win>
+  );
+}
 
 function News({ game }: { game: GameState }) {
   const now = game.clock;
@@ -75,17 +159,10 @@ function Ledger({ game }: { game: GameState }) {
   );
 }
 
-/** 시설의 지금 수준(훈련 시설 수, 병영 등급, 성벽 수치). */
-function facilityLevel(game: GameState, kind: ConstructionKind): number {
-  return game.player.facilities[kind];
-}
-
 function Decisions({ game }: { game: GameState }) {
   const setScreen = useCampaignStore((s) => s.setScreen);
   const pass = useCampaignStore((s) => s.pass);
-  const build = useCampaignStore((s) => s.build);
   const none = game.decisionsLeft <= 0;
-  const content = campaignContent();
   return (
     <Win
       title={t("ui.hq.decisions")}
@@ -113,30 +190,14 @@ function Decisions({ game }: { game: GameState }) {
           {t("ui.hq.pass")} <span className="tiny dim">· {t("ui.hq.passHint")}</span>
         </MenuItem>
       </div>
-      <h3 className="win-sub-title">{t("ui.hq.build")}</h3>
       <div className="menu">
-        {CONSTRUCTION_KINDS.map((kind) => {
-          const error = buildError(game, kind, content);
-          return (
-            <MenuItem
-              key={kind}
-              disabled={none || error !== undefined}
-              onClick={() => {
-                build(kind);
-              }}
-            >
-              {t(`facility.${kind}`)}{" "}
-              <span className="tiny dim">
-                ·{" "}
-                {t("ui.hq.buildHint", {
-                  now: facilityLevel(game, kind),
-                  cost: buildCost(game, kind, content),
-                })}
-                {error !== undefined && error !== "notEnoughTribute" && ` · ${t(`error.${error}`)}`}
-              </span>
-            </MenuItem>
-          );
-        })}
+        <MenuItem
+          onClick={() => {
+            setScreen("barracks");
+          }}
+        >
+          {t("ui.hq.build")} <span className="tiny dim">· {t("ui.hq.buildAt")}</span>
+        </MenuItem>
       </div>
     </Win>
   );
@@ -256,6 +317,7 @@ function Waiting({ game }: { game: GameState }) {
 export function HqScreen({ game }: { game: GameState }) {
   return (
     <div className="hq">
+      <Lord game={game} />
       <News game={game} />
       <Ledger game={game} />
       <Decisions game={game} />

@@ -1,18 +1,31 @@
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { t } from "@content/text";
-import { mapView, type MapNodeView } from "@game/forecast";
+import { mapView, type MapNodeView, type MapView } from "@game/forecast";
 import { detectChance, type ScoutMode } from "@game/intel";
 import { scoutLimit } from "@game/levels";
-import { awayOnExpedition } from "@game/expeditionRoster";
 import { dungeonDef } from "@game/territory";
 import type { GameState } from "@game/types";
-import { garrisonOf, unrestFactors } from "@game/vassal";
+import {
+  KINGDOM_FLAGS,
+  MAP_H,
+  MAP_W,
+  PLAYER_FLAG,
+  bakeMapTerrain,
+  drawMapIcons,
+  roadMidpoint,
+  type MapIcon,
+} from "@render/art/mapTerrain";
+import type { Raster } from "@render/art/raster";
 import { Win } from "@ui/theme/Win";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 import { placeName } from "./format";
 import { GradeBoxes } from "./ReportPanel";
 
-/** 지도(2단계 T21): 노드와 길(주수), 고른 노드의 요약과 정찰·원정 버튼. */
+/**
+ * 지도(2단계 T21): 노드와 길(주수), 고른 노드의 요약과 정찰·원정 버튼.
+ * 3단계 T34: 도트 지형 위의 노드 그래프(기획서 24.1.1절, docs/style/retro-mockup.html 1장).
+ * 지형과 노드 그림은 render/art/mapTerrain이 캔버스에 굽고, 이름표·주 수·불만 막대·선택은 DOM이다.
+ */
 
 type Pending = { kind: "scout"; mode: ScoutMode } | { kind: "declare" } | null;
 
@@ -26,27 +39,83 @@ function NodeButton({
   onSelect: () => void;
 }) {
   const level = node.report?.level;
+  const ruled = node.territory !== undefined;
   return (
     <button
       type="button"
       className={`map-node map-node-${node.kind}${selected ? " active" : ""}${
-        node.territory === undefined ? "" : ` map-node-${node.territory}`
-      }`}
-      style={{ left: `${node.x}%`, top: `${node.y}%` }}
+        ruled ? ` map-node-${node.territory}` : ""
+      }${node.locked !== undefined ? " locked" : ""}${node.remnantOf !== undefined ? " map-node-remnant" : ""}`}
+      style={{ left: `${node.x}%`, top: `calc(${node.y}% - 3.4cqw)` }}
       onClick={onSelect}
       aria-pressed={selected}
     >
-      <span className="map-node-name">{placeName(node.id)}</span>
-      {node.territory !== undefined && (
-        <span className="map-node-territory tiny">{t(`territory.${node.territory}`)}</span>
-      )}
-      {node.kind === "kingdom" && node.territory !== "ruined" && (
+      <span className="map-node-hit" aria-hidden="true" />
+      <span className="map-node-tag">
+        {ruled && <i className="map-node-swatch" />}
+        <span className="map-node-name">{placeName(node.id)}</span>
+        {ruled && <span className="map-node-territory"> · {t(`territory.${node.territory}`)}</span>}
+        {node.pending !== undefined && <span className="map-node-flag"> ◎</span>}
+      </span>
+      {node.kind === "kingdom" && !ruled && (
         <span className="map-node-grade">
           <GradeBoxes level={level ?? 0} taken={node.report?.takenLevel} />
         </span>
       )}
-      {node.pending !== undefined && <span className="map-node-flag">◎</span>}
+      {node.unrest !== undefined && (
+        <span className="unrest-bar map-node-unrest">
+          <span style={{ width: `${node.unrest}%` }} />
+        </span>
+      )}
     </button>
+  );
+}
+
+/** 지형은 노드·길이 바뀌지 않으니 한 번만 굽는다. */
+let terrain: Raster | null = null;
+function baseTerrain(): Raster {
+  if (terrain === null) {
+    const c = campaignContent();
+    terrain = bakeMapTerrain(c.map.nodes, c.map.edges);
+  }
+  return terrain;
+}
+
+/** 노드 그림: 영지는 보라 깃발, 왕국은 지도 순서의 깃발, 정보 등급 0은 안개. */
+function iconsOf(view: MapView): MapIcon[] {
+  const content = campaignContent();
+  const kingdomIndex = new Map(content.kingdoms.map((k, i) => [k.id, i]));
+  const frontier = content.dungeons.filter((d) => d.kind === "frontier").map((d) => d.id);
+  return view.nodes.map((n): MapIcon => {
+    const at = { id: n.id, x: n.x, y: n.y };
+    if (n.kind === "home") return { ...at, icon: "home" };
+    if (n.kind === "kingdom") {
+      if (n.territory === "ruined") return { ...at, icon: "ruined", flag: PLAYER_FLAG };
+      if (n.territory === "vassal") return { ...at, icon: "castle", flag: PLAYER_FLAG };
+      const flag = KINGDOM_FLAGS[(kingdomIndex.get(n.id) ?? 0) % KINGDOM_FLAGS.length]!;
+      return { ...at, icon: "castle", flag, fog: (n.report?.level ?? 0) === 0 };
+    }
+    if (n.remnantOf !== undefined) return { ...at, icon: "camp" };
+    const def = dungeonDef(n.id, content);
+    if (def?.kind === "supply") return { ...at, icon: "canal" };
+    return { ...at, icon: frontier.indexOf(n.id) % 2 === 0 ? "watch" : "cave" };
+  });
+}
+
+function MapCanvas({ view }: { view: MapView }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const icons = iconsOf(view);
+  const key = JSON.stringify(icons);
+  const raster = useMemo(() => drawMapIcons(baseTerrain(), icons), [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const ctx = ref.current?.getContext("2d");
+    if (ctx == null) return;
+    const img = ctx.createImageData(raster.width, raster.height);
+    img.data.set(raster.data);
+    ctx.putImageData(img, 0, 0);
+  }, [raster]);
+  return (
+    <canvas ref={ref} className="map-canvas" width={MAP_W} height={MAP_H} aria-hidden="true" />
   );
 }
 
@@ -146,73 +215,6 @@ function DeclareConfirm({
   );
 }
 
-/**
- * 속국의 불만과 주둔(3단계 T33). 주둔은 계절 방침이라 큰 결정을 쓰지 않는다.
- * 불만 요인 내역과 반란 확률까지 보이는 영지 화면은 T34.
- */
-function GarrisonPanel({ kingdomId, game }: { kingdomId: string; game: GameState }) {
-  const setGarrison = useCampaignStore((s) => s.setGarrison);
-  const content = campaignContent();
-  const t0 = game.territories[kingdomId]!;
-  const max = content.campaign.conquest.maxGarrison;
-  const [picked, setPicked] = useState<string[]>(t0.garrison);
-  const unrest = t0.unrest ?? 0;
-  const factors = unrestFactors(game, kingdomId, content);
-  const elsewhere = (id: string) => {
-    const w = garrisonOf(game, id);
-    return w !== undefined && w !== kingdomId;
-  };
-  const changed =
-    picked.length !== t0.garrison.length || picked.some((id) => !t0.garrison.includes(id));
-  return (
-    <div className="garrison-panel small">
-      <div>
-        {t("ui.map.unrest")} <span className={unrest >= 70 ? "red" : "gold"}>{unrest}</span> / 100 ·{" "}
-        <span className="tiny dim">
-          {t("ui.map.unrestNext", {
-            n: factors.reduce((a, f) => a + f.amount, 0),
-          })}
-        </span>
-      </div>
-      <div className="unrest-bar">
-        <span style={{ width: `${unrest}%` }} />
-      </div>
-      <div>
-        {t("ui.map.garrison", { n: picked.length, max })}{" "}
-        <span className="tiny dim">{t("ui.map.garrisonNote")}</span>
-      </div>
-      <div className="garrison-list">
-        {game.player.units.map((u) => {
-          const on = picked.includes(u.id);
-          const blocked = awayOnExpedition(game, u.id) || elsewhere(u.id);
-          return (
-            <label key={u.id} className={blocked ? "dim" : undefined}>
-              <input
-                type="checkbox"
-                checked={on}
-                disabled={blocked || (!on && picked.length >= max)}
-                onChange={() => {
-                  setPicked(on ? picked.filter((x) => x !== u.id) : [...picked, u.id]);
-                }}
-              />{" "}
-              {u.name}
-            </label>
-          );
-        })}
-      </div>
-      <button
-        type="button"
-        disabled={!changed}
-        onClick={() => {
-          setGarrison(kingdomId, picked);
-        }}
-      >
-        {t("ui.map.garrisonApply")}
-      </button>
-    </div>
-  );
-}
-
 function Detail({ node, game }: { node: MapNodeView; game: GameState }) {
   const setScreen = useCampaignStore((s) => s.setScreen);
   const [pending, setPending] = useState<Pending>(null);
@@ -267,7 +269,28 @@ function Detail({ node, game }: { node: MapNodeView; game: GameState }) {
         <div className="small gold">{t(`ui.map.territory.${node.territory}`)}</div>
       )}
       {node.territory === "vassal" && (
-        <GarrisonPanel key={node.id} kingdomId={node.id} game={game} />
+        <div className="small">
+          {t("ui.map.unrest")} <span className="gold">{node.unrest ?? 0}</span> / 100 ·{" "}
+          {t("ui.map.garrison", {
+            n: node.garrison ?? 0,
+            max: content.campaign.conquest.maxGarrison,
+          })}
+          <div className="unrest-bar">
+            <span style={{ width: `${node.unrest ?? 0}%` }} />
+          </div>
+        </div>
+      )}
+      {node.territory !== undefined && (
+        <div className="map-actions">
+          <button
+            type="button"
+            onClick={() => {
+              setScreen("territory");
+            }}
+          >
+            {t("ui.camp.nav.territory")}
+          </button>
+        </div>
       )}
       {node.territory === "ruined" && game.territories[node.id]?.remnantDungeonId !== undefined && (
         <div className="small red">{t("ui.map.remnantRisen")}</div>
@@ -340,26 +363,16 @@ export function MapScreen({ game }: { game: GameState }) {
     <div className="map-screen">
       <Win title={t("ui.map.title")} className="map-win">
         <div className="map-field">
-          <svg
-            className="map-edges"
-            viewBox="0 0 100 100"
-            preserveAspectRatio="none"
-            aria-hidden="true"
-          >
-            {view.edges.map((e) => {
-              const a = byId.get(e.a)!;
-              const b = byId.get(e.b)!;
-              return <line key={`${e.a}-${e.b}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} />;
-            })}
-          </svg>
+          <MapCanvas view={view} />
           {view.edges.map((e) => {
             const a = byId.get(e.a)!;
             const b = byId.get(e.b)!;
+            const m = roadMidpoint(a, b);
             return (
               <span
                 key={`w-${e.a}-${e.b}`}
-                className="map-weeks tiny"
-                style={{ left: `${(a.x + b.x) / 2}%`, top: `${(a.y + b.y) / 2}%` }}
+                className="map-weeks"
+                style={{ left: `${m.x}%`, top: `${m.y}%` }}
               >
                 {t("ui.map.weeks", { n: e.weeks })}
               </span>

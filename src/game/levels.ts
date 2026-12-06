@@ -80,6 +80,41 @@ export function rankUps(prev: RankId, next: RankId, content: Content): RankId[] 
   return list.slice(rankIndex(prev, content) + 1, rankIndex(next, content) + 1).map((r) => r.id);
 }
 
+/** 지금 레벨 구간의 경험 막대: 구간 안에서 모은 경험과 다음 레벨까지 필요한 양. 레벨은 계절 끝에 정하므로 into가 need를 넘을 수 있다. */
+export function xpProgress(state: GameState, content: Content): { into: number; need: number } {
+  return {
+    into: state.lord.xp - xpForLevel(state.lord.level, content),
+    need: xpToNext(state.lord.level, content),
+  };
+}
+
+/** 등급 상승 의식의 「새로 열린 것」 한 줄. 숫자가 바뀐 것은 from → to, 새 일은 kind만. */
+export type RankUnlock =
+  | {
+      kind: "generalSlots" | "scouts" | "wars" | "barracksCap" | "moraleBonus";
+      from: number;
+      to: number;
+    }
+  | { kind: "kingdomWar" | "siege" | "frontierClosed" };
+
+const RANK_NUMBERS = ["generalSlots", "scouts", "wars", "barracksCap", "moraleBonus"] as const;
+
+/** prev 등급에서 next 등급으로 오를 때 열린 것(기획서 5장 표의 3단계 범위). 새 일을 먼저, 숫자를 뒤에. */
+export function rankUnlocks(prev: RankId, next: RankId, content: Content): RankUnlock[] {
+  const a = rankDef(prev, content);
+  const b = rankDef(next, content);
+  const out: RankUnlock[] = [];
+  if (a.wars === 0 && b.wars > 0) out.push({ kind: "kingdomWar" });
+  const crossed = (base: RankId) =>
+    !rankAtLeast(prev, base, content) && rankAtLeast(next, base, content);
+  if (crossed(SIEGE_RANK)) out.push({ kind: "siege" });
+  if (crossed(FRONTIER_CLOSES_AT)) out.push({ kind: "frontierClosed" });
+  for (const kind of RANK_NUMBERS) {
+    if (b[kind] !== a[kind]) out.push({ kind, from: a[kind], to: b[kind] });
+  }
+  return out;
+}
+
 /** 경험을 더한다. state를 직접 바꾼다(호출하는 쪽이 복사본을 넘긴다). 레벨은 계절 끝에 정한다. */
 export function gainXp(state: GameState, amount: number): void {
   state.lord.xp += amount;

@@ -7,6 +7,7 @@ import {
   CONQUEST_STEPS,
   conquer,
   conquestChoices,
+  conquestNetIncome,
   conquestPreview,
   generalFate,
   type ConquestStep,
@@ -317,5 +318,63 @@ describe("장군 운명 비율", () => {
     expect(generalFate(0.6999, content)).toBe("exile");
     expect(generalFate(0.7, content)).toBe("vanish");
     expect(generalFate(0.9999, content)).toBe("vanish");
+  });
+});
+
+/** 3단계 T34 완료 기준: 점령 선택 화면의 순수입 예상이 다음 계절 끝 실제 정산과 같다(시설 변화가 없을 때). */
+describe("점령 선택의 계절 순수입 예상 (작업 지시서 T34)", () => {
+  const SETTLE = new Set([
+    "income.home",
+    "income.territory",
+    "upkeep.units",
+    "upkeep.salary",
+    "upkeep.facilities",
+  ]);
+
+  for (const seed of [3, 8]) {
+    for (const choice of ["ruin", "vassal"] as const) {
+      it(`시드 ${seed} · ${choice}: 예상 = 다음 정산`, () => {
+        const base = atConquest(seed);
+        const forecast = conquestNetIncome(base, choice, content);
+        expect(forecast).toBeDefined();
+        let s = must(conquer(base, choice, content));
+        const after = s.clock;
+        while (s.expedition !== null && s.expedition.phase !== "done") {
+          s = must(advanceWeek(s, "continue", content));
+        }
+        const settled = () =>
+          s.log.filter(
+            (e) =>
+              SETTLE.has(e.kind) &&
+              e.when.year * 4 + e.when.season >= after.year * 4 + after.season,
+          );
+        if (settled().length === 0) s = endSeason(s, content);
+        const entries = settled();
+        const first = entries[0]!.when;
+        const sum = entries
+          .filter((e) => e.when.year === first.year && e.when.season === first.season)
+          .reduce((a, e) => a + e.amount, 0);
+        expect(sum).toBeCloseTo(forecast!, 6);
+      });
+    }
+  }
+
+  it("멸망 예상에는 투항한 장군의 봉급이 들어간다", () => {
+    const base = atConquest(3);
+    const s = must(conquer(base, "ruin", content));
+    const joined = s.player.generals.length - base.player.generals.length;
+    const vassal = conquestNetIncome(base, "vassal", content)!;
+    const ruin = conquestNetIncome(base, "ruin", content)!;
+    const e = content.campaign.economy;
+    expect(ruin - vassal).toBeCloseTo(def.production * (1 - c.vassalTax) - e.salary * joined, 6);
+  });
+
+  it("배신한 왕조에는 속국 예상이 없다", () => {
+    const base = atConquest(3, (s) => {
+      s.kingdoms[TARGET]!.betrayed = true;
+      return s;
+    });
+    expect(conquestNetIncome(base, "vassal", content)).toBeUndefined();
+    expect(conquestNetIncome(base, "ruin", content)).toBeDefined();
   });
 });
