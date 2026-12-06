@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { t } from "@content/text";
+import { conquestChoices, conquestPreview, type ConquestChoice } from "@game/conquest";
 import { siegePending } from "@game/expedition";
 import { detectChance } from "@game/intel";
 import { canSiege } from "@game/levels";
@@ -188,31 +189,59 @@ function SiegeActions({ exp }: { exp: Expedition }) {
 }
 
 /** 공성 승리 뒤 점령 선택. 점령 처리는 T32에서 연다. 지금은 점령 없이 돌아올 수만 있다. */
-function ConquestActions() {
-  const advance = useCampaignStore((s) => s.advance);
+/**
+ * 점령 선택(3단계 T32). 두 선택의 위협도와 영지 계절 수입을 나란히 보이고, 한 번 더 눌러 확정한다.
+ * 카드 모양의 선택 화면은 T34.
+ */
+function ConquestActions({ exp, game }: { exp: Expedition; game: GameState }) {
+  const conquer = useCampaignStore((s) => s.conquer);
+  const [picked, setPicked] = useState<ConquestChoice | null>(null);
+  const content = campaignContent();
+  const allowed = conquestChoices(game, exp.targetId);
   return (
-    <div className="exp-actions">
+    <div className="exp-actions conquest-actions">
       <span className="gold small">{t("ui.exp.conquestTitle")}</span>
-      <button type="button" disabled title={t("ui.exp.conquestSoon")}>
-        {t("ui.exp.conquest.ruin")}
-      </button>
-      <button type="button" disabled title={t("ui.exp.conquestSoon")}>
-        {t("ui.exp.conquest.vassal")}
-      </button>
-      <span className="tiny dim">{t("ui.exp.conquestSoon")}</span>
-      <button
-        type="button"
-        onClick={() => {
-          advance("retreat");
-        }}
-      >
-        {t("ui.exp.retreat")}
-      </button>
+      {(["ruin", "vassal"] as const).map((choice) => {
+        const p = conquestPreview(exp.targetId, choice, content);
+        const ok = allowed.includes(choice);
+        return (
+          <button
+            key={choice}
+            type="button"
+            disabled={!ok}
+            className={picked === choice ? "selected" : undefined}
+            title={ok ? undefined : t("error.betrayedRuinOnly")}
+            onClick={() => {
+              setPicked(choice);
+            }}
+          >
+            {t(`ui.exp.conquest.${choice}`)}{" "}
+            <span className="tiny dim">
+              {t(`ui.exp.conquestInfo.${choice}`, {
+                threat: p.threat,
+                income: p.seasonIncome,
+                loot: p.loot,
+              })}
+            </span>
+          </button>
+        );
+      })}
+      {picked !== null && (
+        <button
+          type="button"
+          autoFocus
+          onClick={() => {
+            conquer(picked);
+          }}
+        >
+          {t("ui.exp.conquestConfirm", { choice: t(`ui.exp.conquest.${picked}`) })}
+        </button>
+      )}
     </div>
   );
 }
 
-function Actions({ exp }: { exp: Expedition }) {
+function Actions({ exp, game }: { exp: Expedition; game: GameState }) {
   const advance = useCampaignStore((s) => s.advance);
   const setScreen = useCampaignStore((s) => s.setScreen);
   const [confirming, setConfirming] = useState(false);
@@ -220,7 +249,7 @@ function Actions({ exp }: { exp: Expedition }) {
   const spec = content.campaign.intel.confirm;
 
   if (exp.phase === "siege") return <SiegeActions exp={exp} />;
-  if (exp.phase === "conquest") return <ConquestActions />;
+  if (exp.phase === "conquest") return <ConquestActions exp={exp} game={game} />;
 
   if (exp.phase === "done") {
     const res =
@@ -353,7 +382,7 @@ export function ExpeditionScreen({ game }: { game: GameState }) {
         <Timeline exp={exp} siege={exp.siege !== undefined || canSiege(game, content)} />
         <h3 className="win-sub-title">{t("ui.exp.info")}</h3>
         <Info game={game} exp={exp} />
-        <Actions key={`${exp.phase}-${exp.weeksOut}`} exp={exp} />
+        <Actions key={`${exp.phase}-${exp.weeksOut}`} exp={exp} game={game} />
       </Win>
       <Sortie game={game} exp={exp} />
     </div>

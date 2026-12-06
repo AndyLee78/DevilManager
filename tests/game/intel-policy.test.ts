@@ -12,6 +12,7 @@ import { BEATS } from "@game/kingdomAi";
 import { atRank } from "@game/levels";
 import { newGame as freshGame } from "@game/newGame";
 import type { Result } from "@game/result";
+import { isAdjacent } from "@game/territory";
 import type { GameState, ReportL3 } from "@game/types";
 
 /** 2단계 T24: 정보 가치 측정 방침. */
@@ -93,7 +94,9 @@ describe("T24 방침", () => {
   const battles = (p: keyof typeof runs) => runs[p].seasons.flatMap((s) => s.battles);
 
   it("세 방침 모두 계절마다 같은 순서로 왕국과 싸운다", () => {
-    const ids = content.kingdoms.map((k) => k.id);
+    // 본거지와 이어진 왕국만 돈다(3단계 T32, 기획서 10.3절 인접).
+    const start = newGame(5, content);
+    const ids = content.kingdoms.map((k) => k.id).filter((id) => isAdjacent(start, id, content));
     const order = battles("blind").map((b) => b.targetId);
     expect(order).toHaveLength(SEASONS);
     // 왕국 목록을 차례로 돈다.

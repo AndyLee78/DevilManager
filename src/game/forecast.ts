@@ -2,6 +2,7 @@ import type { Content } from "@content/schema";
 import { foughtThisSeason, shortestPath } from "./expedition";
 import { activeGenerals } from "./generals";
 import { canWar, frontierOpen } from "./levels";
+import { isAdjacent, territoryIncome } from "./territory";
 import type { Clock, GameState, IntelReport, LedgerKind, PendingScout } from "./types";
 
 /**
@@ -36,6 +37,12 @@ export function seasonForecast(state: GameState, content: Content): SeasonForeca
   const p = state.player;
   const settle: LedgerLine[] = [
     { kind: "income.home", amount: e.homeIncome, booked: false },
+    {
+      kind: "income.territory",
+      amount: territoryIncome(state, content).reduce((a, [, v]) => a + v, 0),
+      count: Object.keys(state.territories).length,
+      booked: false,
+    },
     {
       kind: "upkeep.units",
       amount: -e.unitUpkeep * p.units.length,
@@ -85,8 +92,13 @@ export interface MapNodeView {
   foughtThisSeason: boolean;
   /** 던전: 이번 계절 보상을 이미 받았다. */
   rewardedThisSeason: boolean;
-  /** 등급 때문에 원정할 수 없다(3단계 T28). 값은 declareExpedition의 거부 코드와 같다. */
-  locked?: "rankNoWar" | "dungeonClosed";
+  /**
+   * 원정할 수 없는 까닭. 값은 declareExpedition의 거부 코드와 같다.
+   * 등급(3단계 T28), 영지가 아직 닿지 않음(T32).
+   */
+  locked?: "rankNoWar" | "dungeonClosed" | "notAdjacent";
+  /** 플레이어의 영지(T32). 원정 대상이 아니다. */
+  territory?: "ruined" | "vassal";
 }
 
 export interface MapView {
@@ -98,14 +110,17 @@ export function mapView(state: GameState, content: Content): MapView {
   const war = canWar(state, content);
   const frontier = frontierOpen(state, content);
   const nodes = content.map.nodes.map((n): MapNodeView => {
+    const territory = state.territories[n.id]?.status;
     const locked =
-      n.kind === "kingdom" && !war
+      n.kind === "kingdom" && territory === undefined && !war
         ? "rankNoWar"
-        : n.kind === "dungeon" &&
-            !frontier &&
-            content.dungeons.find((d) => d.id === n.id)?.kind === "frontier"
-          ? "dungeonClosed"
-          : undefined;
+        : n.kind === "kingdom" && territory === undefined && !isAdjacent(state, n.id, content)
+          ? "notAdjacent"
+          : n.kind === "dungeon" &&
+              !frontier &&
+              content.dungeons.find((d) => d.id === n.id)?.kind === "frontier"
+            ? "dungeonClosed"
+            : undefined;
     const report = state.intel[n.id];
     const pending = state.pendingScouts.find((p) => p.kingdomId === n.id);
     const dungeon = state.dungeons[n.id];
@@ -121,6 +136,7 @@ export function mapView(state: GameState, content: Content): MapView {
       rewardedThisSeason:
         dungeon?.lastRewardAt != null && sameSeason(dungeon.lastRewardAt, state.clock),
       ...(locked === undefined ? {} : { locked }),
+      ...(territory === undefined ? {} : { territory }),
     };
   });
   return { nodes, edges: content.map.edges.map((e) => ({ ...e })) };

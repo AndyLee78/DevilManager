@@ -684,3 +684,19 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* 영지(3단계 T32). 멸망은 핏빛, 속국은 보랏빛 테. */
+.map-node-ruined {
+  border-color: var(--blood);
+}
+.map-node-vassal {
+  border-color: var(--violet);
+}
+.map-node-territory {
+  display: block;
+  color: var(--gold);
+}
+.conquest-actions button.selected {
+  border-color: var(--gold);
+  color: var(--gold);
+}

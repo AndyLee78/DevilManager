@@ -183,6 +183,15 @@
     "defenderThrMult": 1.1,
     "gateDamageRatio": 0.25
   },
+  "conquest": {
+    "ruinLootSeasons": 1,
+    "vassalStartUnrest": 40,
+    "vassalTax": 0.5,
+    "generalFate": { "surrender": 0.3, "exile": 0.4, "vanish": 0.3 },
+    "surrenderLoyalty": 40,
+    "threat": { "ruin": 8, "vassal": 4 }
+  },
+  "threat": { "yearlyDecay": 5 },
   "kingdomSizes": {
     "minor": {
       "units": [13, 14],
