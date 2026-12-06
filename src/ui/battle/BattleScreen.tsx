@@ -14,8 +14,15 @@ function endReasonKey(reason: EndReason): string {
   return `ui.battle.reason.${reason}`;
 }
 
-function sideKey(side: Side): string {
-  return side === "a" ? "ui.formation.side.a" : "ui.formation.side.b";
+/** 엔진 진영을 화면 글(아군·적군)로. 공성(3단계 T31)에서는 플레이어가 b다. */
+function sideKey(side: Side, playerSide: Side): string {
+  return side === playerSide ? "ui.formation.side.a" : "ui.formation.side.b";
+}
+
+/** 결투 결과를 플레이어 쪽에서 본 결과로. */
+function duelView(result: "aWin" | "bWin" | "draw", playerSide: Side): "aWin" | "bWin" | "draw" {
+  if (playerSide === "a" || result === "draw") return result;
+  return result === "aWin" ? "bWin" : "aWin";
 }
 
 function parseCellRow(cell: CellId): string {
@@ -37,6 +44,8 @@ export function BattleScreen({
 }) {
   const phase = useBattleStore((s) => s.phase);
   const session = useBattleStore((s) => s.session);
+  const playerSide = useBattleStore((s) => s.playerSide);
+  const enemySide: Side = playerSide === "a" ? "b" : "a";
   const displayUnits = useBattleStore((s) => s.displayUnits);
   const timeline = useBattleStore((s) => s.timeline);
   const timeMs = useBattleStore((s) => s.timeMs);
@@ -85,12 +94,16 @@ export function BattleScreen({
   const finished = phase === "finished";
   const battleResult = result();
   const middleUnits =
-    session?.units.filter((u) => u.side === "a" && u.alive && parseCellRow(u.cell) === "M") ?? [];
-  const reserves = session?.reserves.a ?? [];
+    session?.units.filter(
+      (u) => u.side === playerSide && u.alive && parseCellRow(u.cell) === "M",
+    ) ?? [];
+  const reserves = session?.reserves[playerSide] ?? [];
   const canQueueMore =
     session !== null &&
-    session.subsUsed.a + pendingSubs.filter((s) => s.side === "a").length <
+    session.subsUsed[playerSide] + pendingSubs.filter((s) => s.side === playerSide).length <
       battleBalance.substitution.maxSubs;
+  const won = battleResult?.winner === playerSide;
+  const shownSide = (side: Side): Side => (playerSide === "a" ? side : side === "a" ? "b" : "a");
 
   return (
     <div className={hudOpen ? "battle-screen drawer-open" : "battle-screen"}>
@@ -159,10 +172,15 @@ export function BattleScreen({
         )}
         <p className="battle-subs">
           {t("ui.battle.subsLeft", {
-            a: subsRemaining("a"),
-            b: subsRemaining("b"),
+            a: subsRemaining(playerSide),
+            b: subsRemaining(enemySide),
           })}
         </p>
+        {session?.siege !== undefined && (
+          <p className="battle-subs">
+            {t("ui.battle.gate", { hp: Math.max(0, Math.round(session.siege.gateHp)) })}
+          </p>
+        )}
         {lastSubFailures.length > 0 && (
           <ul className="battle-sub-failures">
             {lastSubFailures.map((f, i) => (
@@ -180,7 +198,9 @@ export function BattleScreen({
         timeMs={timeMs}
         playing={phase === "playing"}
         pickMode={intervening}
-        selectedCell={subTarget === null ? null : { side: subTarget.side, cell: subTarget.cell }}
+        selectedCell={
+          subTarget === null ? null : { side: shownSide(subTarget.side), cell: subTarget.cell }
+        }
         onPickCell={(side, cell) => {
           selectSubTarget(side, cell);
         }}
@@ -249,13 +269,8 @@ export function BattleScreen({
       )}
 
       {finished && battleResult !== undefined && (
-        <Win
-          as="aside"
-          className={battleResult.winner === "a" ? "battle-result victory" : "battle-result defeat"}
-        >
-          <h2 className="result-head">
-            {battleResult.winner === "a" ? t("ui.result.victory") : t("ui.result.defeat")}
-          </h2>
+        <Win as="aside" className={won ? "battle-result victory" : "battle-result defeat"}>
+          <h2 className="result-head">{won ? t("ui.result.victory") : t("ui.result.defeat")}</h2>
           <table className="table">
             <tbody>
               <tr>
@@ -276,16 +291,17 @@ export function BattleScreen({
           ) : (
             <table className="table">
               <tbody>
-                {battleResult.duels.map((d) => (
-                  <tr key={d.cell}>
-                    <th>{d.cell}</th>
-                    <td
-                      className={d.result === "aWin" ? "gold" : d.result === "bWin" ? "red" : "dim"}
-                    >
-                      {t(`ui.battle.duel.${d.result}`)}
-                    </td>
-                  </tr>
-                ))}
+                {battleResult.duels.map((d) => {
+                  const r = duelView(d.result, playerSide);
+                  return (
+                    <tr key={d.cell}>
+                      <th>{d.cell}</th>
+                      <td className={r === "aWin" ? "gold" : r === "bWin" ? "red" : "dim"}>
+                        {t(`ui.battle.duel.${r}`)}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           )}
@@ -298,7 +314,9 @@ export function BattleScreen({
                 {battleResult.fallenGenerals.map((g) => (
                   <tr key={g.generalId}>
                     <th>{generalName?.(g.generalId) ?? g.generalId}</th>
-                    <td className={g.side === "a" ? "red" : "gold"}>{t(sideKey(g.side))}</td>
+                    <td className={g.side === playerSide ? "red" : "gold"}>
+                      {t(sideKey(g.side, playerSide))}
+                    </td>
                   </tr>
                 ))}
               </tbody>

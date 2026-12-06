@@ -66,16 +66,20 @@ function frontCenterOrder(a: CellId, b: CellId): number {
  * 1. 장군이 붙은 부대를 먼저, 그 부대의 적성이 가장 높은 칸들 중 전열 중앙에 가까운 칸에 둔다.
  * 2. 남은 칸은 전술 순서대로, 그 칸 적성이 가장 높은 부대. 같으면 연대 높은 부대.
  * 3. 남은 부대 중 연대 높은 순으로 예비대(최대 maxReserves). 나머지는 주둔.
+ * allowShort면 부대가 칸보다 적어도 된다(공성, 3단계 T31). 전술 순서의 앞 칸부터 채운다.
  */
 export function assignFormation(
   units: readonly UnitState[],
   tactic: TacticId,
   content: Content,
+  opts: { allowShort?: boolean } = {},
 ): FormationState {
-  const cells = content.tactics[tactic].map((slot) => slot.cell as CellId);
-  if (units.length < cells.length) {
-    throw new Error(`need ${cells.length} units, got ${units.length}`);
+  const all = content.tactics[tactic].map((slot) => slot.cell as CellId);
+  if (units.length < all.length && opts.allowShort !== true) {
+    throw new Error(`need ${all.length} units, got ${units.length}`);
   }
+  // 공성(3단계 T31): 부대가 11개가 안 되면 전술 순서의 뒤쪽 칸을 비운다(기획서 13.4.1).
+  const cells = all.slice(0, units.length);
   const free = new Set<CellId>(cells);
   const left = [...units];
   const placed: Partial<Record<CellId, string>> = {};

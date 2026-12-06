@@ -23,6 +23,7 @@ import type {
   BattleUnit,
   RoundOrders,
   RoundState,
+  Side,
   UnitInput,
 } from "./types";
 
@@ -189,6 +190,17 @@ function rollFallenGenerals(session: BattleSession, previouslyAlive: BattleUnit[
   }
 }
 
+/** 이탈한 부대: 쓰러졌고 체력이나 사기가 0 이하. 교체로 나간 부대는 둘 다 남아 있어 빠진다. */
+function outUnits(session: BattleSession): Record<Side, string[]> {
+  const out: Record<Side, string[]> = { a: [], b: [] };
+  for (const u of session.units) {
+    if (!u.alive && (u.hp <= 0 || u.morale <= 0)) {
+      out[u.side].push(u.id);
+    }
+  }
+  return out;
+}
+
 function finalize(
   session: BattleSession,
   decision: OutcomeDecision,
@@ -207,6 +219,7 @@ function finalize(
     reason: decision.reason,
     duels: session.duels,
     survivors: decision.survivors,
+    outUnits: outUnits(session),
     fallenGenerals: session.fallenGenerals,
     events: session.input.recordEvents === false ? [] : session.events,
   };

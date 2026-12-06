@@ -141,18 +141,36 @@ export interface NewsItem {
   wrong: boolean;
 }
 
+/**
+ * 3단계 T31: 야전에서 이긴 뒤의 공성 준비. 기획서 4.3, 13.4.1절.
+ * 야전에서 이탈한 부대는 양쪽 모두 공성에 나오지 못한다.
+ */
+export interface ExpeditionSiege {
+  /** 야전 결과(이긴 경우만 공성이 붙는다). 배상받고 회군하면 원정 결과가 된다. */
+  field: { won: true; reason: EndReason };
+  /** 야전에서 이탈한 플레이어 부대. 원정에는 남아 함께 돌아온다. */
+  playerOut: string[];
+  /** 야전에서 이탈한 왕국 부대. */
+  kingdomOut: string[];
+}
+
 export interface Expedition {
   targetKind: "kingdom" | "dungeon";
   targetId: string;
   units: string[];
   reserves: string[];
-  phase: "gather" | "march" | "confirm" | "battle" | "return" | "done";
+  /**
+   * siege: 야전 승리 뒤. weeksLeftInPhase 1이면 「공성 / 배상받고 회군」을 고르고, 0이면 공성을 기다린다.
+   * conquest: 공성 승리 뒤 점령 선택을 기다린다(T32).
+   */
+  phase: "gather" | "march" | "confirm" | "battle" | "siege" | "conquest" | "return" | "done";
   weeksLeftInPhase: number;
   path: string[];
   result?: { won: boolean; reason: EndReason };
   crossedSeason: boolean;
   /** 선포 뒤 흐른 주 수. 리포트 낡음(3주마다)에 쓴다(T19). */
   weeksOut: number;
+  siege?: ExpeditionSiege;
 }
 
 /** 공물 수입·지출 한 줄. 수입은 양수, 지출은 음수. */

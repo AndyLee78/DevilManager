@@ -1,6 +1,7 @@
 import type { Content } from "@content/schema";
 import type { CellId, TroopId } from "@engine/battle/types";
 import type { FormationState, GameState, IntelLevel, ReportL2, TacticId, UnitState } from "./types";
+import { battlePending, siegeOptions } from "./expedition";
 import { activeGenerals } from "./generals";
 import { generalAbility, unitAbility } from "./units";
 
@@ -36,6 +37,10 @@ export type EnemyView =
 export interface DeployView {
   targetKind: "kingdom" | "dungeon";
   targetId: string;
+  /** 칸에 세울 부대 수. 야전은 11, 공성은 남은 부대가 적으면 그만큼(3단계 T31). */
+  fieldSize: number;
+  /** 공성이면 성문 내구도와 성벽(경감 %). 기획서 13.4.1. */
+  siege?: { gateHp: number; wall: number };
   /** 이 원정에 나온 부대(출전 + 예비). */
   pool: DeployUnit[];
   formation: FormationState;
@@ -43,6 +48,8 @@ export interface DeployView {
   enemy: EnemyView;
 }
 
+/** 출전 부대 수. 구조 상수다. */
+const SORTIE = 11;
 const SILHOUETTE_LEVEL = 3;
 const LIST_LEVEL = 2;
 
@@ -85,21 +92,25 @@ function enemyView(state: GameState): EnemyView {
   return { kind: "fog", level: report.level };
 }
 
-/** 원정이 도착해 전투를 기다릴 때만 만든다. 아니면 undefined. */
+/** 원정이 도착해 전투(야전 또는 공성)를 기다릴 때만 만든다. 아니면 undefined. */
 export function deployView(state: GameState, content: Content): DeployView | undefined {
   const exp = state.expedition;
-  if (exp === null || exp.phase !== "battle" || exp.result !== undefined) return undefined;
-  const pool = new Set([...exp.units, ...exp.reserves]);
+  if (!battlePending(exp)) return undefined;
+  const siege = exp!.phase === "siege";
+  const pool = new Set([...exp!.units, ...exp!.reserves]);
   const units = state.player.units.filter((u) => pool.has(u.id));
   const cells: Partial<Record<CellId, string>> = {};
   for (const [cell, id] of Object.entries(state.player.formation.cells) as [CellId, string][]) {
     if (pool.has(id)) cells[cell] = id;
   }
+  const opts = siege ? siegeOptions(exp!.targetId, content) : undefined;
   return {
-    targetKind: exp.targetKind,
-    targetId: exp.targetId,
+    targetKind: exp!.targetKind,
+    targetId: exp!.targetId,
+    fieldSize: Math.min(SORTIE, pool.size),
+    ...(opts === undefined ? {} : { siege: { gateHp: opts.gateHp, wall: opts.wall } }),
     pool: units.map((u) => deployUnit(u, unitAbility(u, content))),
-    formation: { cells, reserves: exp.reserves.filter((id) => pool.has(id)) },
+    formation: { cells, reserves: exp!.reserves.filter((id) => pool.has(id)) },
     generals: activeGenerals(state.player.generals).map((g) => ({
       id: g.id,
       name: g.name,

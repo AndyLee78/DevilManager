@@ -64,6 +64,16 @@ const formation = z.object({
 /** 리포트 스냅샷 안쪽은 등급마다 모양이 달라 겉(등급, 전력 눈금)만 본다. */
 const reportBase = z.object({ level: intelLevel, powerGauge: z.number() }).loose();
 
+const endReason = z.enum([
+  "bossDown",
+  "gateBroken",
+  "siegeHeld",
+  "rout",
+  "frontLanes",
+  "hpSum",
+  "defenderTie",
+]);
+
 const gameStateSchema = z.object({
   saveVersion: z.literal(CURRENT_SAVE_VERSION),
   seed: z.number(),
@@ -130,17 +140,29 @@ const gameStateSchema = z.object({
       targetId: z.string(),
       units: z.array(z.string()),
       reserves: z.array(z.string()),
-      phase: z.enum(["gather", "march", "confirm", "battle", "return", "done"]),
+      phase: z.enum([
+        "gather",
+        "march",
+        "confirm",
+        "battle",
+        "siege",
+        "conquest",
+        "return",
+        "done",
+      ]),
       weeksLeftInPhase: z.number().int(),
       path: z.array(z.string()),
-      result: z
-        .object({
-          won: z.boolean(),
-          reason: z.enum(["bossDown", "rout", "frontLanes", "hpSum", "defenderTie"]),
-        })
-        .optional(),
+      result: z.object({ won: z.boolean(), reason: endReason }).optional(),
       crossedSeason: z.boolean(),
       weeksOut: z.number().int(),
+      // 3단계 T31: 야전 승리 뒤의 공성 준비.
+      siege: z
+        .object({
+          field: z.object({ won: z.literal(true), reason: endReason }),
+          playerOut: z.array(z.string()),
+          kingdomOut: z.array(z.string()),
+        })
+        .optional(),
     })
     .nullable(),
   battleHistory: z.array(
@@ -218,7 +240,8 @@ function sameSeason(a: Clock, b: Clock): boolean {
  * 자동 저장할 때인가(작업 지시서 T20). prev → next로 상태가 바뀐 직후에 부른다.
  * - 계절이 끝났을 때.
  * - 원정이 끝났을 때(phase가 done이 됨).
- * - 원정이 도착해 전투를 기다릴 때(phase가 battle이 됨). 전투 도중에는 저장하지 않으므로,
+ * - 원정이 도착해 전투를 기다릴 때(phase가 battle이 됨). 공성(siege)과 점령 선택(conquest)도 같다.
+ *   전투 도중에는 저장하지 않으므로,
  *   전투 중 종료하면 이 세이브, 곧 그 주의 시작으로 돌아간다.
  */
 export function shouldAutosave(prev: GameState, next: GameState): boolean {
@@ -234,7 +257,9 @@ export function shouldAutosave(prev: GameState, next: GameState): boolean {
     return before?.phase !== "done";
   }
   // 도착한 주, 또는 확인 정찰로 한 주가 지나 다시 전투를 기다리는 주.
+  // 3단계 T31: 야전을 이겨 공성을 앞둔 때, 공성 주가 된 때, 공성을 이겨 점령을 고를 때도 같다.
+  const waiting = (p: string | undefined) => p === "battle" || p === "siege" || p === "conquest";
   return (
-    after.phase === "battle" && (before?.phase !== "battle" || before.weeksOut !== after.weeksOut)
+    waiting(after.phase) && (before?.phase !== after.phase || before.weeksOut !== after.weeksOut)
   );
 }

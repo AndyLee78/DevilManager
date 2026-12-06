@@ -173,6 +173,11 @@ export interface BattleResult {
   reason: EndReason;
   duels: DuelSummary[];
   survivors: Record<Side, number>;
+  /**
+   * 3단계 T31: 이 전투에서 이탈한 부대(체력 또는 사기 0). 교체로 나간 부대는 들지 않는다.
+   * 공성 출전 명단에서 뺀다(기획서 13.4.1). recordEvents와 상관없이 채운다.
+   */
+  outUnits: Record<Side, string[]>;
   fallenGenerals: FallenGeneral[];
   events: BattleEvent[];
 }

@@ -3,6 +3,7 @@ import type { StatId } from "@engine/battle/types";
 import { createRng } from "@engine/rng";
 import { arriveScouts, decayReport, sendScout, type ScoutMode } from "./intel";
 import { kingdomContext, seasonTick } from "./kingdomAi";
+import { expeditionMembers } from "./expeditionRoster";
 import { completeConstruction, startConstruction } from "./facilities";
 import { activeGenerals, ageAllGenerals, tickAdaptation } from "./generals";
 import { settleLevels } from "./levels";
@@ -203,9 +204,7 @@ export function endSeason(state: GameState, content: Content): GameState {
   // 2-1. 장군 적응(3단계 T29). 원정 중에 흐른 주는 passWeek가 이미 셌다. 남은 주를 센다.
   {
     const exp = next.expedition;
-    const away = new Set(
-      exp !== null && exp.phase !== "done" ? [...exp.units, ...exp.reserves] : [],
-    );
+    const away = new Set(exp !== null && exp.phase !== "done" ? expeditionMembers(exp) : []);
     tickAdaptation(next, weeks - next.clock.week, away, content);
   }
 

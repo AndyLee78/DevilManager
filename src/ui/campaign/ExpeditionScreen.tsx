@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { t } from "@content/text";
+import { siegePending } from "@game/expedition";
 import { detectChance } from "@game/intel";
+import { canSiege } from "@game/levels";
 import type { Expedition, GameState } from "@game/types";
 import { unitAbility } from "@game/units";
 import { Win } from "@ui/theme/Win";
@@ -8,20 +10,25 @@ import { campaignContent, useCampaignStore } from "./campaignStore";
 import { clockText, placeName } from "./format";
 import { GradeBoxes } from "./ReportPanel";
 
-/** 원정(2단계 T22): 진행 단계, 손에 든 정보, 출전 부대, 한 주씩 고르는 행동. */
+/**
+ * 원정(2단계 T22): 진행 단계, 손에 든 정보, 출전 부대, 한 주씩 고르는 행동.
+ * 3단계 T31: 악마 등급의 왕국 원정에는 공성 단계가 붙는다.
+ */
 
-type Step = "declare" | "gather" | "march" | "confirm" | "battle" | "return";
+type Step = "declare" | "gather" | "march" | "confirm" | "battle" | "siege" | "return";
 
-function steps(exp: Expedition): Step[] {
-  return exp.targetKind === "kingdom"
-    ? ["declare", "gather", "march", "confirm", "battle", "return"]
-    : ["declare", "gather", "march", "battle", "return"];
+function steps(exp: Expedition, siege: boolean): Step[] {
+  if (exp.targetKind !== "kingdom") return ["declare", "gather", "march", "battle", "return"];
+  return siege
+    ? ["declare", "gather", "march", "confirm", "battle", "siege", "return"]
+    : ["declare", "gather", "march", "confirm", "battle", "return"];
 }
 
 function stepState(exp: Expedition, step: Step): "done" | "now" | "todo" {
-  const order: Step[] = ["declare", "gather", "march", "confirm", "battle", "return"];
+  const order: Step[] = ["declare", "gather", "march", "confirm", "battle", "siege", "return"];
   if (exp.phase === "done") return "done";
-  const now: Step = exp.phase;
+  // 점령 선택은 공성 단계의 끝이다.
+  const now: Step = exp.phase === "conquest" ? "siege" : exp.phase;
   if (step === now) return "now";
   // 확인 정찰은 야전 단계 안에서 고르는 선택이라, 야전에 닿으면 함께 밝힌다.
   if (step === "confirm" && now === "battle") return "now";
@@ -39,14 +46,15 @@ function stepNote(step: Step, exp: Expedition): string {
   }
   if (step === "confirm") return t("ui.exp.stepNote.confirm");
   if (step === "battle") return t("ui.exp.stepNote.battle");
+  if (step === "siege") return t("ui.exp.stepNote.siege");
   if (exp.phase === step) return t("ui.exp.stepNote.weeks", { n: exp.weeksLeftInPhase });
   return "";
 }
 
-function Timeline({ exp }: { exp: Expedition }) {
+function Timeline({ exp, siege }: { exp: Expedition; siege: boolean }) {
   return (
     <ol className="exp-timeline">
-      {steps(exp).map((s) => (
+      {steps(exp, siege).map((s) => (
         <li key={s} className={`exp-step exp-step-${stepState(exp, s)}`}>
           <b>{t(`ui.exp.step.${s}`)}</b>
           <span className="tiny dim">{stepNote(s, exp)}</span>
@@ -108,15 +116,17 @@ function Sortie({ game, exp }: { game: GameState; exp: Expedition }) {
           </tr>
         </thead>
         <tbody>
-          {[...exp.units, ...exp.reserves].map((id) => {
+          {[...exp.units, ...exp.reserves, ...(exp.siege?.playerOut ?? [])].map((id) => {
             const u = byId.get(id);
             if (u === undefined) return null;
             const reserve = exp.reserves.includes(id);
+            const out = exp.siege?.playerOut.includes(id) === true;
             return (
-              <tr key={id} className={reserve ? "dim" : ""}>
+              <tr key={id} className={reserve || out ? "dim" : ""}>
                 <td>
                   {u.name}
                   {reserve && <span className="tiny"> · {t("ui.deploy.reserves")}</span>}
+                  {out && <span className="tiny red"> · {t("ui.exp.outOfSiege")}</span>}
                 </td>
                 <td>{t(`troop.${u.troop}`)}</td>
                 <td>{Math.round(unitAbility(u, content))}</td>
@@ -133,12 +143,84 @@ function Sortie({ game, exp }: { game: GameState; exp: Expedition }) {
   );
 }
 
+/** 야전 승리 뒤: 공성으로 가거나 배상받고 회군한다. 공성 주가 되면 배치로 간다(T31). */
+function SiegeActions({ exp }: { exp: Expedition }) {
+  const advance = useCampaignStore((s) => s.advance);
+  const setScreen = useCampaignStore((s) => s.setScreen);
+  const def = campaignContent().kingdoms.find((k) => k.id === exp.targetId);
+  const pending = siegePending(exp);
+  return (
+    <div className="exp-actions">
+      <span className="gold small">
+        {pending ? t("ui.exp.siegeReady") : t("ui.exp.siegeChoice")}
+      </span>
+      {pending ? (
+        <button
+          type="button"
+          autoFocus
+          onClick={() => {
+            setScreen("deploy");
+          }}
+        >
+          {t("ui.exp.toDeploy")}
+        </button>
+      ) : (
+        <button
+          type="button"
+          autoFocus
+          onClick={() => {
+            advance("continue");
+          }}
+        >
+          {t("ui.exp.toSiege")}
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={() => {
+          advance("retreat");
+        }}
+      >
+        {t("ui.exp.reparations", { n: def?.production ?? 0 })}
+      </button>
+    </div>
+  );
+}
+
+/** 공성 승리 뒤 점령 선택. 점령 처리는 T32에서 연다. 지금은 점령 없이 돌아올 수만 있다. */
+function ConquestActions() {
+  const advance = useCampaignStore((s) => s.advance);
+  return (
+    <div className="exp-actions">
+      <span className="gold small">{t("ui.exp.conquestTitle")}</span>
+      <button type="button" disabled title={t("ui.exp.conquestSoon")}>
+        {t("ui.exp.conquest.ruin")}
+      </button>
+      <button type="button" disabled title={t("ui.exp.conquestSoon")}>
+        {t("ui.exp.conquest.vassal")}
+      </button>
+      <span className="tiny dim">{t("ui.exp.conquestSoon")}</span>
+      <button
+        type="button"
+        onClick={() => {
+          advance("retreat");
+        }}
+      >
+        {t("ui.exp.retreat")}
+      </button>
+    </div>
+  );
+}
+
 function Actions({ exp }: { exp: Expedition }) {
   const advance = useCampaignStore((s) => s.advance);
   const setScreen = useCampaignStore((s) => s.setScreen);
   const [confirming, setConfirming] = useState(false);
   const content = campaignContent();
   const spec = content.campaign.intel.confirm;
+
+  if (exp.phase === "siege") return <SiegeActions exp={exp} />;
+  if (exp.phase === "conquest") return <ConquestActions />;
 
   if (exp.phase === "done") {
     const res =
@@ -268,7 +350,7 @@ export function ExpeditionScreen({ game }: { game: GameState }) {
         className="exp-main"
       >
         <h3 className="win-sub-title">{t("ui.exp.progress")}</h3>
-        <Timeline exp={exp} />
+        <Timeline exp={exp} siege={exp.siege !== undefined || canSiege(game, content)} />
         <h3 className="win-sub-title">{t("ui.exp.info")}</h3>
         <Info game={game} exp={exp} />
         <Actions key={`${exp.phase}-${exp.weeksOut}`} exp={exp} />
