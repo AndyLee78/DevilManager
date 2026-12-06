@@ -10,6 +10,7 @@ import { settleLevels } from "./levels";
 import { addNews, generateNews } from "./news";
 import { yearlyRoyals } from "./royals";
 import { settleCourtship, startCourtship } from "./courtship";
+import { familyAuras, homeIncome, settleFamily } from "./family";
 import { isRuined, territoryIncome } from "./territory";
 import { garrisonedUnits, garrisonOf, rollRemnants, settleUnrest } from "./vassal";
 import { fail, ok, type Result } from "./result";
@@ -138,7 +139,7 @@ function raiseCohesion(unit: UnitState, gain: number) {
  * - 대형 훈련의 적성 진척은 2단계에서 쓰지 않는다(데이터 명세 8.4: aptitudeBonus는 비워 둔다).
  * - 합동 훈련은 방침을 받은 부대에만 적용한다(Q-010).
  */
-export function trainUnit(unit: UnitState, weeks: number, content: Content) {
+export function trainUnit(unit: UnitState, weeks: number, content: Content, mult = 1) {
   const policy = unit.drill;
   if (policy === null || weeks <= 0) {
     return;
@@ -148,15 +149,15 @@ export function trainUnit(unit: UnitState, weeks: number, content: Content) {
   const mains = content.troops.find((t) => t.id === unit.troop)!.mainStats;
   for (let w = 0; w < weeks; w += 1) {
     if (policy === "joint") {
-      raiseCohesion(unit, g.jointCohPerWeek);
+      raiseCohesion(unit, g.jointCohPerWeek * mult);
       for (const s of mains)
-        unit.stats[s] = raiseStat(unit.stats[s], g.jointStatPerWeek, cap, content);
+        unit.stats[s] = raiseStat(unit.stats[s], g.jointStatPerWeek * mult, cap, content);
     } else if (policy === "formation") {
-      raiseCohesion(unit, g.formationCohPerWeek);
+      raiseCohesion(unit, g.formationCohPerWeek * mult);
     } else {
-      raiseCohesion(unit, g.drillCohPerWeek);
+      raiseCohesion(unit, g.drillCohPerWeek * mult);
       for (const s of DRILL_STATS[policy]) {
-        unit.stats[s] = raiseStat(unit.stats[s], g.drillStatPerWeek, cap, content);
+        unit.stats[s] = raiseStat(unit.stats[s], g.drillStatPerWeek * mult, cap, content);
       }
     }
   }
@@ -182,7 +183,7 @@ function settleTribute(state: GameState, content: Content) {
   const e = content.campaign.economy;
   const p = state.player;
   const when = state.clock;
-  addLedger(state, when, "income.home", e.homeIncome);
+  addLedger(state, when, "income.home", homeIncome(state, content));
   // 영지 수입(3단계 T32): 멸망 100%, 속국은 세율만큼. 영지가 여럿이면 한 줄로 모은다.
   addLedger(
     state,
@@ -219,10 +220,12 @@ export function endSeason(state: GameState, content: Content): GameState {
 
   // 2. 훈련. 원정에 나간 주는 빼고.
   // 주둔 부대는 훈련하지 않는다(T33).
+  // 훈련 오라(T41)는 상승량에 곱한다.
   const garrisoned = garrisonedUnits(next);
+  const trainMult = 1 + familyAuras(next, content).training;
   for (const unit of next.player.units) {
     if (garrisoned.has(unit.id)) continue;
-    trainUnit(unit, weeks - (next.awayWeeks[unit.id] ?? 0), content);
+    trainUnit(unit, weeks - (next.awayWeeks[unit.id] ?? 0), content, trainMult);
   }
   // 2-1. 장군 적응(3단계 T29). 원정 중에 흐른 주는 passWeek가 이미 셌다. 남은 주를 센다.
   {
@@ -242,7 +245,13 @@ export function endSeason(state: GameState, content: Content): GameState {
   // 3-1. 경험 보조금, 레벨과 등급(3단계 T28). 공물 정산 다음.
   settleLevels(next, content);
 
-  // 3-2. 구애 예물과 진척(4단계 T39). 게임 rng에서 갈라 쓰고 게임 rng는 그대로다.
+  // 3-2. 가문 생활(4단계 T41): 축제·선물 비용, 친밀, 방치. 구애 앞이라 이번 계절에 든 공주는 다음 계절부터 받는다.
+  {
+    const arrives = nextClock(next.clock);
+    addNews(next, settleFamily(next, content, arrives), arrives);
+  }
+
+  // 3-3. 구애 예물과 진척(4단계 T39). 게임 rng에서 갈라 쓰고 게임 rng는 그대로다.
   {
     const arrives = nextClock(next.clock);
     const rng = createRng(next.rngState).fork(`courtship:${next.clock.year}.${next.clock.season}`);

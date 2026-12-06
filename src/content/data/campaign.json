@@ -158,6 +158,25 @@
     "intelFloor": 2,
     "fieldRank": "fiend"
   },
+  "family": {
+    "affinityMax": 100,
+    "stay": 1,
+    "gift": { "cost": 10, "gain": 6 },
+    "event": 4,
+    "festival": { "cost": 25, "gain": 4 },
+    "neglect": -3,
+    "neglectSeasons": 2,
+    "grudge": { "stay": -1, "mult": 0.5, "prideAt": 80 },
+    "auraRepeatMult": 0.5,
+    "auras": {
+      "finance": [0.08, -0.04],
+      "training": [0.15, -0.08],
+      "scouting": [-0.05, 0.03],
+      "morale": [3, -2],
+      "craft": [3, -2],
+      "command": [1, -1]
+    }
+  },
   "royals": {
     "start": {
       "adultPrincesses": [0, 2],

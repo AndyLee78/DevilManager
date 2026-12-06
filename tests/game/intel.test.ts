@@ -231,9 +231,9 @@ describe("정찰 (기획서 11.1절)", () => {
   }, 60_000);
 
   it("발각 확률은 성벽 보정 뒤 3~60%로 자른다", () => {
-    expect(detectChance(0.1, "edel", content)).toBeCloseTo(0.1, 10);
-    expect(detectChance(0, "edel", content)).toBe(intel.detectMin);
-    expect(detectChance(0.9, "edel", content)).toBe(intel.detectMax);
+    expect(detectChance({ family: [] }, 0.1, "edel", content)).toBeCloseTo(0.1, 10);
+    expect(detectChance({ family: [] }, 0, "edel", content)).toBe(intel.detectMin);
+    expect(detectChance({ family: [] }, 0.9, "edel", content)).toBe(intel.detectMax);
   });
 
   it("발각되면 표시 등급 2, detected, 그리고 왕국의 실제 편성이 스냅샷과 달라질 수 있다", () => {

@@ -5,6 +5,7 @@ import { createRng } from "@engine/rng";
 import { armyFrom } from "./expedition";
 import { assignFormation, TACTIC_IDS } from "./formation";
 import { BEATS } from "./kingdomAi";
+import { startMoraleBonus } from "./family";
 import { currentRank, withRankBonus } from "./levels";
 import type { Band, FormationState, GameState, ReportL3, TacticId, UnitState } from "./types";
 import { unitAbility } from "./units";
@@ -138,7 +139,7 @@ export function bestAgainstSnapshot(
         cand.formation.reserves,
         content,
       ),
-      currentRank(state, content).moraleBonus,
+      startMoraleBonus(state, currentRank(state, content).moraleBonus, content),
     );
     let wins = 0;
     for (let i = 0; i < sims; i++) {

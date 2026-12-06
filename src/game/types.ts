@@ -114,7 +114,17 @@ export interface FamilyMember {
   joinedBy: "courtship" | "hostage";
   /** 원한(볼모, T40). 없으면 원한이 없다. */
   grudge?: boolean;
+  /** 비틀린 긍지(T41): 원한이 친밀 80 이상에서 바뀐 특성. 효과는 이후 단계(기획서 15.1절). */
+  twistedPride?: boolean;
+  /** 계절 방침(T41). 없으면 머무름. */
+  policy?: FamilyPolicy;
   joinedAt: Clock;
+}
+
+/** 한 사람의 계절 방침(기획서 15.4절, Q-026). 둘 다 꺼져 있으면 머무름이다. */
+export interface FamilyPolicy {
+  gift: boolean;
+  event: boolean;
 }
 
 /** 진행 중인 구애(T39). 필요 계절과 예물은 착수할 때 정한다. */
@@ -272,7 +282,9 @@ export type LedgerKind =
   | "found.unit"
   | "income.territory"
   | "conquest.loot"
-  | "courtship.gift";
+  | "courtship.gift"
+  | "family.gift"
+  | "family.festival";
 
 export interface LedgerEntry {
   when: Clock;
@@ -351,6 +363,10 @@ export interface GameState {
   family: FamilyMember[];
   /** 진행 중인 구애. 동시에 1건(T39). */
   courtship: Courtship | null;
+  /** 가문 축제(T41). 켜 두면 계절 끝마다 연다. 없으면 꺼짐. */
+  festival?: boolean;
+  /** 군주가 연속으로 원정에 나가 있던 계절 수(T41 방치). 없으면 0. */
+  awaySeasons?: number;
   /** 진행 안내(캠페인 도입 4절). 없으면 아무것도 보지 않았고 켜져 있다. */
   guide?: GuideState;
 }
