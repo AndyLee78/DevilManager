@@ -100,12 +100,12 @@ export function buildUnit(
     const unitBase =
       unit.stats?.[stat] ??
       (mains.has(stat) ? unit.ability : unit.ability * balance.unit.offStatMult);
+    // 데이터 명세 9.1: 장군 stats에 값이 있으면 그대로 쓴다. 빠진 능력은 부대와 같이 1단계 규칙. Q-003
     const gStat =
       general === undefined || generalMains === undefined
         ? 0
-        : generalMains.has(stat)
-          ? general.ability
-          : general.ability * balance.unit.offStatMult;
+        : (general.stats?.[stat] ??
+          (generalMains.has(stat) ? general.ability : general.ability * balance.unit.offStatMult));
     const base =
       general === undefined
         ? unitBase
