@@ -13,6 +13,8 @@ import type { GameState } from "@game/types";
  * tests/fixtures/saves/v2-demon.json은 3단계 코드(main ac78432)로 seed 3을 「속국 위주」 방침으로
  * 24계절 돌린 세이브다(7년 봄, 악마, 속국 3, 반란 1 대기). v2-demon.next.json은 같은 코드로 그 세이브를
  * 같은 방침으로 2계절 더 돌린 결과의 일부다. 마이그레이션 뒤에도 같아야 한다.
+ * v2-demon.next.json은 4단계 수정(돌아온 주둔 부대와 공성 이탈 부대로 출전 편성의 빈 칸을 채움)으로
+ * 다시 뽑았다. 3단계 코드는 반란으로 독립한 영지의 주둔 부대가 돌아와도 편성에 넣지 않아 10칸으로 싸웠다.
  */
 
 const content = loadContent();

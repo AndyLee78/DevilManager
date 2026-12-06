@@ -18,7 +18,7 @@ import { arriveScouts, confirmScout, expeditionDecay, fieldSighting } from "./in
 import { applyGeneralDeaths, rollAwakenings, tickAdaptation } from "./generals";
 import { assignPortraits } from "./portraits";
 import { dungeonDef, isAdjacent, isTerritory, mapNodeOf, remnantKingdom } from "./territory";
-import { garrisonOf, suppressRemnant } from "./vassal";
+import { garrisonOf, refillFormation, suppressRemnant } from "./vassal";
 import { interruptCourtship } from "./courtship";
 import { familyAuras, startMoraleBonus } from "./family";
 import { addNews } from "./news";
@@ -342,6 +342,15 @@ export function advanceWeek(
     } else if (e.phase === "return") {
       e.phase = "done";
       e.weeksLeftInPhase = 0;
+      // 공성 편성은 야전에서 이탈한 부대가 빠져 있다. 돌아오면 빈 칸을 다시 채우고,
+      // 남은 이탈 부대는 예비대 상한까지 예비대로 돌린다.
+      refillFormation(next, content);
+      const f = next.player.formation;
+      const placed = new Set([...Object.values(f.cells), ...f.reserves]);
+      for (const id of e.siege?.playerOut ?? []) {
+        if (f.reserves.length >= content.balance.substitution.maxReserves) break;
+        if (!placed.has(id) && garrisonOf(next, id) === undefined) f.reserves.push(id);
+      }
     }
   }
   return ok(next);

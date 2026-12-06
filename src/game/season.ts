@@ -15,7 +15,7 @@ import { marry } from "./marriage";
 import { yearlyBirths } from "./birth";
 import { yearlyEducation } from "./education";
 import { isRuined, territoryIncome } from "./territory";
-import { garrisonedUnits, garrisonOf, rollRemnants, settleUnrest } from "./vassal";
+import { garrisonedUnits, garrisonOf, refillFormation, rollRemnants, settleUnrest } from "./vassal";
 import { fail, ok, type Result } from "./result";
 import type {
   Clock,
@@ -323,6 +323,9 @@ export function endSeason(state: GameState, content: Content): GameState {
   if (next.expedition !== null && next.expedition.phase === "done") {
     next.expedition = null;
   }
+  // 나가 있는 원정이 없으면 출전 편성의 빈 칸을 채운다. 공성에서 돌아온 편성이 11칸이 안 된 채
+  // 저장된 세이브(이 수정 전)도 여기서 낫는다.
+  if (next.expedition === null) refillFormation(next, content);
   const crossing = next.expedition !== null && next.expedition.phase !== "done";
   if (crossing) {
     next.expedition!.crossedSeason = true;
