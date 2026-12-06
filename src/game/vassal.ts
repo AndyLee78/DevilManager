@@ -41,8 +41,9 @@ export function garrisonedUnits(state: GameState): Set<string> {
  * 빈 칸은 이번에 빠진 칸, 그다음 지금 편성의 전술(classifyTactic) 칸 중 비어 있는 칸을
  * 전술 순서대로 본다. 앞서 주둔으로 비어 있던 칸도 주둔을 풀면 다시 찬다. 모두 합쳐 11칸까지.
  * 칸마다 적성이 가장 높은 부대, 같으면 연대가 높은 부대. state를 직접 바꾼다.
+ * 공성 편성(이탈 부대가 빠져 11칸이 안 될 수 있다)으로 돌아온 원정 뒤에도 쓴다(expedition.ts).
  */
-function refillFormation(state: GameState, content: Content): void {
+export function refillFormation(state: GameState, content: Content): void {
   const out = garrisonedUnits(state);
   const f = state.player.formation;
   const cells: Partial<Record<CellId, string>> = {};

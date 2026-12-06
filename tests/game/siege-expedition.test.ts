@@ -16,6 +16,7 @@ import { atRank } from "@game/levels";
 import { newGame } from "@game/newGame";
 import type { Result } from "@game/result";
 import { parseSave, serializeGame, shouldAutosave } from "@game/save";
+import { endSeason } from "@game/season";
 import type { GameState, RankId } from "@game/types";
 
 /** 3단계 T31: 원정에 공성 붙이기. 기획서 4.3, 13.4.1절. */
@@ -223,6 +224,38 @@ describe("원정에 공성 붙이기 (작업 지시서 T31)", () => {
       ok: false,
       error: "siegeNoScout",
     });
+  });
+
+  it("이탈 부대 때문에 공성 편성이 11칸이 안 되어도, 돌아오면 출전 편성이 다시 11칸이다", () => {
+    const s0 = arrive("demon");
+    // 예비대(3)보다 많은 부대가 이탈해 공성 편성이 10칸이 된다.
+    const pOut = playerCells(s0).slice(0, 4);
+    let s = must(resolveExpeditionBattle(s0, fake("a", "rout", pOut), content));
+    expect(playerCells(s)).toHaveLength(10);
+    s = must(advanceWeek(s, "retreat", content));
+    while (s.expedition!.phase !== "done") s = must(advanceWeek(s, "continue", content));
+    expect(playerCells(s)).toHaveLength(11);
+    // 이탈한 4개는 빈 칸 하나와 예비대(상한까지)로 돌아온다.
+    for (const id of pOut)
+      expect([...playerCells(s), ...s.player.formation.reserves]).toContain(id);
+    // 다음 원정을 지금 편성 그대로 선포할 수 있다(같은 계절이라 다른 왕국).
+    const next = declareExpedition(
+      { ...s, decisionsLeft: 3 },
+      { kind: "kingdom", id: "bern" },
+      playerCells(s),
+      s.player.formation.reserves,
+      content,
+    );
+    expect(next.ok ? "ok" : next.error).toBe("ok");
+  });
+
+  it("이 수정 전에 11칸이 안 된 채 저장된 편성은 원정이 없는 계절 끝에 다시 찬다", () => {
+    const s = atRank(newGame(3, content), "demon", content);
+    const cells = { ...s.player.formation.cells };
+    delete cells[Object.keys(cells)[0] as keyof typeof cells];
+    const broken = { ...s, player: { ...s.player, formation: { cells, reserves: [] } } };
+    expect(playerCells(broken)).toHaveLength(10);
+    expect(playerCells(endSeason(broken, content))).toHaveLength(11);
   });
 
   it("배상받고 회군하면 흉마귀의 야전 승리와 같다", () => {
