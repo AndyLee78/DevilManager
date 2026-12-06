@@ -7,6 +7,7 @@ import { drillLimit } from "@game/season";
 import type { DrillPolicy, GameState, UnitState } from "@game/types";
 import { activeGenerals } from "@game/generals";
 import { generalAbility, unitAbility } from "@game/units";
+import { Portrait } from "@ui/theme/Portrait";
 import { MenuItem, Win } from "@ui/theme/Win";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 
@@ -128,6 +129,7 @@ function UnitDetail({ game, unit }: { game: GameState; unit: UnitState }) {
                 assignGeneral(unit.id, g.id);
               }}
             >
+              <Portrait id={g.portraitId} />
               {t("ui.barracks.generalOption", {
                 name: g.name,
                 ability: Math.round(generalAbility(g, content)),

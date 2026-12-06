@@ -132,6 +132,7 @@ export function projectReport(
     generals: activeGenerals(kingdom.generals).map((g) => ({
       name: g.name,
       abilityBand: band(generalAbility(g, content), width),
+      ...(g.portraitId === undefined ? {} : { portraitId: g.portraitId }),
     })),
     usualTactic: usualTactic(kingdom, content),
   };

@@ -1,0 +1,1926 @@
+[
+  {
+    "id": "portrait.general.0001",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "20s",
+    "culture": ["knight"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0002",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["knight"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0003",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["knight"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0004",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "20s",
+    "culture": ["knight"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0005",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "40s",
+    "culture": ["knight"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0006",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "20s",
+    "culture": ["knight"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0007",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "20s",
+    "culture": ["knight"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0008",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "40s",
+    "culture": ["knight"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0009",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["knight"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0010",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["knight"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0011",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["arcane"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0012",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "20s",
+    "culture": ["arcane"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0013",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "20s",
+    "culture": ["arcane"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0014",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["arcane"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0015",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "40s",
+    "culture": ["arcane"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0016",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "20s",
+    "culture": ["arcane"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0017",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["arcane"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0018",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "40s",
+    "culture": ["arcane"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0019",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "20s",
+    "culture": ["arcane"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0020",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["arcane"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0021",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "20s",
+    "culture": ["horse"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0022",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["horse"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0023",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "40s",
+    "culture": ["horse"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0024",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "20s",
+    "culture": ["horse"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0025",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["horse"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0026",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "20s",
+    "culture": ["horse"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0027",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "20s",
+    "culture": ["horse"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0028",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "40s",
+    "culture": ["horse"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0029",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["horse"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0030",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["horse"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0031",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["sea"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0032",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "20s",
+    "culture": ["sea"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0033",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "20s",
+    "culture": ["sea"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0034",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["sea"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0035",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "40s",
+    "culture": ["sea"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0036",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "20s",
+    "culture": ["sea"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0037",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["sea"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0038",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "40s",
+    "culture": ["sea"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0039",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "20s",
+    "culture": ["sea"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0040",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["sea"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0041",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "40s",
+    "culture": ["theocracy"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0042",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "20s",
+    "culture": ["theocracy"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0043",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "20s",
+    "culture": ["theocracy"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0044",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["theocracy"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0045",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["theocracy"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0046",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "20s",
+    "culture": ["theocracy"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0047",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["theocracy"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0048",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "40s",
+    "culture": ["theocracy"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0049",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "20s",
+    "culture": ["theocracy"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0050",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["theocracy"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0051",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["merchant"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0052",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "20s",
+    "culture": ["merchant"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0053",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "20s",
+    "culture": ["merchant"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0054",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["merchant"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0055",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "40s",
+    "culture": ["merchant"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0056",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "20s",
+    "culture": ["merchant"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0057",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["merchant"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0058",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "40s",
+    "culture": ["merchant"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0059",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "20s",
+    "culture": ["merchant"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0060",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["merchant"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0061",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "40s",
+    "culture": ["mountain"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0062",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["mountain"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0063",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "20s",
+    "culture": ["mountain"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0064",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "20s",
+    "culture": ["mountain"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0065",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["mountain"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0066",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "20s",
+    "culture": ["mountain"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0067",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["mountain"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0068",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "40s",
+    "culture": ["mountain"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0069",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "20s",
+    "culture": ["mountain"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0070",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["mountain"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0071",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "20s",
+    "culture": ["knight"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0072",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "20s",
+    "culture": ["knight"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0073",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "20s",
+    "culture": ["knight"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0074",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "20s",
+    "culture": ["knight"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0075",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["knight"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0076",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["knight"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0077",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["knight"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0078",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["knight"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0079",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "40s",
+    "culture": ["knight"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0080",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "40s",
+    "culture": ["knight"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0081",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "20s",
+    "culture": ["arcane"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0082",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "20s",
+    "culture": ["arcane"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0083",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "20s",
+    "culture": ["arcane"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0084",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "20s",
+    "culture": ["arcane"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0085",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["arcane"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0086",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["arcane"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0087",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["arcane"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0088",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["arcane"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0089",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "40s",
+    "culture": ["arcane"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0090",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "40s",
+    "culture": ["arcane"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0091",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "20s",
+    "culture": ["horse"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0092",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "20s",
+    "culture": ["horse"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0093",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "20s",
+    "culture": ["horse"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0094",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "20s",
+    "culture": ["horse"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0095",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["horse"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0096",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["horse"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0097",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["horse"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0098",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["horse"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0099",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "40s",
+    "culture": ["horse"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0100",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "40s",
+    "culture": ["horse"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0101",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "20s",
+    "culture": ["sea"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0102",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "20s",
+    "culture": ["sea"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0103",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "20s",
+    "culture": ["sea"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0104",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "20s",
+    "culture": ["sea"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0105",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["sea"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0106",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["sea"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0107",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["sea"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0108",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["sea"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0109",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "40s",
+    "culture": ["sea"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0110",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "40s",
+    "culture": ["sea"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0111",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "20s",
+    "culture": ["theocracy"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0112",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "20s",
+    "culture": ["theocracy"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0113",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "20s",
+    "culture": ["theocracy"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0114",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "20s",
+    "culture": ["theocracy"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0115",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["theocracy"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0116",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["theocracy"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0117",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["theocracy"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0118",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["theocracy"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0119",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "40s",
+    "culture": ["theocracy"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0120",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "40s",
+    "culture": ["theocracy"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0121",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "20s",
+    "culture": ["merchant"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0122",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "20s",
+    "culture": ["merchant"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0123",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "20s",
+    "culture": ["merchant"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0124",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "20s",
+    "culture": ["merchant"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0125",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["merchant"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0126",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["merchant"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0127",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["merchant"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0128",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["merchant"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0129",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "40s",
+    "culture": ["merchant"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0130",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "40s",
+    "culture": ["merchant"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0131",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "20s",
+    "culture": ["mountain"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0132",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "20s",
+    "culture": ["mountain"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0133",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "20s",
+    "culture": ["mountain"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0134",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "20s",
+    "culture": ["mountain"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0135",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["mountain"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0136",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["mountain"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0137",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["mountain"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0138",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["mountain"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0139",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "40s",
+    "culture": ["mountain"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0140",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "40s",
+    "culture": ["mountain"],
+    "race": "human"
+  },
+  {
+    "id": "portrait.general.0141",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "20s",
+    "culture": ["knight"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0142",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "20s",
+    "culture": ["knight"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0143",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "20s",
+    "culture": ["knight"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0144",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "20s",
+    "culture": ["knight"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0145",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["knight"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0146",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["knight"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0147",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["knight"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0148",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "40s",
+    "culture": ["knight"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0149",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "40s",
+    "culture": ["knight"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0150",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "20s",
+    "culture": ["arcane"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0151",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "20s",
+    "culture": ["arcane"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0152",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "20s",
+    "culture": ["arcane"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0153",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["arcane"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0154",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["arcane"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0155",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["arcane"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0156",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "40s",
+    "culture": ["arcane"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0157",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "40s",
+    "culture": ["arcane"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0158",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "20s",
+    "culture": ["horse"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0159",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "20s",
+    "culture": ["horse"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0160",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "20s",
+    "culture": ["horse"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0161",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "20s",
+    "culture": ["horse"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0162",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["horse"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0163",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["horse"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0164",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["horse"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0165",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "40s",
+    "culture": ["horse"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0166",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "40s",
+    "culture": ["horse"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0167",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "20s",
+    "culture": ["sea"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0168",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "20s",
+    "culture": ["sea"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0169",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "20s",
+    "culture": ["sea"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0170",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "20s",
+    "culture": ["sea"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0171",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["sea"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0172",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["sea"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0173",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["sea"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0174",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "40s",
+    "culture": ["sea"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0175",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "40s",
+    "culture": ["sea"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0176",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "20s",
+    "culture": ["theocracy"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0177",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "20s",
+    "culture": ["theocracy"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0178",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "20s",
+    "culture": ["theocracy"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0179",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["theocracy"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0180",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["theocracy"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0181",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["theocracy"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0182",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "40s",
+    "culture": ["theocracy"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0183",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "40s",
+    "culture": ["theocracy"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0184",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "20s",
+    "culture": ["merchant"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0185",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "20s",
+    "culture": ["merchant"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0186",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "20s",
+    "culture": ["merchant"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0187",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["merchant"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0188",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["merchant"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0189",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["merchant"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0190",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "40s",
+    "culture": ["merchant"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0191",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "40s",
+    "culture": ["merchant"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0192",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "20s",
+    "culture": ["mountain"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0193",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "20s",
+    "culture": ["mountain"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0194",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "20s",
+    "culture": ["mountain"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0195",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["mountain"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0196",
+    "pool": "general",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["mountain"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0197",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["mountain"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0198",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["mountain"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0199",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["mountain"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.general.0200",
+    "pool": "general",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["mountain"],
+    "race": "half-demon"
+  },
+  {
+    "id": "portrait.demon.0001",
+    "pool": "demon",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["ember"],
+    "race": "demon",
+    "role": "retainer"
+  },
+  {
+    "id": "portrait.demon.0002",
+    "pool": "demon",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["ember"],
+    "race": "demon",
+    "role": "retainer"
+  },
+  {
+    "id": "portrait.demon.0003",
+    "pool": "demon",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["ironhorn"],
+    "race": "demon",
+    "role": "retainer"
+  },
+  {
+    "id": "portrait.demon.0004",
+    "pool": "demon",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["ironhorn"],
+    "race": "demon",
+    "role": "retainer"
+  },
+  {
+    "id": "portrait.demon.0005",
+    "pool": "demon",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["shadow"],
+    "race": "demon",
+    "role": "retainer"
+  },
+  {
+    "id": "portrait.demon.0006",
+    "pool": "demon",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["shadow"],
+    "race": "demon",
+    "role": "retainer"
+  },
+  {
+    "id": "portrait.demon.0007",
+    "pool": "demon",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["windmane"],
+    "race": "demon",
+    "role": "retainer"
+  },
+  {
+    "id": "portrait.demon.0008",
+    "pool": "demon",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["windmane"],
+    "race": "demon",
+    "role": "retainer"
+  },
+  {
+    "id": "portrait.demon.0009",
+    "pool": "demon",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["ember"],
+    "race": "demon",
+    "role": "lord"
+  },
+  {
+    "id": "portrait.demon.0010",
+    "pool": "demon",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["ember"],
+    "race": "demon",
+    "role": "lord"
+  },
+  {
+    "id": "portrait.demon.0011",
+    "pool": "demon",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["ember"],
+    "race": "demon",
+    "role": "lord"
+  },
+  {
+    "id": "portrait.demon.0012",
+    "pool": "demon",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["ember"],
+    "race": "demon",
+    "role": "lord"
+  },
+  {
+    "id": "portrait.demon.0013",
+    "pool": "demon",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["ember"],
+    "race": "demon",
+    "role": "lord"
+  },
+  {
+    "id": "portrait.demon.0014",
+    "pool": "demon",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["ember"],
+    "race": "demon",
+    "role": "lord"
+  },
+  {
+    "id": "portrait.demon.0015",
+    "pool": "demon",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["ember"],
+    "race": "demon",
+    "role": "lord"
+  },
+  {
+    "id": "portrait.demon.0016",
+    "pool": "demon",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["ironhorn"],
+    "race": "demon",
+    "role": "lord"
+  },
+  {
+    "id": "portrait.demon.0017",
+    "pool": "demon",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["ironhorn"],
+    "race": "demon",
+    "role": "lord"
+  },
+  {
+    "id": "portrait.demon.0018",
+    "pool": "demon",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["ironhorn"],
+    "race": "demon",
+    "role": "lord"
+  },
+  {
+    "id": "portrait.demon.0019",
+    "pool": "demon",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["ironhorn"],
+    "race": "demon",
+    "role": "lord"
+  },
+  {
+    "id": "portrait.demon.0020",
+    "pool": "demon",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["ironhorn"],
+    "race": "demon",
+    "role": "lord"
+  },
+  {
+    "id": "portrait.demon.0021",
+    "pool": "demon",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["ironhorn"],
+    "race": "demon",
+    "role": "lord"
+  },
+  {
+    "id": "portrait.demon.0022",
+    "pool": "demon",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["ironhorn"],
+    "race": "demon",
+    "role": "lord"
+  },
+  {
+    "id": "portrait.demon.0023",
+    "pool": "demon",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["shadow"],
+    "race": "demon",
+    "role": "lord"
+  },
+  {
+    "id": "portrait.demon.0024",
+    "pool": "demon",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["shadow"],
+    "race": "demon",
+    "role": "lord"
+  },
+  {
+    "id": "portrait.demon.0025",
+    "pool": "demon",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["shadow"],
+    "race": "demon",
+    "role": "lord"
+  },
+  {
+    "id": "portrait.demon.0026",
+    "pool": "demon",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["shadow"],
+    "race": "demon",
+    "role": "lord"
+  },
+  {
+    "id": "portrait.demon.0027",
+    "pool": "demon",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["shadow"],
+    "race": "demon",
+    "role": "lord"
+  },
+  {
+    "id": "portrait.demon.0028",
+    "pool": "demon",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["shadow"],
+    "race": "demon",
+    "role": "lord"
+  },
+  {
+    "id": "portrait.demon.0029",
+    "pool": "demon",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["shadow"],
+    "race": "demon",
+    "role": "lord"
+  },
+  {
+    "id": "portrait.demon.0030",
+    "pool": "demon",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["windmane"],
+    "race": "demon",
+    "role": "lord"
+  },
+  {
+    "id": "portrait.demon.0031",
+    "pool": "demon",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["windmane"],
+    "race": "demon",
+    "role": "lord"
+  },
+  {
+    "id": "portrait.demon.0032",
+    "pool": "demon",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["windmane"],
+    "race": "demon",
+    "role": "lord"
+  },
+  {
+    "id": "portrait.demon.0033",
+    "pool": "demon",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["windmane"],
+    "race": "demon",
+    "role": "lord"
+  },
+  {
+    "id": "portrait.demon.0034",
+    "pool": "demon",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["windmane"],
+    "race": "demon",
+    "role": "lord"
+  },
+  {
+    "id": "portrait.demon.0035",
+    "pool": "demon",
+    "sex": "f",
+    "ageBand": "30s",
+    "culture": ["windmane"],
+    "race": "demon",
+    "role": "lord"
+  },
+  {
+    "id": "portrait.demon.0036",
+    "pool": "demon",
+    "sex": "m",
+    "ageBand": "30s",
+    "culture": ["windmane"],
+    "race": "demon",
+    "role": "lord"
+  }
+]

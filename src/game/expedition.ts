@@ -16,6 +16,7 @@ import { expeditionMembers } from "./expeditionRoster";
 import { assignFormation, TACTIC_IDS, unitAptitude } from "./formation";
 import { arriveScouts, confirmScout, expeditionDecay, fieldSighting } from "./intel";
 import { applyGeneralDeaths, rollAwakenings, tickAdaptation } from "./generals";
+import { assignPortraits } from "./portraits";
 import { kingdomContext, onDeclared, weeklyShift } from "./kingdomAi";
 import { canSiege, canWar, currentRank, frontierOpen, gainXp, withRankBonus } from "./levels";
 import { fail, ok, type Result } from "./result";
@@ -738,6 +739,7 @@ export function resolveExpeditionBattle(
         `${siege ? "awakenSiege" : "awaken"}:${c.year}.${c.season}.${c.week}`,
       ),
     );
+    assignPortraits(next, content);
   }
 
   if (!siege) {

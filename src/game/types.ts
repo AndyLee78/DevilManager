@@ -31,6 +31,8 @@ export interface GeneralState {
   /** 0이면 적응 끝. */
   adaptWeeksLeft: number;
   retired: boolean;
+  /** 초상 id(portraits.json). 한 번 붙으면 바뀌지 않는다. 기획서 24.3절. */
+  portraitId?: string;
 }
 
 export interface UnitState {
@@ -97,7 +99,7 @@ export interface ReportL1 {
 export interface ReportL2 extends Omit<ReportL1, "level"> {
   level: 2;
   units: { name: string; troop: TroopId; cohesionBand: Band }[];
-  generals: { name: string; abilityBand: Band }[];
+  generals: { name: string; abilityBand: Band; portraitId?: string }[];
   usualTactic: TacticId;
 }
 

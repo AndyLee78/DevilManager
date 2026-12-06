@@ -10,6 +10,7 @@ import type {
   ReportL4,
   ReportView,
 } from "@game/types";
+import { Portrait } from "@ui/theme/Portrait";
 import { Win } from "@ui/theme/Win";
 import { clockText } from "./format";
 
@@ -202,6 +203,7 @@ function GeneralList({ view }: { view: AtLeast2 }) {
       <span className="dim">{t("ui.report.generals")}</span>{" "}
       {view.generals.map((g) => (
         <span key={g.name} className="general-chip">
+          <Portrait id={g.portraitId} />
           <span className="gold">{g.name}</span>{" "}
           <span className="tiny dim">{range(g.abilityBand)}</span>
         </span>
