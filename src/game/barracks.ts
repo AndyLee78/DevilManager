@@ -1,5 +1,6 @@
 import type { Content } from "@content/schema";
 import { fail, ok, type Result } from "./result";
+import { awayOnExpedition } from "./expeditionRoster";
 import { startAdaptation } from "./generals";
 import { generalSlots } from "./levels";
 import type { GameState } from "./types";
@@ -11,13 +12,6 @@ import type { GameState } from "./types";
 
 /** 연대 눈금의 끝. 구조 상수다. */
 const COHESION_MAX = 100;
-
-function awayOnExpedition(state: GameState, unitId: string): boolean {
-  const e = state.expedition;
-  return (
-    e !== null && e.phase !== "done" && (e.units.includes(unitId) || e.reserves.includes(unitId))
-  );
-}
 
 /**
  * 장군을 부대에 배속하거나(generalId) 떼어 낸다(null).

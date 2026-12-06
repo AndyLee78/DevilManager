@@ -1,5 +1,5 @@
 import type { Content } from "@content/schema";
-import type { FallenGeneral, Row } from "@engine/battle/types";
+import type { FallenGeneral, Row, Side } from "@engine/battle/types";
 import type { Rng } from "@engine/rng";
 import { generalSlots } from "./levels";
 import { createNameBook, demonName } from "./names";
@@ -94,19 +94,20 @@ export function tickAdaptation(
 
 /**
  * 전투에서 쓰러진 장군 중 엔진이 사망으로 굴린 장군(diedRoll)을 지운다. 그 부대의 연대 −30(기획서 7장 표).
- * 플레이어는 진영 a, 왕국은 b다. 던전 장군은 상태에 없으므로 건너뛴다.
+ * 플레이어는 진영 playerSide(야전 a, 공성 b), 왕국은 그 반대다. 던전 장군은 상태에 없으므로 건너뛴다.
  */
 export function applyGeneralDeaths(
   state: GameState,
   fallen: readonly FallenGeneral[],
   kingdomId: string | undefined,
   content: Content,
+  playerSide: Side = "a",
 ): void {
   const coh = content.campaign.roster.generalDeathCoh;
   for (const f of fallen) {
     if (f.diedRoll !== true) continue;
     const side =
-      f.side === "a"
+      f.side === playerSide
         ? state.player
         : kingdomId === undefined
           ? undefined

@@ -300,3 +300,36 @@ export function confirmScout(
   next.rngState = rng.getState();
   return ok(next);
 }
+
+/** 야전에서 본 적 부대 목록의 리포트 등급(기획서 13.4.1, 작업 지시서 T31). */
+const FIELD_SIGHTING_LEVEL: IntelLevel = 2;
+
+/**
+ * 공성 직전에는 확인 정찰을 할 수 없다. 대신 야전에서 본 적 부대 목록이 등급 2로 리포트에 남는다(T31).
+ * seen: 야전에서 본 왕국 부대 id. state를 직접 바꾼다. 등급 2 투영은 rng를 쓰지 않지만,
+ * 형식을 맞추려 게임 rng에서 갈라 쓰고 게임 rng는 그대로다.
+ */
+export function fieldSighting(
+  state: GameState,
+  kingdomId: string,
+  seen: readonly string[],
+  content: Content,
+): void {
+  const kingdom = state.kingdoms[kingdomId];
+  if (kingdom === undefined) return;
+  const ids = new Set(seen);
+  const view = { ...kingdom, units: kingdom.units.filter((u) => ids.has(u.id)) };
+  state.intel[kingdomId] = {
+    kingdomId,
+    level: FIELD_SIGHTING_LEVEL,
+    takenAt: { ...state.clock },
+    takenLevel: FIELD_SIGHTING_LEVEL,
+    detected: false,
+    snapshot: projectReport(
+      view,
+      FIELD_SIGHTING_LEVEL,
+      content,
+      createRng(state.rngState).fork(`sighting:${kingdomId}`),
+    ),
+  };
+}

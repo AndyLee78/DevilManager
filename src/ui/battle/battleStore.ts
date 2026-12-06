@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { loadContent } from "@content/load";
 import { isFinished, startBattle as engineStart, stepRound } from "@engine/battle/simulate";
 import type {
+  BattleEvent,
   BattleInput,
   BattleResult,
   BattleSession,
@@ -39,6 +40,11 @@ export interface SubTarget {
 interface BattleState {
   phase: BattlePhase;
   session: BattleSession | null;
+  /**
+   * 플레이어가 선 엔진 진영. 공성(3단계 T31)은 수비가 a라서 플레이어가 b다.
+   * b면 화면만 좌우를 뒤집어 플레이어를 늘 왼쪽(아군)에 보인다. displayUnits·timeline·subTarget은 화면 진영이다.
+   */
+  playerSide: Side;
   displayUnits: UnitSnapshot[];
   timeline: BattleTimeline | null;
   scene: SceneKind | null;
@@ -60,8 +66,8 @@ interface BattleState {
   }) => void;
   /** 실험실처럼 군대·시드·콘텐츠를 직접 넘겨 한 전투를 연다. */
   beginFromInput: (args: { input: BattleInput; seed: number; content: Content }) => void;
-  /** 이미 연 세션을 재생한다(2단계 원정: startExpeditionBattle이 연다). */
-  beginFromSession: (session: BattleSession) => void;
+  /** 이미 연 세션을 재생한다(2단계 원정: startExpeditionBattle이 연다). 공성이면 playerSide가 b다. */
+  beginFromSession: (session: BattleSession, playerSide?: Side) => void;
   setWatchMode: (mode: WatchMode) => void;
   setSpeed: (speed: PlaybackSpeed) => void;
   togglePause: () => void;
@@ -127,6 +133,38 @@ function buildInput(args: {
     },
     recordEvents: true,
   };
+}
+
+function flipSide(side: Side): Side {
+  return side === "a" ? "b" : "a";
+}
+
+/** 화면 진영으로 바꾼 부대 스냅숏. mirror면 a와 b를 바꾼다. */
+function viewUnits(units: UnitSnapshot[], mirror: boolean): UnitSnapshot[] {
+  return mirror ? units.map((u) => ({ ...u, side: flipSide(u.side) })) : units;
+}
+
+/** 화면 진영으로 바꾼 이벤트. 부대 id로만 가리키는 이벤트는 그대로다. */
+function viewEvents(events: BattleEvent[], mirror: boolean): BattleEvent[] {
+  if (!mirror) return events;
+  return events.map((e): BattleEvent => {
+    switch (e.t) {
+      case "duel":
+        return {
+          ...e,
+          a: e.b,
+          b: e.a,
+          exchanges: e.exchanges.map((x) => ({ aHp: x.bHp, bHp: x.aHp })),
+          result: e.result === "aWin" ? "bWin" : e.result === "bWin" ? "aWin" : "draw",
+        };
+      case "sub":
+        return { ...e, side: flipSide(e.side) };
+      case "end":
+        return { ...e, winner: flipSide(e.winner) };
+      default:
+        return e;
+    }
+  });
 }
 
 function eventsForRound(session: BattleSession, round: number) {
@@ -201,6 +239,7 @@ function runToEnd(session: BattleSession, orders: RoundOrders): void {
 export const useBattleStore = create<BattleState>((set, get) => ({
   phase: "idle",
   session: null,
+  playerSide: "a",
   displayUnits: [],
   timeline: null,
   scene: null,
@@ -227,14 +266,16 @@ export const useBattleStore = create<BattleState>((set, get) => ({
     get().beginFromSession(engineStart(input, battleContent, createRng(seed)));
   },
 
-  beginFromSession(session) {
+  beginFromSession(session, playerSide = "a") {
+    const mirror = playerSide === "b";
     const units = snapshotUnits(session.units);
 
     if (get().watchMode === "result") {
       runToEnd(session, {});
       set({
         session,
-        displayUnits: snapshotUnits(session.units),
+        playerSide,
+        displayUnits: viewUnits(snapshotUnits(session.units), mirror),
         timeline: null,
         scene: null,
         timeMs: 0,
@@ -248,10 +289,15 @@ export const useBattleStore = create<BattleState>((set, get) => ({
       return;
     }
 
-    const timeline = buildRoundTimeline(0, eventsForRound(session, 0), units);
+    const timeline = buildRoundTimeline(
+      0,
+      viewEvents(eventsForRound(session, 0), mirror),
+      viewUnits(units, mirror),
+    );
     set({
       session,
-      displayUnits: units,
+      playerSide,
+      displayUnits: viewUnits(units, mirror),
       timeline,
       scene: "duels",
       timeMs: 0,
@@ -288,8 +334,11 @@ export const useBattleStore = create<BattleState>((set, get) => ({
       set({ phase: "paused", intervening: false, subTarget: null });
     }
   },
-  selectSubTarget(side, cell) {
-    if (!get().intervening || side !== "a") {
+  selectSubTarget(shownSide, cell) {
+    const playerSide = get().playerSide;
+    // 화면에서 고른 진영을 엔진 진영으로 되돌린다. 교체는 플레이어 쪽만.
+    const side = playerSide === "b" ? flipSide(shownSide) : shownSide;
+    if (!get().intervening || side !== playerSide) {
       return;
     }
     const session = get().session;
@@ -386,8 +435,9 @@ export const useBattleStore = create<BattleState>((set, get) => ({
       return;
     }
 
+    const mirror = state.playerSide === "b";
     // Snap bars to session after the scene (matches 4× end-state requirement).
-    set({ displayUnits: snapshotUnits(session.units) });
+    set({ displayUnits: viewUnits(snapshotUnits(session.units), mirror) });
 
     if (state.scene === "duels") {
       const before = snapshotUnits(session.units);
@@ -396,12 +446,12 @@ export const useBattleStore = create<BattleState>((set, get) => ({
       const shown = withIncomingSubs(before, session, session.round);
       const timeline = buildRoundTimeline(
         session.round,
-        eventsForRound(session, session.round),
-        shown,
+        viewEvents(eventsForRound(session, session.round), mirror),
+        viewUnits(shown, mirror),
       );
       set({
         session,
-        displayUnits: shown,
+        displayUnits: viewUnits(shown, mirror),
         timeline,
         scene: "round",
         timeMs: 0,
@@ -423,7 +473,7 @@ export const useBattleStore = create<BattleState>((set, get) => ({
         phase: "finished",
         timeline: null,
         scene: null,
-        displayUnits: snapshotUnits(session.units),
+        displayUnits: viewUnits(snapshotUnits(session.units), mirror),
       });
       return;
     }
@@ -434,12 +484,12 @@ export const useBattleStore = create<BattleState>((set, get) => ({
     const shown = withIncomingSubs(before, session, session.round);
     const timeline = buildRoundTimeline(
       session.round,
-      eventsForRound(session, session.round),
-      shown,
+      viewEvents(eventsForRound(session, session.round), mirror),
+      viewUnits(shown, mirror),
     );
     set({
       session,
-      displayUnits: shown,
+      displayUnits: viewUnits(shown, mirror),
       timeline,
       scene: "round",
       timeMs: 0,
@@ -467,6 +517,7 @@ export const useBattleStore = create<BattleState>((set, get) => ({
     set({
       phase: "idle",
       session: null,
+      playerSide: "a",
       displayUnits: [],
       timeline: null,
       scene: null,
