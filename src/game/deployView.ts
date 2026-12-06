@@ -1,7 +1,8 @@
 import type { Content } from "@content/schema";
 import type { CellId, TroopId } from "@engine/battle/types";
 import type { FormationState, GameState, IntelLevel, ReportL2, TacticId, UnitState } from "./types";
-import { battlePending, siegeOptions } from "./expedition";
+import { battlePending, classifyTactic, siegeOptions } from "./expedition";
+import { defaultRebellionFormation } from "./vassal";
 import { activeGenerals } from "./generals";
 import { generalAbility, unitAbility } from "./units";
 
@@ -35,10 +36,13 @@ export type EnemyView =
     };
 
 export interface DeployView {
-  targetKind: "kingdom" | "dungeon";
+  /** rebellion: 반란 주둔 전투(3단계 T33). targetId는 그 속국. */
+  targetKind: "kingdom" | "dungeon" | "rebellion";
   targetId: string;
   /** 칸에 세울 부대 수. 야전은 11, 공성은 남은 부대가 적으면 그만큼(3단계 T31). */
   fieldSize: number;
+  /** 예비대 상한. 주둔 전투는 교체가 없어 0이다(기획서 19.1절 2번). */
+  maxReserves: number;
   /** 공성이면 성문 내구도와 성벽(경감 %). 기획서 13.4.1. */
   siege?: { gateHp: number; wall: number };
   /** 이 원정에 나온 부대(출전 + 예비). */
@@ -64,10 +68,9 @@ function deployUnit(u: UnitState, ability: number): DeployUnit {
   };
 }
 
-function enemyView(state: GameState): EnemyView {
-  const exp = state.expedition!;
-  if (exp.targetKind !== "kingdom") return { kind: "fog", level: 0 };
-  const report = state.intel[exp.targetId];
+function enemyView(state: GameState, kingdomId: string | undefined): EnemyView {
+  if (kingdomId === undefined) return { kind: "fog", level: 0 };
+  const report = state.intel[kingdomId];
   if (report === undefined) return { kind: "fog", level: 0 };
   const snap = report.snapshot;
   if (report.level >= SILHOUETTE_LEVEL && (snap.level === 3 || snap.level === 4)) {
@@ -92,8 +95,13 @@ function enemyView(state: GameState): EnemyView {
   return { kind: "fog", level: report.level };
 }
 
-/** 원정이 도착해 전투(야전 또는 공성)를 기다릴 때만 만든다. 아니면 undefined. */
+/**
+ * 원정이 도착해 전투(야전 또는 공성)를 기다리거나, 반란 주둔 전투를 기다릴 때만 만든다. 아니면 undefined.
+ * 주둔 전투가 먼저다(T33).
+ */
 export function deployView(state: GameState, content: Content): DeployView | undefined {
+  const rebellion = state.rebellions[0];
+  if (rebellion !== undefined) return rebellionView(state, rebellion.kingdomId, content);
   const exp = state.expedition;
   if (!battlePending(exp)) return undefined;
   const siege = exp!.phase === "siege";
@@ -108,6 +116,7 @@ export function deployView(state: GameState, content: Content): DeployView | und
     targetKind: exp!.targetKind,
     targetId: exp!.targetId,
     fieldSize: Math.min(SORTIE, pool.size),
+    maxReserves: content.balance.substitution.maxReserves,
     ...(opts === undefined ? {} : { siege: { gateHp: opts.gateHp, wall: opts.wall } }),
     pool: units.map((u) => deployUnit(u, unitAbility(u, content))),
     formation: { cells, reserves: exp!.reserves.filter((id) => pool.has(id)) },
@@ -116,6 +125,35 @@ export function deployView(state: GameState, content: Content): DeployView | und
       name: g.name,
       ability: generalAbility(g, content),
     })),
-    enemy: enemyView(state),
+    enemy: enemyView(state, exp!.targetKind === "kingdom" ? exp!.targetId : undefined),
+  };
+}
+
+/** 주둔 전투 배치: 주둔 부대만, 예비대 없이. 적은 그 속국의 리포트로 보인다. */
+function rebellionView(state: GameState, kingdomId: string, content: Content): DeployView {
+  const r = state.rebellions[0]!;
+  const garrison = new Set(state.territories[kingdomId]?.garrison ?? []);
+  const units = state.player.units.filter((u) => garrison.has(u.id));
+  const formation =
+    r.formation ??
+    defaultRebellionFormation(
+      state,
+      kingdomId,
+      classifyTactic(state.player.formation, content),
+      content,
+    );
+  return {
+    targetKind: "rebellion",
+    targetId: kingdomId,
+    fieldSize: Math.min(SORTIE, units.length),
+    maxReserves: 0,
+    pool: units.map((u) => deployUnit(u, unitAbility(u, content))),
+    formation,
+    generals: activeGenerals(state.player.generals).map((g) => ({
+      id: g.id,
+      name: g.name,
+      ability: generalAbility(g, content),
+    })),
+    enemy: enemyView(state, kingdomId),
   };
 }

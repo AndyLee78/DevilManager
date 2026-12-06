@@ -189,9 +189,40 @@
     "vassalTax": 0.5,
     "generalFate": { "surrender": 0.3, "exile": 0.4, "vanish": 0.3 },
     "surrenderLoyalty": 40,
-    "threat": { "ruin": 8, "vassal": 4 }
+    "threat": { "ruin": 8, "vassal": 4 },
+    "maxGarrison": 5
   },
   "threat": { "yearlyDecay": 5 },
+  "unrest": {
+    "base": 4,
+    "noGarrison": 10,
+    "garrisonStronger": -8,
+    "veteranArmy": 2,
+    "veteranArmyThreshold": 70,
+    "rebelThreshold": 70,
+    "rebelOffset": 60,
+    "suppressedUnrest": -30,
+    "suppressedRebelCoh": -10,
+    "lostGarrisonCoh": -5,
+    "spreadToNeighbors": 5,
+    "remnantYearly": 0.005,
+    "remnantIncomeMult": 0.5
+  },
+  "remnant": {
+    "army": {
+      "bossCell": "M4",
+      "units": [
+        { "cell": "F3", "troop": "shield", "ability": 45, "cohesion": 30 },
+        { "cell": "F5", "troop": "shield", "ability": 45, "cohesion": 30 },
+        { "cell": "M3", "troop": "priest", "ability": 44, "cohesion": 28 },
+        { "cell": "M4", "troop": "priest", "ability": 48, "cohesion": 35 },
+        { "cell": "M5", "troop": "priest", "ability": 44, "cohesion": 28 },
+        { "cell": "B3", "troop": "archer", "ability": 44, "cohesion": 28 },
+        { "cell": "B5", "troop": "archer", "ability": 44, "cohesion": 28 }
+      ]
+    },
+    "reward": { "tribute": 15 }
+  },
   "kingdomSizes": {
     "minor": {
       "units": [13, 14],

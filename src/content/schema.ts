@@ -170,6 +170,21 @@ export const cultureIdSchema = z.enum([
 ]);
 const kingdomSizeIdSchema = z.enum(["minor", "middle", "major"]);
 
+/** 던전 편성(dungeons.json의 army, campaign.remnant의 army). */
+const dungeonArmySchema = z.strictObject({
+  bossCell: cellIdSchema,
+  units: z
+    .array(
+      z.strictObject({
+        cell: cellIdSchema,
+        troop: troopIdSchema,
+        ability: z.number(),
+        cohesion: z.number(),
+      }),
+    )
+    .min(1),
+});
+
 const kingdomSizeSchema = z.strictObject({
   units: intRange,
   ability: intRange,
@@ -373,6 +388,32 @@ export const campaignSchema = z.strictObject({
       }),
     surrenderLoyalty: z.number(),
     threat: z.strictObject({ ruin: z.number(), vassal: z.number() }),
+    /** 속국당 주둔 부대 상한(3단계 T33, 기획서 18.1절 「주둔」). */
+    maxGarrison: z.number().int().min(0),
+  }),
+  /**
+   * 데이터 명세 9.3 unrest (3단계 T33). 기획서 19장 표의 3단계 항목과 19.1절.
+   * rebelThreshold 이상이면 (불만 − rebelOffset)% 확률로 반란. lostGarrisonCoh는 19.1절 4번의 「연대 −5」.
+   */
+  unrest: z.strictObject({
+    base: z.number(),
+    noGarrison: z.number(),
+    garrisonStronger: z.number(),
+    veteranArmy: z.number(),
+    veteranArmyThreshold: z.number(),
+    rebelThreshold: z.number(),
+    rebelOffset: z.number(),
+    suppressedUnrest: z.number(),
+    suppressedRebelCoh: z.number(),
+    lostGarrisonCoh: z.number(),
+    spreadToNeighbors: z.number(),
+    remnantYearly: z.number().min(0).max(1),
+    remnantIncomeMult: z.number().min(0).max(1),
+  }),
+  /** 잔당 던전의 틀(3단계 T33, 기획서 14장·26장 「잔당 1(틀)」). 멸망 영지마다 이 편성으로 생긴다. */
+  remnant: z.strictObject({
+    army: dungeonArmySchema,
+    reward: z.strictObject({ tribute: z.number() }),
   }),
   /** 데이터 명세 9.3 threat (3단계 T32). 해마다 봄에 위협도가 이만큼 줄어든다(기획서 21.1절). */
   threat: z.strictObject({ yearlyDecay: z.number() }),
@@ -417,20 +458,9 @@ export const kingdomsSchema = z.array(
 export const dungeonsSchema = z.array(
   z.strictObject({
     id: z.string().min(1),
-    kind: z.enum(["frontier", "supply"]),
-    army: z.strictObject({
-      bossCell: cellIdSchema,
-      units: z
-        .array(
-          z.strictObject({
-            cell: cellIdSchema,
-            troop: troopIdSchema,
-            ability: z.number(),
-            cohesion: z.number(),
-          }),
-        )
-        .min(1),
-    }),
+    /** remnant는 dungeons.json에 두지 않는다. 멸망 영지에 생기는 잔당 던전(campaign.remnant의 틀, T33). */
+    kind: z.enum(["frontier", "supply", "remnant"]),
+    army: dungeonArmySchema,
     reward: z.strictObject({ tribute: z.number() }),
     targetKingdom: z.string().min(1).optional(),
   }),

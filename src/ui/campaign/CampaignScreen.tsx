@@ -89,7 +89,9 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
     // 전투 중에는 띠와 탭을 숨긴다. 결과를 반영해야 원정 화면으로 돌아간다.
     return (
       <BattleScreen
-        backLabel={t("ui.result.applyReturn")}
+        backLabel={t(
+          game.rebellions.length > 0 ? "ui.result.applyRebellion" : "ui.result.applyReturn",
+        )}
         generalName={(id) =>
           game.player.generals.find((g) => g.id === id)?.name ?? t("ui.result.enemyGeneral")
         }

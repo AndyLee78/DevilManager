@@ -99,12 +99,20 @@ export interface MapNodeView {
   locked?: "rankNoWar" | "dungeonClosed" | "notAdjacent";
   /** 플레이어의 영지(T32). 원정 대상이 아니다. */
   territory?: "ruined" | "vassal";
+  /** 속국의 불만(0~100)과 주둔 부대 수(T33). */
+  unrest?: number;
+  garrison?: number;
+  /** 잔당 던전이면 그 멸망 영지의 왕국 id(T33). */
+  remnantOf?: string;
 }
 
 export interface MapView {
   nodes: MapNodeView[];
   edges: { a: string; b: string; weeks: number }[];
 }
+
+/** 잔당 던전 표시 위치: 영지 노드에서 이만큼(지도 %) 떨어진 곳. 화면 배치 상수다. */
+const REMNANT_OFFSET = { x: 6, y: 12 };
 
 export function mapView(state: GameState, content: Content): MapView {
   const war = canWar(state, content);
@@ -137,7 +145,32 @@ export function mapView(state: GameState, content: Content): MapView {
         dungeon?.lastRewardAt != null && sameSeason(dungeon.lastRewardAt, state.clock),
       ...(locked === undefined ? {} : { locked }),
       ...(territory === undefined ? {} : { territory }),
+      ...(territory === "vassal"
+        ? {
+            unrest: state.territories[n.id]!.unrest ?? 0,
+            garrison: state.territories[n.id]!.garrison.length,
+          }
+        : {}),
     };
   });
+  // 잔당 던전(T33): 그 멸망 영지 노드 곁에 붙는다. 길은 그 영지의 길이다.
+  for (const t of Object.values(state.territories).sort((a, b) =>
+    a.kingdomId.localeCompare(b.kingdomId),
+  )) {
+    if (t.remnantDungeonId === undefined) continue;
+    const at = content.map.nodes.find((n) => n.id === t.kingdomId)!;
+    const dungeon = state.dungeons[t.remnantDungeonId];
+    nodes.push({
+      id: t.remnantDungeonId,
+      kind: "dungeon",
+      x: Math.min(95, at.x + REMNANT_OFFSET.x),
+      y: Math.min(95, at.y + REMNANT_OFFSET.y),
+      weeks: shortestPath(t.kingdomId, content)?.weeks ?? 0,
+      foughtThisSeason: false,
+      rewardedThisSeason:
+        dungeon?.lastRewardAt != null && sameSeason(dungeon.lastRewardAt, state.clock),
+      remnantOf: t.kingdomId,
+    });
+  }
   return { nodes, edges: content.map.edges.map((e) => ({ ...e })) };
 }

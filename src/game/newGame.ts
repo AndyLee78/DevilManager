@@ -94,6 +94,7 @@ export function newGame(seed: number, content: Content): GameState {
     lord: { ...INITIAL_LORD },
     construction: null,
     territories: {},
+    rebellions: [],
   };
   assignPortraits(state, content);
   return state;

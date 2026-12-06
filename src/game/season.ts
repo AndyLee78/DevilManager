@@ -9,6 +9,7 @@ import { activeGenerals, ageAllGenerals, tickAdaptation } from "./generals";
 import { settleLevels } from "./levels";
 import { addNews, generateNews } from "./news";
 import { isRuined, territoryIncome } from "./territory";
+import { garrisonedUnits, garrisonOf, rollRemnants, settleUnrest } from "./vassal";
 import { fail, ok, type Result } from "./result";
 import type {
   Clock,
@@ -60,6 +61,7 @@ export function applyDecision(
   if (state.decisionsLeft <= 0) {
     return fail("noDecisionsLeft");
   }
+  if (state.rebellions.length > 0) return fail("rebellionPending");
   const next = clone(state);
   switch (decision.kind) {
     case "pass":
@@ -96,6 +98,8 @@ export function setDrill(
   if (unit === undefined) {
     return fail("unknownUnit");
   }
+  // 주둔 부대는 훈련 방침을 받지 않는다(기획서 18.1절 「주둔」, T33).
+  if (policy !== null && garrisonOf(state, unitId) !== undefined) return fail("garrisoned");
   if (policy !== null && unit.drill === null) {
     const used = state.player.units.filter((u) => u.drill !== null).length;
     if (used >= drillLimit(state, content)) {
@@ -206,7 +210,10 @@ export function endSeason(state: GameState, content: Content): GameState {
   }
 
   // 2. 훈련. 원정에 나간 주는 빼고.
+  // 주둔 부대는 훈련하지 않는다(T33).
+  const garrisoned = garrisonedUnits(next);
   for (const unit of next.player.units) {
+    if (garrisoned.has(unit.id)) continue;
     trainUnit(unit, weeks - (next.awayWeeks[unit.id] ?? 0), content);
   }
   // 2-1. 장군 적응(3단계 T29). 원정 중에 흐른 주는 passWeek가 이미 셌다. 남은 주를 센다.
@@ -238,6 +245,9 @@ export function endSeason(state: GameState, content: Content): GameState {
   rng.next();
   next.rngState = rng.getState();
 
+  // 4-1. 속국 불만·반란 판정(3단계 T33). 왕국 AI 다음, 소식 앞. 게임 rng는 그대로다.
+  settleUnrest(next, content);
+
   // 5. 소식. 다음 계절 시작에 들어온다.
   {
     const rng = createRng(next.rngState);
@@ -268,6 +278,8 @@ export function endSeason(state: GameState, content: Content): GameState {
     ageAllGenerals(next, content, createRng(next.rngState).fork(`aging:${next.clock.year}`));
     // 위협도는 해마다 봄에 줄어든다(3단계 T32, 기획서 21.1절). 0 아래로는 내려가지 않는다.
     next.lord.threat = Math.max(0, next.lord.threat - content.campaign.threat.yearlyDecay);
+    // 잔당(T33): 멸망 영지마다 해마다 한 번.
+    rollRemnants(next, content);
   }
   // 시설 완공(3단계 T30): 새 계절 0주에 올라간다.
   completeConstruction(next, content);

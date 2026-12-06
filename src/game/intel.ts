@@ -17,6 +17,7 @@ import type {
   ReportView,
   TacticId,
   Treasury,
+  UnitState,
 } from "./types";
 import { generalAbility, unitAbility } from "./units";
 
@@ -47,9 +48,16 @@ function band(value: number, width: number): Band {
 
 /** 전력 눈금: 출전 11개 부대 평균 「표시 능력 × 연대 계수」 / 10, 반올림, 1~10. 장군은 넣지 않는다. */
 export function powerGauge(kingdom: KingdomState, content: Content): number {
-  const c = content.balance.cohesion;
   const byId = new Map(kingdom.units.map((u) => [u.id, u]));
-  const fielded = Object.values(kingdom.formation.cells).map((id) => byId.get(id!)!);
+  return unitsGauge(
+    Object.values(kingdom.formation.cells).map((id) => byId.get(id!)!),
+    content,
+  );
+}
+
+/** 부대 묶음의 전력 눈금(powerGauge와 같은 식). 주둔 전력 눈금(3단계 T33)도 이것으로 잰다. */
+export function unitsGauge(fielded: readonly UnitState[], content: Content): number {
+  const c = content.balance.cohesion;
   if (fielded.length === 0) {
     return GAUGE_MIN;
   }

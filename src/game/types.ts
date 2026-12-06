@@ -70,6 +70,8 @@ export interface KingdomState {
   formation: FormationState;
   lastTactic: TacticId;
   supplyCutUntil?: Clock;
+  /** 속국이었다가 반란으로 독립한 적이 있다. 다시 점령하면 멸망만(기획서 19.1절 4번, T33). */
+  betrayed?: boolean;
 }
 
 /** 던전은 고정 편성(dungeons.json)이라 상태에는 보상 시점만 둔다(기획서 14장: 보상은 계절당 한 번). */
@@ -253,4 +255,14 @@ export interface GameState {
   lord: LordState;
   construction: ConstructionState | null;
   territories: Record<string, TerritoryState>;
+  /**
+   * 반란이 나 주둔 전투를 기다리는 속국(3단계 T33, 기획서 19.1절). 계절 끝에 생기고,
+   * 다 치르기 전에는 큰 결정·원정·계절 끝내기를 하지 않는다. formation은 플레이어가 고른 주둔 배치.
+   */
+  rebellions: RebellionState[];
+}
+
+export interface RebellionState {
+  kingdomId: string;
+  formation: FormationState | null;
 }

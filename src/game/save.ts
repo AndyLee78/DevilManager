@@ -103,6 +103,7 @@ const gameStateSchema = z.object({
       formation,
       lastTactic: tacticIdSchema,
       supplyCutUntil: clock.optional(),
+      betrayed: z.boolean().optional(),
     }),
   ),
   dungeons: z.record(z.string(), z.object({ id: z.string(), lastRewardAt: clock.nullable() })),
@@ -194,6 +195,10 @@ const gameStateSchema = z.object({
       remnantDungeonId: z.string().optional(),
     }),
   ),
+  // 반란 주둔 전투 대기(T33). 그 전 세이브에는 없다.
+  rebellions: z
+    .array(z.object({ kingdomId: z.string(), formation: formation.nullable() }))
+    .optional(),
 });
 
 export function serializeGame(state: GameState): string {
@@ -220,6 +225,8 @@ export function parseSave(text: string, content: Content): Result<GameState> {
   const state = migrated.state as unknown as GameState;
   // 성벽(3단계 T30)이 생기기 전의 세이브(1과 2 모두)는 성벽 0이다. 새 버전을 올릴 만한 변화가 아니다.
   state.player.facilities.wall ??= 0;
+  // 반란(3단계 T33)이 생기기 전의 세이브는 기다리는 반란이 없다.
+  state.rebellions ??= [];
   // 초상이 생기기 전의 세이브는 지금 규칙으로 채운다. 같은 시드면 같은 초상이다.
   assignPortraits(state, content);
   return ok(state);
