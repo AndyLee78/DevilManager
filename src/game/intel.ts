@@ -182,6 +182,15 @@ export function currentLevel(state: GameState, kingdomId: string): IntelLevel {
 }
 
 /** 큰 결정 「정찰」. state를 직접 바꾼다(applyDecision이 복사본을 넘긴다). */
+/** 정찰 비용. 그림자 혈족의 첫 정찰은 0이다(4단계 T37). */
+export function scoutCost(
+  state: Pick<GameState, "lord">,
+  mode: ScoutMode,
+  content: Content,
+): number {
+  return state.lord.freeScout ? 0 : content.campaign.intel[mode].cost;
+}
+
 export function sendScout(
   state: GameState,
   kingdomId: string,
@@ -198,11 +207,14 @@ export function sendScout(
     return "scoutBusy";
   }
   const spec = content.campaign.intel[mode];
-  if (state.tribute < spec.cost) {
+  const cost = scoutCost(state, mode, content);
+  if (state.tribute < cost) {
     return "notEnoughTribute";
   }
-  state.tribute -= spec.cost;
-  state.log.push({ when: { ...state.clock }, kind: `intel.${mode}`, amount: -spec.cost });
+  state.tribute -= cost;
+  // 그림자 혈족의 첫 정찰은 비용이 없다(T37). 한 번 쓰면 사라진다.
+  state.lord.freeScout = false;
+  state.log.push({ when: { ...state.clock }, kind: `intel.${mode}`, amount: -cost });
   state.pendingScouts.push({
     kingdomId,
     kind: mode,

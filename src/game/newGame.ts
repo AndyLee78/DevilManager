@@ -2,6 +2,7 @@ import type { Content } from "@content/schema";
 import type { TroopId } from "@engine/battle/types";
 import { createRng } from "@engine/rng";
 import { assignFormation } from "./formation";
+import { lineageDef } from "./lineage";
 import { generateKingdom } from "./kingdomGen";
 import { createNameBook, demonName, unitName } from "./names";
 import { assignPortraits } from "./portraits";
@@ -10,19 +11,30 @@ import type {
   GameState,
   GeneralState,
   KingdomState,
+  LineageId,
   LordState,
   UnitState,
 } from "./types";
 import { generalFromAbility, statsFromAbility } from "./units";
 
-/** 3단계 T27: 군주 시작 상태. 레벨 1, 경험 0, 잔불, 위협도 0. */
-export const INITIAL_LORD: Readonly<LordState> = { level: 1, xp: 0, rank: "ember", threat: 0 };
+/** 3단계 T27: 군주 시작 상태. 레벨 1, 경험 0, 잔불, 위협도 0. 출신(T37)은 newGame이 붙인다. */
+export const INITIAL_LORD: Readonly<Omit<LordState, "lineage" | "freeScout">> = {
+  level: 1,
+  xp: 0,
+  rank: "ember",
+  threat: 0,
+};
 
 /**
  * 새 게임(2단계 T14). 시작 로스터와 가신은 기획서 9장, 왕국은 kingdoms.json의 seed로 만든다.
- * 같은 seed면 JSON까지 같은 상태가 나온다.
+ * 출신(4단계 T37, 기획서 5.1절)의 시작 보정을 더한다. 같은 seed와 출신이면 JSON까지 같은 상태가 나온다.
  */
-export function newGame(seed: number, content: Content): GameState {
+export function newGame(
+  seed: number,
+  content: Content,
+  lineage: LineageId = content.campaign.lineageDefault,
+): GameState {
+  const bonus = lineageDef(lineage, content).start;
   const start = content.campaign.start;
   const book = createNameBook();
 
@@ -64,13 +76,32 @@ export function newGame(seed: number, content: Content): GameState {
     ),
   );
 
+  // 출신이 더하는 부대. 다른 출신과 로스터·가신이 같게 남도록 따로 가른 난수를 쓴다.
+  if (bonus.extraUnit !== undefined) {
+    const lineageRng = rng.fork("lineage");
+    const { troop } = bonus.extraUnit;
+    const ability = lineageRng.int(start.ability[0], start.ability[1]);
+    units.push({
+      id: `p-u${units.length + 1}`,
+      name: unitName(content, book, lineageRng, "legion", troop),
+      troop,
+      stats: statsFromAbility(troop, ability, content),
+      foundStat: ability,
+      cohesion: bonus.extraUnit.cohesion ?? lineageRng.int(start.cohesion[0], start.cohesion[1]),
+      aptitudeBonus: {},
+      drill: null,
+    });
+  }
+  const facilities = { ...start.facilities };
+  if (bonus.barracks !== undefined) facilities.barracks += bonus.barracks;
+
   const dungeons: Record<string, DungeonState> = {};
   for (const def of content.dungeons) {
     dungeons[def.id] = { id: def.id, lastRewardAt: null };
   }
 
   const state: GameState = {
-    saveVersion: 2,
+    saveVersion: 3,
     seed,
     rngState: rng.getState(),
     clock: { year: start.year, season: 0, week: 0 },
@@ -80,7 +111,7 @@ export function newGame(seed: number, content: Content): GameState {
       units,
       generals,
       formation: assignFormation(units, start.formationTactic, content),
-      facilities: { ...start.facilities },
+      facilities,
     },
     kingdoms,
     dungeons,
@@ -91,7 +122,7 @@ export function newGame(seed: number, content: Content): GameState {
     battleHistory: [],
     log: [],
     awayWeeks: {},
-    lord: { ...INITIAL_LORD },
+    lord: { ...INITIAL_LORD, lineage, freeScout: bonus.freeFirstScout === true },
     construction: null,
     territories: {},
     rebellions: [],

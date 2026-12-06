@@ -178,6 +178,8 @@ const gameStateSchema = z.object({
     xp: z.number(),
     rank: z.enum(["ember", "fiend", "demon"]),
     threat: z.number(),
+    lineage: z.enum(["ember", "ironhorn", "shadow", "windmane"]),
+    freeScout: z.boolean(),
   }),
   construction: z
     .object({ kind: z.enum(["training", "barracks", "wall"]), doneAt: clock })

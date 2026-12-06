@@ -61,17 +61,25 @@ function pick(s: GameState) {
 }
 
 describe("세이브 1 → 2 (작업 지시서 T27)", () => {
-  it("현재 버전은 2다", () => {
-    expect(CURRENT_SAVE_VERSION).toBe(2);
+  it("현재 버전은 3이다(4단계 T37). 1 → 3은 2를 거친다", () => {
+    expect(CURRENT_SAVE_VERSION).toBe(3);
   });
 
   for (const name of SAVES) {
-    it(`${name}: 불러오면 버전 2가 되고 새 필드는 초기값이다`, () => {
+    it(`${name}: 불러오면 최신 버전이 되고 새 필드는 초기값이다`, () => {
       const raw = JSON.parse(read(name)) as Raw;
       expect(raw.saveVersion).toBe(1);
       const s = must(parseSave(read(name), content));
-      expect(s.saveVersion).toBe(2);
-      expect(s.lord).toEqual({ level: 1, xp: 0, rank: "ember", threat: 0 });
+      expect(s.saveVersion).toBe(CURRENT_SAVE_VERSION);
+      // 출신은 3 단계에서 철뿔로 붙는다(T37).
+      expect(s.lord).toEqual({
+        level: 1,
+        xp: 0,
+        rank: "ember",
+        threat: 0,
+        lineage: "ironhorn",
+        freeScout: false,
+      });
       expect(s.construction).toBeNull();
       expect(s.territories).toEqual({});
       expect(s.player.facilities.wall).toBe(0);

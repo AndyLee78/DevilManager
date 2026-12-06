@@ -164,9 +164,9 @@ describe("원정에 공성 붙이기 (작업 지시서 T31)", () => {
     ];
     for (const id of kOut) expect(kingdomIn).not.toContain(id);
     for (const id of pOut) expect(playerIn).not.toContain(id);
-    // 플레이어는 예비대 2개로 빈 두 칸을 채워 11칸이 된다.
+    // 플레이어는 예비대 2개로 빈 두 칸을 채워 11칸이 된다. 잿불의 궁대 1개가 예비대로 남는다.
     expect(session.input.b.units).toHaveLength(11);
-    expect(session.input.b.reserves).toHaveLength(0);
+    expect(session.input.b.reserves).toHaveLength(1);
     // 왕국은 남은 부대로 편성을 다시 돌렸다.
     expect(session.input.a.units.length).toBe(
       Math.min(11, s.kingdoms[TARGET]!.units.length - kOut.length),

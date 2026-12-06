@@ -286,6 +286,35 @@ export const campaignSchema = z.strictObject({
     }),
     formationTactic: tacticIdSchema,
   }),
+  /**
+   * 군주 출신(4단계 T37, 기획서 5.1절). 혈통 특성 id는 데이터 명세 10장(Q-024).
+   * culture: 같은 특성을 가진 문화. profileTroop: 군주 능력 프로필의 주 능력(그 병종의 주 능력 3개). mainNeg: 교섭도 주 능력.
+   * start: 시작 보정. extraUnit은 시작 로스터에 부대 하나를 더한다(연대를 비우면 시작 연대 구간).
+   */
+  lineages: z
+    .array(
+      z.strictObject({
+        id: z.enum(["ember", "ironhorn", "shadow", "windmane"]),
+        trait: z.enum(["spear", "fortress", "arcana", "riding"]),
+        /** 같은 혈통 특성을 가진 문화(5.1절 표). 출신 카드의 「이 피를 나눈 땅」. */
+        culture: cultureIdSchema,
+        profileTroop: troopIdSchema,
+        mainNeg: z.boolean(),
+        start: z.strictObject({
+          extraUnit: z
+            .strictObject({ troop: troopIdSchema, cohesion: z.number().optional() })
+            .optional(),
+          barracks: z.number().int().optional(),
+          freeFirstScout: z.boolean().optional(),
+        }),
+      }),
+    )
+    .length(4),
+  /** 새 게임의 기본 출신(캠페인 도입 3절)과 출신이 없던 세이브의 출신(T37). */
+  lineageDefault: z.enum(["ember", "ironhorn", "shadow", "windmane"]),
+  lineageLegacy: z.enum(["ember", "ironhorn", "shadow", "windmane"]),
+  /** 군주 능력(기획서 16.2절): 주 능력, 나머지, 등급 단계마다 더하는 값. */
+  lordProfile: z.strictObject({ main: z.number(), other: z.number(), perRankStep: z.number() }),
   /** 기획서 10.2절 규모표. guardTopShare는 Q-005의 임시값. */
   /** 데이터 명세 9.3 levels (3단계 T28). 등급은 레벨 오름차순이다. */
   levels: z.strictObject({

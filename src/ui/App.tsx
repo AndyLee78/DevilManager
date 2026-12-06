@@ -5,8 +5,10 @@ import { useBattleStore } from "@ui/battle/battleStore";
 import { FormationScreen } from "@ui/formation/FormationScreen";
 import { useFormationStore } from "@ui/formation/store";
 import { useCampaignStore } from "@ui/campaign/campaignStore";
+import { campaignContent } from "@ui/campaign/campaignStore";
 import { CampaignScreen } from "@ui/campaign/CampaignScreen";
 import { useSaveStore } from "@ui/save/saveStore";
+import { LineageScreen } from "@ui/title/LineageScreen";
 import { TitleScreen, type TitleMenuEntry } from "@ui/title/TitleScreen";
 
 const title = t("app.title");
@@ -21,7 +23,7 @@ const ReportGallery = import.meta.env.DEV
   ? lazy(() => import("@ui/campaign/ReportGallery").then((m) => ({ default: m.ReportGallery })))
   : null;
 
-type View = "title" | "game" | "campaign" | "lab" | "labBattle" | "gallery";
+type View = "title" | "lineage" | "game" | "campaign" | "lab" | "labBattle" | "gallery";
 
 /** 새 게임 seed. 화면 쪽이라 시계를 써도 된다(게임 계산은 seed만 받는다). */
 function freshSeed(): number {
@@ -59,8 +61,7 @@ export function App() {
         id: "newGame",
         label: t("ui.title.newGame"),
         onSelect: () => {
-          startCampaign(freshSeed());
-          setView("campaign");
+          setView("lineage");
         },
       },
     ];
@@ -101,6 +102,23 @@ export function App() {
         <TitleScreen
           entries={entries}
           {...(saveStatus === "unavailable" ? { notice: t("ui.save.unavailable") } : {})}
+        />
+      </main>
+    );
+  }
+
+  if (view === "lineage") {
+    return (
+      <main className="app-shell">
+        <LineageScreen
+          content={campaignContent()}
+          onPick={(lineage) => {
+            startCampaign(freshSeed(), lineage);
+            setView("campaign");
+          }}
+          onBack={() => {
+            setView("title");
+          }}
         />
       </main>
     );

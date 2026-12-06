@@ -1,0 +1,29 @@
+.win.lineage {
+  width: min(880px, 96vw);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lineage-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 8px;
+}
+
+.lineage-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 10px;
+  text-align: left;
+  border: 2px solid var(--edge-lo);
+  background: var(--panel-2);
+  color: var(--text);
+}
+
+.lineage-card.on {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px var(--gold) inset;
+}

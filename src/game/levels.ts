@@ -65,7 +65,7 @@ export function currentRank(state: GameState, content: Content): RankDef {
   return rankDef(state.lord.rank, content);
 }
 
-function rankIndex(rank: RankId, content: Content): number {
+export function rankIndex(rank: RankId, content: Content): number {
   return ranks(content).findIndex((x) => x.id === rank);
 }
 
