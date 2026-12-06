@@ -436,6 +436,24 @@ export type KingdomDef = z.infer<typeof kingdomsSchema>[number];
 export type DungeonDef = z.infer<typeof dungeonsSchema>[number];
 export type Campaign = z.infer<typeof campaignSchema>;
 
+/**
+ * 초상 목록(tools/portraits.ts가 art/portraits에서 만든다). 검수를 통과한 파일만 있다(기획서 24.3절 1번).
+ * 태그는 초상 지침 7절. 모르는 키는 무시한다(지침 11.1절).
+ */
+export const portraitsSchema = z.array(
+  z.object({
+    id: z.string().regex(/^portrait\.[a-z]+\.\d{4}$/),
+    pool: z.enum(["general", "demon", "princess", "prince", "hero"]),
+    sex: z.enum(["m", "f"]),
+    ageBand: z.enum(["20s", "30s", "40s"]),
+    culture: z.array(z.string()).min(1),
+    race: z.enum(["human", "half-demon", "demon"]),
+    role: z.string().optional(),
+  }),
+);
+
+export type PortraitDef = z.infer<typeof portraitsSchema>[number];
+
 export interface Content {
   balance: z.infer<typeof balanceSchema>;
   troops: z.infer<typeof troopsSchema>;
@@ -448,6 +466,7 @@ export interface Content {
   dungeons: DungeonDef[];
   cultures: z.infer<typeof culturesSchema>;
   names: z.infer<typeof namesSchema>;
+  portraits: PortraitDef[];
 }
 
 export function parseContentFile<T>(file: string, schema: z.ZodType<T>, data: unknown): T {

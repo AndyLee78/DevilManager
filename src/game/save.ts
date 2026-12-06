@@ -8,6 +8,7 @@ import {
   troopIdSchema,
 } from "@content/schema";
 import { CURRENT_SAVE_VERSION, migrate } from "./migrations";
+import { assignPortraits } from "./portraits";
 import { fail, ok, type Result } from "./result";
 import type { Clock, GameState } from "./types";
 
@@ -55,6 +56,7 @@ const general = z.object({
   origin: z.enum(["retainer", "surrendered", "awakened"]),
   adaptWeeksLeft: z.number().int().min(0),
   retired: z.boolean(),
+  portraitId: z.string().optional(),
 });
 const formation = z.object({
   cells: z.partialRecord(cellIdSchema, z.string()),
@@ -196,6 +198,8 @@ export function parseSave(text: string, content: Content): Result<GameState> {
   const state = migrated.state as unknown as GameState;
   // 성벽(3단계 T30)이 생기기 전의 세이브(1과 2 모두)는 성벽 0이다. 새 버전을 올릴 만한 변화가 아니다.
   state.player.facilities.wall ??= 0;
+  // 초상이 생기기 전의 세이브는 지금 규칙으로 채운다. 같은 시드면 같은 초상이다.
+  assignPortraits(state, content);
   return ok(state);
 }
 

@@ -183,3 +183,23 @@ input[type="search"] {
 .table th {
   color: var(--dim);
 }
+
+/* 장군 초상(기획서 24.3절). 그림은 240×320, 위쪽 기준. */
+.portrait {
+  display: inline-block;
+  flex: none;
+  object-fit: cover;
+  object-position: top;
+  vertical-align: middle;
+  border: 1px solid var(--edge-lo);
+  background: var(--ink);
+}
+.portrait-sm {
+  width: 30px;
+  height: 40px;
+  margin-right: 6px;
+}
+.portrait-md {
+  width: 60px;
+  height: 80px;
+}

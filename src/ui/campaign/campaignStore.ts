@@ -17,7 +17,9 @@ import type { Result } from "@game/result";
 import { AUTO_SLOT, shouldAutosave } from "@game/save";
 import { applyDecision, endSeason, setDrill } from "@game/season";
 import type { ConstructionKind, DrillPolicy, GameState } from "@game/types";
+import { setPortraitFiles } from "@render/art/portrait";
 import { useBattleStore } from "@ui/battle/battleStore";
+import { portraitUrl } from "@ui/theme/portraitUrl";
 import { useSaveStore } from "@ui/save/saveStore";
 
 /**
@@ -165,7 +167,9 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
     fight: (cells, reserves) => {
       const done = apply((g) => setExpeditionFormation(g, cells, reserves, content));
       if (!done) return false;
-      const session = startExpeditionBattle(get().game!, content);
+      const game = get().game!;
+      const session = startExpeditionBattle(game, content);
+      setPortraitFiles(portraitFiles(game));
       useBattleStore.getState().beginFromSession(session);
       set({ screen: "battle" });
       return true;
@@ -180,4 +184,14 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
 
 export function campaignContent() {
   return content;
+}
+
+/** 전투 화면의 결투 흉상이 쓸 장군 id → 초상 주소(플레이어와 모든 왕국). */
+function portraitFiles(game: GameState): Record<string, string> {
+  const files: Record<string, string> = {};
+  const all = [...game.player.generals, ...Object.values(game.kingdoms).flatMap((k) => k.generals)];
+  for (const g of all) {
+    if (g.portraitId !== undefined) files[g.id] = portraitUrl(g.portraitId);
+  }
+  return files;
 }

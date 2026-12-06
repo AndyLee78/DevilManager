@@ -4,6 +4,7 @@ import { createRng } from "@engine/rng";
 import { assignFormation } from "./formation";
 import { generateKingdom } from "./kingdomGen";
 import { createNameBook, demonName, unitName } from "./names";
+import { assignPortraits } from "./portraits";
 import type {
   DungeonState,
   GameState,
@@ -68,7 +69,7 @@ export function newGame(seed: number, content: Content): GameState {
     dungeons[def.id] = { id: def.id, lastRewardAt: null };
   }
 
-  return {
+  const state: GameState = {
     saveVersion: 2,
     seed,
     rngState: rng.getState(),
@@ -94,4 +95,6 @@ export function newGame(seed: number, content: Content): GameState {
     construction: null,
     territories: {},
   };
+  assignPortraits(state, content);
+  return state;
 }

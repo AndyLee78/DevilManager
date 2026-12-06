@@ -3,10 +3,14 @@ import { bustLook, bustRaster } from "./bust";
 import type { Raster } from "./raster";
 
 /**
- * 초상 파일 목록. AI 초상(기획서 24.4절)이 들어오면 여기에 id → 파일 주소를 채운다.
- * 1단계에는 파일이 없으므로 비어 있다.
+ * 초상 파일 목록: 전투 유닛의 장군 id → 그림 주소. 캠페인 전투를 열 때 화면 쪽이 채운다
+ * (기획서 24.3절의 배정 결과). 비어 있으면 모두 픽셀 흉상이다.
  */
-const PORTRAIT_FILES: Readonly<Record<string, string>> = {};
+let PORTRAIT_FILES: Readonly<Record<string, string>> = {};
+
+export function setPortraitFiles(files: Readonly<Record<string, string>>): void {
+  PORTRAIT_FILES = { ...files };
+}
 
 export type Portrait = { kind: "file"; url: string } | { kind: "pixel"; raster: Raster };
 

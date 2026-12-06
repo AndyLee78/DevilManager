@@ -564,20 +564,56 @@ const BUST_SCALE = 2;
 /** 결투 시작 때 테두리가 번쩍이는 시간(ms). */
 const DUEL_FLASH_MS = 260;
 
+/** 초상 그림을 흉상 틀 비율로 위쪽을 남겨 잘라, 3배 해상도의 부드러운 텍스처로 만든다. */
+async function loadPortraitTexture(url: string): Promise<Texture> {
+  const img = new Image();
+  img.src = url;
+  await img.decode();
+  const k = 3;
+  const w = BUST_W * BUST_SCALE * k;
+  const h = BUST_H * BUST_SCALE * k;
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const g = canvas.getContext("2d");
+  if (g === null) throw new Error("2d context unavailable");
+  const sh = Math.min(img.naturalHeight, (img.naturalWidth * h) / w);
+  g.drawImage(img, 0, 0, img.naturalWidth, sh, 0, 0, w, h);
+  const tex = Texture.from(canvas, true);
+  tex.source.scaleMode = "linear";
+  return tex;
+}
+
 function bustSprite(ctx: PaintContext, layers: PaintLayers, id: string, side: Side): Sprite {
   const key = `${side}:${id}`;
   let sprite = ctx.busts.get(key);
   if (sprite === undefined) {
     const portrait = portraitFor(id, side);
-    let tex: Texture;
     if (portrait.kind === "pixel") {
       const tk = `bust:${key}`;
-      tex = ctx.textures.get(tk) ?? textureFromCanvas(portrait.raster.toCanvas());
+      const tex = ctx.textures.get(tk) ?? textureFromCanvas(portrait.raster.toCanvas());
       ctx.textures.set(tk, tex);
+      sprite = new Sprite(tex);
     } else {
-      tex = Texture.from(portrait.url);
+      // 초상 그림(3:4)은 흉상 틀(64×72)을 덮도록 위쪽 기준으로 잘라 보인다. 불러오는 동안은 빈 칸.
+      // 이 화면이 가진 텍스처로 만든다(다른 화면이 앱을 지워도 남도록, textureFromCanvas와 같은 이유).
+      const s = new Sprite(Texture.EMPTY);
+      sprite = s;
+      const tk = `file:${key}`;
+      void loadPortraitTexture(portrait.url).then(
+        (tex) => {
+          if (s.destroyed || ctx.layers === null) {
+            tex.destroy(true);
+            return;
+          }
+          ctx.textures.set(tk, tex);
+          s.texture = tex;
+          s.width = BUST_W * BUST_SCALE;
+          s.height = BUST_H * BUST_SCALE;
+        },
+        () => undefined,
+      );
     }
-    sprite = new Sprite(tex);
     sprite.width = BUST_W * BUST_SCALE;
     sprite.height = BUST_H * BUST_SCALE;
     layers.hud.addChild(sprite);

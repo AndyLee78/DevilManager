@@ -6,6 +6,7 @@ import kingdomsData from "@content/data/kingdoms.json";
 import mapData from "@content/data/map.json";
 import namesData from "@content/data/names.ko.json";
 import devPresetsData from "@content/data/dev-presets.json";
+import portraitsData from "@content/data/portraits.json";
 import stringsData from "@content/data/strings.ko.json";
 import tacticsData from "@content/data/tactics.json";
 import troopsData from "@content/data/troops.json";
@@ -19,6 +20,7 @@ import {
   mapSchema,
   namesSchema,
   parseContentFile,
+  portraitsSchema,
   stringsSchema,
   tacticsSchema,
   troopsSchema,
@@ -38,5 +40,6 @@ export function loadContent(): Content {
     dungeons: parseContentFile("dungeons.json", dungeonsSchema, dungeonsData),
     cultures: parseContentFile("cultures.json", culturesSchema, culturesData),
     names: parseContentFile("names.ko.json", namesSchema, namesData),
+    portraits: parseContentFile("portraits.json", portraitsSchema, portraitsData),
   };
 }

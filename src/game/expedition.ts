@@ -12,6 +12,7 @@ import { createRng } from "@engine/rng";
 import { TACTIC_IDS } from "./formation";
 import { arriveScouts, confirmScout, expeditionDecay } from "./intel";
 import { applyGeneralDeaths, rollAwakenings, tickAdaptation } from "./generals";
+import { assignPortraits } from "./portraits";
 import { kingdomContext, onDeclared, weeklyShift } from "./kingdomAi";
 import { canWar, currentRank, frontierOpen, gainXp, withRankBonus } from "./levels";
 import { fail, ok, type Result } from "./result";
@@ -576,6 +577,7 @@ export function resolveExpeditionBattle(
       content,
       createRng(next.rngState).fork(`awaken:${c.year}.${c.season}.${c.week}`),
     );
+    assignPortraits(next, content);
   }
 
   next.battleHistory.push({

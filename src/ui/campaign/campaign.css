@@ -349,7 +349,13 @@
 }
 
 .general-chip {
-  margin-right: 12px;
+  display: inline-flex;
+  align-items: center;
+  margin: 2px 12px 2px 0;
+}
+
+.general-chip .tiny {
+  margin-left: 4px;
 }
 
 .fog-grid {

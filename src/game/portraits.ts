@@ -1,0 +1,152 @@
+import type { Content, CultureId, PortraitDef } from "@content/schema";
+import type { GameState, GeneralState, ReportL2 } from "./types";
+
+/**
+ * 초상 배정. 기획서 24.3절, 초상 지침 1.1·7절.
+ * - 플레이어의 시작 가신과 각성 장군은 악마 풀의 가신 몫(role "retainer"). 다 쓰면 혼혈 장군.
+ * - 왕국 장군은 사람 장군 풀에서, 그 장군의 문화와 성별로 좁힌다(24.3절 2번). 나이대가 맞으면 먼저.
+ * - 이미 다른 인물에게 배정된 초상은 뺀다(4번). 다 떨어지면 같은 조건에서 다시 쓴다(5번의 단순화).
+ * - 한 번 배정한 초상은 바꾸지 않는다. 고르는 순서는 해시라 무작위 상태를 쓰지 않는다.
+ *   플레이어 장군은 게임 시드와 장군 id, 왕국 장군은 장군 id만 쓴다. 왕국은 게임 시드와 상관없이
+ *   kingdoms.json의 seed로 정해지므로(T14) 그 장군의 얼굴도 판마다 같다.
+ * state를 직접 바꾼다(호출하는 쪽이 복사본을 넘긴다).
+ */
+
+type Filter = (p: PortraitDef) => boolean;
+
+/** 문자열 해시(FNV-1a 32비트). 같은 시드·같은 id면 같은 초상을 고른다. */
+function hash(text: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i += 1) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function ageBand(age: number): string {
+  if (age < 30) return "20s";
+  if (age < 40) return "30s";
+  return "40s";
+}
+
+/**
+ * 사람 장군 이름의 끝 음절로 문화와 성별을 찾는다. 이름은 「앞 + (가운데) + 끝 음절(성별)」이다.
+ * 왕국이 가진 문화 중 가장 긴 끝 음절이 맞는 쪽. 못 찾으면 undefined.
+ */
+export function personTraits(
+  name: string,
+  cultures: readonly CultureId[],
+  content: Content,
+): { culture: CultureId; sex: "m" | "f" } | undefined {
+  let best: { culture: CultureId; sex: "m" | "f"; len: number } | undefined;
+  for (const culture of cultures) {
+    const parts = content.names.person[culture];
+    for (const [sex, ends] of [
+      ["m", parts.endM],
+      ["f", parts.endF],
+    ] as const) {
+      for (const end of ends) {
+        if (name.endsWith(end) && (best === undefined || end.length > best.len)) {
+          best = { culture, sex, len: end.length };
+        }
+      }
+    }
+  }
+  return best === undefined ? undefined : { culture: best.culture, sex: best.sex };
+}
+
+/** 플레이어 장군(악마 군단)의 후보 단계. */
+function playerStages(): Filter[] {
+  return [
+    (p) => p.pool === "demon" && p.role === "retainer",
+    (p) => p.pool === "general" && p.race === "half-demon",
+  ];
+}
+
+/** 왕국 장군의 후보 단계: 좁은 조건부터. */
+function kingdomStages(
+  g: GeneralState,
+  cultures: readonly CultureId[],
+  content: Content,
+): Filter[] {
+  const human: Filter = (p) => p.pool === "general" && p.race === "human";
+  const t = personTraits(g.name, cultures, content);
+  const inKingdom: Filter = (p) =>
+    p.culture.some((c) => (cultures as readonly string[]).includes(c));
+  if (t === undefined) return [(p) => human(p) && inKingdom(p), human];
+  const band = ageBand(g.age);
+  return [
+    (p) => human(p) && p.culture.includes(t.culture) && p.sex === t.sex && p.ageBand === band,
+    (p) => human(p) && p.culture.includes(t.culture) && p.sex === t.sex,
+    (p) => human(p) && inKingdom(p) && p.sex === t.sex,
+    (p) => human(p) && p.sex === t.sex,
+    human,
+  ];
+}
+
+function choose(
+  key: string,
+  stages: readonly Filter[],
+  used: ReadonlySet<string>,
+  content: Content,
+): string | undefined {
+  let fallback: PortraitDef[] = [];
+  for (const stage of stages) {
+    const all = content.portraits.filter(stage);
+    if (fallback.length === 0) fallback = all;
+    const free = all.filter((p) => !used.has(p.id));
+    if (free.length > 0) return free[hash(key) % free.length]!.id;
+  }
+  // 풀이 다 떨어졌다: 가장 좁은 조건의 후보를 다시 쓴다. 복식 색 변형은 아직 없다(TODO Q-019).
+  return fallback.length > 0 ? fallback[hash(key) % fallback.length]!.id : undefined;
+}
+
+/** 초상이 없는 장군에게 초상을 붙이고, 리포트 속 같은 장군에게도 옮겨 적는다. */
+export function assignPortraits(state: GameState, content: Content): void {
+  const all = [
+    ...state.player.generals,
+    ...Object.keys(state.kingdoms)
+      .sort()
+      .flatMap((id) => state.kingdoms[id]!.generals),
+  ];
+  const used = new Set(all.map((g) => g.portraitId).filter((id): id is string => id !== undefined));
+  const give = (g: GeneralState, key: string, stages: readonly Filter[]) => {
+    if (g.portraitId !== undefined) return;
+    const id = choose(key, stages, used, content);
+    if (id === undefined) return;
+    g.portraitId = id;
+    used.add(id);
+  };
+  for (const g of state.player.generals) give(g, `${state.seed}:${g.id}`, playerStages());
+  for (const id of Object.keys(state.kingdoms).sort()) {
+    const k = state.kingdoms[id]!;
+    const def = content.kingdoms.find((d) => d.id === id);
+    const cultures = def?.cultures ?? [];
+    for (const g of k.generals) give(g, g.id, kingdomStages(g, cultures, content));
+  }
+  copyToReports(state);
+}
+
+/** 리포트(등급 2 이상)의 장군에 초상 id를 옮겨 적는다. 등급 4는 id로, 2·3은 이름으로 찾는다. */
+function copyToReports(state: GameState): void {
+  for (const [kingdomId, report] of Object.entries(state.intel)) {
+    const generals = state.kingdoms[kingdomId]?.generals ?? [];
+    const snap = report.snapshot;
+    if (snap.level >= 2 && Array.isArray((snap as { generals?: unknown }).generals)) {
+      for (const rg of (snap as ReportL2).generals) {
+        if (rg.portraitId !== undefined) continue;
+        const g = generals.find((x) => x.name === rg.name);
+        if (g?.portraitId !== undefined) rg.portraitId = g.portraitId;
+      }
+    }
+    if (snap.level === 4) {
+      for (const eg of snap.exact.generals) {
+        const g = generals.find((x) => x.id === eg.id);
+        if (eg.portraitId === undefined && g?.portraitId !== undefined) {
+          eg.portraitId = g.portraitId;
+        }
+      }
+    }
+  }
+}
