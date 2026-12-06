@@ -729,3 +729,350 @@
   gap: 6px;
   flex-wrap: wrap;
 }
+
+/* ───────── 3단계 T34 화면 ───────── */
+
+/* 본부: 군주 */
+.hq-lord {
+  grid-column: 1 / -1;
+}
+.hq .hq-lord {
+  min-height: 0;
+}
+.hq-lord-grid {
+  display: grid;
+  grid-template-columns: minmax(200px, 1fr) minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 18px;
+}
+.hq-lord-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.hq-rank {
+  font-size: 18px;
+}
+.hq-threat {
+  font-size: 16px;
+}
+.hq-territory {
+  display: block;
+  text-align: left;
+  padding: 2px 0;
+}
+.swatch.territory-ruined,
+.map-node-ruined .map-node-swatch {
+  background: var(--blood);
+}
+.swatch.territory-vassal,
+.map-node-vassal .map-node-swatch {
+  background: var(--violet);
+}
+
+/* 등급 상승 의식 */
+.rankup-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  background: rgb(8 7 12 / 82%);
+  animation: rankup-in 0.6s ease-out;
+}
+.rankup {
+  width: min(460px, 92vw);
+  text-align: center;
+}
+.rankup-sigil {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 18px;
+  margin: 10px 0 6px;
+  font-size: 22px;
+  color: var(--dim);
+}
+.rankup-sigil b {
+  color: var(--blood);
+  font-weight: normal;
+}
+.rankup-sigil .gold {
+  font-size: 30px;
+  text-shadow: 0 0 12px rgb(232 184 74 / 45%);
+  animation: rankup-glow 1.6s ease-in-out infinite alternate;
+}
+.rankup-lead {
+  margin-bottom: 4px;
+}
+.rankup-list {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0 0;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+.rankup-list li::before {
+  content: "◆ ";
+  color: var(--blood);
+}
+.rankup-actions {
+  justify-content: center;
+  margin-top: 14px;
+}
+@keyframes rankup-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes rankup-glow {
+  to {
+    text-shadow: 0 0 20px rgb(232 184 74 / 80%);
+  }
+}
+
+/* 점령 선택 카드 */
+.conquest {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+.conquest-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.conquest-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  background: var(--panel-2);
+  border: 2px solid var(--edge-lo);
+}
+.conquest-card h4 {
+  margin: 0;
+  font-weight: normal;
+  font-size: 16px;
+  color: var(--gold);
+}
+.conquest-card-ruin h4::before {
+  content: "◆ ";
+  color: var(--blood);
+}
+.conquest-card-vassal h4::before {
+  content: "◆ ";
+  color: var(--violet);
+}
+.conquest-card.selected {
+  border-color: var(--gold);
+}
+.conquest-card.off {
+  opacity: 0.55;
+}
+.conquest-net b {
+  font-size: 18px;
+  font-weight: normal;
+}
+.conquest-list {
+  margin: 4px 0;
+  padding-left: 16px;
+  line-height: 1.7;
+}
+.conquest-card button {
+  align-self: flex-start;
+  margin-top: auto;
+}
+
+/* 지도: 도트 지형 위의 노드 */
+.map-field {
+  aspect-ratio: 640 / 286;
+  container-type: inline-size;
+  overflow: hidden;
+  border: 2px solid var(--edge-lo);
+}
+.map-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.map-weeks {
+  padding: 0 3px;
+  background: #2a1d14;
+  color: #e8d8a8;
+  font-size: 11px;
+  line-height: 14px;
+  pointer-events: none;
+}
+.campaign .map-node {
+  min-width: 0;
+  padding: 0;
+  gap: 1px;
+  background: none;
+  border: none;
+  transform: translateX(-50%);
+  color: var(--text);
+  font-size: 12px;
+}
+.map-node-hit {
+  position: relative;
+  width: 6.2cqw;
+  height: 4.7cqw;
+}
+.map-node-tag {
+  padding: 1px 5px;
+  background: rgb(14 11 20 / 92%);
+  border: 1px solid var(--edge-lo);
+  white-space: nowrap;
+  line-height: 15px;
+}
+.map-node-swatch {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 4px;
+}
+.map-node-home .map-node-tag {
+  color: var(--gold);
+}
+.map-node-remnant .map-node-tag {
+  color: #e8908a;
+}
+.map-node.locked .map-node-tag {
+  color: var(--dim);
+}
+.map-node-grade .grade i {
+  width: 6px;
+  height: 5px;
+}
+.map-node-unrest {
+  width: 100%;
+  min-width: 48px;
+}
+.campaign .map-node.active,
+.campaign .map-node:focus-visible {
+  border: none;
+  color: var(--text);
+}
+.map-node.active .map-node-tag,
+.map-node:focus-visible .map-node-tag {
+  border-color: var(--gold);
+}
+.map-node.active .map-node-hit::before,
+.map-node.active .map-node-hit::after,
+.map-node:focus-visible .map-node-hit::before,
+.map-node:focus-visible .map-node-hit::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border: 2px solid var(--gold);
+  animation: map-blink 0.9s steps(1) infinite;
+}
+.map-node .map-node-hit::before {
+  clip-path: polygon(
+    0 0,
+    30% 0,
+    30% 2px,
+    2px 2px,
+    2px 30%,
+    0 30%,
+    0 0,
+    100% 0,
+    100% 30%,
+    calc(100% - 2px) 30%,
+    calc(100% - 2px) 2px,
+    70% 2px,
+    70% 0
+  );
+}
+.map-node .map-node-hit::after {
+  clip-path: polygon(
+    0 100%,
+    0 70%,
+    2px 70%,
+    2px calc(100% - 2px),
+    30% calc(100% - 2px),
+    30% 100%,
+    70% 100%,
+    70% calc(100% - 2px),
+    calc(100% - 2px) calc(100% - 2px),
+    calc(100% - 2px) 70%,
+    100% 70%,
+    100% 100%
+  );
+}
+@keyframes map-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* 영지 */
+.territory {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr);
+  gap: 18px;
+}
+.terr-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.unrest-table {
+  max-width: 380px;
+}
+
+/* 명부 */
+.roster {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.roster-table td,
+.roster-table th {
+  padding: 3px 6px;
+  vertical-align: middle;
+}
+.origin-surrendered {
+  color: #e8908a;
+}
+.origin-awakened {
+  color: var(--gold);
+}
+.roster-retired-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.roster-retired-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  opacity: 0.8;
+}
+
+@media (max-width: 900px) {
+  .hq-lord-grid,
+  .conquest-cards,
+  .territory {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 지도는 폭 전체를 쓰고, 고른 노드의 요약은 아래에 둔다(T34). */
+.map-screen {
+  grid-template-columns: 1fr;
+}
+
+/* 캠페인은 앱 껍데기 안에서 내용 폭으로 줄어들지 않고 넓게 편다(T34, 지도가 작아지지 않게). */
+.campaign {
+  width: min(100%, 1240px);
+}

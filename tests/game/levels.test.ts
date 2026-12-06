@@ -17,7 +17,9 @@ import {
   canSiege,
   levelForXp,
   rankForLevel,
+  rankUnlocks,
   rankUps,
+  xpProgress,
   withRankBonus,
   xpForLevel,
 } from "@game/levels";
@@ -256,5 +258,51 @@ describe("등급 오라 (rankBonus)", () => {
     const s = arrive(must(declare(newGame(6, content), { kind: "dungeon", id: "ruinedWatch" })));
     const session = startExpeditionBattle(s, content);
     expect(session.input.a.units.every((u) => u.rankBonus === undefined)).toBe(true);
+  });
+});
+
+/** 3단계 T34: 등급 상승 의식의 「새로 열린 것」과 본부의 경험 막대. */
+describe("새로 열린 것과 경험 막대 (작업 지시서 T34)", () => {
+  const r = (id: RankId) => content.campaign.levels.ranks.find((x) => x.id === id)!;
+
+  it("잔불 → 흉마귀: 왕국 원정, 변방 던전 닫힘, 바뀐 수치", () => {
+    const list = rankUnlocks("ember", "fiend", content);
+    expect(list.slice(0, 2)).toEqual([{ kind: "kingdomWar" }, { kind: "frontierClosed" }]);
+    expect(list).toContainEqual({
+      kind: "generalSlots",
+      from: r("ember").generalSlots,
+      to: r("fiend").generalSlots,
+    });
+    expect(list.some((u) => u.kind === "siege")).toBe(false);
+    // 같은 수치는 넣지 않는다.
+    expect(list.some((u) => u.kind === "scouts")).toBe(r("ember").scouts !== r("fiend").scouts);
+  });
+
+  it("흉마귀 → 악마: 공성과 점령", () => {
+    const list = rankUnlocks("fiend", "demon", content);
+    expect(list[0]).toEqual({ kind: "siege" });
+    expect(list.some((u) => u.kind === "kingdomWar" || u.kind === "frontierClosed")).toBe(false);
+    expect(list).toContainEqual({
+      kind: "barracksCap",
+      from: r("fiend").barracksCap,
+      to: r("demon").barracksCap,
+    });
+  });
+
+  it("두 등급을 한 번에 넘으면 둘 다 열린다", () => {
+    const kinds = rankUnlocks("ember", "demon", content).map((u) => u.kind);
+    expect(kinds.slice(0, 3)).toEqual(["kingdomWar", "siege", "frontierClosed"]);
+    expect(rankUnlocks("demon", "demon", content)).toEqual([]);
+  });
+
+  it("경험 막대: 레벨 구간 안의 경험과 필요량", () => {
+    const s = atRank(newGame(1, content), "fiend", content);
+    const l = content.campaign.levels;
+    expect(xpProgress(s, content)).toEqual({
+      into: 0,
+      need: l.xpBase + l.xpPerLevel * r("fiend").level,
+    });
+    s.lord.xp += 25;
+    expect(xpProgress(s, content).into).toBe(25);
   });
 });

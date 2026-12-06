@@ -11,7 +11,10 @@ import { DeployScreen } from "./DeployScreen";
 import { ExpeditionScreen } from "./ExpeditionScreen";
 import { HqScreen } from "./HqScreen";
 import { MapScreen } from "./MapScreen";
+import { RankUpCeremony } from "./RankUp";
 import { ReportPanel } from "./ReportPanel";
+import { RosterScreen } from "./RosterScreen";
+import { TerritoryScreen } from "./TerritoryScreen";
 import "./campaign.css";
 
 /** 캠페인 껍데기(2단계 T21): 위 띠, 화면 전환, 거부 사유 한 줄. */
@@ -24,8 +27,10 @@ const DevScreen = import.meta.env.DEV
 const NAV: Screen[] = [
   "hq",
   "map",
+  "territory",
   "report",
   "barracks",
+  "roster",
   "expedition",
   ...(DevScreen === null ? [] : (["dev"] as Screen[])),
 ];
@@ -131,7 +136,9 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
       <div className="camp-body">
         {screen === "hq" && <HqScreen game={game} />}
         {screen === "map" && <MapScreen game={game} />}
+        {screen === "territory" && <TerritoryScreen game={game} />}
         {screen === "report" && <ReportScreen game={game} />}
+        {screen === "roster" && <RosterScreen game={game} />}
         {screen === "barracks" && <BarracksScreen game={game} />}
         {screen === "expedition" && <ExpeditionScreen game={game} />}
         {screen === "deploy" && <DeployScreen game={game} />}
@@ -141,6 +148,7 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
           </Suspense>
         )}
       </div>
+      <RankUpCeremony />
     </div>
   );
 }

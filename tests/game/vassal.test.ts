@@ -24,6 +24,7 @@ import {
   settleUnrest,
   spawnRemnant,
   unrestFactors,
+  unrestOutlook,
 } from "@game/vassal";
 
 /** 3단계 T33: 속국의 주둔, 불만, 반란, 잔당. 기획서 18.1절 「주둔」, 19장, 19.1절. */
@@ -177,6 +178,19 @@ describe("불만 (작업 지시서 T33)", () => {
     // 반란이 나도 불만은 100을 넘지 않는다.
     settleUnrest(hi, content);
     expect(hi.territories[V]?.unrest ?? 100).toBeLessThanOrEqual(100);
+  });
+
+  it("영지 화면 전망(T34): 판정 때 불만과 반란 확률이 계절 끝 판정과 같다", () => {
+    const s = withVassal();
+    s.territories[V]!.unrest = 80;
+    const o = unrestOutlook(s, V, content);
+    expect(o.now).toBe(80);
+    expect(o.factors).toEqual(unrestFactors(s, V, content));
+    // 판정 직전 불만: 지금 불만 + 요인 합(100에서 자름). settleUnrest의 1번과 같다.
+    expect(o.next).toBe(Math.min(100, 80 + sum(s, V)));
+    expect(o.chance).toBeCloseTo(rebelChance(o.next, content));
+    s.territories[V]!.unrest = 99;
+    expect(unrestOutlook(s, V, content).next).toBe(100);
   });
 
   it("반란 확률: 70 미만 0, 70 이상 (불만 − 60)%", () => {
