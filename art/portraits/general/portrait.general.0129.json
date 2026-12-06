@@ -3,35 +3,37 @@
   "pool": "general",
   "sex": "m",
   "ageBand": "40s",
-  "hair": "black-long",
-  "eyes": "blue",
-  "skin": "tan",
+  "hair": "silver-short",
+  "eyes": "green",
+  "skin": "brown",
   "culture": ["merchant"],
   "ornament": "earrings",
   "expression": "smile",
   "race": "human",
   "axes": {
-    "face": "bright boyish adult",
-    "skin": "tan",
-    "hair": "black-long",
+    "face": "long face, thin pencil mustache, crow's feet",
+    "skin": "brown",
+    "hair": "silver-short",
     "body": "solid",
     "mood": "smile",
-    "mark": "thin cheek scar"
+    "mark": "no scar"
   },
   "rating": {
-    "checkedBy": "agent",
+    "checkedBy": "claude",
     "date": "2026-12-06",
-    "pass": false,
+    "pass": true,
     "adult": true,
     "under19Fail": false,
-    "notes": "excluded 2026-12-06: same person as general.0121 (redraw later in the same art style)"
+    "notes": "Gemini redraw 2026-12-06: replaced the excluded look-alike (was black-long/tan)."
   },
   "source": {
-    "tool": "cursor-generateimage",
-    "version": "Google Nano Banana Pro (not selectable)",
+    "tool": "gemini-web",
+    "version": "Nano Banana Pro",
     "date": "2026-12-06",
     "referenceImage": "docs/style/portrait-ref/ref-5-general-m.png",
-    "prompt": "1990s Japanese RPG character portrait illustration, retro anime style,\ncel shading with hard shadow edges, bold clean outlines, limited muted palette,\nbust shot from chest up, slight three-quarter view, facing viewer,\nvery dark near-black indigo background (#1b1628), flat with no pattern,\ndramatic torchlight from one side, cool rim light,\nmature adult character, detailed eyes, painted on cel, vintage game manual art,\nmatch only the art style of the reference (line weight, cel shading, lighting); the character must be a completely different person with a different face,\nno soft airbrush gradients, no photorealism, no text, no watermark, no signature, no frame,\nclearly adult face and body proportions not youthful not teen,\nopaque clothing not sheer, no nudity, no nipples,\nadult man veteran commander age 40s, FACE FIRST UNIQUE GEOMETRY: bright boyish adult, tan skin, black-long hair, blue eyes, solid build,\nbattle-worn luxurious merchant-noble layered silks rings chains rich patterns NO fur, earrings, scar:thin cheek scar, smile expression",
+    "prompt": "1990s Japanese RPG character portrait illustration, retro anime style, cel shading with hard shadow edges, bold clean outlines, limited muted palette, bust shot from chest up, slight three-quarter view, facing viewer, very dark near-black indigo background (#1b1628), flat with no pattern, dramatic torchlight from one side, cool rim light, mature adult character, detailed eyes, painted on cel, vintage game manual art. Use the attached image ONLY as an art style reference (line weight, cel shading steps, lighting, level of detail). The character must be a completely different person with a different face, hair and costume. Do not copy the reference's clothing or colors. adult man veteran commander, age 40s. FACE FIRST, unique face: long face, thin pencil mustache, crow's feet. short silver hair slicked back, green eyes, brown skin. Battle-worn luxurious merchant-noble attire, layered silks, many rings and chains, purple, emerald and gold. no scar. slight confident smile expression. Avoid: child, teen, young-looking, chibi, modern clothing, glasses, 3d render, photorealistic, soft airbrush gradient, glossy mobile game style, extra ornament detail, text, watermark, signature, frame, multiple people, nudity, see-through cloth, extra fingers. Output exactly one image, vertical 3:4 aspect ratio (portrait orientation), one character only.",
+    "originalPixels": [1792, 2400],
+    "postprocess": "watermark inpaint, 3:4 crop, resize",
     "pixels": [864, 1152],
     "format": "webp q95"
   }
