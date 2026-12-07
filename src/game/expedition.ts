@@ -27,6 +27,7 @@ import { assignPortraits } from "./portraits";
 import { dungeonDef, isAdjacent, isTerritory, mapNodeOf, remnantKingdom } from "./territory";
 import { garrisonOf, refillFormation, suppressRemnant } from "./vassal";
 import { interruptCourtship } from "./courtship";
+import { markCouncil } from "./council";
 import { familyAuras, startMoraleBonus } from "./family";
 import { addNews } from "./news";
 import { kingdomContext, onDeclared, weeklyShift } from "./kingdomAi";
@@ -856,6 +857,17 @@ export function resolveExpeditionBattle(
   );
   // 이긴 전투에서 출전 부대를 이끈 장군의 충성(T54).
   if (won) loyaltyFromWin(next, exp.units, content);
+  // 평의회 표시(T58): 패주 없는 승리, 야전 승리(중견국 따로), 던전 클리어.
+  if (won) {
+    if (result.outUnits[side].length === 0) markCouncil(next, "cleanWin");
+    if (exp.targetKind === "kingdom" && !siege) {
+      markCouncil(next, "fieldWin");
+      const size = content.kingdoms.find((d) => d.id === exp.targetId)?.size;
+      if (size === "middle") markCouncil(next, "middleWin");
+    } else if (exp.targetKind === "dungeon") {
+      markCouncil(next, "dungeonClear");
+    }
+  }
 
   let toSiege = false;
   if (exp.targetKind === "kingdom") {

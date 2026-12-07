@@ -147,6 +147,11 @@ export function settleLevels(state: GameState, content: Content): void {
   const xp = content.campaign.xp;
   const veterans = state.player.units.filter((u) => u.cohesion >= xp.veteranThreshold).length;
   gainXp(state, veterans * xp.veteranUnitPerSeason);
+  applyLevel(state, content);
+}
+
+/** 누적 경험으로 레벨과 등급만 다시 정한다(보조금 없이). 평의회 보상(T58)처럼 정산 뒤에 든 경험에 쓴다. */
+export function applyLevel(state: GameState, content: Content): void {
   const level = Math.max(state.lord.level, levelForXp(state.lord.xp, content));
   const rank = rankForLevel(level, content);
   state.lord.level = level;

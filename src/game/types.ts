@@ -1,4 +1,4 @@
-import type { CultureId } from "@content/schema";
+import type { AnnualTaskId, CultureId, SeasonTaskId } from "@content/schema";
 import type { CellId, EndReason, Row, StatBlock, TroopId } from "@engine/battle/types";
 
 /** 데이터 명세 8.4, 9.4 게임 상태. 순수 JSON이다(기술 설계서 8절). 3단계 T27까지 쓰는 부분만 둔다. */
@@ -355,7 +355,9 @@ export type LedgerKind =
   | "market.buy"
   | "market.sell"
   | "market.exile"
-  | "upkeep.mercenary";
+  | "upkeep.mercenary"
+  | "council.reward"
+  | "council.inspector";
 
 export interface LedgerEntry {
   when: Clock;
@@ -417,6 +419,8 @@ export interface MarketListing {
   unit: UnitState;
   /** 용병 매물(T54): 사지 않고 이 기간으로 고용한다. */
   contract?: { seasons: number };
+  /** 평의회 특전 희귀 매물(T58): 등급 상한을 넘어도 살 수 있고, 왕국은 사지 않는다. */
+  rare?: boolean;
 }
 
 /** 망명 장군 매물(T54). */
@@ -463,8 +467,43 @@ export interface StaffState {
   report: StaffReportItem[];
 }
 
+/** 평의회가 기억하는 그때의 값(과제 판정의 기준). */
+export interface CouncilBase {
+  /** 연대가 cohesion60 아래였던 부대. */
+  below60?: string[];
+  /** 속국 → 불만. */
+  unrest?: Record<string, number>;
+  /** 영지 수. */
+  territories?: number;
+  /** 속국 id. */
+  vassals?: string[];
+  /** 가문 출신 장군 id. */
+  familyGenerals?: string[];
+}
+
+/** 평의회(5단계 T58). 기획서 5.3절. */
+export interface CouncilState {
+  /** 신임 0~100. */
+  trust: number;
+  /** 이번 계절 과제와 그 기준값. */
+  season: { id: SeasonTaskId; base: CouncilBase } | null;
+  /** 올해 제시된 연간 과제(봄에 뽑는다). */
+  offer: AnnualTaskId[];
+  /** 고른 연간 과제와 그 기준값. failed: 한 해 동안 지켜야 하는 과제를 이미 놓쳤다. */
+  annual: { id: AnnualTaskId; base: CouncilBase; failed?: boolean }[];
+  /** 받은 특전(쓰면 사라진다). */
+  perks: CouncilPerk[];
+  /** 올해의 전투 표시(과제 판정용). */
+  marks: { mark: CouncilMark; when: Clock }[];
+  /** 지난 계절 끝에 판정한 과제와 결과(화면용). */
+  last: { kind: "season" | "annual"; id: SeasonTaskId | AnnualTaskId; done: boolean }[];
+}
+
+export type CouncilPerk = "blueprint" | "rareListing";
+export type CouncilMark = "fieldWin" | "dungeonClear" | "cleanWin" | "middleWin";
+
 export interface GameState {
-  saveVersion: 10;
+  saveVersion: 11;
   seed: number;
   rngState: number[];
   clock: Clock;
@@ -485,6 +524,8 @@ export interface GameState {
   market: MarketState;
   /** 참모와 위임(5단계 T57). */
   staff: StaffState;
+  /** 마계 평의회(5단계 T58). */
+  council: CouncilState;
   battleHistory: { kingdomId: string; tactic: TacticId; won: boolean; when: Clock }[];
   log: LedgerEntry[];
   /** 이번 계절에 원정으로 나가 있던 주 수(부대 id → 주). 훈련에서 뺀다. 계절이 바뀌면 비운다(T15). */

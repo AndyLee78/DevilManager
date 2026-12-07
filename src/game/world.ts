@@ -98,7 +98,11 @@ export function kingdomMarket(
     if (r.chance(Math.min(1, km.buy * mult))) {
       const wanted = demandedTroops(def.cultures, content);
       const candidates = state.market.listings.filter(
-        (l) => l.contract === undefined && l.kingdomId !== id && wanted.includes(l.unit.troop),
+        (l) =>
+          l.contract === undefined &&
+          l.rare !== true &&
+          l.kingdomId !== id &&
+          wanted.includes(l.unit.troop),
       );
       if (candidates.length > 0) {
         const l = pick(r, candidates);
