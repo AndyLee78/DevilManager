@@ -310,10 +310,29 @@ function RebellionBox({ game }: { game: GameState }) {
   );
 }
 
-function Waiting({ game }: { game: GameState }) {
+/** 계절 끝내기. 본부와 거점(6단계 K1)이 같이 쓴다. 열린 원정이나 반란이 있으면 막힌다. */
+export function EndSeason({ game }: { game: GameState }) {
   const endSeason = useCampaignStore((s) => s.endSeason);
   const rebellion = game.rebellions.length > 0;
   const open = openExpeditions(game).length > 0 || rebellion;
+  return (
+    <div className="hq-end">
+      {open && (
+        <div className="tiny dim">
+          {t(rebellion ? "ui.hq.endSeasonRebellion" : "ui.hq.endSeasonBlocked")}
+        </div>
+      )}
+      <div className="menu">
+        <MenuItem disabled={open} onClick={endSeason}>
+          {t("ui.hq.endSeason")}
+        </MenuItem>
+      </div>
+    </div>
+  );
+}
+
+function Waiting({ game }: { game: GameState }) {
+  const rebellion = game.rebellions.length > 0;
   const empty =
     game.pendingScouts.length === 0 &&
     game.expeditions.length === 0 &&
@@ -344,18 +363,7 @@ function Waiting({ game }: { game: GameState }) {
         <ExpeditionBoxes game={game} />
         <CourtshipBox game={game} />
       </div>
-      <div className="hq-end">
-        {open && (
-          <div className="tiny dim">
-            {t(rebellion ? "ui.hq.endSeasonRebellion" : "ui.hq.endSeasonBlocked")}
-          </div>
-        )}
-        <div className="menu">
-          <MenuItem disabled={open} onClick={endSeason}>
-            {t("ui.hq.endSeason")}
-          </MenuItem>
-        </div>
-      </div>
+      <EndSeason game={game} />
     </Win>
   );
 }

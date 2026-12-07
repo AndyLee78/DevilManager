@@ -786,6 +786,37 @@ export const mapSchema = z.strictObject({
   ),
 });
 
+/** 거점 화면이 들어가는 기능 화면(6단계 K1). UI의 화면 이름이지만 여기서는 문자열로만 본다. */
+export const keepScreenIds = [
+  "hq",
+  "territory",
+  "map",
+  "report",
+  "expedition",
+  "barracks",
+  "roster",
+  "family",
+  "market",
+  "staff",
+  "council",
+] as const;
+
+/** 거점 화면의 장소(6단계 K1). 그림 위 위치와 들어가는 화면. 게임 규칙에는 쓰지 않는다. */
+export const keepSchema = z.strictObject({
+  places: z
+    .array(
+      z.strictObject({
+        id: z.string().min(1),
+        /** 그림 위 위치(0~100, 왼쪽 위 기준 백분율). 장소 표지의 가운데. */
+        x: z.number().min(0).max(100),
+        y: z.number().min(0).max(100),
+        /** 하나면 바로 들어가고, 둘이면 작은 메뉴를 띄운다. */
+        screens: z.array(z.enum(keepScreenIds)).min(1).max(2),
+      }),
+    )
+    .min(1),
+});
+
 export const kingdomsSchema = z.array(
   z.strictObject({
     id: z.string().min(1),
@@ -856,6 +887,7 @@ export interface Content {
   devPresets: z.infer<typeof devPresetsSchema>;
   campaign: Campaign;
   map: z.infer<typeof mapSchema>;
+  keep: z.infer<typeof keepSchema>;
   kingdoms: KingdomDef[];
   dungeons: DungeonDef[];
   cultures: z.infer<typeof culturesSchema>;
