@@ -228,6 +228,8 @@ export function sendScout(
   mode: ScoutMode,
   content: Content,
   rng: Rng,
+  /** 발각 확률에 곱한다(위임한 첩보관의 효율, T57). */
+  detectMult = 1,
 ): string | undefined {
   if (state.kingdoms[kingdomId] === undefined) {
     return "unknownKingdom";
@@ -250,7 +252,9 @@ export function sendScout(
     kingdomId,
     kind: mode,
     arriveWeek: state.clock.week + rng.int(spec.arriveWeeks[0], spec.arriveWeeks[1]),
-    detected: rng.chance(detectChance(state, spec.detect, kingdomId, content)),
+    detected: rng.chance(
+      Math.min(1, detectChance(state, spec.detect, kingdomId, content) * detectMult),
+    ),
   });
   return undefined;
 }

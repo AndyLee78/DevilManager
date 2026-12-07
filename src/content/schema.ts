@@ -688,6 +688,17 @@ export const campaignSchema = z.strictObject({
     units: z.number().int().min(0),
     cohesion: z.number(),
   }),
+  /** 참모와 위임(T57). 기획서 4.2절. */
+  staff: z.strictObject({
+    emptyEfficiency: z.number().positive(),
+    statBase: z.number(),
+    perPoint: z.number(),
+    report: z.strictObject({
+      cohesionDrop: z.number().positive(),
+      affinityDrop: z.number().positive(),
+      unrest: z.number(),
+    }),
+  }),
 });
 
 export const mapSchema = z.strictObject({

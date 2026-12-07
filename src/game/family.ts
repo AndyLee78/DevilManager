@@ -1,5 +1,6 @@
 import type { Content } from "@content/schema";
 import { fail, ok, type Result } from "./result";
+import { stewardEfficiency } from "./staffCore";
 import type { AuraId, Clock, FamilyMember, FamilyPolicy, GameState, NewsItem } from "./types";
 
 /**
@@ -136,8 +137,10 @@ export function settleFamily(state: GameState, content: Content, arrives: Clock)
 
   let gifts = 0;
   const news: NewsItem[] = [];
+  // 위임한 집사의 효율(5단계 T57): 선물·공동 행사의 친밀 상승량에 곱한다.
+  const steward = stewardEfficiency(state, content);
   for (const m of state.family) {
-    const mult = m.grudge === true ? f.grudge.mult : 1;
+    const mult = (m.grudge === true ? f.grudge.mult : 1) * steward;
     let delta = 0;
     let acted = false;
     if (m.policy?.gift === true && state.tribute - gifts >= f.gift.cost) {

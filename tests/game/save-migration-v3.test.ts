@@ -53,7 +53,7 @@ describe("세이브 2 → 3 (작업 지시서 T37)", () => {
     // 군주 밖의 칸은 그대로다. 철뿔의 시작 보정(병영 +1)은 주지 않는다.
     // 왕국의 왕족 명부와 리포트의 왕족 칸은 3 → 4가 더한다(save-migration-v4.test.ts).
     // 가문과 구애 칸은 4 → 5가 더한다.
-    // 원정 칸은 6 → 7이 목록으로 옮긴다(save-migration-v7.test.ts). 시장 칸은 7 → 8이 더한다.
+    // 원정 칸은 6 → 7이 목록으로 옮긴다(save-migration-v7.test.ts). 시장 칸은 7 → 8, 참모 칸은 9 → 10이 더한다.
     const keys = [
       "lord",
       "saveVersion",
@@ -64,6 +64,7 @@ describe("세이브 2 → 3 (작업 지시서 T37)", () => {
       "expedition",
       "expeditions",
       "market",
+      "staff",
     ];
     expect(omit(JSON.parse(serializeGame(s)) as Raw, keys)).toEqual(omit(raw, keys));
   });

@@ -442,5 +442,11 @@
       "reportDecay": 1
     }
   },
-  "border": { "chance": 0.25, "units": 2, "cohesion": -8 }
+  "border": { "chance": 0.25, "units": 2, "cohesion": -8 },
+  "staff": {
+    "emptyEfficiency": 0.7,
+    "statBase": 60,
+    "perPoint": 0.005,
+    "report": { "cohesionDrop": 10, "affinityDrop": 5, "unrest": 70 }
+  }
 }
