@@ -80,7 +80,8 @@
       "middle": 2,
       "major": 3
     },
-    "recruitCohesion": 10
+    "recruitCohesion": 10,
+    "recruitPull": 0.25
   },
   "start": {
     "year": 1,

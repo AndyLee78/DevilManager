@@ -27,7 +27,10 @@ export interface KingdomCtx {
   clock: Clock;
   /** 그 왕국 근처(그 왕국과 길로 이어진 노드)에서 플레이어가 치른 최근 전투, 오래된 것부터. */
   history: BattleRecord[];
-  /** 지난 계절 패주한 부대 id → 충원 비율(0~1). 원정(T19)이 채운다. */
+  /**
+   * 이번 계절에 충원할 패주 부대 id → 충원 비율(0~1). 원정이 남긴 KingdomState.routed에서
+   * kingdomContext가 채운다(보급로가 끊겼으면 앞의 절반, 올림). 5단계 T55, Q-012.
+   */
   routed: Record<string, number>;
 }
 
@@ -54,10 +57,15 @@ export function nearbyNodes(kingdomId: string, content: Content): Set<string> {
 
 export function kingdomContext(state: GameState, kingdomId: string, content: Content): KingdomCtx {
   const near = nearbyNodes(kingdomId, content);
+  const k = state.kingdoms[kingdomId];
+  const pending = k?.routed ?? [];
+  const n =
+    k !== undefined && supplyCut(k, state.clock) ? Math.ceil(pending.length / 2) : pending.length;
+  const pull = content.campaign.kingdomAi.recruitPull;
   return {
     clock: { ...state.clock },
     history: state.battleHistory.filter((b) => near.has(b.kingdomId)).slice(-RECENT_BATTLES),
-    routed: {},
+    routed: Object.fromEntries(pending.slice(0, n).map((id) => [id, pull])),
   };
 }
 
@@ -158,7 +166,7 @@ function supplyCut(kingdom: KingdomState, clock: Clock): boolean {
 }
 
 /**
- * 계절 처리: 1. 성장 2. 충원 4. 편성. (3. 장군은 이후 단계)
+ * 계절 처리: 1. 성장 2. 충원 4. 편성. (3. 장군의 노화는 ageAllGenerals, 망명 장군은 market.ts의 yearlyKingdomExiles)
  * 입력을 바꾸지 않고 새 왕국 상태를 돌려준다.
  */
 export function seasonTick(
@@ -187,12 +195,19 @@ export function seasonTick(
   }
 
   // 2. 충원: 패주한 부대는 충원 비율만큼 신병 연대 쪽으로 끌린다(기획서 7.2절).
+  // 충원한 부대는 대기 목록에서 지운다. 남은 부대(보급로가 끊긴 계절의 뒤 절반)는 다음 계절에 한다.
   for (const unit of k.units) {
     const ratio = ctx.routed[unit.id];
     if (ratio !== undefined && ratio > 0) {
       const r = Math.min(1, ratio);
       unit.cohesion += (ai.recruitCohesion - unit.cohesion) * r;
     }
+  }
+  if (k.routed !== undefined) {
+    const alive = new Set(k.units.map((u) => u.id));
+    const left = k.routed.filter((id) => !(id in ctx.routed) && alive.has(id));
+    if (left.length > 0) k.routed = left;
+    else delete k.routed;
   }
 
   // 4. 편성.

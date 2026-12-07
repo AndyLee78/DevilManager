@@ -151,7 +151,15 @@ describe("세이브 1 → 2 (작업 지시서 T27)", () => {
         cur = must(advanceWeek(cur, "continue", content));
       }
     }
-    cur = endSeason(cur, content);
+    // 2단계 코드에는 패주 부대 충원(5단계 T55)이 없었다. 충원 비율 0으로 넘긴다.
+    const noRecruit = {
+      ...content,
+      campaign: {
+        ...content.campaign,
+        kingdomAi: { ...content.campaign.kingdomAi, recruitPull: 0 },
+      },
+    };
+    cur = endSeason(cur, noRecruit);
     expect(cur.battleHistory.length).toBeGreaterThan(0);
     expect(pick(cur)).toEqual(JSON.parse(read("v1-expedition.next")));
   });

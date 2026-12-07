@@ -143,6 +143,7 @@ const gameStateSchema = z.object({
       formation,
       lastTactic: tacticIdSchema,
       supplyCutUntil: clock.optional(),
+      routed: z.array(z.string()).optional(),
       betrayed: z.boolean().optional(),
       royals: z.array(royal),
       royalSeq: z.number().int().min(0),

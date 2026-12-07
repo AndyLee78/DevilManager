@@ -93,6 +93,11 @@ export interface KingdomState {
   formation: FormationState;
   lastTactic: TacticId;
   supplyCutUntil?: Clock;
+  /**
+   * 야전에서 패주(이탈)해 충원을 기다리는 부대 id, 패주한 순서(5단계 T55, Q-012).
+   * 계절 끝 왕국 처리에서 충원하고 지운다. 보급로가 끊긴 계절은 앞의 절반(올림)만 충원한다.
+   */
+  routed?: string[];
   /** 속국이었다가 반란으로 독립한 적이 있다. 다시 점령하면 멸망만(기획서 19.1절 4번, T33). */
   betrayed?: boolean;
   /** 왕족 명부(4단계 T38). 멸망하면 비운다. */
