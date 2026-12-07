@@ -6,7 +6,17 @@ import { t } from "@content/text";
 import { deployView, type DeployView } from "@game/deployView";
 import { newGame } from "@game/newGame";
 import { DeployScreen } from "@ui/campaign/DeployScreen";
-import { DEPLOY_TABS, enemySummary, place, type Cells } from "@ui/campaign/deployPanel";
+import {
+  counterOf,
+  DEPLOY_TABS,
+  enemySummary,
+  place,
+  TACTIC_BEATS,
+  TACTIC_ORDER,
+  usualTacticOf,
+  type Cells,
+} from "@ui/campaign/deployPanel";
+import { TacticPanel } from "@ui/campaign/TacticPanel";
 
 /** 배치 화면 개편: 전장 + 아래 띠, 정보는 탭을 누를 때만 겹쳐 연다. */
 
@@ -87,5 +97,43 @@ describe("칸에 두기 (place)", () => {
     const r = place({ F1: "a" }, [], "z", "F2");
     expect(r.cells).toEqual({ F1: "a", F2: "z" });
     expect(r.reserves).toEqual([]);
+  });
+});
+
+describe("전술 탭의 상성 순환", () => {
+  it("순환은 기본 전술 셋을 한 번씩 돌고 방벽 > 쐐기 > 날개 > 방벽이다(기획서 13장)", () => {
+    expect([...TACTIC_ORDER].sort()).toEqual(Object.keys(content.tactics).sort());
+    expect(TACTIC_BEATS).toEqual({ bulwark: "wedge", wedge: "wings", wings: "bulwark" });
+    for (const tac of TACTIC_ORDER) expect(TACTIC_BEATS[counterOf(tac)]).toBe(tac);
+  });
+
+  it("적 전술을 모르면 그림과 설명만 있고 표시는 없다", () => {
+    const html = renderToStaticMarkup(createElement(TacticPanel, { onApply: () => {} }));
+    expect(html).toContain("tactic-cycle");
+    for (const tac of TACTIC_ORDER) {
+      expect(html).toContain(t(`tactic.${tac}`));
+      expect(html).toContain(t(`ui.deploy.tacticDesc.${tac}`));
+    }
+    expect(html).not.toContain("tactic-node enemy");
+    expect(html).not.toContain("tactic-node good");
+  });
+
+  it("적이 자주 쓰는 전술을 알면 그것과 이기는 전술을 표시한다", () => {
+    const html = renderToStaticMarkup(
+      createElement(TacticPanel, { usual: "wedge", onApply: () => {} }),
+    );
+    expect(html).toContain("tactic-node enemy");
+    expect(html).toContain("tactic-node good");
+    expect(html).toContain("tactic-cycle-arrow hot");
+    expect(html).toContain(
+      t("ui.deploy.tacticAdvice", { tactic: t("tactic.wedge"), counter: t("tactic.bulwark") }),
+    );
+  });
+
+  it("안개 리포트의 자주 쓰는 전술만 읽는다", () => {
+    const view = deployView(newGame(1, content), content)!;
+    const fog: DeployView = { ...view, enemy: { kind: "fog", level: 2, usualTactic: "wings" } };
+    expect(usualTacticOf(fog)).toBe("wings");
+    expect(usualTacticOf({ ...view, enemy: { kind: "fog", level: 1 } })).toBeUndefined();
   });
 });

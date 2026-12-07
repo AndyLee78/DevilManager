@@ -12,12 +12,15 @@ import { campaignContent, useCampaignStore } from "./campaignStore";
 import {
   cellOf,
   DEPLOY_TABS,
+  counterOf,
   enemySummary,
   place,
+  usualTacticOf,
   type Cells,
   type DeployTab,
 } from "./deployPanel";
 import { placeName } from "./format";
+import { TacticPanel } from "./TacticPanel";
 
 /**
  * 원정 배치(2단계 T22). 우리 편 21칸만 고친다. 적 쪽은 deployView가 리포트에서 만든 것만 그린다:
@@ -75,7 +78,13 @@ function EnemyInfo({ view }: { view: DeployView }) {
       {siege}
       <div className="dim">{t("ui.deploy.fog", { n: e.level })}</div>
       {e.usualTactic !== undefined && (
-        <div>{t("ui.deploy.usual", { tactic: t(`tactic.${e.usualTactic}`) })}</div>
+        <div>
+          {t("ui.deploy.usual", { tactic: t(`tactic.${e.usualTactic}`) })}
+          <span className="gold">
+            {" · "}
+            {t("ui.deploy.usualCounter", { counter: t(`tactic.${counterOf(e.usualTactic)}`) })}
+          </span>
+        </div>
       )}
       {e.list !== undefined && (
         <>
@@ -160,6 +169,8 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
     setReserves([...reserves, selected]);
     setSelected(null);
   };
+
+  const usual = usualTacticOf(view);
 
   const applyTactic = (tactic: TacticId) => {
     const units = game.player.units.filter((u) => byId.has(u.id));
@@ -284,22 +295,7 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
             )}
             {tab === "enemy" && <EnemyInfo view={view} />}
             {tab === "tactic" && (
-              <>
-                <div className="tiny dim">{t("ui.deploy.tactic")}</div>
-                <div className="deploy-tactics">
-                  {(Object.keys(content.tactics) as TacticId[]).map((tac) => (
-                    <button
-                      key={tac}
-                      type="button"
-                      onClick={() => {
-                        applyTactic(tac);
-                      }}
-                    >
-                      {t(`tactic.${tac}`)}
-                    </button>
-                  ))}
-                </div>
-              </>
+              <TacticPanel {...(usual === undefined ? {} : { usual })} onApply={applyTactic} />
             )}
           </Win>
         )}
