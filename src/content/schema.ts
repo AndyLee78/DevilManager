@@ -169,6 +169,34 @@ export const cultureIdSchema = z.enum([
   "mountain",
 ]);
 const kingdomSizeIdSchema = z.enum(["minor", "middle", "major"]);
+/** 평의회 과제 id(T58, 작업 지시서 5단계 부록 A). */
+export const SEASON_TASKS = [
+  "scout3",
+  "dungeonClear",
+  "cohesion60",
+  "fieldWin",
+  "foundUnit",
+  "buyUnit",
+  "sellUnit",
+  "cutSupply",
+  "calmVassal",
+  "scoutTwo",
+  "cleanWin",
+  "trainAll",
+] as const;
+export const ANNUAL_TASKS = [
+  "vassalSea",
+  "twoVeterans",
+  "adultGeneral",
+  "lowThreat",
+  "newTerritory",
+  "fullSlots",
+  "marriage",
+  "middleWin",
+  "treasury",
+] as const;
+export type SeasonTaskId = (typeof SEASON_TASKS)[number];
+export type AnnualTaskId = (typeof ANNUAL_TASKS)[number];
 /** 등급 id(데이터 명세 9.4). 5단계 T52에 상급 악마. */
 const rankIdSchema = z.enum(["ember", "fiend", "demon", "archdemon"]);
 
@@ -687,6 +715,44 @@ export const campaignSchema = z.strictObject({
     chance: z.number().min(0).max(1),
     units: z.number().int().min(0),
     cohesion: z.number(),
+  }),
+  /** 마계 평의회(T58). 기획서 5.3절, 작업 지시서 5단계 부록 A. */
+  council: z.strictObject({
+    trust: z.strictObject({
+      start: z.number(),
+      max: z.number(),
+      inspectorBelow: z.number(),
+      extraPickAt: z.number(),
+    }),
+    season: z.strictObject({
+      xp: z.number(),
+      tribute: z.number(),
+      trust: z.number(),
+      tasks: z.array(z.enum(SEASON_TASKS)).min(1),
+    }),
+    annual: z.strictObject({
+      xp: z.number(),
+      trust: z.number(),
+      failTrust: z.number(),
+      offer: z.number().int().min(1),
+      pair: z.tuple([z.enum(ANNUAL_TASKS), z.enum(ANNUAL_TASKS)]),
+      tasks: z.array(z.enum(ANNUAL_TASKS)).min(1),
+    }),
+    inspectorCut: z.number().min(0).max(1),
+    perks: z.array(z.enum(["blueprint", "rareListing"])).min(1),
+    blueprintDiscount: z.number().min(0).max(1),
+    rareListingOverCap: z.number(),
+    goals: z.strictObject({
+      cohesion60: z.number(),
+      calmVassal: z.number(),
+      scoutTwo: z.number().int(),
+      scout3: z.number().int(),
+      veteranCohesion: z.number(),
+      veterans: z.number().int(),
+      lowThreat: z.number(),
+      treasury: z.number(),
+      seaCulture: cultureIdSchema,
+    }),
   }),
   /** 참모와 위임(T57). 기획서 4.2절. */
   staff: z.strictObject({

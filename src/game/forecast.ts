@@ -1,6 +1,7 @@
 import type { Content } from "@content/schema";
 import { foughtThisSeason, shortestPath } from "./expedition";
 import { familyUpkeep, homeIncome } from "./family";
+import { inspectorCut } from "./council";
 import { activeGenerals } from "./generals";
 import { canWar, frontierOpen, kingdomSizeOpen } from "./levels";
 import { isAdjacent, territoryIncome } from "./territory";
@@ -69,6 +70,7 @@ function settleLines(state: GameState, content: Content): LedgerLine[] {
       count: Object.keys(state.territories).length,
       booked: false,
     },
+    { kind: "council.inspector", amount: inspectorCut(state, content), booked: false },
     {
       kind: "upkeep.units",
       amount: -e.unitUpkeep * p.units.length,

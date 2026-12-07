@@ -6,7 +6,8 @@ import { kingdomContext, seasonTick } from "./kingdomAi";
 import { expeditionMembers, openExpeditions } from "./expeditionRoster";
 import { completeConstruction, startConstruction } from "./facilities";
 import { activeGenerals, ageAllGenerals, raiseLoyalty, tickAdaptation } from "./generals";
-import { settleLevels } from "./levels";
+import { applyLevel, settleLevels } from "./levels";
+import { inspectorCut, judgeCouncil, openCouncilSeason } from "./council";
 import { addNews, generateNews } from "./news";
 import { borderBattles, kingdomMarket } from "./world";
 import { runDelegation, staffReport } from "./staff";
@@ -206,6 +207,8 @@ function settleTribute(state: GameState, content: Content) {
     "income.territory",
     territoryIncome(state, content).reduce((a, [, v]) => a + v, 0),
   );
+  // 평의회 감찰관(5단계 T58): 신임 30 아래면 수입의 10%.
+  addLedger(state, when, "council.inspector", inspectorCut(state, content));
   addLedger(state, when, "upkeep.units", -e.unitUpkeep * p.units.length);
   // 용병 계약금(5단계 T54).
   addLedger(state, when, "upkeep.mercenary", -mercenaryUpkeep(state));
@@ -352,6 +355,11 @@ export function endSeason(state: GameState, content: Content): GameState {
     );
   }
 
+  // 4-2. 평의회 판정(5단계 T58): 계절 과제, 연간 과제의 한 해 유지, 겨울이면 연간 과제. 속국 불만 다음이라
+  // 이번 계절의 불만 변화가 들어간다. 보상 경험은 레벨에 바로 반영한다.
+  judgeCouncil(state, next, content);
+  applyLevel(next, content);
+
   // 5. 소식. 다음 계절 시작에 들어온다.
   {
     const rng = createRng(next.rngState);
@@ -417,6 +425,8 @@ export function endSeason(state: GameState, content: Content): GameState {
   }
   // 시설 완공(3단계 T30): 새 계절 0주에 올라간다.
   completeConstruction(next, content);
+  // 평의회(T58): 새 계절 과제, 봄이면 연간 과제 셋.
+  openCouncilSeason(next, content);
   // 이적 시장 매물(5단계 T53): 새 계절의 등급으로 다시 뽑는다.
   rollMarket(next, content);
   next.decisionsLeft = Math.max(0, content.campaign.season.decisions - crossing);

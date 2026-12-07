@@ -1,7 +1,9 @@
 import { z } from "zod";
 import type { Content } from "@content/schema";
 import {
+  ANNUAL_TASKS,
   cellIdSchema,
+  SEASON_TASKS,
   cultureIdSchema,
   rowSchema,
   statIdSchema,
@@ -55,6 +57,14 @@ const unit = z.object({
 });
 const staffRole = z.enum(["drill", "steward", "spy", "governor"]);
 
+const councilBase = z.object({
+  below60: z.array(z.string()).optional(),
+  unrest: z.record(z.string(), z.number()).optional(),
+  territories: z.number().int().optional(),
+  vassals: z.array(z.string()).optional(),
+  familyGenerals: z.array(z.string()).optional(),
+});
+
 const listing = z.object({
   id: z.string(),
   kingdomId: z.string(),
@@ -62,6 +72,7 @@ const listing = z.object({
   source: z.enum(["generated", "disbanded", "sold"]),
   unit,
   contract: z.object({ seasons: z.number().int().min(1) }).optional(),
+  rare: z.boolean().optional(),
 });
 
 const general = z.object({
@@ -321,6 +332,29 @@ const gameStateSchema = z.object({
           "unrest",
         ]),
         params: z.record(z.string(), z.union([z.string(), z.number()])),
+      }),
+    ),
+  }),
+  // 마계 평의회(T58).
+  council: z.object({
+    trust: z.number().min(0),
+    season: z.object({ id: z.enum(SEASON_TASKS), base: councilBase }).nullable(),
+    offer: z.array(z.enum(ANNUAL_TASKS)),
+    annual: z.array(
+      z.object({ id: z.enum(ANNUAL_TASKS), base: councilBase, failed: z.boolean().optional() }),
+    ),
+    perks: z.array(z.enum(["blueprint", "rareListing"])),
+    marks: z.array(
+      z.object({
+        mark: z.enum(["fieldWin", "dungeonClear", "cleanWin", "middleWin"]),
+        when: clock,
+      }),
+    ),
+    last: z.array(
+      z.object({
+        kind: z.enum(["season", "annual"]),
+        id: z.enum([...SEASON_TASKS, ...ANNUAL_TASKS]),
+        done: z.boolean(),
       }),
     ),
   }),

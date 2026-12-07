@@ -1,6 +1,7 @@
 import type { Content, CultureId } from "@content/schema";
 import type { Row, TroopId } from "@engine/battle/types";
 import { createRng, type Rng } from "@engine/rng";
+import { perkReady, consumePerk } from "./council";
 import { awayOnExpedition } from "./expeditionRoster";
 import { barracksCapacity, nextUnitId } from "./facilities";
 import { cultureWeights } from "./kingdomGen";
@@ -255,6 +256,21 @@ export function rollMarket(state: GameState, content: Content): void {
     if (l === undefined) break;
     listings.push(l);
   }
+  // 평의회 특전 희귀 매물(T58): 플레이어 상한 + rareListingOverCap 능력의 부대 하나. 용병이 아니다.
+  // 플레이어가 시장에 참가하는 등급이 되어야 쓴다. 매물 칸 수와 다른 매물의 rng는 바뀌지 않는다.
+  const own = marketAbilityCap(state, content);
+  if (own !== undefined && perkReady(state, "rareListing", content)) {
+    const r = createRng(state.rngState).fork(`councilRare:${c.year}.${c.season}`);
+    const l = generatedListing(state, `r-${c.year}-${c.season}`, own, 0, r, book, content);
+    if (l !== undefined) {
+      const ability = own + content.campaign.council.rareListingOverCap;
+      l.unit.stats = statsFromAbility(l.unit.troop, ability, content);
+      l.unit.foundStat = ability;
+      l.rare = true;
+      listings.push(l);
+      consumePerk(state, "rareListing");
+    }
+  }
   state.market.listings = listings;
   const x = exile
     ? exileListing(state, `x-${c.year}-${c.season}`, cap, rng, book, content)
@@ -306,7 +322,8 @@ function checkBuy(
   const listing = state.market.listings.find((l) => l.id === listingId);
   if (listing === undefined) return fail("unknownListing");
   if (listing.contract !== undefined) return fail("mercenaryListing");
-  if (unitAbility(listing.unit, content) > cap) return fail("marketAbilityCap");
+  const over = listing.rare === true ? content.campaign.council.rareListingOverCap : 0;
+  if (unitAbility(listing.unit, content) > cap + over) return fail("marketAbilityCap");
   if (state.player.units.length >= barracksCapacity(state, content)) return fail("barracksFull");
   if (state.tribute < price(listing)) return fail("notEnoughTribute");
   return { ok: true, state: listing };

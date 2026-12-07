@@ -273,7 +273,11 @@ describe("영지 이후 (작업 지시서 T32)", () => {
     const next = endSeason(s, content);
     const got = next.log.filter((l) => l.kind === "income.territory");
     expect(got.at(-1)!.amount).toBe(def.production);
-    expect(next.tribute).toBe(before);
+    // 평의회 계절 과제 보상(T58)은 예상에 들지 않는다(이뤘는지는 계절 끝에 판정한다).
+    const council = next.log
+      .filter((l) => l.kind === "council.reward" && l.when.season === s.clock.season)
+      .reduce((a, l) => a + l.amount, 0);
+    expect(next.tribute - council).toBe(before);
   });
 
   it("멸망 전에 보낸 정찰대는 도착해도 사진을 찍지 않는다(발각돼도 멈추지 않는다)", () => {

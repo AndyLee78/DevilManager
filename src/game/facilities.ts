@@ -1,6 +1,7 @@
 import type { Content } from "@content/schema";
 import type { TroopId } from "@engine/battle/types";
 import { createRng } from "@engine/rng";
+import { perkReady, consumePerk } from "./council";
 import { familyAuras, manorLevel, manorMax, tutorCount } from "./family";
 import { barracksCap } from "./levels";
 import { createNameBook, unitName } from "./names";
@@ -73,6 +74,13 @@ export function foundCost(state: GameState, content: Content): number {
  * 시설 하나의 건설 비용. 병영은 올라갈 등급 × barracksCostPerLevel이다(Q-017 임시 처리).
  */
 export function buildCost(state: GameState, kind: ConstructionKind, content: Content): number {
+  const base = baseBuildCost(state, kind, content);
+  // 평의회 특전 시설 설계도(T58): 다음 건설 한 번 −blueprintDiscount(내림).
+  if (!perkReady(state, "blueprint", content)) return base;
+  return Math.floor(base * (1 - content.campaign.council.blueprintDiscount));
+}
+
+function baseBuildCost(state: GameState, kind: ConstructionKind, content: Content): number {
   const f = content.campaign.facilities;
   switch (kind) {
     case "training":
@@ -134,6 +142,7 @@ export function startConstruction(
   const cost = buildCost(state, kind, content);
   state.tribute -= cost;
   state.log.push({ when: { ...state.clock }, kind: "build.facility", amount: -cost });
+  if (perkReady(state, "blueprint", content)) consumePerk(state, "blueprint");
   state.construction = {
     kind,
     doneAt: addSeasons(state.clock, content.campaign.facilities.buildSeasons),
