@@ -432,6 +432,15 @@
       "seasons": [2, 4],
       "feeMult": 0.2
     },
-    "loyalty": { "leadDrill": 5, "win": 3, "max": 100 }
-  }
+    "loyalty": { "leadDrill": 5, "win": 3, "max": 100 },
+    "kingdom": {
+      "buy": 0.3,
+      "sell": 0.2,
+      "tradeCultureMult": 2,
+      "tradeCultures": ["merchant"],
+      "newsCohesion": 60,
+      "reportDecay": 1
+    }
+  },
+  "border": { "chance": 0.25, "units": 2, "cohesion": -8 }
 }

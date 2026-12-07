@@ -412,8 +412,8 @@ export interface MarketListing {
   id: string;
   kingdomId: string;
   culture: CultureId;
-  /** generated: 계절마다 새로 만든 매물. disbanded: 멸망으로 해산된 군대. */
-  source: "generated" | "disbanded";
+  /** generated: 계절마다 새로 만든 매물. disbanded: 멸망으로 해산된 군대. sold: 왕국이 판 부대(T56). */
+  source: "generated" | "disbanded" | "sold";
   unit: UnitState;
   /** 용병 매물(T54): 사지 않고 이 기간으로 고용한다. */
   contract?: { seasons: number };

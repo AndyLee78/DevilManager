@@ -57,7 +57,7 @@ const listing = z.object({
   id: z.string(),
   kingdomId: z.string(),
   culture: cultureIdSchema,
-  source: z.enum(["generated", "disbanded"]),
+  source: z.enum(["generated", "disbanded", "sold"]),
   unit,
   contract: z.object({ seasons: z.number().int().min(1) }).optional(),
 });

@@ -8,6 +8,7 @@ import { completeConstruction, startConstruction } from "./facilities";
 import { activeGenerals, ageAllGenerals, raiseLoyalty, tickAdaptation } from "./generals";
 import { settleLevels } from "./levels";
 import { addNews, generateNews } from "./news";
+import { borderBattles, kingdomMarket } from "./world";
 import { yearlyRoyals } from "./royals";
 import { settleCourtship, startCourtship } from "./courtship";
 import { familyAuras, familyUpkeep, homeIncome, settleFamily } from "./family";
@@ -304,6 +305,15 @@ export function endSeason(state: GameState, content: Content): GameState {
     addNews(next, settleCourtship(next, content, rng, arrives), arrives);
   }
 
+  // 3-4. 왕국 시장(5단계 T56): 플레이어가 사지 않은 매물을 왕국이 사고, 왕국이 판 부대는 다음 계절 매물이 된다.
+  // 편성 다시 짜기(4번) 앞이라 사고판 부대가 이번 편성에 바로 반영된다. 게임 rng는 그대로다.
+  {
+    const arrives = nextClock(next.clock);
+    const c = next.clock;
+    const rng = createRng(next.rngState).fork(`kingdomMarket:${c.year}.${c.season}`);
+    addNews(next, kingdomMarket(next, content, rng, arrives), arrives);
+  }
+
   // 4. 왕국 AI 계절 처리(T16). 왕국마다 게임 rng에서 갈라낸 rng를 쓰고, 게임 rng는 한 걸음 나아간다.
   const rng = createRng(next.rngState);
   for (const id of Object.keys(next.kingdoms).sort()) {
@@ -370,6 +380,12 @@ export function endSeason(state: GameState, content: Content): GameState {
     addNews(
       next,
       yearlyKingdomExiles(next, content, createRng(next.rngState).fork(`exile:${next.clock.year}`)),
+      next.clock,
+    );
+    // 왕국끼리의 국경 전투(5단계 T56, 기획서 10.2절 「전쟁 판단」).
+    addNews(
+      next,
+      borderBattles(next, content, createRng(next.rngState).fork(`border:${next.clock.year}`)),
       next.clock,
     );
     // 위협도는 해마다 봄에 줄어든다(3단계 T32, 기획서 21.1절). 0 아래로는 내려가지 않는다.

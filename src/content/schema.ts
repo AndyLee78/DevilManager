@@ -672,6 +672,21 @@ export const campaignSchema = z.strictObject({
       feeMult: z.number().positive(),
     }),
     loyalty: z.strictObject({ leadDrill: z.number(), win: z.number(), max: z.number() }),
+    /** 왕국의 시장(T56). 기획서 10.2절 「시장」. */
+    kingdom: z.strictObject({
+      buy: z.number().min(0).max(1),
+      sell: z.number().min(0).max(1),
+      tradeCultureMult: z.number().positive(),
+      tradeCultures: z.array(cultureIdSchema),
+      newsCohesion: z.number(),
+      reportDecay: z.number().int().min(0),
+    }),
+  }),
+  /** 왕국끼리의 국경 전투(T56). 기획서 10.2절 「전쟁 판단」. */
+  border: z.strictObject({
+    chance: z.number().min(0).max(1),
+    units: z.number().int().min(0),
+    cohesion: z.number(),
   }),
 });
 
