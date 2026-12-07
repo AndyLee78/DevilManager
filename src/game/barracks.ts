@@ -3,6 +3,7 @@ import { fail, ok, type Result } from "./result";
 import { awayOnExpedition } from "./expeditionRoster";
 import { startAdaptation } from "./generals";
 import { generalSlots } from "./levels";
+import { garrisonOf } from "./vassal";
 import type { GameState } from "./types";
 
 /**
@@ -71,5 +72,28 @@ export function assignGeneral(
       Math.max(0, u.cohesion + content.campaign.roster.assignGeneralCoh),
     );
   }
+  return ok(next);
+}
+
+/**
+ * 본거지 출전 편성의 한 칸을 다른 부대와 맞바꾼다(5단계 T59: 시장에서 산 부대를 출전에 넣는 길).
+ * outId가 서 있던 칸에 inId가 선다. inId가 예비대였으면 그 자리에 outId가 들어가고, 편성 밖이었으면 outId가 편성 밖으로 나간다.
+ * 원정에 나가 있거나 주둔 중인 부대는 바꿀 수 없다. 큰 결정을 쓰지 않는다.
+ */
+export function swapSortie(state: GameState, inId: string, outId: string): Result<GameState> {
+  const has = (id: string) => state.player.units.some((u) => u.id === id);
+  if (!has(inId) || !has(outId)) return fail("unknownUnit");
+  const f = state.player.formation;
+  const cell = (Object.keys(f.cells) as (keyof typeof f.cells)[]).find((c) => f.cells[c] === outId);
+  if (cell === undefined) return fail("notFielded");
+  if (Object.values(f.cells).includes(inId)) return fail("alreadyFielded");
+  for (const id of [inId, outId]) {
+    if (awayOnExpedition(state, id)) return fail("unitAway");
+    if (garrisonOf(state, id) !== undefined) return fail("garrisoned");
+  }
+  const next = structuredClone(state);
+  const nf = next.player.formation;
+  nf.cells[cell] = inId;
+  nf.reserves = nf.reserves.map((id) => (id === inId ? outId : id));
   return ok(next);
 }

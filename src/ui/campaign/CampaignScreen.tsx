@@ -15,6 +15,9 @@ import { FamilyScreen } from "./FamilyScreen";
 import { Advisor, GoalLine } from "./Guide";
 import { HqScreen } from "./HqScreen";
 import { MapScreen } from "./MapScreen";
+import { MarketScreen } from "./MarketScreen";
+import { CouncilScreen } from "./CouncilScreen";
+import { StaffScreen } from "./StaffScreen";
 import { PrologueScene } from "./PrologueScene";
 import { RankUpCeremony } from "./RankUp";
 import { ReportPanel } from "./ReportPanel";
@@ -37,6 +40,9 @@ const NAV: Screen[] = [
   "barracks",
   "roster",
   "family",
+  "market",
+  "staff",
+  "council",
   "expedition",
   ...(DevScreen === null ? [] : (["dev"] as Screen[])),
 ];
@@ -158,6 +164,9 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
         {shown === "report" && <ReportScreen game={game} />}
         {shown === "roster" && <RosterScreen game={game} />}
         {shown === "family" && <FamilyScreen game={game} />}
+        {shown === "market" && <MarketScreen game={game} />}
+        {shown === "staff" && <StaffScreen game={game} />}
+        {shown === "council" && <CouncilScreen game={game} />}
         {shown === "barracks" && <BarracksScreen game={game} />}
         {shown === "expedition" && <ExpeditionScreen game={game} />}
         {shown === "deploy" && <DeployScreen game={game} />}

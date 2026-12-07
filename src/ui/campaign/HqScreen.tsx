@@ -1,6 +1,7 @@
 import { t } from "@content/text";
 import { seasonForecast } from "@game/forecast";
-import { xpProgress } from "@game/levels";
+import { frontLimit, xpProgress } from "@game/levels";
+import { vassalTaxRate } from "@game/vassal";
 import { lineageDef } from "@game/lineage";
 import { territoryIncome } from "@game/territory";
 import { openExpeditions } from "@game/expeditionRoster";
@@ -10,6 +11,7 @@ import { CourtshipBox } from "./FamilyPanels";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 import { clockText, money, placeName, signed } from "./format";
 import { GuideToggles } from "./Guide";
+import { StaffReport } from "./StaffScreen";
 
 /**
  * 본부(2단계 T21): 소식, 수지, 큰 결정, 기다리는 일, 계절 끝내기.
@@ -76,6 +78,21 @@ function Lord({ game }: { game: GameState }) {
                 >
                   {" "}
                   · {t("ui.map.unrest")} {tr.unrest ?? 0}
+                </span>
+              )}
+              {tr.status === "vassal" && (
+                <span
+                  className={
+                    vassalTaxRate(game, tr.kingdomId, content) > content.campaign.conquest.vassalTax
+                      ? "red"
+                      : "dim"
+                  }
+                >
+                  {" "}
+                  ·{" "}
+                  {t("ui.hq.tax", {
+                    n: Math.round(vassalTaxRate(game, tr.kingdomId, content) * 100),
+                  })}
                 </span>
               )}
               {tr.remnantDungeonId !== undefined && (
@@ -217,8 +234,14 @@ function Decisions({ game }: { game: GameState }) {
 }
 
 function ExpeditionBoxes({ game }: { game: GameState }) {
+  const open = openExpeditions(game).length;
   return (
     <>
+      {open > 0 && (
+        <div className="tiny dim">
+          {t("ui.hq.fronts", { n: open, max: frontLimit(game, campaignContent()) })}
+        </div>
+      )}
       {game.expeditions.map((exp) => (
         <ExpeditionBox key={exp.targetId} exp={exp} />
       ))}
@@ -342,6 +365,7 @@ export function HqScreen({ game }: { game: GameState }) {
     <div className="hq">
       <Lord game={game} />
       <News game={game} />
+      <StaffReport game={game} />
       <Ledger game={game} />
       <Decisions game={game} />
       <Waiting game={game} />

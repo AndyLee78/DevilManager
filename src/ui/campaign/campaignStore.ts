@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { loadContent } from "@content/load";
 import type { BattleResult, CellId, TroopId } from "@engine/battle/types";
-import { assignGeneral } from "@game/barracks";
+import { assignGeneral, swapSortie } from "@game/barracks";
 import {
   advanceWeek,
   declareExpedition,
@@ -14,6 +14,17 @@ import {
   type WeekChoice,
 } from "@game/expedition";
 import { conquer, type ConquestChoice } from "@game/conquest";
+import { chooseAnnual } from "@game/council";
+import {
+  buyExile,
+  buySoldiers,
+  buyUnit,
+  extendMercenary,
+  hireMercenary,
+  sellUnit,
+} from "@game/market";
+import { appointStaff, setDelegate } from "@game/staff";
+import type { AnnualTaskId } from "@content/schema";
 import { setEducation } from "@game/education";
 import { foundUnit } from "@game/facilities";
 import { setFamilyPolicy, setFestival } from "@game/family";
@@ -46,6 +57,7 @@ import type {
   GameState,
   LineageId,
   RankId,
+  StaffRole,
 } from "@game/types";
 import { setPortraitFiles } from "@render/art/portrait";
 import { useBattleStore } from "@ui/battle/battleStore";
@@ -73,6 +85,12 @@ export type CampaignScreen =
   | "battle"
   /** 가문(4단계 T46): 배우자·후보, 아이, 축제, 가문 시설, 가문 지출. */
   | "family"
+  /** 이적 시장(5단계 T59): 매물, 사기·팔기, 망명 장군, 용병 계약. */
+  | "market"
+  /** 참모(5단계 T59): 자리 넷, 위임, 효율, 예외 보고. */
+  | "staff"
+  /** 마계 평의회(5단계 T59): 과제, 신임, 감찰관, 특전. */
+  | "council"
   /** 탈환 프롤로그 장면(4단계 T49): 도입 두 장, 또는 승리와 볼모 공주. */
   | "prologue"
   /** 개발 빌드 전용 개발 도구(T23). */
@@ -143,6 +161,20 @@ interface CampaignStore {
   court: (kingdomId: string, royalId: string) => void;
   takeHostage: (kingdomId: string, royalId: string) => void;
   setEducation: (childId: string, policy: EduPolicy | null) => void;
+  /** 이적 시장(5단계 T53·T54). 큰 결정을 쓰지 않는다. */
+  buyUnit: (listingId: string) => boolean;
+  /** 본거지 출전 칸의 부대를 맞바꾼다(5단계 T59). 큰 결정을 쓰지 않는다. */
+  swapSortie: (inId: string, outId: string) => boolean;
+  buySoldiers: (listingId: string) => boolean;
+  hireMercenary: (listingId: string) => boolean;
+  buyExile: (listingId: string) => boolean;
+  sellUnit: (unitId: string) => boolean;
+  extendMercenary: (unitId: string) => boolean;
+  /** 참모(5단계 T57). 큰 결정을 쓰지 않는다. */
+  appointStaff: (role: StaffRole, generalId: string | null) => boolean;
+  setDelegate: (role: StaffRole, on: boolean) => boolean;
+  /** 평의회 연간 과제(5단계 T58). */
+  chooseAnnual: (id: AnnualTaskId) => boolean;
 }
 
 export const useCampaignStore = create<CampaignStore>((set, get) => {
@@ -354,6 +386,16 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
     setEducation: (childId, policy) => {
       apply((g) => setEducation(g, childId, policy, content));
     },
+    buyUnit: (id) => apply((g) => buyUnit(g, id, content)),
+    swapSortie: (inId, outId) => apply((g) => swapSortie(g, inId, outId)),
+    buySoldiers: (id) => apply((g) => buySoldiers(g, id, content)),
+    hireMercenary: (id) => apply((g) => hireMercenary(g, id, content)),
+    buyExile: (id) => apply((g) => buyExile(g, id, content)),
+    sellUnit: (id) => apply((g) => sellUnit(g, id, content)),
+    extendMercenary: (id) => apply((g) => extendMercenary(g, id)),
+    appointStaff: (role, generalId) => apply((g) => appointStaff(g, role, generalId)),
+    setDelegate: (role, on) => apply((g) => setDelegate(g, role, on)),
+    chooseAnnual: (id) => apply((g) => chooseAnnual(g, id, content)),
     resolveBattle: (result) => {
       const pending = get().game;
       if (pending !== null && prologuePending(pending)) {

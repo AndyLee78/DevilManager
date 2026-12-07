@@ -169,7 +169,56 @@ function UnitDetail({ game, unit }: { game: GameState; unit: UnitState }) {
       <div className="tiny dim">
         {t("ui.barracks.generalWarn", { n: content.campaign.roster.assignGeneralCoh })}
       </div>
+      <SortieSwap game={game} unit={unit} />
     </Win>
+  );
+}
+
+/** 출전 편성(5단계 T59): 편성 밖·예비대 부대를 출전 칸의 부대와 맞바꾼다. 칸 배치는 배치 화면에서 고친다. */
+function SortieSwap({ game, unit }: { game: GameState; unit: UnitState }) {
+  const swap = useCampaignStore((s) => s.swapSortie);
+  const [out, setOut] = useState("");
+  const f = game.player.formation;
+  const fielded = Object.values(f.cells).filter((id): id is string => id !== undefined);
+  const where = fielded.includes(unit.id)
+    ? "fielded"
+    : f.reserves.includes(unit.id)
+      ? "reserve"
+      : "bench";
+  const options = game.player.units.filter(
+    (u) => fielded.includes(u.id) && !isAway(game, u.id) && u.id !== unit.id,
+  );
+  return (
+    <>
+      <h3 className="win-sub-title">{t("ui.barracks.sortie")}</h3>
+      <div className="small">{t(`ui.barracks.sortie.${where}`)}</div>
+      {where !== "fielded" && !isAway(game, unit.id) && (
+        <div className="small barracks-swap">
+          <select
+            value={out}
+            onChange={(e) => {
+              setOut(e.target.value);
+            }}
+          >
+            <option value="">{t("ui.barracks.swapPick")}</option>
+            {options.map((u) => (
+              <option key={u.id} value={u.id}>
+                {u.name}
+              </option>
+            ))}
+          </select>{" "}
+          <button
+            type="button"
+            disabled={out === ""}
+            onClick={() => {
+              if (swap(unit.id, out)) setOut("");
+            }}
+          >
+            {t("ui.barracks.swap")}
+          </button>
+        </div>
+      )}
+    </>
   );
 }
 

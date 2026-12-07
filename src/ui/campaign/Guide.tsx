@@ -20,7 +20,8 @@ function viewOf(screen: CampaignScreen): GuideView {
     screen === "deploy" ||
     screen === "expedition" ||
     screen === "barracks" ||
-    screen === "family"
+    screen === "family" ||
+    screen === "council"
   ) {
     return screen;
   }

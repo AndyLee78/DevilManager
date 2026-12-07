@@ -32,6 +32,10 @@ export const GUIDE_IDS = [
   "rankGoal",
   "familyFirst",
   "affinityFirst",
+  "marketFirst",
+  "councilFirst",
+  "staffFirst",
+  "secondFront",
 ] as const;
 
 export type GuideId = (typeof GUIDE_IDS)[number];
@@ -61,10 +65,15 @@ const SPEAKER: Record<GuideId, GuideSpeaker> = {
   rankGoal: "back",
   familyFirst: "back",
   affinityFirst: "back",
+  marketFirst: "back",
+  councilFirst: "back",
+  staffFirst: "back",
+  secondFront: "front",
 };
 
 /** 안내가 뜨는 화면. 화면 이름은 UI의 것이지만 여기서는 문자열로만 본다. */
-export type GuideView = "hq" | "deploy" | "expedition" | "barracks" | "family" | "other";
+export type GuideView =
+  "hq" | "deploy" | "expedition" | "barracks" | "family" | "council" | "other";
 
 export function guideState(state: GameState): GuideState {
   return state.guide ?? { seen: [], off: false };
@@ -158,6 +167,18 @@ function triggered(
           m.marriedAt === undefined &&
           m.affinity >= content.campaign.marriage.minAffinity,
       );
+    // 5단계(T59): 시장이 열리는 흉마귀, 평의회 첫 화면(또는 첫 계절을 넘긴 뒤 본부), 첫 은퇴 장군, 두 전선의 상급 악마.
+    case "marketFirst":
+      return rankAtLeast(state.lord.rank, content.campaign.market.rank, content);
+    case "councilFirst":
+      return (
+        !prologuePending(state) &&
+        (view === "council" || (view === "hq" && seen.has("trainingPolicy")))
+      );
+    case "staffFirst":
+      return state.player.generals.some((g) => g.retired);
+    case "secondFront":
+      return rankAtLeast(state.lord.rank, "archdemon", content);
   }
 }
 
