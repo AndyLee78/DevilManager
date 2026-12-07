@@ -42,6 +42,8 @@ interface Options {
   seed: number;
   jobs: number;
   worker?: string;
+  /** 돌릴 구성 key(쉼표). 없으면 전부. */
+  only?: string[];
 }
 
 function parseArgs(argv: string[]): Options {
@@ -59,6 +61,7 @@ function parseArgs(argv: string[]): Options {
     else if (argv[i] === "--seed") options.seed = Number(next);
     else if (argv[i] === "--jobs") options.jobs = Number(next);
     else if (argv[i] === "--worker") options.worker = next;
+    else if (argv[i] === "--only") options.only = next.split(",");
     else continue;
     i += 1;
   }
@@ -99,6 +102,8 @@ interface Config {
   growth: AutoGrowth;
   council: AutoCouncil;
   family: AutoFamily;
+  /** 속국마다 주둔 부대 수를 상한(conquest.maxGarrison)까지 채운다. 없으면 자동 방침 기본. */
+  fullGarrison?: boolean;
   keep: boolean;
 }
 
@@ -130,6 +135,14 @@ const BASE: readonly Omit<Config, "keep">[] = [
     growth: "barracks",
     council: "follow",
     family: "hostage40",
+  },
+  {
+    key: "g5",
+    label: "병영·따름·구애85·주둔 상한",
+    growth: "barracks",
+    council: "follow",
+    family: "courtship85",
+    fullGarrison: true,
   },
 ];
 
@@ -223,7 +236,12 @@ function noTarget(state: GameState, content: Content): boolean {
 
 function runOne(row: Row, seed: number, years: number, cfg: Config, content: Content): void {
   const fam = { family: cfg.family, education: "focus" } as const;
-  const world = { growth: cfg.growth, council: cfg.council, exiles: true };
+  const world = {
+    growth: cfg.growth,
+    council: cfg.council,
+    exiles: true,
+    ...(cfg.fullGarrison === true ? { garrison: content.campaign.conquest.maxGarrison } : {}),
+  };
   let state = startState(seed, cfg.keep, content);
   let arch = false;
   const total = years * SEASONS_PER_YEAR;
@@ -298,9 +316,12 @@ function runWorker(spec: string, o: Options): Promise<Row> {
 
 async function measureAll(o: Options): Promise<Map<string, Row>> {
   const specs: string[] = [];
-  for (const cfg of CONFIGS) {
-    for (let from = 0; from < o.n; from += CHUNK) {
-      specs.push(`${cfg.key}:${o.seed + from}:${Math.min(CHUNK, o.n - from)}`);
+  const cfgs = CONFIGS.filter((c) => o.only === undefined || o.only.includes(c.key));
+  // 동시 수보다 묶음이 적으면 묶음을 잘게 나눈다.
+  const chunk = Math.max(1, Math.min(CHUNK, Math.ceil((o.n * cfgs.length) / o.jobs)));
+  for (const cfg of cfgs) {
+    for (let from = 0; from < o.n; from += chunk) {
+      specs.push(`${cfg.key}:${o.seed + from}:${Math.min(chunk, o.n - from)}`);
     }
   }
   const rows = new Map<string, Row>(CONFIGS.map((c) => [c.key, emptyRow()]));
@@ -358,9 +379,9 @@ function winRate(xs: readonly [number, number][]): string {
 interface Verdict {
   powerY5: { market?: number; barracks?: number };
   powerY10: { market?: number; barracks?: number };
-  empty: number;
+  empty?: number;
   councilGap?: number;
-  noTarget: number;
+  noTarget?: number;
   lineage?: number;
 }
 
@@ -368,9 +389,10 @@ function report(o: Options, rows: Map<string, Row>, keep: boolean): Verdict {
   const out = process.stdout;
   const sfx = keep ? "+p" : "";
   const row = (key: string) => rows.get(`${key}${sfx}`)!;
+  const keys = BASE.map((c) => c.key).filter((k) => row(k).games > 0);
   const label = (key: string) => CONFIGS.find((c) => c.key === `${key}${sfx}`)!.label;
   out.write(`\n===== ${keep ? "탈환 공주 있음" : "탈환 공주 없음"} =====\n`);
-  for (const key of BASE.map((c) => c.key)) {
+  for (const key of keys) {
     out.write(`  ${label(key)}: ${row(key).games}판, CPU ${(row(key).ms / 1000).toFixed(0)}s\n`);
   }
 
@@ -383,7 +405,7 @@ function report(o: Options, rows: Map<string, Row>, keep: boolean): Verdict {
   }
 
   out.write("\n장군 공백(현역 장군 < 장군 슬롯인 계절)\n");
-  for (const key of BASE.map((c) => c.key)) {
+  for (const key of keys) {
     const r = row(key);
     out.write(`${label(key).padEnd(22)}${pct(r.emptySeasons, r.seasons).padStart(8)}\n`);
   }
@@ -415,13 +437,13 @@ function report(o: Options, rows: Map<string, Row>, keep: boolean): Verdict {
   out.write(`${COUNCIL_YEAR}년 차 레벨 차(따름 − 무시): ${num(councilGap)}\n`);
 
   out.write("\n칠 곳이 없는 계절(계절 첫머리)\n");
-  for (const key of BASE.map((c) => c.key)) {
+  for (const key of keys) {
     const r = row(key);
     out.write(`${label(key).padEnd(22)}${pct(r.noTargetSeasons, r.seasons).padStart(8)}\n`);
   }
 
-  const sieges = BASE.flatMap((c) => row(c.key).sieges);
-  out.write(`\n공성(네 구성 합): 성공률 ${winRate(sieges)}\n`);
+  const sieges = keys.flatMap((k) => row(k).sieges);
+  out.write(`\n공성(구성 합): 성공률 ${winRate(sieges)}\n`);
   out.write("야전 뒤 왕국에 남은 부대 수별\n");
   const siegeBands: [string, number, number][] = [
     ["0~2", 0, 2],
@@ -434,16 +456,19 @@ function report(o: Options, rows: Map<string, Row>, keep: boolean): Verdict {
     out.write(`  ${name.padEnd(6)}${winRate(sieges.filter((s) => s[0] >= lo && s[0] <= hi))}\n`);
   }
 
-  const rebels = BASE.flatMap((c) => row(c.key).rebellions);
-  out.write(`\n반란 주둔 전투(네 구성 합): 승률 ${winRate(rebels)}\n`);
-  for (const [name, lo, hi] of [
-    ["~69", 0, 69],
+  const unrestBands: [string, number, number][] = [
     ["70~79", 70, 79],
     ["80~89", 80, 89],
     ["90~100", 90, 100],
-  ] as [string, number, number][]) {
+  ];
+  out.write("\n반란 주둔 전투 승률(판수)\n");
+  out.write(
+    `${"방침".padEnd(22)}${"전체".padStart(14)}${unrestBands.map((b) => `불만 ${b[0]}`.padStart(16)).join("")}\n`,
+  );
+  for (const key of keys) {
+    const rebels = row(key).rebellions;
     out.write(
-      `  불만 ${name.padEnd(7)}${winRate(rebels.filter((s) => s[0] >= lo && s[0] <= hi))}\n`,
+      `${label(key).padEnd(22)}${winRate(rebels).padStart(15)}${unrestBands.map(([, lo, hi]) => winRate(rebels.filter((s) => s[0] >= lo && s[0] <= hi)).padStart(17)).join("")}\n`,
     );
   }
 
@@ -455,7 +480,7 @@ function report(o: Options, rows: Map<string, Row>, keep: boolean): Verdict {
   );
 
   out.write("\n등급: 상급 악마 도달 연차(중앙값 · 평균 · 도달한 판)\n");
-  for (const key of BASE.map((c) => c.key)) {
+  for (const key of keys) {
     const r = row(key);
     out.write(
       `${label(key).padEnd(22)}${num(median(r.arch)).padStart(6)}${num(mean(r.arch)).padStart(7)}${pct(r.arch.length, r.games).padStart(9)}\n`,
@@ -465,11 +490,15 @@ function report(o: Options, rows: Map<string, Row>, keep: boolean): Verdict {
   return {
     powerY5: { market: mean(row("market").power[5]), barracks: mean(row("base").power[5]) },
     powerY10: { market: mean(row("market").power[10]), barracks: mean(row("base").power[10]) },
-    empty: row("base").emptySeasons / Math.max(1, row("base").seasons),
+    empty: ratio(row("base").emptySeasons, row("base").seasons),
     councilGap,
-    noTarget: row("base").noTargetSeasons / Math.max(1, row("base").seasons),
+    noTarget: ratio(row("base").noTargetSeasons, row("base").seasons),
     lineage,
   };
+}
+
+function ratio(a: number, b: number): number | undefined {
+  return b === 0 ? undefined : a / b;
 }
 
 function gt(a: number | undefined, b: number | undefined): boolean {
@@ -483,7 +512,11 @@ function verdicts(v: Verdict): [string, boolean, string][] {
       gt(v.powerY10.barracks, v.powerY10.market) && gt(v.powerY5.market, v.powerY5.barracks),
       `10년 병영 ${num(v.powerY10.barracks)} / 시장 ${num(v.powerY10.market)}, 5년 시장 ${num(v.powerY5.market)} / 병영 ${num(v.powerY5.barracks)}`,
     ],
-    ["2. 장군 공백은 공급원이 메운다", v.empty < EMPTY_MAX, `공백 ${pct(v.empty, 1)}`],
+    [
+      "2. 장군 공백은 공급원이 메운다",
+      v.empty !== undefined && v.empty < EMPTY_MAX,
+      `공백 ${pct(v.empty ?? 0, v.empty === undefined ? 0 : 1)}`,
+    ],
     [
       "3. 평의회는 방향을 준다",
       v.councilGap !== undefined &&
@@ -493,8 +526,8 @@ function verdicts(v: Verdict): [string, boolean, string][] {
     ],
     [
       "4. 첫 플레이는 칠 곳이 마르지 않는다",
-      v.noTarget < NO_TARGET_MAX,
-      `없는 계절 ${pct(v.noTarget, 1)}`,
+      v.noTarget !== undefined && v.noTarget < NO_TARGET_MAX,
+      `없는 계절 ${pct(v.noTarget ?? 0, v.noTarget === undefined ? 0 : 1)}`,
     ],
     [
       "혈통 격차(4단계)",

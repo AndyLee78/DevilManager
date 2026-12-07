@@ -102,6 +102,26 @@ describe("autoRun과 월드 방침 (작업 지시서 T60)", () => {
     expect(a.state).toEqual(b.state);
   });
 
+  it("garrison: 「속국 위주」가 속국마다 그 수만큼 주둔시킨다(없으면 2)", () => {
+    const start = atRank(newGame(3, content), "demon", content);
+    delete start.prologue;
+    start.territories.bern = {
+      kingdomId: "bern",
+      status: "vassal",
+      since: { ...start.clock },
+      garrison: [],
+      unrest: 0,
+      tax: 0.5,
+    };
+    const run = (w: AutoWorldOptions) =>
+      autoRun(start, 1, "conquestVassal", content, NO_FAMILY, undefined, w).seasons[0]!;
+    const bern = (w: AutoWorldOptions) => run(w).territories.find((t) => t.id === "bern")!;
+    expect(bern(NO_WORLD).garrison).toBe(2);
+    expect(bern({ ...NO_WORLD, garrison: content.campaign.conquest.maxGarrison }).garrison).toBe(
+      content.campaign.conquest.maxGarrison,
+    );
+  });
+
   it("NO_WORLD를 넘기면 월드 방침을 빼고 돌린 것과 같다", () => {
     const start = newGame(5, content);
     delete start.prologue;

@@ -339,10 +339,15 @@ function conquestTarget(state: GameState, content: Content): ExpeditionTarget | 
  * 「속국 위주」: 주둔이 모자란 속국마다 남는 부대 중 표시 능력이 낮은 부대부터 채운다(출전 전력을 지키려고).
  * 「속국 방치」: 주둔을 비운다. 원정 중이면 손대지 않는다.
  */
-function arrangeGarrisons(state: GameState, policy: ConquestPolicy, content: Content): GameState {
+function arrangeGarrisons(
+  state: GameState,
+  policy: ConquestPolicy,
+  content: Content,
+  garrison = VASSAL_GARRISON,
+): GameState {
   if (policy === "conquestRuin") return state;
   let next = state;
-  const want = policy === "conquestVassal" ? VASSAL_GARRISON : 0;
+  const want = policy === "conquestVassal" ? garrison : 0;
   for (const id of Object.keys(next.territories).sort()) {
     const t = next.territories[id]!;
     if (t.status !== "vassal" || t.garrison.length === want) continue;
@@ -508,7 +513,7 @@ function decide(
   if (policy === "idle") return state;
   if (isConquestPolicy(policy)) {
     let next = assignIdleGenerals(state, content);
-    next = arrangeGarrisons(next, policy, content);
+    next = arrangeGarrisons(next, policy, content, world.garrison);
     if (policy === "conquestVassal") next = fillSortie(next, content);
     next = trainArmy(next, content);
     next = scoutStale(next, content);
