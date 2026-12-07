@@ -1,6 +1,9 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { t } from "@content/text";
+import { keepView } from "@game/keepView";
 import type { GameState } from "@game/types";
+import { KEEP_H, KEEP_W, bakeKeep } from "@render/art/keep";
+import type { Raster } from "@render/art/raster";
 import { MenuItem } from "@ui/theme/Win";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 import { EndSeason } from "./HqScreen";
@@ -9,7 +12,7 @@ import { nearestPlace, type KeepDir } from "./keepNav";
 /**
  * 거점(6단계 K1): 캠페인의 첫 화면. 본거지 그림 위의 장소를 눌러 기능 화면으로 들어간다.
  * 장소와 들어가는 화면은 keep.json에 있다. 화면이 둘인 장소는 그 자리에 작은 메뉴를 띄운다.
- * 그림(K2)이 없으면 어두운 바탕 위에 같은 자리에 장소 표지만 놓는다.
+ * 그림(K2)은 지은 시설과 계절이 보이는 픽셀 성채다. 굽지 못하면 어두운 바탕 위에 장소 표지만 놓는다.
  * 키보드: 방향키로 가까운 장소, 숫자로 바로 고르기, Enter로 들어가기, Esc로 메뉴 닫기.
  */
 
@@ -19,6 +22,31 @@ const ARROWS: Record<string, KeepDir> = {
   ArrowUp: "up",
   ArrowDown: "down",
 };
+
+/** 성채 그림. keepView가 같으면 다시 굽지 않는다. 굽다 실패하면 그림 없이 둔다(기술 설계서 9절). */
+function KeepCanvas({ game }: { game: GameState }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const view = keepView(game, campaignContent());
+  const key = JSON.stringify(view);
+  const raster = useMemo((): Raster | null => {
+    try {
+      return bakeKeep(view);
+    } catch {
+      return null;
+    }
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const ctx = ref.current?.getContext("2d");
+    if (ctx == null || raster === null) return;
+    const img = ctx.createImageData(raster.width, raster.height);
+    img.data.set(raster.data);
+    ctx.putImageData(img, 0, 0);
+  }, [raster]);
+  if (raster === null) return null;
+  return (
+    <canvas ref={ref} className="keep-canvas" width={KEEP_W} height={KEEP_H} aria-hidden="true" />
+  );
+}
 
 export function KeepScreen({ game }: { game: GameState }) {
   const places = campaignContent().keep.places;
@@ -78,6 +106,7 @@ export function KeepScreen({ game }: { game: GameState }) {
   return (
     <div className="keep" onKeyDown={onKey}>
       <div className="keep-stage" role="group" aria-label={t("ui.keep.title")}>
+        <KeepCanvas game={game} />
         {places.map((p, i) => {
           const only = p.screens.length === 1 ? p.screens[0] : undefined;
           const names = p.screens.map((s) => t(`ui.camp.nav.${s}`)).join(" · ");
