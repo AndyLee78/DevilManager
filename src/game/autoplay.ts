@@ -16,6 +16,7 @@ import {
   type ExpeditionTarget,
 } from "./expedition";
 import { assignGeneral } from "./barracks";
+import { councilTarget, NO_WORLD, worldDecide, type AutoWorldOptions } from "./autoWorld";
 import {
   familyAfterBattle,
   familyChange,
@@ -143,6 +144,13 @@ export interface AutoBattle {
   siege?: { playerLeft: number; kingdomLeft: number };
 }
 
+/** 주둔 전투 하나(5단계 T60 측정). unrest는 반란이 난 속국의 그때 불만. */
+export interface AutoRebellionBattle {
+  kingdomId: string;
+  unrest: number;
+  won: boolean;
+}
+
 /** 계절 끝 영지 하나. */
 export interface AutoTerritory {
   id: string;
@@ -185,6 +193,8 @@ export interface AutoSeasonSummary {
   kingdoms: { id: string; power: number; units: number }[];
   /** 가문 연대기(T47). */
   family: AutoFamilySeason;
+  /** 이 계절에 치른 주둔 전투(T60). */
+  rebellionBattles: AutoRebellionBattle[];
 }
 
 export interface AutoRunResult {
@@ -197,6 +207,7 @@ export interface AutoRunResult {
 /** 세월 넘기기 안에서 모으는 일. */
 interface Tally {
   battles: AutoBattle[];
+  rebellionBattles: AutoRebellionBattle[];
   retreats: string[];
   rebels: string[];
 }
@@ -488,7 +499,12 @@ function assignIdleGenerals(state: GameState, content: Content): GameState {
 }
 
 /** 계절 첫머리의 결정. */
-function decide(state: GameState, policy: AutoPolicy, content: Content): GameState {
+function decide(
+  state: GameState,
+  policy: AutoPolicy,
+  content: Content,
+  world: AutoWorldOptions,
+): GameState {
   if (policy === "idle") return state;
   if (isConquestPolicy(policy)) {
     let next = assignIdleGenerals(state, content);
@@ -496,7 +512,8 @@ function decide(state: GameState, policy: AutoPolicy, content: Content): GameSta
     if (policy === "conquestVassal") next = fillSortie(next, content);
     next = trainArmy(next, content);
     next = scoutStale(next, content);
-    const target = conquestTarget(next, content);
+    // 월드 방침(T60): 평의회 과제가 던전이면 그 던전을 친다.
+    const target = councilTarget(next, world, content) ?? conquestTarget(next, content);
     return target === undefined ? next : declare(next, target, content);
   }
   if (policy === "blind" || policy === "grade2" || policy === "grade3") {
@@ -584,10 +601,15 @@ function atArrival(
  * 기다리는 주둔 전투를 모두 치른다(T33). 배치는 플레이어 편성의 전술 규칙으로 주둔 부대를 세운다.
  * 세월 넘기기는 자동 배치·자동 진행이다(작업 지시서 T33).
  */
-export function fightRebellions(state: GameState, content: Content): GameState {
+export function fightRebellions(
+  state: GameState,
+  content: Content,
+  out?: AutoRebellionBattle[],
+): GameState {
   let next = state;
   while (next.rebellions.length > 0) {
     const id = next.rebellions[0]!.kingdomId;
+    const unrest = next.territories[id]?.unrest ?? 0;
     const tactic = classifyTactic(next.player.formation, content);
     const set = setRebellionFormation(
       next,
@@ -596,8 +618,10 @@ export function fightRebellions(state: GameState, content: Content): GameState {
     if (!set.ok) break;
     const session = startRebellionBattle(set.state, content, { recordEvents: false });
     while (!isFinished(session)) stepRound(session);
-    const r = resolveRebellion(set.state, finishBattle(session), content);
+    const result = finishBattle(session);
+    const r = resolveRebellion(set.state, result, content);
     if (!r.ok) break;
+    out?.push({ kingdomId: id, unrest, won: result.winner === "a" });
     next = r.state;
   }
   return next;
@@ -624,7 +648,7 @@ function runExpedition(
   while (openExpeditions(next).length > 0) {
     // 원정이 계절을 넘기다 반란이 나면 주둔 전투부터(T33).
     if (next.rebellions.length > 0) {
-      next = fightRebellions(next, content);
+      next = fightRebellions(next, content, out.rebellionBattles);
       continue;
     }
     const exp = openExpeditions(next)[0]!;
@@ -759,6 +783,7 @@ function summarize(
         return { id, power: powerGauge(k, content), units: k.units.length };
       }),
     family: familyChange(start, state),
+    rebellionBattles: out.rebellionBattles,
   };
 }
 
@@ -768,16 +793,19 @@ export function autoSeason(
   policy: AutoPolicy,
   content: Content,
   fam: AutoFamilyOptions = NO_FAMILY,
+  world: AutoWorldOptions = NO_WORLD,
 ): { state: GameState; summary: AutoSeasonSummary } {
   const clock = { ...state.clock };
-  const out: Tally = { battles: [], retreats: [], rebels: [] };
+  const out: Tally = { battles: [], rebellionBattles: [], retreats: [], rebels: [] };
   // 지난 계절 끝에 난 반란의 주둔 전투를 먼저 치른다(T33).
-  let next = fightRebellions(state, content);
+  let next = fightRebellions(state, content, out.rebellionBattles);
   // 이전 계절에서 넘어온 원정이 있으면 먼저 마친다.
   next = runExpedition(next, policy, content, out, fam);
   if (sameSeason(next.clock, clock)) {
     next = familyDecide(next, fam, content);
-    next = decide(next, policy, content);
+    // 월드 방침(T60): 평의회, 망명 장군, 성장. 기본값(NO_WORLD)이면 아무것도 하지 않는다.
+    next = worldDecide(next, world, content);
+    next = decide(next, policy, content, world);
     next = runExpedition(next, policy, content, out, fam);
   }
   if (sameSeason(next.clock, clock)) {
@@ -798,12 +826,13 @@ export function autoRun(
   content: Content,
   fam: AutoFamilyOptions = NO_FAMILY,
   onSeason?: (done: number, total: number) => void,
+  world: AutoWorldOptions = NO_WORLD,
 ): AutoRunResult {
   let next = state;
   const list: AutoSeasonSummary[] = [];
   const rankUps: AutoRunResult["rankUps"] = [];
   for (let i = 0; i < seasons; i++) {
-    const r = autoSeason(next, policy, content, fam);
+    const r = autoSeason(next, policy, content, fam, world);
     if (r.state.lord.rank !== next.lord.rank) {
       rankUps.push({ rank: r.state.lord.rank, clock: r.summary.clock });
     }
