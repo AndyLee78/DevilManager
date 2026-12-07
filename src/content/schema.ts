@@ -404,7 +404,8 @@ export const campaignSchema = z.strictObject({
     affinityMax: z.number(),
     stay: z.number(),
     gift: z.strictObject({ cost: z.number(), gain: z.number() }),
-    event: z.number(),
+    /** 공동 행사(기획서 15.4절): 비용, 친밀, 출신 속국의 불만(음수). */
+    event: z.strictObject({ cost: z.number(), gain: z.number(), unrest: z.number() }),
     festival: z.strictObject({ cost: z.number(), gain: z.number() }),
     neglect: z.number(),
     neglectSeasons: z.number().int().min(1),

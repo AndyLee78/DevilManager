@@ -7,9 +7,12 @@ import type { AuraId, Clock, FamilyMember, FamilyPolicy, GameState, NewsItem } f
  * 가문 생활(4단계 T41, 기획서 15.4절).
  * - 계절 방침: 한 사람마다 선물·공동 행사(Q-026: 둘을 함께 고를 수 있다), 둘 다 없으면 머무름.
  *   가문 전체 축제는 켜고 끈다. 비용은 계절 끝에 낸다. 큰 결정을 쓰지 않는다.
- * - 공동 행사는 군주가 그 계절 원정에 나가 있지 않을 때만 효과가 있다.
+ * - 공동 행사는 군주가 그 계절 원정에 나가 있지 않을 때만 열린다. 비용 event.cost, 친밀 event.gain.
+ *   정치 효과(2026-12-07 개정): 행사가 열린 사람의 출신 나라마다 한 번. 속국이면 불만 event.unrest,
+ *   독립국이면 그 계절 리포트가 낡지 않는다. 멸망했거나 왕국이 아니면(첫 볼모의 성채) 효과가 없다.
+ *   어느 나라가 받는지는 settleFamily가 돌려주고, 계절 처리 안에서만 쓴다(세이브에 넣지 않는다).
  * - 방치: 군주가 neglectSeasons 계절 연속 원정에 나가 있으면 모든 사람 neglect.
- * - 원한: 머무름 grudge.stay, 선물·공동 행사 × grudge.mult. 축제와 방치는 그대로.
+ * - 원한: 머무름 grudge.stay, 선물·공동 행사의 친밀 × grudge.mult. 축제, 방치, 정치 효과는 그대로.
  *   친밀이 grudge.prideAt 이상이 되면 원한이 「비틀린 긍지」로 바뀐다.
  * - 오라: 가문에 있는 사람의 오라를 모은다. 같은 오라 두 번째부터 × auraRepeatMult(원한 없는 사람을 먼저 센다).
  */
@@ -112,30 +115,81 @@ export function setFestival(state: GameState, on: boolean): GameState {
   return next;
 }
 
-function pay(state: GameState, kind: "family.gift" | "family.festival", amount: number) {
+/** 공동 행사의 정치 효과를 받는 나라인가: 왕국이고(첫 볼모의 성채는 아니다) 멸망하지 않았다. */
+function eventTarget(state: GameState, kingdomId: string): boolean {
+  return (
+    state.kingdoms[kingdomId] !== undefined && state.territories[kingdomId]?.status !== "ruined"
+  );
+}
+
+/** 군주가 이번 계절 원정에 나가 있는가(계절 끝 기준, 끝난 원정 포함. Q-026 4). */
+function lordAway(state: GameState): boolean {
+  return state.expeditions.length > 0;
+}
+
+/**
+ * 공동 행사가 열릴 사람들의 출신 나라(정치 효과를 받는 나라만, 중복 없이 정렬).
+ * 계절 끝 전의 전망용이다. 공물이 모자라 열리지 못하는 경우는 보지 않는다.
+ */
+export function plannedEventKingdoms(state: GameState): string[] {
+  if (lordAway(state)) return [];
+  const ids = state.family
+    .filter((m) => m.policy?.event === true && eventTarget(state, m.kingdomId))
+    .map((m) => m.kingdomId);
+  return [...new Set(ids)].sort();
+}
+
+/** 이번 계절 방침의 예정 비용(공물이 모자라는 경우는 보지 않는다). 가문 화면이 읽는다. */
+export function plannedFamilyCosts(
+  state: GameState,
+  content: Content,
+): { gift: number; event: number; festival: number } {
+  const f = content.campaign.family;
+  const count = (pred: (m: FamilyMember) => boolean) => state.family.filter(pred).length;
+  return {
+    gift: count((m) => m.policy?.gift === true) * f.gift.cost,
+    event: lordAway(state) ? 0 : count((m) => m.policy?.event === true) * f.event.cost,
+    festival: state.festival === true && state.family.length > 0 ? f.festival.cost : 0,
+  };
+}
+
+function pay(
+  state: GameState,
+  kind: "family.gift" | "family.festival" | "family.event",
+  amount: number,
+) {
   state.tribute -= amount;
   state.log.push({ when: { ...state.clock }, kind, amount: -amount });
+}
+
+/** 계절 끝 가문 정산의 결과. eventKingdoms: 공동 행사의 정치 효과를 받는 나라(정렬). */
+export interface FamilySettlement {
+  news: NewsItem[];
+  eventKingdoms: string[];
 }
 
 /**
  * 계절 끝(공물 정산과 경험 다음, 구애 앞). state를 직접 바꾼다.
  * 군주가 원정에 나가 있던 계절은 이 계절 끝에 원정(끝난 것 포함)이 남아 있는 계절이다.
  * 비용은 공물이 모자라면 내지 않고 그 행동은 일어나지 않는다(선물을 못 하면 머무름).
+ * 한 사람이 선물과 공동 행사를 함께 걸었으면 선물을 먼저 낸다.
  * 원한이 비틀린 긍지로 바뀌면 다음 계절(arrives) 소식을 돌려준다.
  */
-export function settleFamily(state: GameState, content: Content, arrives: Clock): NewsItem[] {
+export function settleFamily(state: GameState, content: Content, arrives: Clock): FamilySettlement {
   const f = content.campaign.family;
-  const away = state.expeditions.length > 0;
+  const away = lordAway(state);
   const streak = away ? (state.awaySeasons ?? 0) + 1 : 0;
   if (streak > 0) state.awaySeasons = streak;
   else delete state.awaySeasons;
-  if (state.family.length === 0) return [];
+  if (state.family.length === 0) return { news: [], eventKingdoms: [] };
   const neglected = streak >= f.neglectSeasons;
 
   const festival = state.festival === true && state.tribute >= f.festival.cost;
   if (festival) pay(state, "family.festival", f.festival.cost);
 
   let gifts = 0;
+  let events = 0;
+  const eventKingdoms = new Set<string>();
   const news: NewsItem[] = [];
   // 위임한 집사의 효율(5단계 T57): 선물·공동 행사의 친밀 상승량에 곱한다.
   const steward = stewardEfficiency(state, content);
@@ -143,14 +197,16 @@ export function settleFamily(state: GameState, content: Content, arrives: Clock)
     const mult = (m.grudge === true ? f.grudge.mult : 1) * steward;
     let delta = 0;
     let acted = false;
-    if (m.policy?.gift === true && state.tribute - gifts >= f.gift.cost) {
+    if (m.policy?.gift === true && state.tribute - gifts - events >= f.gift.cost) {
       gifts += f.gift.cost;
       delta += f.gift.gain * mult;
       acted = true;
     }
-    if (m.policy?.event === true && !away) {
-      delta += f.event * mult;
+    if (m.policy?.event === true && !away && state.tribute - gifts - events >= f.event.cost) {
+      events += f.event.cost;
+      delta += f.event.gain * mult;
       acted = true;
+      if (eventTarget(state, m.kingdomId)) eventKingdoms.add(m.kingdomId);
     }
     if (!acted) delta += m.grudge === true ? f.grudge.stay : f.stay;
     if (festival) delta += f.festival.gain;
@@ -163,7 +219,8 @@ export function settleFamily(state: GameState, content: Content, arrives: Clock)
     }
   }
   if (gifts > 0) pay(state, "family.gift", gifts);
-  return news;
+  if (events > 0) pay(state, "family.event", events);
+  return { news, eventKingdoms: [...eventKingdoms].sort() };
 }
 
 function prideNews(m: FamilyMember, when: Clock): NewsItem {

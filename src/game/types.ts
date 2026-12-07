@@ -356,6 +356,7 @@ export type LedgerKind =
   | "courtship.gift"
   | "family.gift"
   | "family.festival"
+  | "family.event"
   | "market.buy"
   | "market.sell"
   | "market.exile"
