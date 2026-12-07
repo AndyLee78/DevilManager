@@ -335,18 +335,28 @@ function hill(r: Raster, snow: boolean): void {
   );
 }
 
-/** 성문에서 언덕 아래로 내려가는 길(화면 좌표, 땅 위에 그린다). */
+/** 길 폭(X): 성문 아치 폭과 같다. */
+const ROAD_X0 = GATE_X - 3;
+const ROAD_X1 = GATE_X + 11;
+/** 언덕 비탈 길이(Y). */
+const RAMP = 26;
+
+/**
+ * 성문에서 성벽에 직각(+Y)으로 나가는 길. 언덕 끝에서 비탈로 내려가 바깥 땅을 따라 화면 밖까지 간다.
+ * 성벽과 같은 쿼터뷰 축이라 길 가장자리가 성벽과 평행하다.
+ */
 function road(r: Raster): void {
-  const gx = sxOf(GATE_X + 4, S);
-  const gy = syOf(GATE_X + 4, S, 0);
-  for (let y = Math.round(gy); y < KEEP_H; y++) {
-    const t = (y - gy) / (KEEP_H - gy);
-    const cx = gx - t * 70;
-    const half = 6 + t * 16;
-    for (let x = Math.floor(cx - half); x < cx + half; x++) {
-      if (dither(x, y, 0.7, "a", "b") === "b") r.set(x, y, P.path);
-    }
-  }
+  const edge = S + 8;
+  span(S, edge + RAMP + 320, (Y) => {
+    const Z = Y <= edge ? 0 : Y >= edge + RAMP ? -HILL : -((Y - edge) / RAMP) * HILL;
+    span(ROAD_X0, ROAD_X1, (X) => {
+      const x = Math.round(sxOf(X, Y));
+      const y = Math.round(syOf(X, Y, Z));
+      const curb = X < ROAD_X0 + 1 || X > ROAD_X1 - 1;
+      const step = Y > edge && Y < edge + RAMP && Math.round(Y - edge) % 4 === 0;
+      put(r, X, Y, Z, curb ? P.stone0 : step ? P.stone1 : dither(x, y, 0.55, P.stone1, P.path));
+    });
+  });
 }
 
 /** 마계 제단: 성채 왼쪽 뒤 바위산 꼭대기의 돌기둥과 보라 불. */
@@ -576,12 +586,12 @@ function frontWalls(r: Raster, tier: number, away: boolean, snow: boolean): void
   }
 }
 
-/** 성 아래 장터: 언덕 아래 왼쪽 앞, 천막과 횃불. */
+/** 성 아래 장터: 언덕 아래 성문 길 양쪽의 천막과 횃불. */
 const TENTS: readonly (readonly [number, number])[] = [
-  [36, 210],
-  [58, 222],
-  [80, 234],
-  [30, 236],
+  [70, 222],
+  [70, 246],
+  [108, 230],
+  [108, 254],
 ];
 
 function market(r: Raster, snow: boolean): void {
@@ -594,11 +604,11 @@ function market(r: Raster, snow: boolean): void {
     gable(r, b, 6, snow);
     lamp(r, b, "left", 5, 1, 4, 2);
   }
-  torch(r, 26, 222, z);
-  torch(r, 98, 246, z);
+  torch(r, ROAD_X0 - 2, 218, z);
+  torch(r, ROAD_X1 + 2, 226, z);
   for (const [x, y] of [
-    [50, 252],
-    [74, 210],
+    [64, 238],
+    [124, 248],
   ] as const) {
     box(
       r,
@@ -619,7 +629,7 @@ export const KEEP_ANCHORS: Readonly<Record<string, { x: number; y: number }>> = 
   inner: pct(150, 154, 14),
   barracks: pct(36, 96, 14),
   gate: pct(GATE_X + 4, S, -6),
-  market: pct(58, 236, -HILL - 6),
+  market: pct(GATE_X + 4, 240, -HILL),
 };
 
 /** 공사 자리(화면 네모). 병영은 다음 막사 자리. */
