@@ -280,7 +280,7 @@ describe("망명 장군 (작업 지시서 T54)", () => {
     throw new Error("no exile in 60 seeds");
   }
 
-  it("드물게 매물에 오르고(25%), 능력은 등급 상한 아래, 충성 40", () => {
+  it("계절마다 매물에 오르고(50%, T60 측정 뒤 25%에서 올림), 능력은 등급 상한 아래, 충성 40", () => {
     let n = 0;
     const seeds = 200;
     for (let seed = 1; seed <= seeds; seed += 1) {
@@ -293,8 +293,8 @@ describe("망명 장군 (작업 지시서 T54)", () => {
         expect(generalAbility(x.general, content)).toBeLessThanOrEqual(m.abilityCap.demon!);
       }
     }
-    expect(n / seeds).toBeGreaterThan(0.15);
-    expect(n / seeds).toBeLessThan(0.35);
+    expect(n / seeds).toBeGreaterThan(0.4);
+    expect(n / seeds).toBeLessThan(0.6);
   });
 
   it("들이면 명부에 충성 40으로 오르고 값을 낸다", () => {

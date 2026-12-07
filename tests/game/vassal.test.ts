@@ -349,7 +349,7 @@ describe("반란 (작업 지시서 T33)", () => {
     expect(mapView(lost, content).nodes.find((n) => n.id === V)!.territory).toBeUndefined();
   });
 
-  it("반란군은 불만에 비례한다: 70에서 편성의 절반, 100에서 전부 (Q-023 (5), T51)", () => {
+  it("반란군은 불만에 비례한다: 70에서 편성의 30%, 100에서 60% (Q-023 (5), T51, Q-036)", () => {
     const s0 = withVassal();
     const k = s0.kingdoms[V]!;
     const fielded = Object.values(k.formation.cells).filter((x) => x !== undefined).length;
@@ -365,7 +365,7 @@ describe("반란 (작업 지시서 T33)", () => {
     expect(rebelShare(70, content)).toBe(lo);
     expect(rebelShare(85, content)).toBeCloseTo((lo + hi) / 2, 10);
     expect(rebelShare(100, content)).toBe(hi);
-    expect(at(100)).toEqual([fielded, reserves]);
+    expect(at(100)).toEqual([Math.ceil(fielded * hi), Math.ceil(reserves * hi)]);
     expect(at(70)).toEqual([Math.ceil(fielded * lo), Math.ceil(reserves * lo)]);
     // 남는 쪽은 연대가 높은 부대이고, 칸은 원래 자리다.
     const s = structuredClone(s0);

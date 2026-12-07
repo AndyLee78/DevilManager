@@ -165,7 +165,7 @@
       { "min": 60, "chance": 0.45, "quality": [1.05, 1.15] },
       { "min": 85, "chance": 0.55, "quality": [1.2, 1.3] }
     ],
-    "grudgeQuality": [0.8, 0.9],
+    "grudgeQuality": [0.92, 1.02],
     "spouseMaxAge": 40,
     "maxChildren": 4,
     "childrenByManor": [6],
@@ -287,9 +287,9 @@
     "supplyDungeon": 120,
     "remnantDungeon": 120,
     "repeatDungeonMult": 0.25,
-    "fieldWin": { "minor": 120, "middle": 210, "major": 330 },
-    "conquest": { "minor": 200, "middle": 350, "major": 550 },
-    "veteranUnitPerSeason": 10,
+    "fieldWin": { "minor": 180, "middle": 210, "major": 330 },
+    "conquest": { "minor": 120, "middle": 250, "major": 550 },
+    "veteranUnitPerSeason": 1,
     "veteranThreshold": 70
   },
   "aging": {
@@ -304,7 +304,7 @@
   },
   "attach": { "adaptWeeks": 12, "jointDrillWeekCounts": 2 },
   "awakening": {
-    "chance": 0.004,
+    "chance": 0.012,
     "minCohesion": 60,
     "abilityCap": 70,
     "abilityBonus": 5,
@@ -354,7 +354,7 @@
     "spreadToNeighbors": 5,
     "remnantYearly": 0.005,
     "remnantIncomeMult": 0.5,
-    "rebelArmy": { "unrest": [70, 100], "share": [0.5, 1] }
+    "rebelArmy": { "unrest": [70, 100], "share": [0.3, 0.6] }
   },
   "prologue": {
     "army": {
@@ -424,7 +424,7 @@
     "soldierCohesion": 10,
     "soldierPriceMult": 0.5,
     "sellMult": 0.8,
-    "exile": { "chance": 0.25, "loyalty": 40, "priceMult": 2, "kingdomChance": 0.3 },
+    "exile": { "chance": 0.5, "loyalty": 40, "priceMult": 1, "kingdomChance": 0.3 },
     "mercenary": {
       "share": 0.2,
       "tradeShare": 0.4,
@@ -452,7 +452,7 @@
   "council": {
     "trust": { "start": 50, "max": 100, "inspectorBelow": 30, "extraPickAt": 80 },
     "season": {
-      "xp": 30,
+      "xp": 40,
       "tribute": 40,
       "trust": 3,
       "tasks": [
@@ -471,7 +471,7 @@
       ]
     },
     "annual": {
-      "xp": 200,
+      "xp": 300,
       "trust": 10,
       "failTrust": -10,
       "offer": 3,

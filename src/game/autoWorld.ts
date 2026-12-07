@@ -37,6 +37,7 @@ import { garrisonOf } from "./vassal";
  * - council: follow면 봄에 해낼 만한 연간 과제를 고르고, 계절 과제가 사고팔기·창설·정찰·던전이면 그 일을 한다.
  *   ignore면 평의회를 보지 않는다(계절 과제는 우연히 이뤄도 판정된다).
  * - exiles: 장군이 장군 슬롯보다 적으면 망명 장군을 산다.
+ * - garrison: 속국마다 주둔 부대 수(측정용). 없으면 자동 방침 기본.
  * 공물은 예비금(RESERVE_MIN과 다음 정산 적자의 두 배 중 큰 값) 위만 쓴다.
  */
 
@@ -47,6 +48,8 @@ export interface AutoWorldOptions {
   growth: AutoGrowth;
   council: AutoCouncil;
   exiles: boolean;
+  /** 「속국 위주」의 속국마다 주둔 부대 수. 없으면 자동 방침 기본(2). */
+  garrison?: number;
 }
 
 /** 4단계까지의 세월 넘기기와 같은 결과. */
