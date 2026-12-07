@@ -26,9 +26,9 @@ export interface GeneralState {
   /** 교섭 */
   neg: number;
   naturalRow: Row;
-  /** 투항 장군만. 3단계는 값만 저장하고 효과 없음. */
+  /** 투항·망명 장군만. 통솔 훈련과 승전으로 오른다(T54). 쓰임은 아직 없다(Q-033). */
   loyalty?: number;
-  origin: "retainer" | "surrendered" | "awakened" | "family";
+  origin: "retainer" | "surrendered" | "awakened" | "family" | "exile";
   /** 0이면 적응 끝. */
   adaptWeeksLeft: number;
   retired: boolean;
@@ -48,6 +48,20 @@ export interface UnitState {
   aptitudeBonus: Partial<Record<CellId, number>>;
   drill: DrillPolicy | null;
   generalId?: string;
+  /** 용병 계약(5단계 T54). 있으면 용병 부대다: 연대가 오르지 않고 팔 수 없다. */
+  mercenary?: MercenaryContract;
+}
+
+/** 용병 계약. 계약금은 고용 때 정해지고 연장해도 같다. */
+export interface MercenaryContract {
+  /** 매 계절 끝에 내는 계약금. */
+  fee: number;
+  /** 계약 기간(계절). 연장하면 이만큼 늘어난다. */
+  seasons: number;
+  /** 남은 계절. 계절 끝에 계약금을 내고 1 줄며, 0이 되면 돌아간다. */
+  seasonsLeft: number;
+  /** 보낸 왕국. */
+  kingdomId: string;
 }
 
 export interface FormationState {
@@ -334,7 +348,9 @@ export type LedgerKind =
   | "family.gift"
   | "family.festival"
   | "market.buy"
-  | "market.sell";
+  | "market.sell"
+  | "market.exile"
+  | "upkeep.mercenary";
 
 export interface LedgerEntry {
   when: Clock;
@@ -394,6 +410,16 @@ export interface MarketListing {
   /** generated: 계절마다 새로 만든 매물. disbanded: 멸망으로 해산된 군대. */
   source: "generated" | "disbanded";
   unit: UnitState;
+  /** 용병 매물(T54): 사지 않고 이 기간으로 고용한다. */
+  contract?: { seasons: number };
+}
+
+/** 망명 장군 매물(T54). */
+export interface ExileListing {
+  id: string;
+  kingdomId: string;
+  culture: CultureId;
+  general: GeneralState;
 }
 
 export interface MarketState {
@@ -401,10 +427,12 @@ export interface MarketState {
   listings: MarketListing[];
   /** 멸망으로 해산되어 아직 매물로 나오지 않은 부대. 계절마다 매물 자리에 먼저 나온다. */
   disbanded: MarketListing[];
+  /** 이번 계절 망명 장군 매물(T54). 매물 수 안에서 드물게 하나. */
+  exiles: ExileListing[];
 }
 
 export interface GameState {
-  saveVersion: 8;
+  saveVersion: 9;
   seed: number;
   rngState: number[];
   clock: Clock;

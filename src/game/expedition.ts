@@ -22,7 +22,7 @@ import {
 } from "./expeditionRoster";
 import { assignFormation, TACTIC_IDS, unitAptitude } from "./formation";
 import { arriveScouts, confirmScout, expeditionDecay, fieldSighting } from "./intel";
-import { applyGeneralDeaths, rollAwakenings, tickAdaptation } from "./generals";
+import { applyGeneralDeaths, loyaltyFromWin, rollAwakenings, tickAdaptation } from "./generals";
 import { assignPortraits } from "./portraits";
 import { dungeonDef, isAdjacent, isTerritory, mapNodeOf, remnantKingdom } from "./territory";
 import { garrisonOf, refillFormation, suppressRemnant } from "./vassal";
@@ -727,6 +727,8 @@ export function applyAftermath(
     let delta = 0;
     if (sortie.has(unit.id)) delta = won ? m.winCoh + winBonus : routed ? m.routCoh : m.lossCoh;
     else if (reserves.has(unit.id) && won) delta = m.reserveWinCoh;
+    // 용병(T54)은 승리로 연대가 오르지 않는다. 패주로 내리는 것은 같다.
+    if (delta > 0 && unit.mercenary !== undefined) delta = 0;
     if (delta !== 0) {
       unit.cohesion = Math.min(COHESION_MAX, Math.max(0, unit.cohesion + delta));
     }
@@ -852,6 +854,8 @@ export function resolveExpeditionBattle(
     // 지휘 오라(4단계 T41): 출전 부대의 승리 연대 상승에 더한다.
     familyAuras(state, content).command,
   );
+  // 이긴 전투에서 출전 부대를 이끈 장군의 충성(T54).
+  if (won) loyaltyFromWin(next, exp.units, content);
 
   let toSiege = false;
   if (exp.targetKind === "kingdom") {

@@ -46,7 +46,7 @@ describe("newGame (작업 지시서 T14)", () => {
 
   it("시작 상태: 공물, 시계, 결정 수, 시설 (기획서 9장, 4.1절)", () => {
     const s = newGame(7, content);
-    expect(s.saveVersion).toBe(8);
+    expect(s.saveVersion).toBe(9);
     expect(s.tribute).toBe(campaign.start.tribute);
     expect(s.clock).toEqual({ year: campaign.start.year, season: 0, week: 0 });
     expect(s.decisionsLeft).toBe(campaign.season.decisions);

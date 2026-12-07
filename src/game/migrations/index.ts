@@ -7,6 +7,7 @@ import { migrateV4toV5 } from "./v4to5";
 import { migrateV5toV6 } from "./v5to6";
 import { migrateV6toV7 } from "./v6to7";
 import { migrateV7toV8 } from "./v7to8";
+import { migrateV8toV9 } from "./v8to9";
 
 /**
  * 세이브 마이그레이션(기술 설계서 8절).
@@ -14,7 +15,7 @@ import { migrateV7toV8 } from "./v7to8";
  * 콘텐츠(계수)는 읽기만 한다.
  */
 
-export const CURRENT_SAVE_VERSION = 8;
+export const CURRENT_SAVE_VERSION = 9;
 
 export type Migration = (raw: Record<string, unknown>, content: Content) => Record<string, unknown>;
 
@@ -26,6 +27,7 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   5: migrateV5toV6,
   6: migrateV6toV7,
   7: migrateV7toV8,
+  8: migrateV8toV9,
 };
 
 /** 읽은 JSON 객체를 최신 버전으로 올린다. 검증은 하지 않는다(parseSave가 한다). */

@@ -5,7 +5,7 @@ import { arriveScouts, decayReport, sendScout, type ScoutMode } from "./intel";
 import { kingdomContext, seasonTick } from "./kingdomAi";
 import { expeditionMembers, openExpeditions } from "./expeditionRoster";
 import { completeConstruction, startConstruction } from "./facilities";
-import { activeGenerals, ageAllGenerals, tickAdaptation } from "./generals";
+import { activeGenerals, ageAllGenerals, raiseLoyalty, tickAdaptation } from "./generals";
 import { settleLevels } from "./levels";
 import { addNews, generateNews } from "./news";
 import { yearlyRoyals } from "./royals";
@@ -15,7 +15,7 @@ import { marry } from "./marriage";
 import { yearlyBirths } from "./birth";
 import { yearlyEducation } from "./education";
 import { isRuined, territoryIncome } from "./territory";
-import { rollMarket } from "./market";
+import { mercenaryUpkeep, rollMarket, settleMercenaries, yearlyKingdomExiles } from "./market";
 import { garrisonedUnits, garrisonOf, refillFormation, rollRemnants, settleUnrest } from "./vassal";
 import { fail, ok, type Result } from "./result";
 import type {
@@ -141,6 +141,8 @@ function raiseStat(value: number, gain: number, cap: number, content: Content): 
 }
 
 function raiseCohesion(unit: UnitState, gain: number) {
+  // 용병(T54)은 훈련으로 연대가 오르지 않는다.
+  if (unit.mercenary !== undefined) return;
   unit.cohesion = Math.min(COHESION_MAX, unit.cohesion + gain);
 }
 
@@ -202,6 +204,8 @@ function settleTribute(state: GameState, content: Content) {
     territoryIncome(state, content).reduce((a, [, v]) => a + v, 0),
   );
   addLedger(state, when, "upkeep.units", -e.unitUpkeep * p.units.length);
+  // 용병 계약금(5단계 T54).
+  addLedger(state, when, "upkeep.mercenary", -mercenaryUpkeep(state));
   addLedger(state, when, "upkeep.salary", -e.salary * activeGenerals(p.generals).length);
   addLedger(state, when, "upkeep.facilities", -e.facilityUpkeep * p.facilities.training);
   // 가문 유지비(4단계 T45): 배우자·후보, 아이, 가정교사 운영.
@@ -257,7 +261,13 @@ export function endSeason(state: GameState, content: Content): GameState {
   for (const unit of next.player.units) {
     if (garrisoned.has(unit.id)) continue;
     if (unit.drill === "joint" && !joint.has(unit.id)) continue;
-    trainUnit(unit, weeks - (next.awayWeeks[unit.id] ?? 0), content, trainMult);
+    const trained = weeks - (next.awayWeeks[unit.id] ?? 0);
+    trainUnit(unit, trained, content, trainMult);
+    // 통솔 훈련(T54, TODO(Q-033)): 합동 훈련을 받은 부대의 장군 충성 +leadDrill.
+    if (unit.drill === "joint" && trained > 0 && unit.generalId !== undefined) {
+      const g = next.player.generals.find((x) => x.id === unit.generalId);
+      if (g !== undefined) raiseLoyalty(g, content.campaign.market.loyalty.leadDrill, content);
+    }
   }
   // 2-1. 장군 적응(3단계 T29). 원정 중에 흐른 주는 passWeek가 이미 셌다. 남은 주를 센다.
   {
@@ -271,6 +281,11 @@ export function endSeason(state: GameState, content: Content): GameState {
     for (const unit of next.player.units) {
       unit.cohesion = Math.max(0, unit.cohesion + content.campaign.economy.bankruptCohPerSeason);
     }
+  }
+  // 3-0. 용병 계약(T54): 파산이면 모두 이탈, 아니면 남은 계절이 줄고 끝난 계약은 돌아간다.
+  {
+    const arrives = nextClock(next.clock);
+    addNews(next, settleMercenaries(next, content, arrives), arrives);
   }
 
   // 3-1. 경험 보조금, 레벨과 등급(3단계 T28). 공물 정산 다음.
@@ -351,6 +366,12 @@ export function endSeason(state: GameState, content: Content): GameState {
   // 해마다 봄 계절 턴 시작: 모든 장군 노화와 은퇴(3단계 T29). 게임 rng에서 갈라 쓰고 게임 rng는 그대로다.
   if (next.clock.season === 0) {
     ageAllGenerals(next, content, createRng(next.rngState).fork(`aging:${next.clock.year}`));
+    // 왕국의 빈 장군 자리를 망명 장군으로(5단계 T54, 기획서 10.2절 3번).
+    addNews(
+      next,
+      yearlyKingdomExiles(next, content, createRng(next.rngState).fork(`exile:${next.clock.year}`)),
+      next.clock,
+    );
     // 위협도는 해마다 봄에 줄어든다(3단계 T32, 기획서 21.1절). 0 아래로는 내려가지 않는다.
     next.lord.threat = Math.max(0, next.lord.threat - content.campaign.threat.yearlyDecay);
     // 잔당(T33): 멸망 영지마다 해마다 한 번.

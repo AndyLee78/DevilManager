@@ -103,7 +103,7 @@ export function newGame(
   }
 
   const state: GameState = {
-    saveVersion: 8,
+    saveVersion: 9,
     seed,
     rngState: rng.getState(),
     clock: { year: start.year, season: 0, week: 0 },
@@ -132,7 +132,7 @@ export function newGame(
     courtship: null,
     // 본거지 탈환전(T49)으로 시작한다.
     prologue: { attempts: 0 },
-    market: { listings: [], disbanded: [] },
+    market: { listings: [], disbanded: [], exiles: [] },
   };
   // 왕족 명부(T38). 다른 내용이 바뀌지 않게 따로 가른 난수를 쓴다.
   seedRoyals(state, content, rng.fork("royals"), book);

@@ -63,11 +63,13 @@ const ORIGINS: readonly GeneralState["origin"][] = [
   "surrendered",
   "awakened",
   "family",
+  "exile",
 ];
 const ORIGIN_LABEL: Record<GeneralState["origin"], string> = {
   retainer: "가신",
   surrendered: "투항",
   awakened: "각성",
+  exile: "망명",
   family: "가문",
 };
 /** 출신 비율을 찍는 연차. */
@@ -117,7 +119,7 @@ interface Row {
 }
 
 function zeroOrigins(): Record<GeneralState["origin"], number> {
-  return { retainer: 0, surrendered: 0, awakened: 0, family: 0 };
+  return { retainer: 0, surrendered: 0, awakened: 0, family: 0, exile: 0 };
 }
 
 function ability(g: GeneralState): number {
@@ -213,6 +215,7 @@ function measure(o: Options, cfg: Config, keep: boolean, content: Content): Row 
       surrendered: { sum: 0, n: 0 },
       awakened: { sum: 0, n: 0 },
       family: { sum: 0, n: 0 },
+      exile: { sum: 0, n: 0 },
     },
     emptySlotSeasons: 0,
     seasons: 0,

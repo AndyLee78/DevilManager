@@ -422,6 +422,15 @@
     "cohesionKeep": 0.7,
     "soldierCohesion": 10,
     "soldierPriceMult": 0.5,
-    "sellMult": 0.8
+    "sellMult": 0.8,
+    "exile": { "chance": 0.25, "loyalty": 40, "priceMult": 2, "kingdomChance": 0.3 },
+    "mercenary": {
+      "share": 0.2,
+      "tradeShare": 0.4,
+      "tradeCultures": ["sea", "merchant"],
+      "seasons": [2, 4],
+      "feeMult": 0.2
+    },
+    "loyalty": { "leadDrill": 5, "win": 3, "max": 100 }
   }
 }
