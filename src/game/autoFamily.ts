@@ -1,5 +1,7 @@
 import type { Content } from "@content/schema";
 import type { Row, StatId } from "@engine/battle/types";
+import { compatibility, type CompatGrade } from "./compat";
+import { coupleTimeReady } from "./coupleTime";
 import { courtshipBlock } from "./courtship";
 import { eduSlots, inSchoolAge, lineageRow, setEducation } from "./education";
 import { setFamilyPolicy } from "./family";
@@ -19,6 +21,8 @@ import type { Child, Clock, EduPolicy, FamilyMember, GameState } from "./types";
  * - hostage85: 「볼모·85 대기」. 볼모 위주와 같이 들이되, 친밀 85까지 기다려 혼인한다(T48 비교용).
  * - neglect: 「가문 방치」. 가문에 아무것도 하지 않는다(방침 없음, 혼인 없음).
  * 방치가 아니면 가문 모두에게 선물과 공동 행사를 건다. 새 사람은 배우자 정원이 빌 때만 들인다.
+ * 부부의 시간(2026-12-07 개정): 방치가 아니면 군사 결정과 원정을 마친 뒤, 원정이 남지 않았고 결정이 남았으면
+ * 막히지 않은 배우자 중 상성 → 친밀이 높은 순으로 한 명에게 쓴다(coupleTimeDecide).
  *
  * 교육 방침
  * - focus: 「아이마다 자연 열 하나에 집중」. 혈통 열(측면·없음이면 시드가 가장 높은 열)의 방침을
@@ -182,6 +186,24 @@ export function familyDecide(
   }
   if (opts.education === "focus") next = teach(next, content);
   return next;
+}
+
+const GRADE_ORDER: Record<CompatGrade, number> = { high: 2, mid: 1, low: 0 };
+
+/** 계절의 마지막 가문 결정: 남은 결정 하나로 부부의 시간. 방치면 쓰지 않는다. */
+export function coupleTimeDecide(
+  state: GameState,
+  opts: AutoFamilyOptions,
+  content: Content,
+): GameState {
+  if (opts.family === "neglect" || state.decisionsLeft <= 0) return state;
+  const score = (m: FamilyMember) => GRADE_ORDER[compatibility(state, m, content).grade];
+  const ready = coupleTimeReady(state, content)
+    .map((id) => state.family.find((m) => m.id === id)!)
+    .sort((a, b) => score(b) - score(a) || b.affinity - a.affinity || a.id.localeCompare(b.id));
+  const pick = ready[0];
+  if (pick === undefined) return state;
+  return orElse(applyDecision(state, { kind: "coupleTime", memberId: pick.id }, content), state);
 }
 
 /** 야전에서 이긴 직후(배상을 받은 그 자리): 「볼모 위주」는 배상 대신 볼모를 받는다. */

@@ -109,7 +109,7 @@ describe("공주 초상", () => {
     expect(profiles(loaded).map((x) => x.profile.portraitId)).toEqual(
       profiles(s).map((x) => x.profile.portraitId),
     );
-    expect(must(parseSave(JSON.stringify(raw), content)).saveVersion).toBe(12);
+    expect(must(parseSave(JSON.stringify(raw), content)).saveVersion).toBe(13);
   });
 
   it("assignPortraits는 이미 붙은 공주 초상을 바꾸지 않는다", () => {
