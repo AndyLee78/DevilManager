@@ -4,6 +4,8 @@ import { compatibility, type CompatGrade } from "./compat";
 import { coupleTimeReady } from "./coupleTime";
 import { courtshipBlock } from "./courtship";
 import { eduSlots, inSchoolAge, lineageRow, setEducation } from "./education";
+import { buildCost, buildError } from "./facilities";
+import { seasonSettleTotal } from "./forecast";
 import { setFamilyPolicy } from "./family";
 import { hostageMode, takeHostage } from "./hostage";
 import { marriageBlock, spouseCap, spouseCount } from "./marriage";
@@ -27,6 +29,8 @@ import type { Child, Clock, EduPolicy, FamilyMember, GameState } from "./types";
  * 교육 방침
  * - focus: 「아이마다 자연 열 하나에 집중」. 혈통 열(측면·없음이면 시드가 가장 높은 열)의 방침을
  *   교육기 동안 바꾸지 않는다. 슬롯이 모자라면 나이 많은 아이부터.
+ *   교육기이거나 한 해 안에 교육기에 드는 아이가 슬롯보다 많으면 가정교사 시설을 짓는다(Q-038 E안).
+ *   공사가 비었고, 지은 뒤 공물이 다음 계절 정산 적자를 버틸 만할 때만(군사 방침의 훈련 시설과 같은 기준).
  * - neglect: 교육 방침을 주지 않는다.
  */
 
@@ -163,6 +167,21 @@ export function focusRow(child: Child, content: Content): Row {
   return best;
 }
 
+/** 교육기이거나 한 해 안에 교육기에 드는 아이 수. */
+function schoolDemand(state: GameState, content: Content): number {
+  const [lo, hi] = content.campaign.education.ages;
+  return (state.children ?? []).filter((c) => c.age >= lo - 1 && c.age <= hi).length;
+}
+
+/** 교육 자리가 모자랄 참이면 가정교사 시설을 짓는다(Q-038 E안). */
+export function buildTutor(state: GameState, content: Content): GameState {
+  if (schoolDemand(state, content) <= eduSlots(state, content)) return state;
+  if (buildError(state, "tutor", content) !== undefined) return state;
+  const deficit = Math.max(0, -seasonSettleTotal(state, content));
+  if (state.tribute - buildCost(state, "tutor", content) < deficit) return state;
+  return orElse(applyDecision(state, { kind: "build", facility: "tutor" }, content), state);
+}
+
 function teach(state: GameState, content: Content): GameState {
   let next = state;
   const waiting = (state.children ?? [])
@@ -189,7 +208,7 @@ export function familyDecide(
     if (opts.family === "courtship85") next = startCourting(next, content);
     else next = takeHostages(next, kingdomIds(next), content);
   }
-  if (opts.education === "focus") next = teach(next, content);
+  if (opts.education === "focus") next = teach(buildTutor(next, content), content);
   return next;
 }
 
