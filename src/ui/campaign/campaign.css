@@ -1287,3 +1287,68 @@
 .origin-exile {
   color: #9ab8e0;
 }
+
+/* 5단계 T59: 시장, 참모, 평의회. */
+.market,
+.council {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+
+.market-head,
+.market-listings,
+.staff-head {
+  grid-column: 1 / -1;
+}
+
+.market-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.market-rare td:first-child {
+  color: var(--gold);
+}
+
+.market-exile,
+.market-contract,
+.council-offer {
+  padding: 6px 0;
+  border-bottom: 1px solid #241d30;
+}
+
+.staff {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.staff-seats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 18px;
+}
+
+.staff-member {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.staff-pick,
+.staff-delegate {
+  display: block;
+  margin-top: 6px;
+}
+
+.council-task {
+  margin: 6px 0 10px;
+  color: var(--gold);
+}
+
+.map-node-front {
+  color: var(--blood);
+}

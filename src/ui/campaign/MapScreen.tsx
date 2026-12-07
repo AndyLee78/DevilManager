@@ -34,10 +34,13 @@ type Pending = { kind: "scout"; mode: ScoutMode } | { kind: "declare" } | null;
 function NodeButton({
   node,
   selected,
+  front,
   onSelect,
 }: {
   node: MapNodeView;
   selected: boolean;
+  /** 이 노드로 나간 원정(전선)이 있다(5단계 T59). */
+  front: boolean;
   onSelect: () => void;
 }) {
   const level = node.report?.level;
@@ -58,6 +61,12 @@ function NodeButton({
         <span className="map-node-name">{placeName(node.id)}</span>
         {ruled && <span className="map-node-territory"> · {t(`territory.${node.territory}`)}</span>}
         {node.pending !== undefined && <span className="map-node-flag"> ◎</span>}
+        {front && (
+          <span className="map-node-front" title={t("ui.map.front")}>
+            {" "}
+            ⚔
+          </span>
+        )}
       </span>
       {node.kind === "kingdom" && !ruled && (
         <span className="map-node-grade">
@@ -372,9 +381,14 @@ export function MapScreen({ game }: { game: GameState }) {
   const view = mapView(game, campaignContent());
   const byId = new Map(view.nodes.map((n) => [n.id, n]));
   const node = selected === null ? undefined : byId.get(selected);
+  const fronts = new Set(openExpeditions(game).map((e) => e.targetId));
   return (
     <div className="map-screen">
-      <Win title={t("ui.map.title")} className="map-win">
+      <Win
+        title={t("ui.map.title")}
+        sub={t("ui.hq.fronts", { n: fronts.size, max: frontLimit(game, campaignContent()) })}
+        className="map-win"
+      >
         <div className="map-field">
           <MapCanvas view={view} />
           {view.edges.map((e) => {
@@ -396,6 +410,7 @@ export function MapScreen({ game }: { game: GameState }) {
               key={n.id}
               node={n}
               selected={n.id === selected}
+              front={fronts.has(n.id)}
               onSelect={() => {
                 select(n.id);
               }}
