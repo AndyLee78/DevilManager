@@ -1381,10 +1381,9 @@
 
 .keep-stage {
   position: relative;
-  width: 100%;
-  max-width: 1244px;
+  /* 16:9를 지키며 화면 높이에 맞춘다(위 띠·목표·탭 줄·아래 줄 몫 190px). */
+  width: min(100%, 1244px, calc((100vh - 190px) * 16 / 9));
   aspect-ratio: 16 / 9;
-  max-height: calc(100vh - 190px);
   margin: 0 auto;
   border: 3px solid var(--edge-hi);
   box-shadow: inset 0 0 0 2px var(--edge-lo);
@@ -1433,6 +1432,7 @@
 .keep-name {
   font-size: 14px;
   text-align: left;
+  white-space: nowrap;
 }
 
 .keep-sub {
@@ -1465,7 +1465,46 @@
   margin: 0;
 }
 
-/* 6단계 K1부터 탭 줄은 숙련자의 단축 줄이다. 거점이 입구라 글자를 줄인다. */
+/* 6단계 K1부터 탭 줄은 숙련자의 단축 줄이다. 거점이 입구라 글자를 줄이고, 좁으면 옆으로 민다. */
+.camp-nav {
+  overflow-x: auto;
+}
+
 .camp-nav button {
   font-size: 11px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* 낮은 화면(휴대폰 가로): 거점에서는 탭 줄과 목표 줄을 숨기고 그림을 키운다. 기능 화면에서는 탭 줄이 돌아오는 길이다. */
+@media (max-height: 520px) {
+  .campaign:has(.keep) .camp-nav,
+  .campaign:has(.keep) .camp-goal {
+    display: none;
+  }
+
+  .campaign:has(.keep) .camp-body {
+    padding-top: 6px;
+  }
+
+  .keep-stage {
+    width: min(100%, calc((100vh - 84px) * 16 / 9));
+  }
+
+  .keep-sub {
+    display: none;
+  }
+
+  .keep-sign {
+    min-width: 0;
+  }
+}
+
+/* 거점 그림(6단계 K2): 640×360 픽셀을 보간 없이 키운다. */
+.keep-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
 }

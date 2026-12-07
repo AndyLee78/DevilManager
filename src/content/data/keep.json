@@ -1,12 +1,52 @@
 {
   "places": [
-    { "id": "throne", "x": 58, "y": 20, "screens": ["hq", "territory"] },
-    { "id": "barracks", "x": 36, "y": 50, "screens": ["barracks", "roster"] },
-    { "id": "gate", "x": 58, "y": 74, "screens": ["expedition"] },
-    { "id": "watchtower", "x": 32, "y": 16, "screens": ["map", "report"] },
-    { "id": "inner", "x": 86, "y": 50, "screens": ["family"] },
-    { "id": "market", "x": 40, "y": 86, "screens": ["market"] },
-    { "id": "staff", "x": 72, "y": 40, "screens": ["staff"] },
-    { "id": "altar", "x": 86, "y": 14, "screens": ["council"] }
+    {
+      "id": "throne",
+      "x": 67.3,
+      "y": 36,
+      "screens": ["hq", "territory"]
+    },
+    {
+      "id": "barracks",
+      "x": 53.8,
+      "y": 40,
+      "screens": ["barracks", "roster"]
+    },
+    {
+      "id": "gate",
+      "x": 50,
+      "y": 65.6,
+      "screens": ["expedition"]
+    },
+    {
+      "id": "watchtower",
+      "x": 36.9,
+      "y": 35.6,
+      "screens": ["map", "report"]
+    },
+    {
+      "id": "inner",
+      "x": 62.5,
+      "y": 63.9,
+      "screens": ["family"]
+    },
+    {
+      "id": "market",
+      "x": 40.6,
+      "y": 78.3,
+      "screens": ["market"]
+    },
+    {
+      "id": "staff",
+      "x": 70.5,
+      "y": 57.6,
+      "screens": ["staff"]
+    },
+    {
+      "id": "altar",
+      "x": 48.1,
+      "y": 16.1,
+      "screens": ["council"]
+    }
   ]
 }
