@@ -669,16 +669,89 @@
   grid-column: 1 / -1;
 }
 
+.tactic-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tactic-cycle {
+  display: block;
+  width: 100%;
+  max-width: 260px;
+  margin: 0 auto;
+}
+
+.tactic-cycle-arrow {
+  stroke: var(--edge-mid);
+  stroke-width: 2;
+}
+
+.tactic-cycle-arrow.hot {
+  stroke: var(--gold);
+  stroke-width: 3;
+}
+
+.tactic-cycle-head {
+  fill: var(--edge-hi);
+}
+
+.tactic-node circle {
+  fill: var(--panel);
+  stroke: var(--edge-hi);
+  stroke-width: 2;
+}
+
+.tactic-node text {
+  fill: var(--text);
+  font-size: 14px;
+}
+
+.tactic-node.enemy circle {
+  stroke: var(--blood);
+  stroke-width: 3;
+}
+
+.tactic-node.good circle {
+  stroke: var(--gold);
+  stroke-width: 3;
+}
+
+.tactic-node .tactic-node-tag {
+  font-size: 11px;
+}
+
+.tactic-node.enemy .tactic-node-tag {
+  fill: var(--blood);
+}
+
+.tactic-node.good .tactic-node-tag {
+  fill: var(--gold);
+}
+
 .deploy-tactics {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: 4px;
-  margin-top: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.deploy-tactics li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .deploy-tactics button {
+  flex: none;
   min-height: 40px;
   min-width: 72px;
+}
+
+.deploy-tactics li.good button {
+  border-color: var(--gold);
 }
 
 .deploy-where {
