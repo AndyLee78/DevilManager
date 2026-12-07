@@ -1,6 +1,6 @@
 import type { Content } from "@content/schema";
 import { createRng, type Rng } from "@engine/rng";
-import { pathWeeks, startReturn } from "./expedition";
+import { conquestExpedition, expeditionTag, pathWeeks, startReturn } from "./expedition";
 import { seasonSettleTotal } from "./forecast";
 import { activeGenerals } from "./generals";
 import { interruptCourtship } from "./courtship";
@@ -182,14 +182,15 @@ export function conquer(
   /** 테스트용: 단계마다 그 단계를 마친 상태를 본다. */
   observe?: (step: ConquestStep, state: Readonly<GameState>) => void,
 ): Result<GameState> {
-  const exp0 = state.expedition;
-  if (exp0 === null || exp0.phase !== "conquest") return fail("noConquest");
+  const exp0 = conquestExpedition(state);
+  if (exp0 === undefined) return fail("noConquest");
   const kingdomId = exp0.targetId;
   if (!conquestChoices(state, kingdomId).includes(choice)) return fail("betrayedRuinOnly");
+  const tag = expeditionTag(state, exp0);
 
   const next = structuredClone(state);
   const c = next.clock;
-  const rng = createRng(next.rngState).fork(`conquest:${c.year}.${c.season}.${c.week}`);
+  const rng = createRng(next.rngState).fork(`conquest:${c.year}.${c.season}.${c.week}${tag}`);
   for (const step of CONQUEST_STEPS) {
     runStep(step, next, kingdomId, choice, content, rng);
     observe?.(step, next);
@@ -197,7 +198,7 @@ export function conquer(
 
   const def = content.kingdoms.find((d) => d.id === kingdomId)!;
   gainXp(next, content.campaign.xp.conquest[def.size]);
-  const exp = next.expedition!;
+  const exp = conquestExpedition(next)!;
   startReturn(exp, pathWeeks(exp.path, content));
   return ok(next);
 }

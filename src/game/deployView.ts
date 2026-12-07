@@ -1,7 +1,7 @@
 import type { Content } from "@content/schema";
 import type { CellId, TroopId } from "@engine/battle/types";
 import type { FormationState, GameState, IntelLevel, ReportL2, TacticId, UnitState } from "./types";
-import { battlePending, classifyTactic, siegeOptions } from "./expedition";
+import { battleExpedition, classifyTactic, siegeOptions } from "./expedition";
 import { defaultRebellionFormation, rebelFormation } from "./vassal";
 import { activeGenerals } from "./generals";
 import { BAND_WIDE, band } from "./intel";
@@ -109,8 +109,9 @@ function enemyView(state: GameState, kingdomId: string | undefined): EnemyView {
 export function deployView(state: GameState, content: Content): DeployView | undefined {
   const rebellion = state.rebellions[0];
   if (rebellion !== undefined) return rebellionView(state, rebellion.kingdomId, content);
-  const exp = state.expedition;
-  if (!battlePending(exp)) {
+  // 원정이 둘이면 선포 순서가 앞선 원정의 전투부터(5단계 T52).
+  const exp = battleExpedition(state);
+  if (exp === undefined) {
     // 탈환전(T49)은 원정 없이 기다린다. 새 게임에는 원정도 반란도 없다.
     return state.prologue === undefined ? undefined : prologueView(state, content);
   }
@@ -118,7 +119,7 @@ export function deployView(state: GameState, content: Content): DeployView | und
   const pool = new Set([...exp!.units, ...exp!.reserves]);
   const units = state.player.units.filter((u) => pool.has(u.id));
   const cells: Partial<Record<CellId, string>> = {};
-  for (const [cell, id] of Object.entries(state.player.formation.cells) as [CellId, string][]) {
+  for (const [cell, id] of Object.entries(exp.formation.cells) as [CellId, string][]) {
     if (pool.has(id)) cells[cell] = id;
   }
   const opts = siege ? siegeOptions(exp!.targetId, content) : undefined;

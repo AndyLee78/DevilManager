@@ -1,4 +1,5 @@
 import type { Content } from "@content/schema";
+import { battleExpedition, openExpeditions } from "./expeditionRoster";
 import { rankAtLeast, rankDef } from "./levels";
 import { KEEP_ID, prologuePending } from "./prologue";
 import type { GameState, GeneralState, GuideState } from "./types";
@@ -85,7 +86,8 @@ function triggered(
   seen: ReadonlySet<string>,
   content: Content,
 ): boolean {
-  const exp = state.expedition;
+  // 원정이 둘이면(5단계 T52) 전투를 기다리는 원정, 없으면 선포 순서가 앞선 원정을 본다.
+  const exp = battleExpedition(state) ?? state.expeditions[0] ?? null;
   const reports = Object.values(state.intel);
   switch (id) {
     case "hqFirst":
@@ -133,7 +135,7 @@ function triggered(
         reports.length === 0 &&
         state.pendingScouts.length === 0 &&
         state.decisionsLeft > 0 &&
-        (exp === null || exp.phase === "done") &&
+        openExpeditions(state).length === 0 &&
         Object.values(state.dungeons).some((d) => d.lastRewardAt !== null)
       );
     case "trainingPolicy":

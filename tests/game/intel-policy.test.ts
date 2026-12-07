@@ -36,7 +36,7 @@ function confirmedAt(): { state: GameState; snap: ReportL3 } {
     let s = newGame(seed, content);
     const units = Object.values(s.player.formation.cells) as string[];
     s = must(declareExpedition(s, { kind: "kingdom", id: target }, units, [], content));
-    while (s.expedition!.phase !== "battle") s = must(advanceWeek(s, "continue", content));
+    while (s.expeditions[0]!.phase !== "battle") s = must(advanceWeek(s, "continue", content));
     s = must(advanceWeek(s, "confirmScout", content));
     const r = s.intel[target]!;
     if (!r.detected && r.snapshot.level === 3) return { state: s, snap: r.snapshot };

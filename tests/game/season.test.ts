@@ -97,21 +97,25 @@ describe("계절 턴 (작업 지시서 T15)", () => {
 
   it("원정이 계절을 넘기면 다음 계절 결정이 2회로 시작한다", () => {
     const s = newGame(1, content);
-    s.expedition = {
-      targetKind: "dungeon",
-      targetId: "ruinedWatch",
-      units: [],
-      reserves: [],
-      phase: "march",
-      weeksLeftInPhase: 1,
-      path: ["home", "ruinedWatch"],
-      crossedSeason: false,
-      weeksOut: 0,
-    };
+    s.expeditions = [
+      {
+        targetKind: "dungeon",
+        targetId: "ruinedWatch",
+        units: [],
+        reserves: [],
+        phase: "march",
+        weeksLeftInPhase: 1,
+        path: ["home", "ruinedWatch"],
+        crossedSeason: false,
+        weeksOut: 0,
+        formation: { cells: {}, reserves: [] },
+        home: true,
+      },
+    ];
     const next = endSeason(s, content);
     expect(next.decisionsLeft).toBe(campaign.season.decisions - 1);
-    expect(next.expedition?.crossedSeason).toBe(true);
-    s.expedition.phase = "done";
+    expect(next.expeditions[0]?.crossedSeason).toBe(true);
+    s.expeditions[0]!.phase = "done";
     expect(endSeason(s, content).decisionsLeft).toBe(campaign.season.decisions);
   });
 });

@@ -83,9 +83,9 @@ describe("autoRun", () => {
       declareExpedition(s, { kind: "dungeon", id: content.dungeons[0]!.id }, units, [], content),
     );
     s = must(advanceWeek(s, "continue", content));
-    expect(s.expedition!.phase).not.toBe("done");
+    expect(s.expeditions[0]!.phase).not.toBe("done");
     const r = autoSeason(s, "idle", content);
-    expect(r.state.expedition?.phase ?? "done").toBe("done");
+    expect(r.state.expeditions[0]?.phase ?? "done").toBe("done");
   });
 });
 
@@ -96,7 +96,7 @@ describe("startExpeditionBattle recordEvents", () => {
     s = must(
       declareExpedition(s, { kind: "kingdom", id: content.kingdoms[0]!.id }, units, [], content),
     );
-    while (s.expedition!.phase !== "battle") s = must(advanceWeek(s, "continue", content));
+    while (s.expeditions[0]!.phase !== "battle") s = must(advanceWeek(s, "continue", content));
     const run = (recordEvents: boolean) => {
       const session = startExpeditionBattle(s, content, { recordEvents });
       while (!isFinished(session)) stepRound(session);

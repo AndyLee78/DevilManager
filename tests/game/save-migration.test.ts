@@ -63,8 +63,8 @@ function pick(s: GameState) {
 }
 
 describe("세이브 1 → 2 (작업 지시서 T27)", () => {
-  it("현재 버전은 6이다(5단계 T50). 1에서 올릴 때 2~5를 거친다", () => {
-    expect(CURRENT_SAVE_VERSION).toBe(6);
+  it("현재 버전은 7이다(5단계 T52). 1에서 올릴 때 2~6을 거친다", () => {
+    expect(CURRENT_SAVE_VERSION).toBe(7);
   });
 
   for (const name of SAVES) {
@@ -142,8 +142,8 @@ describe("세이브 1 → 2 (작업 지시서 T27)", () => {
 
   it("v1-expedition: 불러와 원정을 끝내고 계절을 넘긴 결과가 2단계 코드의 결과와 같다", () => {
     let cur = must(parseSave(read("v1-expedition"), content));
-    while (cur.expedition !== null && cur.expedition.phase !== "done") {
-      if (cur.expedition.phase === "battle" && cur.expedition.result === undefined) {
+    while (cur.expeditions.some((e) => e.phase !== "done")) {
+      if (cur.expeditions[0]!.phase === "battle" && cur.expeditions[0]!.result === undefined) {
         const session = startExpeditionBattle(cur, content, { recordEvents: false });
         while (!isFinished(session)) stepRound(session);
         cur = must(resolveExpeditionBattle(cur, finishBattle(session), content));

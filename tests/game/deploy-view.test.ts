@@ -31,7 +31,7 @@ function arrivedAt(seed: number, id: string, kind: "kingdom" | "dungeon" = "king
   let s = newGame(seed, content, kind);
   const units = Object.values(s.player.formation.cells) as string[];
   s = must(declareExpedition(s, { kind, id }, units, [], content));
-  while (s.expedition!.phase !== "battle") s = must(advanceWeek(s, "continue", content));
+  while (s.expeditions[0]!.phase !== "battle") s = must(advanceWeek(s, "continue", content));
   return s;
 }
 
@@ -109,7 +109,7 @@ describe("배치 화면 요약 (deployView)", () => {
     const s = arrivedAt(5, "ruinedWatch", "dungeon");
     const v = deployView(s, content)!;
     expect(v.enemy).toEqual({ kind: "fog", level: 0 });
-    expect(v.pool.map((u) => u.id).sort()).toEqual([...s.expedition!.units].sort());
+    expect(v.pool.map((u) => u.id).sort()).toEqual([...s.expeditions[0]!.units].sort());
     expect(Object.keys(v.formation.cells)).toHaveLength(11);
   });
 });

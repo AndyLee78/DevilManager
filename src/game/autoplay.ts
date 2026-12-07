@@ -27,7 +27,7 @@ import {
 import { buildCost, buildError, foundUnit } from "./facilities";
 import { unitAptitude } from "./formation";
 import { conquer, conquestChoices, type ConquestChoice } from "./conquest";
-import { awayOnExpedition } from "./expeditionRoster";
+import { awayOnExpedition, battleExpedition, openExpeditions } from "./expeditionRoster";
 import { currentLevel, powerGauge, unitsGauge } from "./intel";
 import { bestAgainstSnapshot, counterTactic, tacticFormation } from "./intelPolicy";
 import { activeGenerals, ageAllGenerals } from "./generals";
@@ -535,7 +535,7 @@ function atArrival(
   policy: AutoPolicy,
   content: Content,
 ): { state: GameState; fight: boolean; basis?: FormationBasis } {
-  const exp = state.expedition!;
+  const exp = battleExpedition(state)!;
   if (exp.targetKind === "dungeon") return { state, fight: true };
   if (policy === "scoutWeakest") {
     return { state, fight: currentLevel(state, exp.targetId) >= FIGHT_LEVEL };
@@ -620,13 +620,14 @@ function runExpedition(
     return true;
   };
   // 원정 한 번은 유한한 주수로 끝난다. 거부가 되풀이되면 멈추도록 한 주씩만 나아간다.
-  while (next.expedition !== null && next.expedition.phase !== "done") {
+  // 세월 넘기기는 전선 하나만 쓴다(원정을 하나씩 낸다).
+  while (openExpeditions(next).length > 0) {
     // 원정이 계절을 넘기다 반란이 나면 주둔 전투부터(T33).
     if (next.rebellions.length > 0) {
       next = fightRebellions(next, content);
       continue;
     }
-    const exp = next.expedition;
+    const exp = openExpeditions(next)[0]!;
     if (exp.phase === "battle" && exp.result === undefined) {
       const arrival = atArrival(next, policy, content);
       next = arrival.state;

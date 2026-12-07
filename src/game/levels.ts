@@ -95,21 +95,39 @@ export type RankUnlock =
       from: number;
       to: number;
     }
-  | { kind: "kingdomWar" | "siege" | "frontierClosed" };
+  | { kind: "kingdomWar" | "siege" | "frontierClosed" | "twoFronts" | "harshTax" }
+  /** 그 규모의 왕국에 선포할 수 있게 됨(5단계 T50·T52). 첫 왕국 원정(kingdomWar)이 여는 규모는 빼고. */
+  | { kind: "kingdomSize"; size: "minor" | "middle" | "major" };
 
 const RANK_NUMBERS = ["generalSlots", "scouts", "wars", "barracksCap", "moraleBonus"] as const;
 
-/** prev 등급에서 next 등급으로 오를 때 열린 것(기획서 5장 표의 3단계 범위). 새 일을 먼저, 숫자를 뒤에. */
+/**
+ * prev 등급에서 next 등급으로 오를 때 열린 것(기획서 5장 표). 새 일을 먼저, 숫자를 뒤에.
+ * 동시 전쟁이 2가 되면(2개 전선, 5단계 T52) 숫자 줄 대신 새 일로 보인다.
+ */
 export function rankUnlocks(prev: RankId, next: RankId, content: Content): RankUnlock[] {
   const a = rankDef(prev, content);
   const b = rankDef(next, content);
   const out: RankUnlock[] = [];
-  if (a.wars === 0 && b.wars > 0) out.push({ kind: "kingdomWar" });
+  const firstWar = a.wars === 0 && b.wars > 0;
+  if (firstWar) out.push({ kind: "kingdomWar" });
   const crossed = (base: RankId) =>
     !rankAtLeast(prev, base, content) && rankAtLeast(next, base, content);
+  // 첫 왕국 원정이 열리는 등급(동시 전쟁이 처음 0보다 큰 등급)의 규모는 kingdomWar 줄이 알린다.
+  const warFrom = ranks(content).find((r) => r.wars > 0)?.id;
+  const sizes = content.campaign.levels.kingdomSizeRank;
+  for (const size of ["minor", "middle", "major"] as const) {
+    const base = sizes[size];
+    if (base === null || base === warFrom || !crossed(base)) continue;
+    out.push({ kind: "kingdomSize", size });
+  }
   if (crossed(SIEGE_RANK)) out.push({ kind: "siege" });
   if (crossed(FRONTIER_CLOSES_AT)) out.push({ kind: "frontierClosed" });
+  const twoFronts = a.wars < 2 && b.wars >= 2;
+  if (twoFronts) out.push({ kind: "twoFronts" });
+  if (crossed(content.campaign.conquest.harshTax.rank)) out.push({ kind: "harshTax" });
   for (const kind of RANK_NUMBERS) {
+    if (kind === "wars" && twoFronts) continue;
     if (b[kind] !== a[kind]) out.push({ kind, from: a[kind], to: b[kind] });
   }
   return out;
@@ -155,6 +173,19 @@ export function barracksCap(state: GameState, content: Content): number {
 /** 왕국에 원정할 수 있는가. 잔불은 동시 전쟁 0이라 던전만 간다. */
 export function canWar(state: GameState, content: Content): boolean {
   return currentRank(state, content).wars > 0;
+}
+
+/**
+ * 동시에 열어 둘 수 있는 원정 수(5단계 T52 「2개 전선」). 등급의 동시 전쟁이고, 던전 원정도 하나를 쓴다.
+ * 잔불은 동시 전쟁 0이지만 던전 원정 하나는 간다.
+ */
+export function frontLimit(state: GameState, content: Content): number {
+  return Math.max(1, currentRank(state, content).wars);
+}
+
+/** 가혹 징수(5단계 T52)를 고를 수 있는가. */
+export function canHarshTax(state: GameState, content: Content): boolean {
+  return rankAtLeast(state.lord.rank, content.campaign.conquest.harshTax.rank, content);
 }
 
 /**

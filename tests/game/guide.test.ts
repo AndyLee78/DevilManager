@@ -68,20 +68,24 @@ describe("진행 안내", () => {
     const start = atRank(newGame(5, content), "demon", content);
     const base = seenAll(start, ["siegeFirst", "conquestChoice", "vassalFirst", "rebellionFirst"]);
     const siege = structuredClone(base);
-    siege.expedition = {
-      targetKind: "kingdom",
-      targetId: "edel",
-      units: [],
-      reserves: [],
-      phase: "siege",
-      weeksLeftInPhase: 1,
-      path: [],
-      crossedSeason: false,
-      weeksOut: 0,
-    };
+    siege.expeditions = [
+      {
+        targetKind: "kingdom",
+        targetId: "edel",
+        units: [],
+        reserves: [],
+        phase: "siege",
+        weeksLeftInPhase: 1,
+        path: [],
+        crossedSeason: false,
+        weeksOut: 0,
+        formation: { cells: {}, reserves: [] },
+        home: true,
+      },
+    ];
     expect(nextGuide(siege, "expedition", content)).toBe("siegeFirst");
     const choose = structuredClone(siege);
-    choose.expedition!.phase = "conquest";
+    choose.expeditions[0]!.phase = "conquest";
     expect(nextGuide(choose, "expedition", content)).toBe("conquestChoice");
     const rebel = structuredClone(base);
     rebel.rebellions = [{ kingdomId: "edel", formation: null }];

@@ -78,13 +78,13 @@ function declare(s0: GameState, target: ExpeditionTarget): GameState {
 /** 도착(battle)할 때까지 계속. */
 function marchToBattle(s: GameState): GameState {
   let cur = s;
-  while (cur.expedition!.phase !== "battle") cur = must(advanceWeek(cur, "continue", content));
+  while (cur.expeditions[0]!.phase !== "battle") cur = must(advanceWeek(cur, "continue", content));
   return cur;
 }
 
 function untilDone(s: GameState): GameState {
   let cur = s;
-  while (cur.expedition!.phase !== "done") cur = must(advanceWeek(cur, "continue", content));
+  while (cur.expeditions[0]!.phase !== "done") cur = must(advanceWeek(cur, "continue", content));
   return cur;
 }
 
@@ -133,25 +133,25 @@ describe("원정 (작업 지시서 T19)", () => {
       const s0 = newGame(7, content);
       let s = declare(s0, target);
       expect(s.decisionsLeft).toBe(s0.decisionsLeft - 1);
-      expect(s.expedition!.phase).toBe("gather");
+      expect(s.expeditions[0]!.phase).toBe("gather");
       s = marchToBattle(s);
-      const route = pathWeeks(s.expedition!.path, content);
-      expect(s.expedition!.weeksOut).toBe(1 + route);
+      const route = pathWeeks(s.expeditions[0]!.path, content);
+      expect(s.expeditions[0]!.weeksOut).toBe(1 + route);
       const fought = fight(s);
       s = fought.state;
-      expect(s.expedition!.result).toEqual({
+      expect(s.expeditions[0]!.result).toEqual({
         won: fought.result.winner === "a",
         reason: fought.result.reason,
       });
       expect(s.battleHistory.at(-1)).toMatchObject({ kingdomId: target.id });
       s = untilDone(s);
-      expect(s.expedition!.phase).toBe("done");
-      expect(s.expedition!.weeksOut).toBe(1 + 2 * route);
+      expect(s.expeditions[0]!.phase).toBe("done");
+      expect(s.expeditions[0]!.weeksOut).toBe(1 + 2 * route);
       // 원정 유지비 = 출전 부대 수 × 0.5 × 주 수.
-      expect(upkeepTotal(s)).toBeCloseTo(-11 * perUnitWeek * s.expedition!.weeksOut, 10);
+      expect(upkeepTotal(s)).toBeCloseTo(-11 * perUnitWeek * s.expeditions[0]!.weeksOut, 10);
       // 출전 부대와 예비대는 그만큼 훈련에서 빠진다.
       for (const id of [...sortie(s0).units, ...sortie(s0).reserves]) {
-        expect(s.awayWeeks[id]).toBe(s.expedition!.weeksOut);
+        expect(s.awayWeeks[id]).toBe(s.expeditions[0]!.weeksOut);
       }
     });
   }
@@ -163,7 +163,7 @@ describe("원정 (작업 지시서 T19)", () => {
     const bIds = session.units.filter((u) => u.side === "b").map((u) => u.id);
     expect(new Set(bIds)).toEqual(new Set(Object.values(k.formation.cells)));
     const aIds = session.units.filter((u) => u.side === "a").map((u) => u.id);
-    expect(new Set(aIds)).toEqual(new Set(s.expedition!.units));
+    expect(new Set(aIds)).toEqual(new Set(s.expeditions[0]!.units));
   });
 
   it("던전은 우두머리가 있는 고정 편성이다", () => {
@@ -176,25 +176,25 @@ describe("원정 (작업 지시서 T19)", () => {
     let s = marchToBattle(declare(newGame(5, content), { kind: "kingdom", id: "edel" }));
     const before = s.tribute;
     s = must(advanceWeek(s, "confirmScout", content));
-    expect(s.expedition!.phase).toBe("battle");
+    expect(s.expeditions[0]!.phase).toBe("battle");
     expect(s.intel.edel?.takenLevel).toBe(3);
     expect(s.tribute).toBeCloseTo(before - content.campaign.intel.confirm.cost - 11 * perUnitWeek);
     s = must(advanceWeek(s, "retreat", content));
-    expect(s.expedition!.phase).toBe("return");
+    expect(s.expeditions[0]!.phase).toBe("return");
     s = untilDone(s);
-    expect(s.expedition!.result).toBeUndefined();
+    expect(s.expeditions[0]!.result).toBeUndefined();
     expect(s.battleHistory).toHaveLength(0);
     expect(s.intel.edel?.takenLevel).toBe(3);
     // 집결 1 + 이동 2 + 확인 1 + 회군 2.
-    expect(s.expedition!.weeksOut).toBe(6);
+    expect(s.expeditions[0]!.weeksOut).toBe(6);
   });
 
   it("확인 정찰 사진은 그 주 끝에 찍혀, 같은 주의 원정 낡음을 맞지 않는다", () => {
     // 베른: 집결 1 + 이동 1 = 2주. 확인 정찰 주가 3주째라 원정 낡음(3주마다)과 겹친다.
     let s = marchToBattle(declare(newGame(5, content), { kind: "kingdom", id: "bern" }));
-    expect(s.expedition!.weeksOut).toBe(2);
+    expect(s.expeditions[0]!.weeksOut).toBe(2);
     s = must(advanceWeek(s, "confirmScout", content));
-    expect(s.expedition!.weeksOut).toBe(3);
+    expect(s.expeditions[0]!.weeksOut).toBe(3);
     expect(s.intel.bern).toMatchObject({ takenLevel: 3, takenAt: s.clock });
     if (!s.intel.bern!.detected) expect(s.intel.bern!.level).toBe(3);
   });
@@ -202,14 +202,14 @@ describe("원정 (작업 지시서 T19)", () => {
   it("이동 중 회군은 간 만큼만 돌아오고, 집결 중 회군은 바로 끝난다", () => {
     const s = declare(newGame(5, content), { kind: "kingdom", id: "kron" });
     const gathered = must(advanceWeek(s, "retreat", content));
-    expect(gathered.expedition!.phase).toBe("done");
-    expect(gathered.expedition!.weeksOut).toBe(0);
+    expect(gathered.expeditions[0]!.phase).toBe("done");
+    expect(gathered.expeditions[0]!.weeksOut).toBe(0);
 
     let m = must(advanceWeek(s, "continue", content)); // 집결
     m = must(advanceWeek(m, "continue", content)); // 이동 1주
     m = must(advanceWeek(m, "retreat", content)); // 회군 1주
-    expect(m.expedition!.phase).toBe("done");
-    expect(m.expedition!.weeksOut).toBe(3);
+    expect(m.expeditions[0]!.phase).toBe("done");
+    expect(m.expeditions[0]!.weeksOut).toBe(3);
   });
 
   it("계절을 넘는 원정은 다음 계절 결정을 1회 줄인다", () => {
@@ -220,9 +220,9 @@ describe("원정 (작업 지시서 T19)", () => {
     expect(s.clock.week).toBe(11);
     s = must(advanceWeek(s, "continue", content)); // 11주: 이동, 계절 끝
     expect(s.clock).toEqual({ year: 1, season: 1, week: 0 });
-    expect(s.expedition!.crossedSeason).toBe(true);
+    expect(s.expeditions[0]!.crossedSeason).toBe(true);
     expect(s.decisionsLeft).toBe(content.campaign.season.decisions - 1);
-    expect(s.expedition!.phase).toBe("march");
+    expect(s.expeditions[0]!.phase).toBe("march");
   });
 
   it("계절 안에 끝나는 원정은 결정 수를 줄이지 않는다", () => {
@@ -230,14 +230,14 @@ describe("원정 (작업 지시서 T19)", () => {
     s = marchToBattle(s);
     s = must(advanceWeek(s, "retreat", content));
     s = untilDone(s);
-    expect(s.expedition!.crossedSeason).toBe(false);
+    expect(s.expeditions[0]!.crossedSeason).toBe(false);
     expect(s.clock.season).toBe(0);
   });
 
   it("전투 뒤 연대: 승리 +4, 예비대 +2, 진 왕국 출전 부대 +1", () => {
     const s = marchToBattle(declare(newGame(11, content), { kind: "kingdom", id: "bern" }));
     const r = must(resolveExpeditionBattle(s, fakeResult("a", "frontLanes"), content));
-    const exp = s.expedition!;
+    const exp = s.expeditions[0]!;
     for (const u of s.player.units) {
       const after = r.player.units.find((x) => x.id === u.id)!.cohesion;
       const delta = exp.units.includes(u.id)
@@ -259,7 +259,7 @@ describe("원정 (작업 지시서 T19)", () => {
   it("패주로 지면 출전 부대 −5, 이긴 왕국 출전 부대 +4", () => {
     const s = marchToBattle(declare(newGame(11, content), { kind: "kingdom", id: "bern" }));
     const r = must(resolveExpeditionBattle(s, fakeResult("b", "rout"), content));
-    const exp = s.expedition!;
+    const exp = s.expeditions[0]!;
     for (const u of s.player.units) {
       const after = r.player.units.find((x) => x.id === u.id)!.cohesion;
       const delta = exp.units.includes(u.id) ? aftermath.routCoh : 0;
@@ -271,7 +271,7 @@ describe("원정 (작업 지시서 T19)", () => {
       const after = r.kingdoms.bern!.units.find((x) => x.id === u.id)!.cohesion;
       expect(after).toBeCloseTo(Math.min(100, u.cohesion + aftermath.winCoh), 10);
     }
-    expect(r.expedition!.result).toEqual({ won: false, reason: "rout" });
+    expect(r.expeditions[0]!.result).toEqual({ won: false, reason: "rout" });
     expect(r.tribute).toBe(s.tribute);
   });
 
@@ -403,16 +403,16 @@ describe("끝난 원정의 정리", () => {
   it("끝난 원정은 그 계절에는 남고, 계절이 끝나면 지워진다", () => {
     let s = declare(newGame(1, content), { kind: "dungeon", id: content.dungeons[0]!.id });
     s = untilDone(fight(marchToBattle(s)).state);
-    expect(s.expedition!.phase).toBe("done");
-    expect(s.expedition!.result).toBeDefined();
+    expect(s.expeditions[0]!.phase).toBe("done");
+    expect(s.expeditions[0]!.result).toBeDefined();
     const next = endSeason(s, content);
-    expect(next.expedition).toBeNull();
+    expect(next.expeditions).toEqual([]);
   });
 
   it("계절을 넘기는 원정은 지우지 않는다", () => {
     const s = declare(newGame(1, content), { kind: "dungeon", id: content.dungeons[0]!.id });
     const next = endSeason(s, content);
-    expect(next.expedition).not.toBeNull();
-    expect(next.expedition!.crossedSeason).toBe(true);
+    expect(next.expeditions).toHaveLength(1);
+    expect(next.expeditions[0]!.crossedSeason).toBe(true);
   });
 });

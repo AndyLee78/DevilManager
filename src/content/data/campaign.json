@@ -268,6 +268,15 @@
         "wars": 1,
         "barracksCap": 3,
         "moraleBonus": 6
+      },
+      {
+        "id": "archdemon",
+        "level": 24,
+        "generalSlots": 7,
+        "scouts": 3,
+        "wars": 2,
+        "barracksCap": 4,
+        "moraleBonus": 9
       }
     ],
     "kingdomSizeRank": { "minor": "fiend", "middle": "demon", "major": null }
@@ -323,6 +332,7 @@
     "ruinLootSeasons": 1,
     "vassalStartUnrest": 40,
     "vassalTax": 0.5,
+    "harshTax": { "rank": "archdemon", "rates": [0.55, 0.6, 0.65], "unrest": 8 },
     "generalFate": { "surrender": 0.3, "exile": 0.4, "vanish": 0.3 },
     "surrenderLoyalty": 40,
     "threat": { "ruin": 8, "vassal": 4 },

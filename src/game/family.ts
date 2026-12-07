@@ -124,7 +124,7 @@ function pay(state: GameState, kind: "family.gift" | "family.festival", amount: 
  */
 export function settleFamily(state: GameState, content: Content, arrives: Clock): NewsItem[] {
   const f = content.campaign.family;
-  const away = state.expedition !== null;
+  const away = state.expeditions.length > 0;
   const streak = away ? (state.awaySeasons ?? 0) + 1 : 0;
   if (streak > 0) state.awaySeasons = streak;
   else delete state.awaySeasons;

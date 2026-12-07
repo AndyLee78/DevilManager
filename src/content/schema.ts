@@ -169,6 +169,8 @@ export const cultureIdSchema = z.enum([
   "mountain",
 ]);
 const kingdomSizeIdSchema = z.enum(["minor", "middle", "major"]);
+/** 등급 id(데이터 명세 9.4). 5단계 T52에 상급 악마. */
+const rankIdSchema = z.enum(["ember", "fiend", "demon", "archdemon"]);
 
 /** 던전 편성(dungeons.json의 army, campaign.remnant의 army). */
 const dungeonArmySchema = z.strictObject({
@@ -359,7 +361,7 @@ export const campaignSchema = z.strictObject({
     threat: z.number(),
     rebelMult: z.number(),
     intelFloor: z.number().int(),
-    fieldRank: z.enum(["ember", "fiend", "demon"]),
+    fieldRank: rankIdSchema,
   }),
   /**
    * 가문 생활(4단계 T41, 기획서 15.4절). 친밀은 0~affinityMax.
@@ -474,7 +476,7 @@ export const campaignSchema = z.strictObject({
     ranks: z
       .array(
         z.strictObject({
-          id: z.enum(["ember", "fiend", "demon"]),
+          id: rankIdSchema,
           level: z.number().int().min(1),
           generalSlots: z.number().int().nonnegative(),
           scouts: z.number().int().nonnegative(),
@@ -489,9 +491,9 @@ export const campaignSchema = z.strictObject({
      * 강국은 대악마부터인데 그 등급이 아직 데이터에 없어 null(열리지 않음)이다.
      */
     kingdomSizeRank: z.strictObject({
-      minor: z.enum(["ember", "fiend", "demon"]).nullable(),
-      middle: z.enum(["ember", "fiend", "demon"]).nullable(),
-      major: z.enum(["ember", "fiend", "demon"]).nullable(),
+      minor: rankIdSchema.nullable(),
+      middle: rankIdSchema.nullable(),
+      major: rankIdSchema.nullable(),
     }),
   }),
   /** 데이터 명세 9.3 xp (3단계 T28). repeatDungeonMult는 기획서 14장의 「같은 계절 재입장은 경험 1/4」. */
@@ -566,6 +568,15 @@ export const campaignSchema = z.strictObject({
     ruinLootSeasons: z.number(),
     vassalStartUnrest: z.number(),
     vassalTax: z.number().min(0).max(1),
+    /**
+     * 가혹 징수(5단계 T52, 기획서 19장 표·20장). rank부터 속국 세율을 vassalTax 위 rates 중 하나로 올릴 수 있고,
+     * 그렇게 둔 계절 끝마다 그 속국 불만 +unrest. vassalTax 아래로 내리는 선택은 없다.
+     */
+    harshTax: z.strictObject({
+      rank: rankIdSchema,
+      rates: z.array(z.number().min(0).max(1)).min(1),
+      unrest: z.number(),
+    }),
     generalFate: z
       .strictObject({
         surrender: z.number().min(0).max(1),

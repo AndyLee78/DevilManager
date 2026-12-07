@@ -35,17 +35,21 @@ describe("장군 운명 비율 (통계)", () => {
         id: `${TARGET}-g${i + 1}`,
       }));
       s.clock = { year: 1 + (seed % 7), season: (seed % 4) as 0 | 1 | 2 | 3, week: seed % 12 };
-      s.expedition = {
-        targetKind: "kingdom",
-        targetId: TARGET,
-        units: [],
-        reserves: [],
-        phase: "conquest",
-        weeksLeftInPhase: 0,
-        path: ["home", TARGET],
-        crossedSeason: false,
-        weeksOut: 0,
-      };
+      s.expeditions = [
+        {
+          targetKind: "kingdom",
+          targetId: TARGET,
+          units: [],
+          reserves: [],
+          phase: "conquest",
+          weeksLeftInPhase: 0,
+          path: ["home", TARGET],
+          crossedSeason: false,
+          weeksOut: 0,
+          formation: { cells: {}, reserves: [] },
+          home: true,
+        },
+      ];
       const before = s.player.generals.length;
       const r = conquer(s, "ruin", content);
       if (!r.ok) throw new Error(r.error);

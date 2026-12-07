@@ -10,7 +10,9 @@ import { campaignContent, useCampaignStore } from "./campaignStore";
  */
 
 function unlockText(u: RankUnlock): string {
-  return "from" in u ? t(`unlock.${u.kind}`, { from: u.from, to: u.to }) : t(`unlock.${u.kind}`);
+  if ("from" in u) return t(`unlock.${u.kind}`, { from: u.from, to: u.to });
+  if (u.kind === "kingdomSize") return t("unlock.kingdomSize", { size: t(`size.${u.size}`) });
+  return t(`unlock.${u.kind}`);
 }
 
 export function RankUpCeremony() {

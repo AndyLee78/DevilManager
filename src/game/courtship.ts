@@ -1,5 +1,6 @@
 import type { Content } from "@content/schema";
 import type { Rng } from "@engine/rng";
+import { openExpeditions } from "./expeditionRoster";
 import { currentLevel } from "./intel";
 import { isRuined } from "./territory";
 import type { Clock, Courtship, GameState, NewsItem, Royal } from "./types";
@@ -43,12 +44,8 @@ function princessOf(state: GameState, kingdomId: string, royalId: string): Royal
 }
 
 function atWarWith(state: GameState, kingdomId: string): boolean {
-  const exp = state.expedition;
-  return (
-    exp !== null &&
-    exp.phase !== "done" &&
-    exp.targetKind === "kingdom" &&
-    exp.targetId === kingdomId
+  return openExpeditions(state).some(
+    (exp) => exp.targetKind === "kingdom" && exp.targetId === kingdomId,
   );
 }
 

@@ -1,0 +1,113 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { loadContent } from "@content/load";
+import { finishBattle, isFinished, stepRound } from "@engine/battle/simulate";
+import { conquer } from "@game/conquest";
+import {
+  advanceWeek,
+  battleExpedition,
+  conquestExpedition,
+  resolveExpeditionBattle,
+  startExpeditionBattle,
+} from "@game/expedition";
+import { CURRENT_SAVE_VERSION, migrate } from "@game/migrations";
+import { migrateV6toV7 } from "@game/migrations/v6to7";
+import type { Result } from "@game/result";
+import { parseSave, serializeGame } from "@game/save";
+import type { GameState } from "@game/types";
+
+/**
+ * 5단계 T52: 세이브 6 → 7, 원정 하나 → 원정 목록.
+ * tests/fixtures/saves/v6-expedition.json은 5단계 T51 코드(main a2865ad)로 만든 세이브다. seed 4 잿불,
+ * 탈환전을 이기고 악마로 올려 부대를 키운 뒤(전투 결과를 확실히 하려는 장치) 에델에 원정을 선포하고,
+ * 도착해 배치 화면에서 두 칸을 맞바꾸고 예비대 하나를 출전에 넣었다(6까지는 이것이 본거지 편성을 바꾼다).
+ * v6-expedition.next.json은 같은 코드로 그 뒤를 이어 간 결과다: 야전 → 공성 → 속국 → 회군 끝.
+ */
+
+const content = loadContent();
+const DIR = "tests/fixtures/saves";
+type Raw = Record<string, unknown>;
+
+function read(name: string): string {
+  return readFileSync(`${DIR}/${name}.json`, "utf8");
+}
+
+function must(r: Result<GameState>): GameState {
+  if (!r.ok) throw new Error(r.error);
+  return r.state;
+}
+
+/** v6-expedition.next.json을 만든 것과 같은 순서로 원정을 끝까지 진행한다. */
+function finish(start: GameState): GameState {
+  let s = start;
+  for (let i = 0; i < 60 && s.expeditions.some((e) => e.phase !== "done"); i += 1) {
+    if (battleExpedition(s) !== undefined) {
+      const session = startExpeditionBattle(s, content, { recordEvents: false });
+      while (!isFinished(session)) stepRound(session);
+      s = must(resolveExpeditionBattle(s, finishBattle(session), content));
+    } else if (conquestExpedition(s) !== undefined) {
+      s = must(conquer(s, "vassal", content));
+    } else {
+      s = must(advanceWeek(s, "continue", content));
+    }
+  }
+  return s;
+}
+
+describe("세이브 6 → 7 (작업 지시서 T52)", () => {
+  const raw = JSON.parse(read("v6-expedition")) as Raw;
+  const loaded = must(parseSave(read("v6-expedition"), content));
+
+  it("단일 원정이 목록으로 옮겨지고, 본거지 편성이 그 원정의 편성이 된다", () => {
+    expect(raw.saveVersion).toBe(6);
+    expect(loaded.saveVersion).toBe(CURRENT_SAVE_VERSION);
+    const old = raw.expedition as Raw;
+    expect(old.phase).toBe("battle");
+    expect(loaded.expeditions).toHaveLength(1);
+    const e = loaded.expeditions[0]!;
+    const { formation, home, ...rest } = e;
+    expect(JSON.parse(JSON.stringify(rest))).toEqual(old);
+    expect(home).toBe(true);
+    expect(formation).toEqual(loaded.player.formation);
+    // 원정 칸 말고는 그대로다.
+    const after = JSON.parse(serializeGame(loaded)) as Raw;
+    for (const key of Object.keys(raw)) {
+      if (key === "saveVersion" || key === "expedition") continue;
+      expect(after[key], key).toEqual(raw[key]);
+    }
+    expect("expedition" in after).toBe(false);
+  });
+
+  it("원정이 없던 세이브는 빈 목록이 된다", () => {
+    const s = must(parseSave(read("v5-family"), content));
+    expect(s.expeditions).toEqual([]);
+  });
+
+  it("마이그레이션은 입력을 바꾸지 않고, 두 번 적용해도 결과가 같다", () => {
+    const r = JSON.parse(read("v6-expedition")) as Raw;
+    const text = JSON.stringify(r);
+    const once = migrateV6toV7(r);
+    expect(JSON.stringify(r)).toBe(text);
+    expect(migrateV6toV7(once)).toEqual(once);
+    const up = migrate(r, content);
+    expect(up.ok).toBe(true);
+    if (!up.ok) return;
+    expect(migrate(up.state, content)).toEqual(up);
+  });
+
+  it("옮긴 원정을 이어 가면 6의 코드와 같은 결과다(야전·공성·속국·회군)", () => {
+    const want = JSON.parse(read("v6-expedition.next")) as Raw;
+    const got = JSON.parse(serializeGame(finish(loaded))) as Raw;
+    const old = want.expedition as Raw;
+    expect(old.phase).toBe("done");
+    expect(old.siege).toBeDefined();
+    for (const key of Object.keys(want)) {
+      if (key === "saveVersion" || key === "expedition") continue;
+      expect(got[key], key).toEqual(want[key]);
+    }
+    const e = { ...(got.expeditions as Raw[])[0]! };
+    delete e.formation;
+    delete e.home;
+    expect(e).toEqual(old);
+  });
+});

@@ -39,7 +39,7 @@ describe("이번 계절 예상 수지", () => {
     s = must(advanceWeek(s, "continue", content)); // 집결
     s = must(advanceWeek(s, "continue", content)); // 이동 1주 → 도착
     s = must(advanceWeek(s, "retreat", content)); // 회군 1주 → 끝
-    expect(s.expedition!.phase).toBe("done");
+    expect(s.expeditions[0]!.phase).toBe("done");
     const f = seasonForecast(s, content);
     const scout = f.lines.find((l) => l.kind === "intel.scout")!;
     expect(scout).toMatchObject({ amount: -content.campaign.intel.scout.cost, booked: true });

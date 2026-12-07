@@ -32,7 +32,7 @@ function arrived(seed: number): GameState {
   let s = newGame(seed, content);
   const units = Object.values(s.player.formation.cells) as string[];
   s = must(declareExpedition(s, { kind: "kingdom", id: "bern" }, units, [], content));
-  while (s.expedition!.phase !== "battle") s = must(advanceWeek(s, "continue", content));
+  while (s.expeditions[0]!.phase !== "battle") s = must(advanceWeek(s, "continue", content));
   return s;
 }
 
@@ -73,23 +73,25 @@ describe("장군 배속 (기획서 7.2절)", () => {
     });
     const away = arrived(3);
     expect(
-      assignGeneral(away, away.expedition!.units[0]!, away.player.generals[0]!.id, content),
+      assignGeneral(away, away.expeditions[0]!.units[0]!, away.player.generals[0]!.id, content),
     ).toEqual({ ok: false, error: "unitAway" });
   });
 });
 
 describe("원정 배치 확정 (setExpeditionFormation)", () => {
-  it("칸과 예비대를 바꾸면 플레이어 편성과 원정 출전·예비 목록이 함께 바뀌고 전투에 쓰인다", () => {
+  it("칸과 예비대를 바꾸면 원정 편성과 출전·예비 목록이 함께 바뀌고 전투에 쓰인다", () => {
     const s = arrived(4);
-    const ids = s.expedition!.units;
+    const ids = s.expeditions[0]!.units;
     const cells: Partial<Record<CellId, string>> = {};
     const free: CellId[] = ["F1", "F2", "F3", "F4", "F5", "F6", "F7", "M3", "M4", "M5", "B4"];
     ids.forEach((id, i) => {
       cells[free[i]!] = id;
     });
     const r = must(setExpeditionFormation(s, cells, [], content));
-    expect(r.player.formation.cells).toEqual(cells);
-    expect(new Set(r.expedition!.units)).toEqual(new Set(ids));
+    // 5단계 T52: 원정마다 편성을 갖는다. 본거지 편성은 돌아올 때 바뀐다.
+    expect(r.expeditions[0]!.formation.cells).toEqual(cells);
+    expect(r.player.formation).toEqual(s.player.formation);
+    expect(new Set(r.expeditions[0]!.units)).toEqual(new Set(ids));
     const session = startExpeditionBattle(r, content);
     const placed = session.units.filter((u) => u.side === "a").map((u) => [u.cell, u.id]);
     expect(Object.fromEntries(placed)).toEqual(cells);
@@ -97,7 +99,7 @@ describe("원정 배치 확정 (setExpeditionFormation)", () => {
 
   it("출전 부대를 예비로 내리면 예비 목록으로 옮겨 간다", () => {
     const s = arrived(5);
-    const [benched, ...rest] = s.expedition!.units;
+    const [benched, ...rest] = s.expeditions[0]!.units;
     const cells = { ...s.player.formation.cells };
     const cell = (Object.keys(cells) as CellId[]).find((c) => cells[c] === benched)!;
     delete cells[cell];
