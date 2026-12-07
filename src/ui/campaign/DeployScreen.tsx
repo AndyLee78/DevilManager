@@ -330,7 +330,7 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
             <button
               type="button"
               onClick={() => {
-                setScreen(view.targetKind === "rebellion" ? "hq" : "expedition");
+                setScreen(view.targetKind === "rebellion" ? "keep" : "expedition");
               }}
             >
               {t(view.targetKind === "rebellion" ? "ui.deploy.backHq" : "ui.deploy.back")}

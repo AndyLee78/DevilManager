@@ -3,6 +3,7 @@ import campaignData from "@content/data/campaign.json";
 import culturesData from "@content/data/cultures.json";
 import dungeonsData from "@content/data/dungeons.json";
 import kingdomsData from "@content/data/kingdoms.json";
+import keepData from "@content/data/keep.json";
 import mapData from "@content/data/map.json";
 import namesData from "@content/data/names.ko.json";
 import devPresetsData from "@content/data/dev-presets.json";
@@ -16,6 +17,7 @@ import {
   culturesSchema,
   devPresetsSchema,
   dungeonsSchema,
+  keepSchema,
   kingdomsSchema,
   mapSchema,
   namesSchema,
@@ -36,6 +38,7 @@ export function loadContent(): Content {
     devPresets: parseContentFile("dev-presets.json", devPresetsSchema, devPresetsData),
     campaign: parseContentFile("campaign.json", campaignSchema, campaignData),
     map: parseContentFile("map.json", mapSchema, mapData),
+    keep: parseContentFile("keep.json", keepSchema, keepData),
     kingdoms: parseContentFile("kingdoms.json", kingdomsSchema, kingdomsData),
     dungeons: parseContentFile("dungeons.json", dungeonsSchema, dungeonsData),
     cultures: parseContentFile("cultures.json", culturesSchema, culturesData),

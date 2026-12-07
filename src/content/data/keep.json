@@ -1,0 +1,12 @@
+{
+  "places": [
+    { "id": "throne", "x": 58, "y": 20, "screens": ["hq", "territory"] },
+    { "id": "barracks", "x": 36, "y": 50, "screens": ["barracks", "roster"] },
+    { "id": "gate", "x": 58, "y": 74, "screens": ["expedition"] },
+    { "id": "watchtower", "x": 32, "y": 16, "screens": ["map", "report"] },
+    { "id": "inner", "x": 86, "y": 50, "screens": ["family"] },
+    { "id": "market", "x": 40, "y": 86, "screens": ["market"] },
+    { "id": "staff", "x": 72, "y": 40, "screens": ["staff"] },
+    { "id": "altar", "x": 86, "y": 14, "screens": ["council"] }
+  ]
+}

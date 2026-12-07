@@ -72,6 +72,8 @@ import { useSaveStore } from "@ui/save/saveStore";
 const content = loadContent();
 
 export type CampaignScreen =
+  /** 거점(6단계 K1): 첫 화면. 본거지 그림 위의 장소로 기능 화면에 들어간다. */
+  | "keep"
   | "hq"
   | "map"
   | "report"
@@ -217,7 +219,7 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
 
   return {
     game: null,
-    screen: "hq",
+    screen: "keep",
     selected: null,
     error: null,
     rankUp: null,
@@ -260,7 +262,7 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
       set({
         game: loaded.state,
         // 탈환전 전에 저장된 판은 탈환전 배치로 돌아간다(T49).
-        screen: prologuePending(loaded.state) ? "deploy" : "hq",
+        screen: prologuePending(loaded.state) ? "deploy" : "keep",
         selected: null,
         error: null,
         rankUp: null,
@@ -409,8 +411,8 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
       if (get().game?.rebellions.length) {
         apply((g) => resolveRebellion(g, result, content));
         useBattleStore.getState().reset();
-        // 다음 반란이 남아 있으면 그 배치로, 아니면 본부로.
-        set({ screen: get().game!.rebellions.length > 0 ? "deploy" : "hq" });
+        // 다음 반란이 남아 있으면 그 배치로, 아니면 거점으로.
+        set({ screen: get().game!.rebellions.length > 0 ? "deploy" : "keep" });
         return;
       }
       apply((g) => resolveExpeditionBattle(g, result, content));
