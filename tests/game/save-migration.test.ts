@@ -168,7 +168,18 @@ describe("세이브 1 → 2 (작업 지시서 T27)", () => {
   it("v1-late: 장군이 붙은 군대로 두 계절 더 싸운 결과가 2단계 코드의 결과와 같다", () => {
     const loaded = must(parseSave(read("v1-late"), content));
     expect(loaded.player.units.some((u) => u.generalId !== undefined)).toBe(true);
-    const r = autoRun(loaded, 2, "dungeon", content);
+    // 2단계 코드에는 왕국 시장·국경 전투(5단계 T56)와 충원(T55)이 없었다. 모두 꺼서 넘긴다.
+    const c = content.campaign;
+    const legacy = {
+      ...content,
+      campaign: {
+        ...c,
+        kingdomAi: { ...c.kingdomAi, recruitPull: 0 },
+        market: { ...c.market, kingdom: { ...c.market.kingdom, buy: 0, sell: 0 } },
+        border: { ...c.border, chance: 0 },
+      },
+    };
+    const r = autoRun(loaded, 2, "dungeon", legacy);
     expect(r.seasons.flatMap((x) => x.battles).length).toBeGreaterThan(0);
     // T29부터 전사한 장군(diedRoll)을 지우고 그 부대 연대와 봉급이 바뀐다. 2단계 코드에는 없던 규칙이라
     // 전투 자체(전투 기록, 난수 상태, 왕국 부대)만 비교한다. 이 기록에서는 p-g1이 전사한다.

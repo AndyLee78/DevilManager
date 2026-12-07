@@ -113,10 +113,18 @@ describe("부대 가치와 가격 (작업 지시서 T53)", () => {
 });
 
 describe("매물 (작업 지시서 T53)", () => {
-  it("흉마귀 전에는 매물이 없고, 흉마귀부터 4~6개, 등급 상한 아래다", () => {
-    expect(newGame(3, content).market).toEqual({ listings: [], disbanded: [], exiles: [] });
-    expect(at("ember").market.listings).toEqual([]);
-    expect(marketAbilityCap(at("ember"), content)).toBeUndefined();
+  it("흉마귀 전에는 살 수 없고(시장은 왕국끼리 돈다, T56), 매물은 4~6개, 등급 상한 아래다", () => {
+    // 참가 전 등급의 매물은 참가 등급(흉마귀)의 상한으로 뽑는다.
+    const ember = at("ember");
+    expect(marketAbilityCap(ember, content)).toBeUndefined();
+    expect(ember.market.listings.length + ember.market.exiles.length).toBeGreaterThanOrEqual(4);
+    for (const l of ember.market.listings) {
+      expect(unitAbility(l.unit, content)).toBeLessThanOrEqual(m.abilityCap.fiend!);
+    }
+    expect(buyUnit(ember, ember.market.listings[0]!.id, content)).toEqual({
+      ok: false,
+      error: "rankNoMarket",
+    });
     for (const [rank, cap] of [
       ["fiend", 60],
       ["demon", 70],
@@ -152,7 +160,10 @@ describe("매물 (작업 지시서 T53)", () => {
     const next = endSeason(s, content);
     expect(next.market.listings.length + next.market.exiles.length).toBeGreaterThanOrEqual(4);
     const season = next.clock.season;
+    // 왕국이 판 부대(T56)가 먼저 나오고, 남은 자리는 이번 계절 생성 매물이다.
     for (const l of next.market.listings) {
+      if (l.source === "sold") continue;
+      expect(l.source).toBe("generated");
       expect(l.id.startsWith(`m-${next.clock.year}-${season}-`)).toBe(true);
     }
   });

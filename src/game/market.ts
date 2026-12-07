@@ -58,9 +58,9 @@ export function playerCulture(state: GameState, content: Content): CultureId {
   return l.culture;
 }
 
-/** 문화의 전술 성향: 문화 가중치가 가장 큰 전술(같으면 TACTIC 순서가 앞선 것). */
-function cultureTactic(culture: CultureId, content: Content): TacticId {
-  const w = cultureWeights([culture], content);
+/** 문화의 전술 성향: 문화 가중치(문화가 둘이면 더한 것)가 가장 큰 전술(같으면 TACTIC 순서가 앞선 것). */
+function cultureTactic(cultures: CultureId | readonly CultureId[], content: Content): TacticId {
+  const w = cultureWeights(typeof cultures === "string" ? [cultures] : cultures, content);
   let best: TacticId = "bulwark";
   for (const t of ["bulwark", "wedge", "wings"] as const) if (w[t] > w[best]) best = t;
   return best;
@@ -70,7 +70,10 @@ function cultureTactic(culture: CultureId, content: Content): TacticId {
  * 그 문화의 전술 성향이 가장 많이 쓰는 병종(칸 수가 가장 많은 병종, 같으면 모두).
  * TODO(Q-032): 「전술 성향에 맞는 병종」을 이렇게 읽었다. 방벽 사제대, 쐐기 궁대, 날개 경기병.
  */
-export function demandedTroops(culture: CultureId, content: Content): TroopId[] {
+export function demandedTroops(
+  culture: CultureId | readonly CultureId[],
+  content: Content,
+): TroopId[] {
   const count = new Map<TroopId, number>();
   for (const slot of content.tactics[cultureTactic(culture, content)]) {
     const troop = slot.troop as TroopId;
@@ -223,15 +226,12 @@ function exileGeneral(
 
 /**
  * 이번 계절 매물을 다시 뽑는다. state를 직접 바꾼다. 계절이 바뀐 직후(endSeason)와 새 게임·마이그레이션에서 부른다.
- * 참가 전 등급이면 매물이 없다(해산 부대는 남아 기다린다).
+ * 플레이어가 참가하기 전 등급이어도 시장은 돈다(왕국이 사고판다, T56). 그때 매물 상한은 참가 등급(market.rank)의 상한이다.
  */
 export function rollMarket(state: GameState, content: Content): void {
-  const cap = marketAbilityCap(state, content);
-  if (cap === undefined) {
-    state.market.listings = [];
-    state.market.exiles = [];
-    return;
-  }
+  const m0 = content.campaign.market;
+  const cap = marketAbilityCap(state, content) ?? m0.abilityCap[m0.rank];
+  if (cap === undefined) throw new Error(`market.abilityCap has no ${m0.rank}`);
   const c = state.clock;
   const rng = createRng(state.rngState).fork(`market:${c.year}.${c.season}`);
   const m = content.campaign.market;

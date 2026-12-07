@@ -117,7 +117,7 @@ function News({ game }: { game: GameState }) {
         const params: Record<string, string> = {};
         for (const [k, v] of Object.entries(n.params)) {
           params[k] =
-            k === "kingdom" || k === "dungeon"
+            k === "kingdom" || k === "dungeon" || k === "other" || k === "loser"
               ? placeName(String(v))
               : k === "tactic"
                 ? t(`tactic.${v}`)
