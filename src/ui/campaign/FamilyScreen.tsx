@@ -3,7 +3,7 @@ import type { StatId } from "@engine/battle/types";
 import { childCap } from "@game/birth";
 import { eduSlots, inSchoolAge, projectChild } from "@game/education";
 import { buildCost, buildError, FAMILY_CONSTRUCTION_KINDS } from "@game/facilities";
-import { familyUpkeep, manorLevel, tutorCount } from "@game/family";
+import { familyUpkeep, manorLevel, plannedFamilyCosts, tutorCount } from "@game/family";
 import { marriageBlock, spouseCap, spouseCount } from "@game/marriage";
 import type { Child, EduPolicy, FamilyMember, GameState } from "@game/types";
 import { Portrait } from "@ui/theme/Portrait";
@@ -76,7 +76,7 @@ function MemberCard({ m, game }: { m: FamilyMember; game: GameState }) {
               setPolicy(m.id, { ...policy, event: !policy.event });
             }}
           />{" "}
-          {t("ui.family.event")}
+          {t("ui.family.event", { cost: f.event.cost })}
         </label>
         {!policy.gift && !policy.event && (
           <span className="tiny dim"> · {t("ui.family.stay")}</span>
@@ -213,13 +213,12 @@ function Children({ game }: { game: GameState }) {
   );
 }
 
-/** 이번 계절 가문 지출: 유지비(정산), 선물·축제(방침, 공물이 모자라면 일어나지 않는다). */
+/** 이번 계절 가문 지출: 유지비(정산), 선물·공동 행사·축제(방침, 공물이 모자라면 일어나지 않는다). */
 function Expenses({ game }: { game: GameState }) {
   const content = campaignContent();
   const f = content.campaign.family;
   const setFestival = useCampaignStore((s) => s.setFestival);
-  const gifts = game.family.filter((m) => m.policy?.gift === true).length * f.gift.cost;
-  const festival = game.festival === true && game.family.length > 0 ? f.festival.cost : 0;
+  const { gift: gifts, event: events, festival } = plannedFamilyCosts(game, content);
   const upkeep = familyUpkeep(game, content);
   return (
     <Win title={t("ui.family.expenses")} className="family-expenses">
@@ -246,16 +245,21 @@ function Expenses({ game }: { game: GameState }) {
             <td className="num red">{money(-gifts)}</td>
           </tr>
           <tr>
+            <td>{t("ledger.family.event")}</td>
+            <td className="num red">{money(-events)}</td>
+          </tr>
+          <tr>
             <td>{t("ledger.family.festival")}</td>
             <td className="num red">{money(-festival)}</td>
           </tr>
           <tr>
             <td className="gold">{t("ui.family.total")}</td>
-            <td className="num gold">{money(-(upkeep + gifts + festival))}</td>
+            <td className="num gold">{money(-(upkeep + gifts + events + festival))}</td>
           </tr>
         </tbody>
       </table>
       <div className="tiny dim">{t("ui.family.expensesNote")}</div>
+      <div className="tiny dim">{t("ui.family.eventNote", { unrest: f.event.unrest })}</div>
     </Win>
   );
 }

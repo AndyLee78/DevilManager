@@ -8,7 +8,7 @@ import { delegationMult } from "./staffCore";
 import { awayOnExpedition } from "./expeditionRoster";
 import { assignFormation, unitAptitude } from "./formation";
 import { unitsGauge } from "./intel";
-import { familyAuras, startMoraleBonus } from "./family";
+import { familyAuras, plannedEventKingdoms, startMoraleBonus } from "./family";
 import { canHarshTax, currentRank, withRankBonus } from "./levels";
 import { fail, ok, type Result } from "./result";
 import { remnantId } from "./territory";
@@ -142,13 +142,18 @@ export function vassalTaxRate(state: GameState, kingdomId: string, content: Cont
   return state.territories[kingdomId]?.tax ?? content.campaign.conquest.vassalTax;
 }
 
-export type UnrestFactor = "base" | "noGarrison" | "garrisonStronger" | "veteranArmy" | "harshTax";
+export type UnrestFactor =
+  "base" | "noGarrison" | "garrisonStronger" | "veteranArmy" | "harshTax" | "familyEvent";
 
-/** 이번 계절 끝 불만 요인(기획서 19장 표의 3단계 항목). 화면도 이 목록을 보인다. */
+/**
+ * 이번 계절 끝 불만 요인(기획서 19장 표의 3단계 항목). 화면도 이 목록을 보인다.
+ * events: 이번 계절 공동 행사의 정치 효과를 받는 나라(family.ts의 settleFamily, 전망은 plannedEventKingdoms).
+ */
 export function unrestFactors(
   state: GameState,
   kingdomId: string,
   content: Content,
+  events: readonly string[] = [],
 ): { kind: UnrestFactor; amount: number }[] {
   const u = content.campaign.unrest;
   const t = state.territories[kingdomId]!;
@@ -166,6 +171,10 @@ export function unrestFactors(
   const c = content.campaign.conquest;
   if (vassalTaxRate(state, kingdomId, content) > c.vassalTax) {
     out.push({ kind: "harshTax", amount: c.harshTax.unrest });
+  }
+  // 가문의 공동 행사(2026-12-07 개정, 기획서 15.4절): 그 나라 출신에게 행사가 열린 계절.
+  if (events.includes(kingdomId)) {
+    out.push({ kind: "familyEvent", amount: content.campaign.family.event.unrest });
   }
   // 위임한 총독의 효율(5단계 T57): 불만을 줄이는 요인에 곱한다.
   const gov = delegationMult(state, "governor", content);
@@ -216,7 +225,7 @@ export function unrestOutlook(
   next: number;
   chance: number;
 } {
-  const factors = unrestFactors(state, kingdomId, content);
+  const factors = unrestFactors(state, kingdomId, content, plannedEventKingdoms(state));
   const now = state.territories[kingdomId]?.unrest ?? 0;
   const next = clampUnrest(now + factors.reduce((a, f) => a + f.amount, 0));
   return {
@@ -248,13 +257,17 @@ function neighborVassals(state: GameState, kingdomId: string, content: Content):
  * 3. 반란이 난 속국마다 인접 속국 불만 +5(반란은 번진다). 다시 0~100으로 자른다.
  * 돌려주는 값은 반란이 난 속국 id(왕국 id 순서).
  */
-export function settleUnrest(state: GameState, content: Content): string[] {
+export function settleUnrest(
+  state: GameState,
+  content: Content,
+  events: readonly string[] = [],
+): string[] {
   const vassals = Object.keys(state.territories)
     .filter((id) => state.territories[id]!.status === "vassal")
     .sort();
   for (const id of vassals) {
     const t = state.territories[id]!;
-    const sum = unrestFactors(state, id, content).reduce((a, f) => a + f.amount, 0);
+    const sum = unrestFactors(state, id, content, events).reduce((a, f) => a + f.amount, 0);
     t.unrest = clampUnrest((t.unrest ?? 0) + sum);
   }
   const c = state.clock;

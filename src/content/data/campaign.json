@@ -209,7 +209,7 @@
     "affinityMax": 100,
     "stay": 1,
     "gift": { "cost": 10, "gain": 6 },
-    "event": 4,
+    "event": { "cost": 5, "gain": 3, "unrest": -4 },
     "festival": { "cost": 25, "gain": 4 },
     "neglect": -3,
     "neglectSeasons": 2,

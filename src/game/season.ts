@@ -300,10 +300,14 @@ export function endSeason(state: GameState, content: Content): GameState {
   // 3-1. 경험 보조금, 레벨과 등급(3단계 T28). 공물 정산 다음.
   settleLevels(next, content);
 
-  // 3-2. 가문 생활(4단계 T41): 축제·선물 비용, 친밀, 방치. 구애 앞이라 이번 계절에 든 공주는 다음 계절부터 받는다.
+  // 3-2. 가문 생활(4단계 T41): 축제·선물·공동 행사 비용, 친밀, 방치. 구애 앞이라 이번 계절에 든 공주는 다음 계절부터 받는다.
+  // 공동 행사의 정치 효과를 받는 나라는 불만(4-1)과 낡음(6)에 넘긴다(세이브에 넣지 않는다).
+  let eventKingdoms: string[];
   {
     const arrives = nextClock(next.clock);
-    addNews(next, settleFamily(next, content, arrives), arrives);
+    const settled = settleFamily(next, content, arrives);
+    eventKingdoms = settled.eventKingdoms;
+    addNews(next, settled.news, arrives);
   }
 
   // 3-3. 구애 예물과 진척(4단계 T39). 게임 rng에서 갈라 쓰고 게임 rng는 그대로다.
@@ -335,7 +339,7 @@ export function endSeason(state: GameState, content: Content): GameState {
 
   // 4-1. 속국 불만·반란 판정(3단계 T33). 왕국 AI 다음, 소식 앞. 게임 rng는 그대로다.
   {
-    const rebels = settleUnrest(next, content);
+    const rebels = settleUnrest(next, content, eventKingdoms);
     // 주둔이 없어 전투 없이 독립한 속국은 다음 계절 소식으로 알린다(확인된 사실).
     const arrives = nextClock(next.clock);
     const waiting = new Set(next.rebellions.map((r) => r.kingdomId));
@@ -373,6 +377,8 @@ export function endSeason(state: GameState, content: Content): GameState {
   for (const id of Object.keys(next.intel)) {
     // 멸망 영지는 내부 등급 4로 고정이다(기획서 18.1절 6번).
     if (isRuined(next, id)) continue;
+    // 공동 행사(2026-12-07 개정): 출신 독립국의 리포트는 그 계절 낡지 않는다.
+    if (eventKingdoms.includes(id) && next.territories[id] === undefined) continue;
     decayReport(next, id, content.campaign.intel.seasonDecay, content);
   }
 

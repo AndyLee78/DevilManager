@@ -8,14 +8,23 @@ import {
   startExpeditionBattle,
 } from "@game/expedition";
 import { foundAbility } from "@game/facilities";
-import { familyAuras, setFamilyPolicy, setFestival, settleFamily } from "@game/family";
+import {
+  familyAuras,
+  plannedEventKingdoms,
+  plannedFamilyCosts,
+  setFamilyPolicy,
+  setFestival,
+  settleFamily,
+} from "@game/family";
 import { detectChance } from "@game/intel";
 import { atRank, currentRank } from "@game/levels";
 import { newGame } from "@game/newGame";
 import type { Result } from "@game/result";
 import { endSeason, nextClock } from "@game/season";
+import { KEEP_ID } from "@game/prologue";
 import { isAdjacent } from "@game/territory";
-import type { AuraId, Expedition, FamilyMember, GameState } from "@game/types";
+import type { AuraId, Expedition, FamilyMember, GameState, IntelReport } from "@game/types";
+import { unrestFactors, unrestOutlook } from "@game/vassal";
 
 /** 4단계 T41: 가문 생활. 기획서 15.4절. */
 
@@ -28,12 +37,15 @@ function must(r: Result<GameState>): GameState {
 }
 
 let seq = 0;
-function member(aura: AuraId, opts: { affinity?: number; grudge?: boolean } = {}): FamilyMember {
+function member(
+  aura: AuraId,
+  opts: { affinity?: number; grudge?: boolean; kingdomId?: string } = {},
+): FamilyMember {
   seq += 1;
   const v = 60;
   return {
     id: `t-r${seq}`,
-    kingdomId: "edel",
+    kingdomId: opts.kingdomId ?? "edel",
     age: 20,
     profile: {
       name: `시험${seq}`,
@@ -120,8 +132,8 @@ describe("가문 계절 방침 (작업 지시서 T41)", () => {
     s = must(setFamilyPolicy(s, a.id, { gift: false, event: true }));
     s = must(setFamilyPolicy(s, b.id, { gift: false, event: true }));
     expect(settle(s).family.map((m) => m.affinity)).toEqual([
-      50 + f.event,
-      50 + f.event * f.grudge.mult,
+      50 + f.event.gain,
+      50 + f.event.gain * f.grudge.mult,
     ]);
     // 원정 중이면 행사가 없어 머무름.
     expect(settle(s, true).family.map((m) => m.affinity)).toEqual([
@@ -183,7 +195,7 @@ describe("가문 계절 방침 (작업 지시서 T41)", () => {
     let s = withFamily(base, a);
     s = must(setFamilyPolicy(s, a.id, { gift: true, event: false }));
     const arrives = nextClock(s.clock);
-    const news = settleFamily(s, content, arrives);
+    const { news } = settleFamily(s, content, arrives);
     expect(s.family[0]!.affinity).toBe(f.grudge.prideAt + 1);
     expect(s.family[0]!.grudge).toBeUndefined();
     expect(s.family[0]!.twistedPride).toBe(true);
@@ -318,5 +330,169 @@ describe("오라가 닿는 계산 지점 (작업 지시서 T41)", () => {
     const plain = delta(withFamily(base));
     expect(plain).toBe(content.campaign.battleAftermath.winCoh);
     expect(delta(withFamily(base, member("command")))).toBe(plain + f.auras.command[0]);
+  });
+});
+
+/** 2026-12-07 개정(작업 지시서 M1): 공동 행사의 비용과 정치 효과. 기획서 15.4절. */
+describe("공동 행사의 비용과 정치 효과 (작업 지시서 M1)", () => {
+  const evt = f.event;
+
+  function vassal(s: GameState, id: string, unrest = 40): GameState {
+    const next = structuredClone(s);
+    next.territories[id] = {
+      kingdomId: id,
+      status: "vassal",
+      since: { ...next.clock },
+      unrest,
+      tax: content.campaign.conquest.vassalTax,
+      garrison: [],
+    };
+    return next;
+  }
+
+  function report(s: GameState, id: string, level: IntelReport["level"]): GameState {
+    const next = structuredClone(s);
+    next.intel[id] = {
+      kingdomId: id,
+      level,
+      takenAt: { ...next.clock },
+      takenLevel: level,
+      detected: false,
+      snapshot: {} as IntelReport["snapshot"],
+    };
+    return next;
+  }
+
+  it("데이터: 비용 5, 친밀 +3, 속국 불만 -4", () => {
+    expect(evt).toEqual({ cost: 5, gain: 3, unrest: -4 });
+    expect(base.kingdoms.edel).toBeDefined();
+  });
+
+  it("공물이 넉넉하면 행사 비용을 내고 장부에 남긴다", () => {
+    const a = member("finance", { affinity: 50 });
+    let s = withFamily(base, a);
+    s = must(setFamilyPolicy(s, a.id, { gift: false, event: true }));
+    const before = s.tribute;
+    s = settle(s);
+    expect(s.family[0]!.affinity).toBe(50 + evt.gain);
+    expect(s.tribute).toBe(before - evt.cost);
+    expect(s.log.at(-1)).toMatchObject({ kind: "family.event", amount: -evt.cost });
+  });
+
+  it("공물이 모자라면 행사가 열리지 않고 머무름, 정치 효과도 없다", () => {
+    const a = member("finance", { affinity: 50 });
+    let s = withFamily(base, a);
+    s = must(setFamilyPolicy(s, a.id, { gift: false, event: true }));
+    s.tribute = evt.cost - 1;
+    const r = settleFamily(s, content, nextClock(s.clock));
+    expect(s.family[0]!.affinity).toBe(50 + f.stay);
+    expect(s.tribute).toBe(evt.cost - 1);
+    expect(r.eventKingdoms).toEqual([]);
+  });
+
+  it("선물과 행사를 함께 걸면 선물을 먼저 낸다", () => {
+    const a = member("finance", { affinity: 50 });
+    let s = withFamily(base, a);
+    s = must(setFamilyPolicy(s, a.id, { gift: true, event: true }));
+    s.tribute = f.gift.cost + evt.cost - 1;
+    s = settle(s);
+    expect(s.family[0]!.affinity).toBe(50 + f.gift.gain);
+    expect(s.tribute).toBe(evt.cost - 1);
+  });
+
+  it("원한이면 친밀은 절반(+1.5), 정치 효과는 그대로", () => {
+    const a = member("finance", { affinity: 50, grudge: true });
+    let s = withFamily(vassal(base, "edel"), a);
+    s = must(setFamilyPolicy(s, a.id, { gift: false, event: true }));
+    const r = settleFamily(s, content, nextClock(s.clock));
+    expect(s.family[0]!.affinity).toBe(50 + evt.gain * f.grudge.mult);
+    expect(evt.gain * f.grudge.mult).toBe(1.5);
+    expect(r.eventKingdoms).toEqual(["edel"]);
+  });
+
+  it("속국 출신: 그 계절 불만 요인에 -4가 붙는다", () => {
+    const a = member("finance", { affinity: 50 });
+    let s = withFamily(vassal(base, "edel"), a);
+    s = must(setFamilyPolicy(s, a.id, { gift: false, event: true }));
+    const plain = endSeason(withFamily(vassal(base, "edel"), a), content);
+    const held = endSeason(s, content);
+    expect(held.territories.edel!.unrest! - plain.territories.edel!.unrest!).toBe(evt.unrest);
+    // 화면의 전망도 같은 요인을 보인다.
+    expect(unrestOutlook(s, "edel", content).factors).toContainEqual({
+      kind: "familyEvent",
+      amount: evt.unrest,
+    });
+    expect(unrestFactors(s, "edel", content).some((x) => x.kind === "familyEvent")).toBe(false);
+  });
+
+  it("독립국 출신: 그 계절 리포트 등급이 내려가지 않는다", () => {
+    const a = member("finance", { affinity: 50 });
+    const start = report(withFamily(base, a), "edel", 3);
+    const held = must(setFamilyPolicy(start, a.id, { gift: false, event: true }));
+    expect(endSeason(start, content).intel.edel!.level).toBe(
+      3 - content.campaign.intel.seasonDecay,
+    );
+    expect(endSeason(held, content).intel.edel!.level).toBe(3);
+  });
+
+  it("첫 볼모(성채 출신)와 멸망한 나라 출신은 정치 효과가 없다", () => {
+    const keep = member("finance", { affinity: 50, kingdomId: KEEP_ID });
+    const ruinedFrom = member("craft", { affinity: 50, kingdomId: "edel" });
+    let s = withFamily(base, keep, ruinedFrom);
+    s.territories.edel = {
+      kingdomId: "edel",
+      status: "ruined",
+      since: { ...s.clock },
+      garrison: [],
+    };
+    s = must(setFamilyPolicy(s, keep.id, { gift: false, event: true }));
+    s = must(setFamilyPolicy(s, ruinedFrom.id, { gift: false, event: true }));
+    expect(plannedEventKingdoms(s)).toEqual([]);
+    const r = settleFamily(s, content, nextClock(s.clock));
+    expect(r.eventKingdoms).toEqual([]);
+    // 친밀은 오른다.
+    expect(s.family.map((m) => m.affinity)).toEqual([50 + evt.gain, 50 + evt.gain]);
+  });
+
+  it("같은 나라 출신이 둘이어도 정치 효과는 한 번", () => {
+    const a = member("finance", { affinity: 50 });
+    const b = member("craft", { affinity: 50 });
+    let s = withFamily(vassal(base, "edel"), a, b);
+    s = must(setFamilyPolicy(s, a.id, { gift: false, event: true }));
+    s = must(setFamilyPolicy(s, b.id, { gift: false, event: true }));
+    expect(settleFamily(structuredClone(s), content, nextClock(s.clock)).eventKingdoms).toEqual([
+      "edel",
+    ]);
+    const factors = unrestOutlook(s, "edel", content).factors.filter(
+      (x) => x.kind === "familyEvent",
+    );
+    expect(factors).toHaveLength(1);
+  });
+
+  it("군주가 원정 중이면 행사도 비용도 정치 효과도 없다", () => {
+    const a = member("finance", { affinity: 50 });
+    let s = withFamily(vassal(base, "edel"), a);
+    s = must(setFamilyPolicy(s, a.id, { gift: false, event: true }));
+    s.expeditions = [{} as Expedition];
+    expect(plannedEventKingdoms(s)).toEqual([]);
+    expect(plannedFamilyCosts(s, content).event).toBe(0);
+    const before = s.tribute;
+    const r = settleFamily(s, content, nextClock(s.clock));
+    expect(r.eventKingdoms).toEqual([]);
+    expect(s.tribute).toBe(before);
+  });
+
+  it("예정 비용: 선물, 행사, 축제", () => {
+    const a = member("finance", { affinity: 50 });
+    const b = member("craft", { affinity: 50 });
+    let s = withFamily(base, a, b);
+    s = must(setFamilyPolicy(s, a.id, { gift: true, event: true }));
+    s = must(setFamilyPolicy(s, b.id, { gift: false, event: true }));
+    s = setFestival(s, true);
+    expect(plannedFamilyCosts(s, content)).toEqual({
+      gift: f.gift.cost,
+      event: 2 * evt.cost,
+      festival: f.festival.cost,
+    });
   });
 });
