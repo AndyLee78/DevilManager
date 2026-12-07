@@ -2,11 +2,12 @@ import type { Content } from "@content/schema";
 import { startBattle } from "@engine/battle/simulate";
 import type { BattleResult, BattleSession, CellId } from "@engine/battle/types";
 import { createRng, type Rng } from "@engine/rng";
-import { armyFrom, classifyTactic } from "./expedition";
+import { applyAftermath, armyFrom, classifyTactic } from "./expedition";
+import { applyGeneralDeaths } from "./generals";
 import { awayOnExpedition } from "./expeditionRoster";
 import { assignFormation, unitAptitude } from "./formation";
 import { unitsGauge } from "./intel";
-import { startMoraleBonus } from "./family";
+import { familyAuras, startMoraleBonus } from "./family";
 import { currentRank, withRankBonus } from "./levels";
 import { fail, ok, type Result } from "./result";
 import { remnantId } from "./territory";
@@ -306,8 +307,47 @@ export function setRebellionFormation(
   return ok(next);
 }
 
+/** 반란군이 왕조 군대 편성에서 차지하는 몫(Q-023 (5), T51). 불만에 비례한다. */
+export function rebelShare(unrest: number, content: Content): number {
+  const { unrest: u, share: s } = content.campaign.unrest.rebelArmy;
+  const t = Math.min(1, Math.max(0, (unrest - u[0]) / (u[1] - u[0])));
+  return s[0] + (s[1] - s[0]) * t;
+}
+
 /**
- * 주둔 전투를 시작한다. 플레이어(주둔 부대)가 a, 반란군(왕조 군대의 현재 편성 전체)이 b.
+ * 반란군 편성(Q-023 (5), T51): 왕조 군대의 지금 편성에서 출전·예비대를 각각 몫만큼(올림, 출전은 최소 1)
+ * 남긴다. 남는 쪽은 연대가 높은 부대부터(같으면 id 순). 칸은 원래 자리 그대로라 빈칸이 생긴다.
+ */
+export function rebelFormation(
+  state: GameState,
+  kingdomId: string,
+  content: Content,
+): FormationState {
+  const k = state.kingdoms[kingdomId]!;
+  const share = rebelShare(state.territories[kingdomId]?.unrest ?? 0, content);
+  const coh = new Map(k.units.map((u) => [u.id, u.cohesion]));
+  const order = (a: string, b: string) =>
+    (coh.get(b) ?? 0) - (coh.get(a) ?? 0) || a.localeCompare(b);
+  const fielded = (Object.entries(k.formation.cells) as [CellId, string | undefined][]).filter(
+    (e): e is [CellId, string] => e[1] !== undefined,
+  );
+  const keep = new Set(
+    fielded
+      .map(([, id]) => id)
+      .sort(order)
+      .slice(0, Math.max(1, Math.ceil(fielded.length * share))),
+  );
+  const reserves = [...k.formation.reserves]
+    .sort(order)
+    .slice(0, Math.ceil(k.formation.reserves.length * share));
+  return {
+    cells: Object.fromEntries(fielded.filter(([, id]) => keep.has(id))),
+    reserves,
+  };
+}
+
+/**
+ * 주둔 전투를 시작한다. 플레이어(주둔 부대)가 a, 반란군(왕조 군대 편성 중 불만에 비례한 몫, T51)이 b.
  * 성벽 보정은 없다(성은 반란군의 것이다). 전투 rng는 `rebellion:{year}.{season}:{왕국}`.
  */
 export function startRebellionBattle(
@@ -322,7 +362,8 @@ export function startRebellionBattle(
     startMoraleBonus(state, currentRank(state, content).moraleBonus, content),
   );
   const k = state.kingdoms[r.kingdomId]!;
-  const b = armyFrom(k.units, k.generals, k.formation, undefined, k.formation.reserves, content);
+  const rebels = rebelFormation(state, r.kingdomId, content);
+  const b = armyFrom(k.units, k.generals, rebels, undefined, rebels.reserves, content);
   const c = state.clock;
   const rng = createRng(state.rngState).fork(`rebellion:${c.year}.${c.season}:${r.kingdomId}`);
   return startBattle(
@@ -334,6 +375,8 @@ export function startRebellionBattle(
 
 /**
  * 주둔 전투 결과(19.1절 3·4번).
+ * - 먼저 다른 전투와 같은 7장 뒤처리(Q-021 (2) B, T51): 양쪽 출전 부대의 승패 연대(패주 −5),
+ *   반란군 예비대의 승리 연대, 장군 사망. 각성은 없다.
  * - 승리: 반란 진압. 불만 −30, 반란군 부대 전부 연대 −10. 위협도는 그대로.
  * - 패배: 독립(주둔 부대 연대 −5, 정보 등급 2, 다시 점령하면 멸망만).
  */
@@ -347,7 +390,31 @@ export function resolveRebellion(
   const next = structuredClone(state);
   next.rebellions.shift();
   const u = content.campaign.unrest;
-  if (result.winner === "a") {
+  const won = result.winner === "a";
+  const routed = result.reason === "rout";
+  const garrison = new Set(
+    Object.values(r.formation.cells).filter((id): id is string => id !== undefined),
+  );
+  applyAftermath(
+    next.player.units,
+    garrison,
+    new Set(),
+    won,
+    routed,
+    content,
+    familyAuras(state, content).command,
+  );
+  const rebels = rebelFormation(state, r.kingdomId, content);
+  applyAftermath(
+    next.kingdoms[r.kingdomId]!.units,
+    new Set(Object.values(rebels.cells).filter((id): id is string => id !== undefined)),
+    new Set(rebels.reserves),
+    !won,
+    routed,
+    content,
+  );
+  applyGeneralDeaths(next, result.fallenGenerals, r.kingdomId, content, "a");
+  if (won) {
     const t = next.territories[r.kingdomId]!;
     t.unrest = clampUnrest((t.unrest ?? 0) + u.suppressedUnrest);
     for (const x of next.kingdoms[r.kingdomId]!.units) {

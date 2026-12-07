@@ -63,7 +63,17 @@ function EnemyInfo({ view }: { view: DeployView }) {
         </div>
       </div>
     ) : view.targetKind === "rebellion" ? (
-      <div className="small red">{t("ui.deploy.rebellion")}</div>
+      <div className="small red">
+        {t("ui.deploy.rebellion")}
+        {view.rebels !== undefined && (
+          <div className="tiny">
+            {t("ui.deploy.rebels", {
+              n: view.rebels.units,
+              unrest: Math.round(view.rebels.unrest),
+            })}
+          </div>
+        )}
+      </div>
     ) : view.siege === undefined ? null : (
       <div className="small gold">
         {t("ui.deploy.siege", { gate: view.siege.gateHp, wall: view.siege.wall })}

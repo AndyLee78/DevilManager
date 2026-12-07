@@ -10,7 +10,7 @@ import {
   foundAbility,
   foundCost,
 } from "@game/facilities";
-import { drillLimit } from "@game/season";
+import { drillLimit, jointActive } from "@game/season";
 import type { DrillPolicy, GameState, UnitState } from "@game/types";
 import { activeGenerals } from "@game/generals";
 import { generalAbility, unitAbility } from "@game/units";
@@ -125,6 +125,9 @@ function UnitDetail({ game, unit }: { game: GameState; unit: UnitState }) {
         </MenuItem>
       </div>
       {full && <div className="tiny red">{t("ui.barracks.drillFull")}</div>}
+      {unit.drill === "joint" && !jointActive(game).has(unit.id) && (
+        <div className="tiny red">{t("ui.barracks.jointAlone")}</div>
+      )}
 
       <h3 className="win-sub-title">{t("ui.barracks.general")}</h3>
       <div className="menu barracks-menu">

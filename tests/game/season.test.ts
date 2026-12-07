@@ -7,6 +7,7 @@ import {
   drillLimit,
   endSeason,
   isBankrupt,
+  jointActive,
   nextClock,
   setDrill,
   trainUnit,
@@ -229,6 +230,44 @@ describe("훈련 (기획서 8.1절)", () => {
     u.drill = "formation";
     trainUnit(u, WEEKS, content);
     expect(u.cohesion).toBe(100);
+  });
+
+  it("합동 훈련은 같은 레인에 합동 부대가 둘 이상일 때만 그 부대들이 큰다 (Q-010 C, T51)", () => {
+    const base = newGame(1, content);
+    const cells = base.player.formation.cells as Record<string, string | undefined>;
+    const laneOf = (lane: string) =>
+      Object.entries(cells)
+        .filter(([c, id]) => c.slice(1) === lane && id !== undefined)
+        .map(([, id]) => id!);
+    const lanes = ["1", "2", "3", "4", "5", "6", "7"];
+    const pair = lanes.find((l) => laneOf(l).length >= 2)!;
+    const other = lanes.find((l) => l !== pair && laneOf(l).length >= 1)!;
+    const [a, b] = laneOf(pair);
+    const [c] = laneOf(other);
+    const reserve = base.player.units.find((u) => !Object.values(cells).includes(u.id))!;
+    const run = (joint: readonly string[]) => {
+      const s = structuredClone(base);
+      for (const u of s.player.units) {
+        u.drill = joint.includes(u.id) ? "joint" : null;
+        u.cohesion = 20;
+      }
+      const next = endSeason(s, content);
+      return (id: string) => next.player.units.find((u) => u.id === id)!.cohesion;
+    };
+    const grown = 20 + WEEKS * campaign.growth.jointCohPerWeek;
+    // 같은 레인 둘: 둘 다 큰다.
+    const both = run([a!, b!]);
+    expect(both(a!)).toBeCloseTo(grown, 10);
+    expect(both(b!)).toBeCloseTo(grown, 10);
+    // 레인이 다르면 혼자라 아무도 크지 않는다.
+    const apart = run([a!, c!]);
+    expect(apart(a!)).toBe(20);
+    expect(apart(c!)).toBe(20);
+    // 예비대(편성 밖)는 레인이 없어 짝이 되지 못한다.
+    const withReserve = run([a!, reserve.id]);
+    expect(withReserve(a!)).toBe(20);
+    expect(withReserve(reserve.id)).toBe(20);
+    expect([...jointActive(base)]).toEqual([]);
   });
 
   it("합동 훈련: 연대 +0.5/주, 주 능력 +0.05/주", () => {

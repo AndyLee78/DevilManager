@@ -342,7 +342,8 @@
     "lostGarrisonCoh": -5,
     "spreadToNeighbors": 5,
     "remnantYearly": 0.005,
-    "remnantIncomeMult": 0.5
+    "remnantIncomeMult": 0.5,
+    "rebelArmy": { "unrest": [70, 100], "share": [0.5, 1] }
   },
   "prologue": {
     "army": {
