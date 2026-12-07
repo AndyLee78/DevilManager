@@ -9,6 +9,8 @@ import { activeGenerals, ageAllGenerals, raiseLoyalty, tickAdaptation } from "./
 import { settleLevels } from "./levels";
 import { addNews, generateNews } from "./news";
 import { borderBattles, kingdomMarket } from "./world";
+import { runDelegation, staffReport } from "./staff";
+import { delegationMult } from "./staffCore";
 import { yearlyRoyals } from "./royals";
 import { settleCourtship, startCourtship } from "./courtship";
 import { familyAuras, familyUpkeep, homeIncome, settleFamily } from "./family";
@@ -258,7 +260,9 @@ export function endSeason(state: GameState, content: Content): GameState {
   // 합동 훈련은 같은 레인의 짝이 있을 때만 든다(Q-010 C).
   const garrisoned = garrisonedUnits(next);
   const joint = jointActive(next);
-  const trainMult = 1 + familyAuras(next, content).training;
+  // 위임한 교관의 효율(5단계 T57)도 상승량에 곱한다. 위임을 끄면 1이다.
+  const trainMult =
+    (1 + familyAuras(next, content).training) * delegationMult(next, "drill", content);
   for (const unit of next.player.units) {
     if (garrisoned.has(unit.id)) continue;
     if (unit.drill === "joint" && !joint.has(unit.id)) continue;
@@ -427,6 +431,10 @@ export function endSeason(state: GameState, content: Content): GameState {
     next.rngState = rng.getState();
     for (const id of late) decayReport(next, id, content.campaign.intel.seasonDecay, content);
   }
+
+  // 참모(5단계 T57): 지난 계절의 예외 보고를 모으고, 위임한 일을 새 계절 첫머리에 실행한다.
+  next.staff.report = staffReport(state, next, content);
+  runDelegation(next, content);
 
   // 공물 내역은 최근 4계절분만 둔다(데이터 명세 8.4).
   const now = seasonIndex(next.clock);

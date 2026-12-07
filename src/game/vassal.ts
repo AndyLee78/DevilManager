@@ -4,6 +4,7 @@ import type { BattleResult, BattleSession, CellId } from "@engine/battle/types";
 import { createRng, type Rng } from "@engine/rng";
 import { applyAftermath, armyFrom, classifyTactic } from "./expedition";
 import { applyGeneralDeaths, loyaltyFromWin } from "./generals";
+import { delegationMult } from "./staffCore";
 import { awayOnExpedition } from "./expeditionRoster";
 import { assignFormation, unitAptitude } from "./formation";
 import { unitsGauge } from "./intel";
@@ -165,6 +166,11 @@ export function unrestFactors(
   const c = content.campaign.conquest;
   if (vassalTaxRate(state, kingdomId, content) > c.vassalTax) {
     out.push({ kind: "harshTax", amount: c.harshTax.unrest });
+  }
+  // 위임한 총독의 효율(5단계 T57): 불만을 줄이는 요인에 곱한다.
+  const gov = delegationMult(state, "governor", content);
+  if (gov !== 1) {
+    for (const f of out) if (f.amount < 0) f.amount *= gov;
   }
   return out;
 }

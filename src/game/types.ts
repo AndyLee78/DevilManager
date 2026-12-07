@@ -436,8 +436,35 @@ export interface MarketState {
   exiles: ExileListing[];
 }
 
+/** 참모 자리(5단계 T57). 교관, 집사, 첩보관, 총독. 기획서 4.2절. */
+export type StaffRole = "drill" | "steward" | "spy" | "governor";
+
+/** 참모 예외 보고 한 줄(계절 끝에 모은다). */
+export interface StaffReportItem {
+  role: StaffRole;
+  kind:
+    | "cohesionDrop"
+    | "affinityDrop"
+    | "marriageable"
+    | "birth"
+    | "comingOfAge"
+    | "detected"
+    | "bigTransfer"
+    | "unrest";
+  params: Record<string, string | number>;
+}
+
+export interface StaffState {
+  /** 자리 → 앉은 은퇴 장군 id. 없으면 빈 자리. */
+  seats: Partial<Record<StaffRole, string>>;
+  /** 자리 → 위임을 켰는가. */
+  delegate: Partial<Record<StaffRole, boolean>>;
+  /** 지난 계절 끝의 예외 보고. */
+  report: StaffReportItem[];
+}
+
 export interface GameState {
-  saveVersion: 9;
+  saveVersion: 10;
   seed: number;
   rngState: number[];
   clock: Clock;
@@ -456,6 +483,8 @@ export interface GameState {
   expeditions: Expedition[];
   /** 이적 시장(5단계 T53). */
   market: MarketState;
+  /** 참모와 위임(5단계 T57). */
+  staff: StaffState;
   battleHistory: { kingdomId: string; tactic: TacticId; won: boolean; when: Clock }[];
   log: LedgerEntry[];
   /** 이번 계절에 원정으로 나가 있던 주 수(부대 id → 주). 훈련에서 뺀다. 계절이 바뀌면 비운다(T15). */

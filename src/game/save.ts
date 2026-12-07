@@ -53,6 +53,8 @@ const unit = z.object({
     })
     .optional(),
 });
+const staffRole = z.enum(["drill", "steward", "spy", "governor"]);
+
 const listing = z.object({
   id: z.string(),
   kingdomId: z.string(),
@@ -302,6 +304,26 @@ const gameStateSchema = z.object({
   festival: z.boolean().optional(),
   awaySeasons: z.number().int().min(0).optional(),
   // 이적 시장(T53).
+  staff: z.object({
+    seats: z.partialRecord(staffRole, z.string()),
+    delegate: z.partialRecord(staffRole, z.boolean()),
+    report: z.array(
+      z.object({
+        role: staffRole,
+        kind: z.enum([
+          "cohesionDrop",
+          "affinityDrop",
+          "marriageable",
+          "birth",
+          "comingOfAge",
+          "detected",
+          "bigTransfer",
+          "unrest",
+        ]),
+        params: z.record(z.string(), z.union([z.string(), z.number()])),
+      }),
+    ),
+  }),
   market: z.object({
     listings: z.array(listing),
     disbanded: z.array(listing),
