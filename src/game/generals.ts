@@ -181,3 +181,19 @@ export function rollAwakenings(
   }
   return born;
 }
+
+/** 충성을 올린다(상한 loyalty.max). 충성이 없는 장군(가신·각성·가문)은 그대로다. */
+export function raiseLoyalty(general: GeneralState, amount: number, content: Content): void {
+  if (general.loyalty === undefined) return;
+  general.loyalty = Math.min(content.campaign.market.loyalty.max, general.loyalty + amount);
+}
+
+/** 이긴 전투에서 출전 부대를 이끈 장군의 충성 +loyalty.win. state를 직접 바꾼다. */
+export function loyaltyFromWin(state: GameState, sortie: Iterable<string>, content: Content): void {
+  const ids = new Set(sortie);
+  for (const u of state.player.units) {
+    if (!ids.has(u.id) || u.generalId === undefined) continue;
+    const g = state.player.generals.find((x) => x.id === u.generalId);
+    if (g !== undefined) raiseLoyalty(g, content.campaign.market.loyalty.win, content);
+  }
+}

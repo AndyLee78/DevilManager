@@ -3,7 +3,7 @@ import { startBattle } from "@engine/battle/simulate";
 import type { BattleResult, BattleSession, CellId } from "@engine/battle/types";
 import { createRng, type Rng } from "@engine/rng";
 import { applyAftermath, armyFrom, classifyTactic } from "./expedition";
-import { applyGeneralDeaths } from "./generals";
+import { applyGeneralDeaths, loyaltyFromWin } from "./generals";
 import { awayOnExpedition } from "./expeditionRoster";
 import { assignFormation, unitAptitude } from "./formation";
 import { unitsGauge } from "./intel";
@@ -436,6 +436,7 @@ export function resolveRebellion(
     content,
     familyAuras(state, content).command,
   );
+  if (won) loyaltyFromWin(next, garrison, content);
   const rebels = rebelFormation(state, r.kingdomId, content);
   applyAftermath(
     next.kingdoms[r.kingdomId]!.units,

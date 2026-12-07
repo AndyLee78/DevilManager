@@ -44,6 +44,14 @@ const unit = z.object({
   aptitudeBonus: z.partialRecord(cellIdSchema, z.number()),
   drill: drill.nullable(),
   generalId: z.string().optional(),
+  mercenary: z
+    .object({
+      fee: z.number(),
+      seasons: z.number().int().min(1),
+      seasonsLeft: z.number().int().min(0),
+      kingdomId: z.string(),
+    })
+    .optional(),
 });
 const listing = z.object({
   id: z.string(),
@@ -51,6 +59,7 @@ const listing = z.object({
   culture: cultureIdSchema,
   source: z.enum(["generated", "disbanded"]),
   unit,
+  contract: z.object({ seasons: z.number().int().min(1) }).optional(),
 });
 
 const general = z.object({
@@ -62,7 +71,7 @@ const general = z.object({
   neg: z.number(),
   naturalRow: rowSchema,
   loyalty: z.number().optional(),
-  origin: z.enum(["retainer", "surrendered", "awakened", "family"]),
+  origin: z.enum(["retainer", "surrendered", "awakened", "family", "exile"]),
   adaptWeeksLeft: z.number().int().min(0),
   retired: z.boolean(),
   portraitId: z.string().optional(),
@@ -292,7 +301,13 @@ const gameStateSchema = z.object({
   festival: z.boolean().optional(),
   awaySeasons: z.number().int().min(0).optional(),
   // 이적 시장(T53).
-  market: z.object({ listings: z.array(listing), disbanded: z.array(listing) }),
+  market: z.object({
+    listings: z.array(listing),
+    disbanded: z.array(listing),
+    exiles: z.array(
+      z.object({ id: z.string(), kingdomId: z.string(), culture: cultureIdSchema, general }),
+    ),
+  }),
   // 진행 안내. 없던 세이브는 아무것도 보지 않은 것으로 본다.
   guide: z.object({ seen: z.array(z.string()), off: z.boolean() }).optional(),
 });

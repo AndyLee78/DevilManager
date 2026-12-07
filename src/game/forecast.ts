@@ -76,6 +76,12 @@ function settleLines(state: GameState, content: Content): LedgerLine[] {
       booked: false,
     },
     {
+      kind: "upkeep.mercenary",
+      amount: -p.units.reduce((a, u) => a + (u.mercenary?.fee ?? 0), 0),
+      count: p.units.filter((u) => u.mercenary !== undefined).length,
+      booked: false,
+    },
+    {
       kind: "upkeep.salary",
       amount: -e.salary * activeGenerals(p.generals).length,
       count: activeGenerals(p.generals).length,

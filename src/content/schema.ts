@@ -656,6 +656,20 @@ export const campaignSchema = z.strictObject({
     soldierCohesion: z.number().min(0),
     soldierPriceMult: z.number().positive(),
     sellMult: z.number().positive(),
+    exile: z.strictObject({
+      chance: z.number().min(0).max(1),
+      loyalty: z.number(),
+      priceMult: z.number().positive(),
+      kingdomChance: z.number().min(0).max(1),
+    }),
+    mercenary: z.strictObject({
+      share: z.number().min(0).max(1),
+      tradeShare: z.number().min(0).max(1),
+      tradeCultures: z.array(cultureIdSchema),
+      seasons: intRange,
+      feeMult: z.number().positive(),
+    }),
+    loyalty: z.strictObject({ leadDrill: z.number(), win: z.number(), max: z.number() }),
   }),
 });
 

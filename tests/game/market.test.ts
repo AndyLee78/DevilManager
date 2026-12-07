@@ -114,7 +114,7 @@ describe("부대 가치와 가격 (작업 지시서 T53)", () => {
 
 describe("매물 (작업 지시서 T53)", () => {
   it("흉마귀 전에는 매물이 없고, 흉마귀부터 4~6개, 등급 상한 아래다", () => {
-    expect(newGame(3, content).market).toEqual({ listings: [], disbanded: [] });
+    expect(newGame(3, content).market).toEqual({ listings: [], disbanded: [], exiles: [] });
     expect(at("ember").market.listings).toEqual([]);
     expect(marketAbilityCap(at("ember"), content)).toBeUndefined();
     for (const [rank, cap] of [
@@ -125,9 +125,10 @@ describe("매물 (작업 지시서 T53)", () => {
       expect(m.abilityCap[rank]).toBe(cap);
       for (let seed = 1; seed <= 5; seed += 1) {
         const s = at(rank, seed);
-        const { listings } = s.market;
-        expect(listings.length).toBeGreaterThanOrEqual(4);
-        expect(listings.length).toBeLessThanOrEqual(6);
+        const { listings, exiles } = s.market;
+        // 망명 장군(T54)도 매물 하나로 센다.
+        expect(listings.length + exiles.length).toBeGreaterThanOrEqual(4);
+        expect(listings.length + exiles.length).toBeLessThanOrEqual(6);
         for (const l of listings) {
           expect(unitAbility(l.unit, content)).toBeLessThanOrEqual(cap);
           expect(l.source).toBe("generated");
@@ -149,7 +150,7 @@ describe("매물 (작업 지시서 T53)", () => {
   it("계절이 바뀌면 다시 뽑는다", () => {
     const s = at("demon");
     const next = endSeason(s, content);
-    expect(next.market.listings.length).toBeGreaterThanOrEqual(4);
+    expect(next.market.listings.length + next.market.exiles.length).toBeGreaterThanOrEqual(4);
     const season = next.clock.season;
     for (const l of next.market.listings) {
       expect(l.id.startsWith(`m-${next.clock.year}-${season}-`)).toBe(true);
