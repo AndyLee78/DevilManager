@@ -2,10 +2,12 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { loadContent } from "@content/load";
 import { App } from "@ui/App";
+import { initLocale } from "@ui/theme/locale";
 import "@ui/theme/theme.css";
 import "./index.css";
 
 loadContent();
+initLocale();
 
 const rootElement = document.querySelector("#root");
 

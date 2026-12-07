@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { t } from "@content/text";
+import { nameText, t } from "@content/text";
 import type { CellId, Side } from "@engine/battle/types";
 import { deployView, type DeployView } from "@game/deployView";
 import { assignFormation } from "@game/formation";
@@ -104,7 +104,7 @@ function EnemyInfo({ view }: { view: DeployView }) {
             {e.list.map((u, i) => (
               <li key={i}>
                 {t(`troop.${u.troop}`)}
-                {u.name === "" ? "" : ` · ${u.name}`}
+                {u.name === "" ? "" : ` · ${nameText(u.name)}`}
               </li>
             ))}
           </ul>
@@ -197,7 +197,7 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
     return t("ui.deploy.bench");
   };
   const generalName = (id: string | undefined) =>
-    id === undefined ? undefined : view.generals.find((g) => g.id === id)?.name;
+    id === undefined ? undefined : nameText(view.generals.find((g) => g.id === id)?.name);
 
   return (
     <div
@@ -292,7 +292,7 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
                 setSelected(selected === u.id ? null : u.id);
               }}
             >
-              <span className="deploy-where">{where(u.id)}</span> {u.name}{" "}
+              <span className="deploy-where">{where(u.id)}</span> {nameText(u.name)}{" "}
               <span className="tiny dim">
                 {t(`troop.${u.troop}`)} · {Math.round(u.ability)} · {Math.round(u.cohesion)}
                 {generalName(u.generalId) !== undefined && (

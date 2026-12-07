@@ -1,4 +1,4 @@
-import { t } from "@content/text";
+import { nameText, t } from "@content/text";
 import { awayOnExpedition } from "@game/expeditionRoster";
 import { barracksCapacity } from "@game/facilities";
 import {
@@ -47,7 +47,7 @@ function ListingRow({ game, l }: { game: GameState; l: MarketListing }) {
   return (
     <tr className={l.rare === true ? "market-rare" : undefined}>
       <td>
-        {l.unit.name}
+        {nameText(l.unit.name)}
         <div className="tiny dim">
           {t(`troop.${l.unit.troop}`)} · {placeName(l.kingdomId)} · {t(`culture.${l.culture}`)}
         </div>
@@ -163,7 +163,7 @@ function Exiles({ game }: { game: GameState }) {
     <Win title={t("ui.market.exiles")} className="market-exiles">
       {game.market.exiles.map((x) => (
         <div key={x.id} className="market-exile small">
-          <b>{x.general.name}</b> · {placeName(x.kingdomId)} ·{" "}
+          <b>{nameText(x.general.name)}</b> · {placeName(x.kingdomId)} ·{" "}
           {t("ui.market.exileStats", {
             ability: round(generalAbility(x.general, content)),
             age: x.general.age,
@@ -203,7 +203,7 @@ function OwnUnits({ game }: { game: GameState }) {
         {mercs.length === 0 && <div className="small dim">{t("ui.market.noContracts")}</div>}
         {mercs.map((u) => (
           <div key={u.id} className="small market-contract">
-            <b>{u.name}</b> · {t(`troop.${u.troop}`)} ·{" "}
+            <b>{nameText(u.name)}</b> · {t(`troop.${u.troop}`)} ·{" "}
             {t("ui.market.contract", {
               fee: money(u.mercenary!.fee),
               left: u.mercenary!.seasonsLeft,
@@ -231,7 +231,7 @@ function OwnUnits({ game }: { game: GameState }) {
               return (
                 <tr key={u.id}>
                   <td>
-                    {u.name} <span className="tiny dim">{t(`troop.${u.troop}`)}</span>
+                    {nameText(u.name)} <span className="tiny dim">{t(`troop.${u.troop}`)}</span>
                   </td>
                   <td className="num">{round(unitAbility(u, content))}</td>
                   <td className="num">{round(u.cohesion)}</td>

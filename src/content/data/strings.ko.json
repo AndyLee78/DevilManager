@@ -1042,5 +1042,8 @@
   "ui.barracks.swapPick": "대신 뺄 출전 부대",
   "ui.barracks.swap": "맞바꾸기",
   "error.notFielded": "출전 칸에 선 부대가 아니다.",
-  "error.alreadyFielded": "이미 출전 칸에 서 있다."
+  "error.alreadyFielded": "이미 출전 칸에 서 있다.",
+  "ui.language.label": "언어",
+  "ui.language.ko": "한국어",
+  "ui.language.en": "English"
 }

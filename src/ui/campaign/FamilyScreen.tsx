@@ -1,4 +1,4 @@
-import { t } from "@content/text";
+import { nameText, t } from "@content/text";
 import type { StatId } from "@engine/battle/types";
 import { childCap } from "@game/birth";
 import { eduSlots, inSchoolAge, projectChild } from "@game/education";
@@ -29,7 +29,7 @@ function MemberCard({ m, game }: { m: FamilyMember; game: GameState }) {
   return (
     <div className="family-card">
       <div className="family-card-head">
-        <b className="gold">{m.profile.name}</b>{" "}
+        <b className="gold">{nameText(m.profile.name)}</b>{" "}
         <span className="tiny dim">
           {t("ui.family.age", { n: m.age })} · {placeName(m.kingdomId)}
         </span>{" "}
@@ -116,9 +116,9 @@ function ChildRow({ c, game }: { c: Child; game: GameState }) {
       <td>
         <Crest />
       </td>
-      <td className="gold">{c.name}</td>
+      <td className="gold">{nameText(c.name)}</td>
       <td className="num">{c.age}</td>
-      <td className="tiny dim">{mother ?? "—"}</td>
+      <td className="tiny dim">{nameText(mother) ?? "—"}</td>
       <td className="tiny family-pot">
         {STATS.map((s) => (
           <span key={s} className="family-band">

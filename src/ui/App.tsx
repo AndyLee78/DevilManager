@@ -10,8 +10,7 @@ import { CampaignScreen } from "@ui/campaign/CampaignScreen";
 import { useSaveStore } from "@ui/save/saveStore";
 import { LineageScreen } from "@ui/title/LineageScreen";
 import { TitleScreen, type TitleMenuEntry } from "@ui/title/TitleScreen";
-
-const title = t("app.title");
+import { useLocale } from "@ui/theme/locale";
 
 /** 개발 빌드 전용. 프로덕션에서는 import.meta.env.DEV가 false라 청크째 빠진다. */
 const LabScreen = import.meta.env.DEV
@@ -45,8 +44,10 @@ export function App() {
   const startCampaign = useCampaignStore((s) => s.start);
   const continueAuto = useCampaignStore((s) => s.continueAuto);
 
+  // 언어가 바뀌면 화면 전체를 다시 그린다(t()는 지금 언어를 읽는다).
+  useLocale((s) => s.locale);
+
   useEffect(() => {
-    document.title = title;
     void initSave();
   }, [initSave]);
 

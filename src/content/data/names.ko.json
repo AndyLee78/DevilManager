@@ -1,5 +1,6 @@
 {
   "unitPattern": "{prefix} 제{n}{troop}",
+  "unitOrdinal": { "other": "{n}" },
   "unitPrefixes": {
     "legion": ["흑기", "밑누리", "옛성", "검은깃"],
     "knight": ["성채", "왕도", "불씨", "창성"],

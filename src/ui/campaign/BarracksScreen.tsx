@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { t } from "@content/text";
+import { nameText, t } from "@content/text";
 import type { StatId } from "@engine/battle/types";
 import { awayOnExpedition } from "@game/expeditionRoster";
 import {
@@ -64,7 +64,7 @@ function UnitDetail({ game, unit }: { game: GameState; unit: UnitState }) {
   const full = unit.drill === null && used >= max;
   const away = isAway(game, unit.id);
   return (
-    <Win title={unit.name} className="barracks-detail">
+    <Win title={nameText(unit.name)} className="barracks-detail">
       <div className="small barracks-meta">
         <div>
           {t(`troop.${unit.troop}`)} ·{" "}
@@ -203,7 +203,7 @@ function SortieSwap({ game, unit }: { game: GameState; unit: UnitState }) {
             <option value="">{t("ui.barracks.swapPick")}</option>
             {options.map((u) => (
               <option key={u.id} value={u.id}>
-                {u.name}
+                {nameText(u.name)}
               </option>
             ))}
           </select>{" "}
@@ -318,7 +318,7 @@ export function BarracksScreen({ game }: { game: GameState }) {
   const unit = game.player.units.find((u) => u.id === selected);
   const used = game.player.units.filter((u) => u.drill !== null).length;
   const generalName = (id: string | undefined) =>
-    id === undefined ? undefined : game.player.generals.find((g) => g.id === id)?.name;
+    id === undefined ? undefined : nameText(game.player.generals.find((g) => g.id === id)?.name);
   return (
     <div className="barracks">
       <Win
@@ -350,7 +350,7 @@ export function BarracksScreen({ game }: { game: GameState }) {
                       setSelected(u.id);
                     }}
                   >
-                    {u.name}
+                    {nameText(u.name)}
                   </button>
                   {isAway(game, u.id) && (
                     <span className="tiny red"> · {t("ui.barracks.away")}</span>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { t } from "@content/text";
+import { nameText, t } from "@content/text";
 import { awayOnExpedition } from "@game/expeditionRoster";
 import { territoryIncome } from "@game/territory";
 import type { GameState, TerritoryState } from "@game/types";
@@ -54,7 +54,7 @@ function GarrisonPicker({ kingdomId, game }: { kingdomId: string; game: GameStat
                   setPicked(on ? picked.filter((x) => x !== u.id) : [...picked, u.id]);
                 }}
               />{" "}
-              {u.name}
+              {nameText(u.name)}
               {elsewhere(u.id) && (
                 <span className="tiny dim"> · {placeName(garrisonOf(game, u.id)!)}</span>
               )}
