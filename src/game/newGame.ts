@@ -5,6 +5,7 @@ import { assignFormation } from "./formation";
 import { lineageDef } from "./lineage";
 import { generateKingdom } from "./kingdomGen";
 import { createNameBook, demonName, unitName } from "./names";
+import { rollMarket } from "./market";
 import { assignPortraits } from "./portraits";
 import { seedRoyals } from "./royals";
 import type {
@@ -102,7 +103,7 @@ export function newGame(
   }
 
   const state: GameState = {
-    saveVersion: 7,
+    saveVersion: 8,
     seed,
     rngState: rng.getState(),
     clock: { year: start.year, season: 0, week: 0 },
@@ -131,9 +132,11 @@ export function newGame(
     courtship: null,
     // 본거지 탈환전(T49)으로 시작한다.
     prologue: { attempts: 0 },
+    market: { listings: [], disbanded: [] },
   };
   // 왕족 명부(T38). 다른 내용이 바뀌지 않게 따로 가른 난수를 쓴다.
   seedRoyals(state, content, rng.fork("royals"), book);
   assignPortraits(state, content);
+  rollMarket(state, content);
   return state;
 }

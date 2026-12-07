@@ -15,6 +15,7 @@ import { marry } from "./marriage";
 import { yearlyBirths } from "./birth";
 import { yearlyEducation } from "./education";
 import { isRuined, territoryIncome } from "./territory";
+import { rollMarket } from "./market";
 import { garrisonedUnits, garrisonOf, refillFormation, rollRemnants, settleUnrest } from "./vassal";
 import { fail, ok, type Result } from "./result";
 import type {
@@ -375,6 +376,8 @@ export function endSeason(state: GameState, content: Content): GameState {
   }
   // 시설 완공(3단계 T30): 새 계절 0주에 올라간다.
   completeConstruction(next, content);
+  // 이적 시장 매물(5단계 T53): 새 계절의 등급으로 다시 뽑는다.
+  rollMarket(next, content);
   next.decisionsLeft = Math.max(0, content.campaign.season.decisions - crossing);
   next.awayWeeks = {};
 

@@ -7,6 +7,7 @@ import { interruptCourtship } from "./courtship";
 import { projectReport } from "./intel";
 import { addNews } from "./news";
 import { gainXp } from "./levels";
+import { disbandToMarket } from "./market";
 import { fail, ok, type Result } from "./result";
 import type { GameState, GeneralState } from "./types";
 
@@ -99,7 +100,8 @@ function runStep(
       return;
     case "army":
       if (choice === "ruin") {
-        // 모든 부대 해산. 장비 노획으로 생산 1계절분의 공물을 한 번 받는다.
+        // 모든 부대 해산. 해산된 부대는 이적 시장에 나온다(T53). 장비 노획으로 생산 1계절분의 공물을 한 번 받는다.
+        disbandToMarket(state, kingdomId, kingdom.units, content);
         kingdom.units = [];
         kingdom.formation = { cells: {}, reserves: [] };
         const loot = def.production * c.ruinLootSeasons;

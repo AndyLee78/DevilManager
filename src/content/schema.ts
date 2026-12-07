@@ -637,6 +637,26 @@ export const campaignSchema = z.strictObject({
     major: kingdomSizeSchema,
     guardTopShare: z.number().min(0).max(1),
   }),
+  /**
+   * 이적 시장(5단계 T53, 기획서 12장). 수치는 초안이다(T60에서 맞춘다).
+   * - 참가는 rank부터. 매물 상한 능력은 등급마다 abilityCap(없는 등급은 참가 전).
+   * - 매물은 계절마다 listings 개수만큼 다시 뽑는다. 생성 매물의 능력·연대 구간은 generated(능력 끝은 상한으로 자른다).
+   * - 가치 = 능력 × (1 + 연대 / valueCohDiv). 시장 가격 = 가치 × 문화 수요(맞으면 cultureDemand) × (1 + 위협도 / threatDiv).
+   * - 사기: 연대 × cohesionKeep(내림). 병사 사기: 연대 soldierCohesion, 가격 × soldierPriceMult. 팔기: 가치 × sellMult.
+   */
+  market: z.strictObject({
+    rank: rankIdSchema,
+    abilityCap: z.partialRecord(rankIdSchema, z.number()),
+    listings: intRange,
+    generated: z.strictObject({ ability: intRange, cohesion: intRange }),
+    valueCohDiv: z.number().positive(),
+    cultureDemand: z.number().positive(),
+    threatDiv: z.number().positive(),
+    cohesionKeep: z.number().min(0).max(1),
+    soldierCohesion: z.number().min(0),
+    soldierPriceMult: z.number().positive(),
+    sellMult: z.number().positive(),
+  }),
 });
 
 export const mapSchema = z.strictObject({

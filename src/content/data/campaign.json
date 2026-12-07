@@ -410,5 +410,18 @@
       "guards": [1, 2]
     },
     "guardTopShare": 0.2
+  },
+  "market": {
+    "rank": "fiend",
+    "abilityCap": { "fiend": 60, "demon": 70, "archdemon": 78 },
+    "listings": [4, 6],
+    "generated": { "ability": [45, 78], "cohesion": [20, 60] },
+    "valueCohDiv": 50,
+    "cultureDemand": 1.2,
+    "threatDiv": 200,
+    "cohesionKeep": 0.7,
+    "soldierCohesion": 10,
+    "soldierPriceMult": 0.5,
+    "sellMult": 0.8
   }
 }
