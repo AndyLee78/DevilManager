@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { loadContent } from "@content/load";
 import type { KeepView } from "@game/keepView";
-import { KEEP_H, KEEP_W, bakeKeep } from "@render/art/keep";
+import { KEEP_ANCHORS, KEEP_H, KEEP_W, bakeKeep } from "@render/art/keep";
 
 /** 6단계 K2: 거점 성채 그림. 같은 값이면 같은 그림, 시설이 바뀌면 그림이 바뀐다. */
 
@@ -61,6 +61,15 @@ describe("거점 성채 그림", () => {
         away: false,
       });
       expect(full.colorCount(), String(season)).toBeLessThanOrEqual(32);
+    }
+  });
+
+  it("keep.json의 장소 자리는 그림의 건물 자리(KEEP_ANCHORS)를 따른다", () => {
+    for (const p of content.keep.places) {
+      const a = KEEP_ANCHORS[p.id];
+      expect(a, p.id).toBeDefined();
+      expect(Math.abs(p.x - a!.x), p.id).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(p.y - a!.y), p.id).toBeLessThanOrEqual(0.5);
     }
   });
 

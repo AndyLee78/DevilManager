@@ -2,20 +2,22 @@ import type { KeepView } from "@game/keepView";
 import { Raster, bayer, dither } from "./raster";
 
 /**
- * 거점 그림(6단계 K2): 밤의 본거지 성채를 내려다본다. 기준: 기획서 24.1·24.1.1절, 작업 지시서 거점화면 K2.
+ * 거점 그림(6단계 K2): 밤의 본거지 성채를 쿼터뷰로 내려다본다. 기준: 기획서 24.1·24.1.1절, 작업 지시서 거점화면 K2.
  * 내부 해상도 640×360 한 장을 굽는다. 같은 KeepView면 같은 그림이다.
  *
- * 장소 표지(keep.json의 백분율 좌표)는 아래 건물 자리에 맞춘다. 건물 좌표는 그림 상수이고 계수가 아니다.
- * - 망루(왼쪽 뒤), 왕좌의 방(가운데 큰 탑), 마계 제단(오른쪽 바위산 꼭대기)
- * - 병영과 연병장(왼쪽), 참모실(가운데 오른쪽), 내궁과 서재(오른쪽)
- * - 성문(앞 성벽 가운데), 성 아래 장터(성벽 밖 왼쪽 아래)
- * 왼쪽 가장자리는 가신 초상(K3)이 설 자리라 산과 절벽만 둔다.
+ * 투영은 픽셀 그림의 2:1 쿼터뷰다. 세계 좌표 X(오른쪽 앞), Y(왼쪽 앞), Z(위)가
+ * 화면 x = OX + X − Y, y = OY + (X + Y)/2 − Z 로 간다. X+Y가 클수록 보는 쪽에 가깝다.
+ * 그래서 상자는 윗면, 왼쪽 앞면(+Y 면, 달빛을 받아 밝다), 오른쪽 앞면(+X 면, 어둡다)이 보인다.
+ *
+ * 성채는 마름모 언덕(X·Y 0..180) 위에 선다. 건물 자리는 그림 상수이고 계수가 아니다.
+ * 장소 표지(keep.json)는 KEEP_ANCHORS 자리에 맞춘다(테스트가 본다).
+ * 왼쪽 가장자리는 가신 초상(K3)이 설 자리라 산과 달만 둔다.
  */
 
 export const KEEP_W = 640;
 export const KEEP_H = 360;
 
-/** 밤의 팔레트. 강조는 금과 홍색만(24.1.1절). 계절은 땅과 지붕의 눈만 바꾼다. */
+/** 밤의 팔레트. 강조는 금과 홍색만(24.1.1절). 계절은 땅과 눈만 바꾼다. */
 const P = {
   sky0: "#0c0a16",
   sky1: "#140f22",
@@ -51,11 +53,30 @@ const GROUND: readonly (readonly [string, string])[] = [
   ["#4a4c66", "#6a6c88"],
 ];
 
-const WALL_BACK_Y = 108;
-const WALL_FRONT_Y = 240;
-const WALL_X0 = 150;
-const WALL_X1 = 610;
-const GATE_X = 371;
+/** 투영 원점: 언덕 마름모의 뒤 꼭짓점(X=0, Y=0, Z=0)이 화면의 이 자리. */
+const OX = 404;
+const OY = 92;
+/** 언덕 한 변. */
+const S = 180;
+/** 언덕 높이(바깥 땅은 Z = −HILL). */
+const HILL = 22;
+/** 성문 자리: 왼쪽 앞 성벽(Y = S) 위의 X. */
+const GATE_X = 92;
+
+const sxOf = (X: number, Y: number) => OX + X - Y;
+const syOf = (X: number, Y: number, Z: number) => OY + (X + Y) / 2 - Z;
+
+function put(r: Raster, X: number, Y: number, Z: number, c: string): void {
+  r.set(Math.round(sxOf(X, Y)), Math.round(syOf(X, Y, Z)), c);
+}
+
+/** 화면 좌표로 바꾼 장소 자리(백분율). keep.json이 이 자리를 따른다. */
+function pct(X: number, Y: number, Z: number): { x: number; y: number } {
+  return {
+    x: Math.round((sxOf(X, Y) / KEEP_W) * 1000) / 10,
+    y: Math.round((syOf(X, Y, Z) / KEEP_H) * 1000) / 10,
+  };
+}
 
 function rng(seed: number): () => number {
   let s = seed >>> 0 || 1;
@@ -69,78 +90,177 @@ function rng(seed: number): () => number {
   };
 }
 
-/** 위가 밝은 돌 덩어리: 맨 윗줄 밝음, 왼쪽 가장자리 어두움. */
-function block(r: Raster, x: number, y: number, w: number, h: number): void {
-  for (let yy = y; yy < y + h; yy++) {
-    for (let xx = x; xx < x + w; xx++) {
-      const edge = yy === y ? P.stone3 : xx === x ? P.stone0 : null;
-      // 벽돌 줄눈: 4줄마다 가로, 엇갈려 세로.
-      const joint = (yy - y) % 4 === 3 || (xx + ((yy - y) >> 2) * 3) % 8 === 0;
-      r.set(xx, yy, edge ?? (joint ? P.stone1 : dither(xx, yy, 0.35, P.stone1, P.stone2)));
-    }
-  }
+/** 0.5 간격으로 [a, b] 구간을 돈다(2:1 투영에서 빈 픽셀이 없게). */
+function span(a: number, b: number, each: (t: number) => void): void {
+  for (let t = a; t <= b + 1e-6; t += 0.5) each(t);
 }
 
-/** 톱니 성가퀴. top은 성가퀴 위 y. */
-function crenels(r: Raster, x0: number, x1: number, top: number, snow: boolean): void {
-  for (let x = x0; x < x1; x++) {
-    if (Math.floor((x - x0) / 4) % 2 === 0) {
-      r.rect(x, top, 1, 3, P.stone2);
-      r.set(x, top, snow ? P.snow : P.stone3);
-    }
-  }
+type Shade = (u: number, v: number, x: number, y: number) => string;
+
+interface Box {
+  x: number;
+  y: number;
+  z: number;
+  w: number;
+  d: number;
+  h: number;
 }
 
-/** 박공 지붕(삼각). 바닥 y와 너비, 높이. 겨울에는 꼭대기 줄에 눈. */
-function roof(r: Raster, x: number, baseY: number, w: number, h: number, snow: boolean): void {
-  for (let j = 0; j < h; j++) {
-    const y = baseY - h + j;
-    const half = Math.round(((j + 1) / h) * (w / 2));
-    const cx = x + w / 2;
-    for (let xx = Math.floor(cx - half); xx < Math.ceil(cx + half); xx++) {
-      const lit = xx < cx;
-      let c: string = lit ? P.roofLit : P.roof;
-      if (snow && (j === 0 || (j === 1 && (xx & 1) === 0))) c = P.snow;
-      r.set(xx, y, c);
-    }
-  }
+/** 돌벽 면: 4단마다 가로 줄눈, 엇갈린 세로 줄눈. lit면 달빛 쪽. */
+function stoneFace(lit: boolean): Shade {
+  const [a, b, j] = lit ? [P.stone2, P.stone1, P.stone1] : [P.stone1, P.stone0, P.stone0];
+  return (u, z, x, y) => {
+    const row = Math.floor(z / 4);
+    const joint = Math.abs(z - row * 4) < 0.5 || Math.abs(((u + row * 3) % 8) - 0) < 0.5;
+    return joint ? j : dither(x, y, 0.3, a, b);
+  };
 }
 
-/** 뾰족 지붕(탑 고깔). */
-function spire(r: Raster, cx: number, baseY: number, w: number, h: number, snow: boolean): void {
-  for (let j = 0; j < h; j++) {
-    const y = baseY - h + j;
-    const half = Math.max(0, Math.round(((j + 1) / h) * (w / 2)));
-    for (let xx = cx - half; xx < cx + half; xx++) {
-      r.set(xx, y, snow && j < 2 ? P.snow : xx < cx ? P.roofLit : P.roof);
-    }
-  }
+const stoneTop: Shade = (u, v, x, y) =>
+  u < 1 || v < 1 ? P.stone3 : dither(x, y, 0.4, P.stone2, P.stone3);
+
+/** 상자: 왼쪽 앞면(+Y), 오른쪽 앞면(+X), 윗면 순서로 칠한다. */
+function box(
+  r: Raster,
+  b: Box,
+  left: Shade = stoneFace(true),
+  right: Shade = stoneFace(false),
+  top: Shade = stoneTop,
+): void {
+  const Y1 = b.y + b.d;
+  const X1 = b.x + b.w;
+  span(0, b.w, (u) =>
+    span(0, b.h, (z) => {
+      const X = b.x + u;
+      const Z = b.z + z;
+      put(r, X, Y1, Z, left(u, z, Math.round(sxOf(X, Y1)), Math.round(syOf(X, Y1, Z))));
+    }),
+  );
+  span(0, b.d, (v) =>
+    span(0, b.h, (z) => {
+      const Y = b.y + v;
+      const Z = b.z + z;
+      put(r, X1, Y, Z, right(v, z, Math.round(sxOf(X1, Y)), Math.round(syOf(X1, Y, Z))));
+    }),
+  );
+  const Z = b.z + b.h;
+  span(0, b.w, (u) =>
+    span(0, b.d, (v) => {
+      const X = b.x + u;
+      const Y = b.y + v;
+      put(r, X, Y, Z, top(u, v, Math.round(sxOf(X, Y)), Math.round(syOf(X, Y, Z))));
+    }),
+  );
+  // 앞 모서리 선: 두 앞면이 만나는 기둥은 밝게.
+  span(0, b.h, (z) => put(r, X1, Y1, b.z + z, P.stone3));
+}
+
+/** 면 위의 네모(창, 문). face "left"는 +Y 면, "right"는 +X 면. */
+function faceRect(
+  r: Raster,
+  b: Box,
+  face: "left" | "right",
+  at: number,
+  z: number,
+  w: number,
+  h: number,
+  c: string,
+): void {
+  span(0, w, (u) =>
+    span(0, h, (zz) => {
+      if (face === "left") put(r, b.x + at + u, b.y + b.d, b.z + z + zz, c);
+      else put(r, b.x + b.w, b.y + at + u, b.z + z + zz, c);
+    }),
+  );
 }
 
 /** 불 켜진 창(위 한 줄은 금). */
-function lit(r: Raster, x: number, y: number, w: number, h: number): void {
-  r.rect(x, y, w, h, P.window);
-  r.rect(x, y, w, 1, P.gold);
+function lamp(r: Raster, b: Box, face: "left" | "right", at: number, z: number, w = 2, h = 3) {
+  faceRect(r, b, face, at, z, w, h, P.window);
+  faceRect(r, b, face, at, z + h, w, 0, P.gold);
 }
 
-function torch(r: Raster, x: number, y: number): void {
-  r.rect(x, y, 1, 4, P.wood);
-  r.set(x, y - 1, P.window);
-  r.set(x, y - 2, P.gold);
-  r.set(x - 1, y - 1, P.blood);
-  r.set(x + 1, y - 1, P.blood);
+/** 박공 지붕: 용마루가 X 방향. 먼 비탈, 가까운 비탈, 박공 끝(+X 면) 순서. */
+function gable(r: Raster, b: Box, H: number, snow: boolean): void {
+  const half = b.d / 2;
+  const zTop = b.z + b.h;
+  span(0, b.d, (v) =>
+    span(0, b.w, (u) => {
+      const t = 1 - Math.abs(v - half) / half;
+      const Z = zTop + H * t;
+      const ridge = t > 0.85;
+      const near = v >= half;
+      const tile = Math.round(u) % 4 === 0;
+      let c: string = near ? (tile ? P.roof : P.roofLit) : P.roof;
+      if (snow && (ridge || (near && dither(Math.round(u), Math.round(v), 0.4, "a", "b") === "b")))
+        c = P.snow;
+      put(r, b.x + u, b.y + v, Z, c);
+    }),
+  );
+  span(0, b.d, (v) => {
+    const t = 1 - Math.abs(v - half) / half;
+    span(0, H * t, (z) => put(r, b.x + b.w, b.y + v, zTop + z, z > H * t - 1 ? P.roof : P.stone1));
+  });
 }
 
-/** 비계: 나무 기둥과 가로대를 공사 자리 위에 얹는다. */
+/** 뾰족 지붕(사각뿔). 가까운 두 면이 보인다. */
+function spire(r: Raster, b: Box, H: number, snow: boolean): void {
+  const c = b.w / 2;
+  const zTop = b.z + b.h;
+  const pts: [number, number][] = [];
+  span(0, b.w, (u) => span(0, b.d, (v) => pts.push([u, v])));
+  pts.sort((p, q) => p[0] + p[1] - (q[0] + q[1]));
+  for (const [u, v] of pts) {
+    const du = u - c;
+    const dv = v - c;
+    const t = 1 - Math.max(Math.abs(du), Math.abs(dv)) / c;
+    const leftFace = dv >= Math.abs(du);
+    let col: string = leftFace ? P.roofLit : P.roof;
+    if (snow && t > 0.75) col = P.snow;
+    put(r, b.x + u, b.y + v, zTop + H * t, col);
+  }
+}
+
+/** 성가퀴: 벽 위 가장자리를 따라 작은 돌. along "x"는 X 방향 벽. */
+function crenels(r: Raster, b: Box, along: "x" | "y", snow: boolean): void {
+  const top: Shade = (u, v, x, y) => (snow ? P.snow : stoneTop(u, v, x, y));
+  const len = along === "x" ? b.w : b.d;
+  for (let i = 0; i + 2 <= len; i += 5) {
+    const c: Box =
+      along === "x"
+        ? { x: b.x + i, y: b.y + b.d - 2, z: b.z + b.h, w: 2, d: 2, h: 2 }
+        : { x: b.x + b.w - 2, y: b.y + i, z: b.z + b.h, w: 2, d: 2, h: 2 };
+    box(r, c, stoneFace(true), stoneFace(false), top);
+  }
+}
+
+function torch(r: Raster, X: number, Y: number, Z: number): void {
+  span(0, 4, (z) => put(r, X, Y, Z + z, P.wood));
+  put(r, X, Y, Z + 5, P.window);
+  put(r, X, Y, Z + 6, P.gold);
+  put(r, X - 1, Y, Z + 5, P.blood);
+  put(r, X, Y - 1, Z + 5, P.blood);
+}
+
+/** 비계: 화면 네모 위의 나무 기둥과 가로대. */
 function scaffold(r: Raster, x: number, y: number, w: number, h: number): void {
   for (let xx = x; xx <= x + w; xx += 6) r.rect(xx, y, 1, h, P.woodLit);
   for (let yy = y; yy <= y + h; yy += 7) r.rect(x, yy, w + 1, 1, P.wood);
   for (let i = 0; i < Math.min(w, h); i += 2) r.set(x + i, y + h - i, P.woodLit);
 }
 
+/** 상자 하나의 화면 바깥 네모(비계 자리). */
+function screenRect(b: Box, extra = 0): [number, number, number, number] {
+  const x0 = sxOf(b.x, b.y + b.d);
+  const x1 = sxOf(b.x + b.w, b.y);
+  const y0 = syOf(b.x, b.y, b.z + b.h + extra);
+  const y1 = syOf(b.x + b.w, b.y + b.d, b.z);
+  return [Math.round(x0), Math.round(y0), Math.round(x1 - x0), Math.round(y1 - y0)];
+}
+
 function sky(r: Raster): void {
-  for (let y = 0; y < 150; y++) {
-    const t = y / 150;
+  for (let y = 0; y < 200; y++) {
+    const t = y / 200;
     for (let x = 0; x < KEEP_W; x++) {
       r.set(
         x,
@@ -153,13 +273,10 @@ function sky(r: Raster): void {
   }
   const rand = rng(7);
   for (let i = 0; i < 80; i++) {
-    const x = Math.floor(rand() * KEEP_W);
-    const y = Math.floor(rand() * 96);
-    r.set(x, y, P.star);
+    r.set(Math.floor(rand() * KEEP_W), Math.floor(rand() * 100), P.star);
   }
-  // 달: 왼쪽 위(가신 초상 뒤쪽 하늘).
-  const mx = 96;
-  const my = 38;
+  const mx = 92;
+  const my = 40;
   for (let y = -12; y <= 12; y++) {
     for (let x = -12; x <= 12; x++) {
       if (x * x + y * y > 144) continue;
@@ -169,276 +286,355 @@ function sky(r: Raster): void {
   }
 }
 
-/** 먼 산 윤곽. 왼쪽은 높은 절벽(초상 자리). 겨울에는 봉우리에 눈. */
-function mountains(r: Raster, winter: boolean): void {
+/** 먼 산과 바깥 땅. 왼쪽은 높은 절벽(초상 자리). */
+function land(r: Raster, season: number): void {
+  const snow = season === 3;
   for (let x = 0; x < KEEP_W; x++) {
     const left = Math.max(0, 1 - x / 170);
     const wave = Math.sin(x / 37) * 10 + Math.sin(x / 13 + 1) * 4;
-    const top = Math.round(104 - left * 60 + wave);
-    for (let y = top; y < 150; y++) {
+    const top = Math.round(118 - left * 66 + wave);
+    for (let y = top; y < 170; y++) {
       const peak = y - top < 3;
-      r.set(x, y, peak ? (winter ? P.snow : P.mtnLit) : dither(x, y, 0.2, P.mtn, P.mtnLit));
+      r.set(x, y, peak ? (snow ? P.snow : P.mtnLit) : dither(x, y, 0.2, P.mtn, P.mtnLit));
     }
   }
-}
-
-function ground(r: Raster, season: number): void {
   const [a, b] = GROUND[season] ?? GROUND[0]!;
-  for (let y = 118; y < KEEP_H; y++) {
+  for (let y = 150; y < KEEP_H; y++) {
     for (let x = 0; x < KEEP_W; x++) {
-      // 위쪽(성 안 언덕)은 어둡게, 앞쪽 비탈은 조금 밝게.
-      const t = Math.min(1, Math.max(0, (y - 140) / 220)) * 0.6 + 0.15;
+      const t = Math.min(1, Math.max(0, (y - 150) / 210)) * 0.6 + 0.12;
       r.set(x, y, t > bayer(x, y) ? b : a);
     }
   }
-  // 성 아래 길: 성문에서 아래로 넓어진다.
-  for (let y = WALL_FRONT_Y + 14; y < KEEP_H; y++) {
-    const half = 8 + (y - WALL_FRONT_Y) * 0.25;
-    for (let x = Math.floor(GATE_X - half); x < GATE_X + half; x++) {
-      if (dither(x, y, 0.75, "a", "b") === "b") r.set(x, y, P.path);
+}
+
+/** 언덕: 마름모 둔덕. 윗면은 돌판 마당, 옆은 흙과 바위. */
+function hill(r: Raster, snow: boolean): void {
+  const earth =
+    (lit: boolean): Shade =>
+    (_u, z, x, y) =>
+      z > HILL - 2
+        ? P.stone2
+        : dither(x, y, lit ? 0.45 : 0.15, P.stone0, lit ? P.mtnLit : P.stone1);
+  const yard: Shade = (u, v, x, y) => {
+    const road = Math.abs(u - GATE_X - 4) < 8 && v > 70;
+    const joint = Math.round(u) % 12 === 0 || Math.round(v) % 12 === 0;
+    let c: string = road
+      ? dither(x, y, 0.6, P.stone1, P.path)
+      : joint
+        ? P.stone1
+        : dither(x, y, 0.15, P.path, P.stone1);
+    if (snow && !road && !joint && dither(x, y, 0.35, "a", "b") === "b") c = P.snow;
+    return c;
+  };
+  box(
+    r,
+    { x: -8, y: -8, z: -HILL, w: S + 16, d: S + 16, h: HILL },
+    earth(true),
+    earth(false),
+    yard,
+  );
+}
+
+/** 성문에서 언덕 아래로 내려가는 길(화면 좌표, 땅 위에 그린다). */
+function road(r: Raster): void {
+  const gx = sxOf(GATE_X + 4, S);
+  const gy = syOf(GATE_X + 4, S, 0);
+  for (let y = Math.round(gy); y < KEEP_H; y++) {
+    const t = (y - gy) / (KEEP_H - gy);
+    const cx = gx - t * 70;
+    const half = 6 + t * 16;
+    for (let x = Math.floor(cx - half); x < cx + half; x++) {
+      if (dither(x, y, 0.7, "a", "b") === "b") r.set(x, y, P.path);
     }
   }
 }
 
-/** 마계 제단: 오른쪽 뒤 바위산 꼭대기의 돌기둥과 보라 불. */
+/** 마계 제단: 성채 왼쪽 뒤 바위산 꼭대기의 돌기둥과 보라 불. */
+const ALTAR_X = -74;
+const ALTAR_Y = 0;
+
 function altar(r: Raster, snow: boolean): void {
-  for (let y = 46; y < 124; y++) {
-    // 바위 가장자리를 들쭉날쭉하게.
-    const jag = Math.abs(((y * 7) % 11) - 5) * 0.8;
-    const left = 552 - (18 + (y - 46) * 0.55) - jag;
-    const right = 552 + 18 + (y - 46) * 0.62 + jag * 0.6;
-    for (let x = Math.floor(left); x < right; x++) {
-      const edge = x < left + 2;
-      const crack = (x * 3 + y * 5) % 23 === 0;
-      r.set(x, y, edge ? P.stone2 : crack ? P.stone2 : dither(x, y, 0.3, P.stone0, P.stone1));
-    }
+  const rockLeft: Shade = (u, z, x, y) =>
+    Math.round(u * 3 + z * 5) % 23 === 0 ? P.stone2 : dither(x, y, 0.35, P.stone0, P.mtnLit);
+  const rockRight: Shade = (_v, _z, x, y) => dither(x, y, 0.15, P.stone0, P.stone1);
+  const rockTop: Shade = snow ? () => P.snow : stoneTop;
+  // 세 층으로 좁아지는 바위산.
+  const steps: Box[] = [
+    { x: ALTAR_X, y: ALTAR_Y, z: -HILL, w: 44, d: 44, h: 30 },
+    { x: ALTAR_X + 7, y: ALTAR_Y + 7, z: -HILL + 30, w: 30, d: 30, h: 24 },
+    { x: ALTAR_X + 12, y: ALTAR_Y + 12, z: -HILL + 54, w: 20, d: 20, h: 14 },
+  ];
+  for (const st of steps) box(r, st, rockLeft, rockRight, rockTop);
+  const rock = steps[2]!;
+  const top = rock.z + rock.h;
+  for (const [u, v] of [
+    [1, 1],
+    [16, 1],
+    [1, 16],
+    [16, 16],
+  ] as const) {
+    box(r, { x: rock.x + u, y: rock.y + v, z: top, w: 3, d: 3, h: 10 });
   }
-  r.rect(530, 44, 44, 3, snow ? P.snow : P.stone3);
-  for (const px of [534, 546, 558, 568]) {
-    r.rect(px, 30, 3, 14, P.stone2);
-    r.set(px, 30, P.stone3);
-  }
-  // 보라 불꽃
+  const cx = rock.x + 10;
+  const cy = rock.y + 10;
   for (let j = 0; j < 12; j++) {
-    const w = Math.max(1, 5 - Math.abs(j - 7) * 0.6);
-    for (let x = Math.floor(551 - w); x < 551 + w; x++) {
-      r.set(x, 30 + j, j < 4 ? P.violetHot : (x + j) % 3 === 0 ? P.violetHot : P.violet);
-    }
+    const w = Math.max(0.5, 3.5 - Math.abs(j - 4) * 0.4);
+    span(-w, w, (t) =>
+      put(
+        r,
+        cx + t,
+        cy - t,
+        top + j,
+        j > 7 || Math.round(t + j) % 3 === 0 ? P.violetHot : P.violet,
+      ),
+    );
   }
 }
 
-/** 성 안마당: 돌판 바닥. 겨울에는 군데군데 눈. */
-function courtyard(r: Raster, snow: boolean): void {
-  for (let y = 118; y < WALL_FRONT_Y + 10; y++) {
-    for (let x = WALL_X0; x < WALL_X1; x++) {
-      // 큰 돌판: 12줄마다 가로 줄눈, 엇갈린 세로 줄눈. 성문에서 왕좌의 방까지 길.
-      const joint = y % 12 === 0 || (x + Math.floor(y / 12) * 9) % 18 === 0;
-      const road = Math.abs(x - GATE_X) < 10;
-      let c: string = road
-        ? dither(x, y, 0.6, P.stone1, P.path)
-        : joint
-          ? P.stone1
-          : dither(x, y, 0.15, P.path, P.stone1);
-      if (snow && !joint && !road && dither(x, y, 0.3, "a", "b") === "b") c = P.snow;
-      r.set(x, y, c);
-    }
-  }
+const WALL_T = 6;
+
+function wallHeight(tier: number): number {
+  return 16 + tier * 4;
 }
 
-/** 옆 성벽: 뒤 성벽과 앞 성벽을 잇는다. */
-function sideWalls(r: Raster, snow: boolean): void {
-  for (const x of [WALL_X0 - 4, WALL_X1 - 4]) {
-    block(r, x, 112, 8, WALL_FRONT_Y - 108);
-    for (let y = 112; y < WALL_FRONT_Y; y += 8) r.set(x + 3, y, snow ? P.snow : P.stone3);
-  }
+/** 뒤 성벽 둘(X 축, Y 축). 앞 성벽보다 먼저 그린다. */
+function backWalls(r: Raster, tier: number, snow: boolean): void {
+  const h = wallHeight(tier);
+  const along: Box = { x: 0, y: 0, z: 0, w: S, d: WALL_T, h };
+  const side: Box = { x: 0, y: 0, z: 0, w: WALL_T, d: S, h };
+  box(r, along);
+  crenels(r, along, "x", snow);
+  box(r, side);
+  crenels(r, side, "y", snow);
 }
 
-function backWall(r: Raster, tier: number, snow: boolean): void {
-  const top = WALL_BACK_Y - tier * 2;
-  block(r, WALL_X0, top, WALL_X1 - WALL_X0, 124 - top);
-  crenels(r, WALL_X0, WALL_X1, top - 3, snow);
+/** 모서리 탑. 성벽 단계가 오를수록 높다. */
+function cornerTower(r: Raster, X: number, Y: number, tier: number, snow: boolean): void {
+  const h = wallHeight(tier) + 12 + tier * 3;
+  const t: Box = { x: X, y: Y, z: 0, w: 14, d: 14, h };
+  box(r, t);
+  spire(r, t, 10, snow);
 }
 
-/** 망루: 왼쪽 뒤 모서리의 가는 탑. 꼭대기 창에 불. */
+/** 망루: 왼쪽 모서리의 가는 높은 탑. */
+const WATCH: Box = { x: 2, y: S - 18, z: 0, w: 16, d: 16, h: 88 };
+
 function watchtower(r: Raster, snow: boolean): void {
-  block(r, 194, 18, 22, 106);
-  spire(r, 205, 18, 26, 12, snow);
-  lit(r, 202, 26, 5, 6);
-  lit(r, 202, 88, 4, 5);
+  box(r, WATCH);
+  spire(r, WATCH, 14, snow);
+  lamp(r, WATCH, "left", 7, 74, 2, 4);
+  lamp(r, WATCH, "right", 7, 74, 2, 4);
+  lamp(r, WATCH, "left", 7, 40);
 }
 
-/** 왕좌의 방: 가운데 큰 탑과 넓은 홀. 홀의 아치 창이 홍색으로 빛난다. */
+/** 왕좌의 방: 뒤쪽 가운데의 큰 홀과 그 위의 큰 탑. 홀 앞면의 아치 창이 홍색으로 빛난다. */
+const HALL: Box = { x: 60, y: 18, z: 0, w: 74, d: 52, h: 38 };
+const KEEP_TOWER: Box = { x: 86, y: 30, z: 38, w: 26, d: 26, h: 48 };
+
 function throne(r: Raster, snow: boolean): void {
-  block(r, 322, 56, 100, 72);
-  roof(r, 322, 56, 100, 10, snow);
-  block(r, 352, 18, 38, 40);
-  spire(r, 371, 18, 44, 14, snow);
-  lit(r, 368, 26, 6, 8);
-  // 아치 창
-  for (let y = 92; y < 112; y++) {
-    const half = y < 96 ? Math.round(Math.sqrt(16 - (96 - y) * (96 - y))) + 3 : 7;
-    for (let x = GATE_X - half; x < GATE_X + half; x++) r.set(x, y, P.blood);
-  }
-  r.rect(GATE_X - 7, 111, 14, 1, P.gold);
-  r.rect(GATE_X - 1, 100, 2, 11, P.gold);
-  lit(r, 332, 98, 4, 6);
-  lit(r, 408, 98, 4, 6);
+  box(r, HALL);
+  gable(r, HALL, 14, snow);
+  box(r, KEEP_TOWER);
+  spire(r, KEEP_TOWER, 22, snow);
+  lamp(r, KEEP_TOWER, "left", 11, 30, 3, 6);
+  lamp(r, KEEP_TOWER, "right", 11, 30, 3, 6);
+  // 아치 창(홀 왼쪽 앞면 가운데)
+  faceRect(r, HALL, "left", 30, 6, 14, 16, P.blood);
+  faceRect(r, HALL, "left", 32, 22, 10, 2, P.blood);
+  faceRect(r, HALL, "left", 36, 24, 2, 1, P.blood);
+  faceRect(r, HALL, "left", 36.5, 6, 1, 16, P.gold);
+  faceRect(r, HALL, "left", 30, 6, 14, 0, P.gold);
+  for (const at of [8, 58]) lamp(r, HALL, "left", at, 14, 3, 6);
+  for (const at of [12, 36]) lamp(r, HALL, "right", at, 14, 3, 6);
 }
 
-/** 참모실: 홀 오른쪽 아래의 작은 회관. */
+/** 참모실: 홀 오른쪽 앞의 회관. */
+const STAFF: Box = { x: 140, y: 76, z: 0, w: 30, d: 32, h: 20 };
+
 function staffHall(r: Raster, snow: boolean): void {
-  block(r, 436, 132, 54, 26);
-  roof(r, 434, 132, 58, 10, snow);
-  lit(r, 444, 142, 4, 5);
-  lit(r, 478, 142, 4, 5);
+  box(r, STAFF);
+  gable(r, STAFF, 10, snow);
+  lamp(r, STAFF, "left", 6, 7);
+  lamp(r, STAFF, "left", 22, 7);
+  lamp(r, STAFF, "right", 12, 7);
 }
 
-/** 내궁: 저택 등급만큼 넓어지고 등불이 는다. 가정교사 수만큼 서재 창. */
+/** 내궁: 오른쪽 앞. 저택 등급만큼 길어지고 등불이 는다. 가정교사 수만큼 서재 창. */
+function innerBox(manor: number): Box {
+  const w = 26 + manor * 10;
+  return { x: 170 - w, y: 124, z: 0, w, d: 30, h: 22 };
+}
+const LIBRARY: Box = { x: 150, y: 96 + 62, z: 0, w: 18, d: 14, h: 16 };
+
 function inner(r: Raster, manor: number, tutors: number, snow: boolean): void {
-  const w = 40 + manor * 12;
-  const x = 596 - w;
-  block(r, x, 172, w, 32);
-  roof(r, x - 2, 172, w + 4, 12, snow);
+  const b = innerBox(manor);
+  box(r, b);
+  gable(r, b, 11, snow);
   for (let i = 0; i < manor; i++) {
-    const lx = x + 6 + Math.round(((w - 12) * i) / Math.max(1, manor - 1 || 1));
-    r.rect(lx, 174, 1, 3, P.wood);
-    r.rect(lx - 1, 177, 3, 3, P.gold);
+    const at = 4 + ((b.w - 8) * i) / Math.max(1, manor - 1);
+    faceRect(r, b, "left", at, 16, 2, 2, P.gold);
   }
-  lit(r, x + 8, 188, 5, 6);
-  lit(r, x + w - 13, 188, 5, 6);
+  lamp(r, b, "left", 6, 6);
+  lamp(r, b, "left", b.w - 9, 6);
+  lamp(r, b, "right", 14, 6, 3, 4);
   if (tutors > 0) {
-    const ax = x - 24;
-    block(r, ax, 182, 20, 22);
-    roof(r, ax - 1, 182, 22, 7, snow);
-    for (let i = 0; i < tutors; i++) lit(r, ax + 3 + i * 6, 190, 3, 4);
+    box(r, LIBRARY);
+    gable(r, LIBRARY, 6, snow);
+    for (let i = 0; i < tutors; i++) lamp(r, LIBRARY, "left", 2 + i * 5, 5, 2, 3);
   }
 }
 
-/** 병영: 등급만큼 긴 막사. 막사 자리는 그림 상수. */
+/** 병영: 등급만큼 막사. 막사 자리는 그림 상수(뒤에서 앞으로). */
 const BARRACKS_SLOTS: readonly (readonly [number, number])[] = [
-  [182, 146],
-  [232, 146],
-  [278, 146],
-  [182, 172],
-  [232, 172],
+  [14, 52],
+  [14, 76],
+  [38, 76],
+  [14, 100],
+  [38, 100],
 ];
+
+function barracksBox(i: number): Box {
+  const [x, y] = BARRACKS_SLOTS[i]!;
+  return { x, y, z: 0, w: 20, d: 18, h: 11 };
+}
 
 function barracks(r: Raster, level: number, snow: boolean): void {
   for (let i = 0; i < Math.min(level, BARRACKS_SLOTS.length); i++) {
-    const [x, y] = BARRACKS_SLOTS[i]!;
-    block(r, x, y, 42, 14);
-    roof(r, x - 1, y, 44, 7, snow);
-    r.rect(x + 18, y + 6, 5, 8, P.stone0);
-    lit(r, x + 6, y + 5, 3, 3);
-    lit(r, x + 33, y + 5, 3, 3);
+    const b = barracksBox(i);
+    box(r, b);
+    gable(r, b, 7, snow);
+    faceRect(r, b, "left", 8, 0, 4, 6, P.stone0);
+    lamp(r, b, "left", 2, 4);
+    lamp(r, b, "left", 15, 4);
   }
 }
 
 /** 연병장: 흙 마당과 훈련 시설 수만큼의 허수아비. */
+const YARD: Box = { x: 14, y: 128, z: 0, w: 66, d: 38, h: 0 };
+
 function trainingYard(r: Raster, count: number): void {
-  for (let y = 200; y < 232; y++) {
-    for (let x = 190; x < 306; x++) r.set(x, y, dither(x, y, 0.5, P.path, P.wood));
-  }
+  span(0, YARD.w, (u) =>
+    span(0, YARD.d, (v) => {
+      const X = YARD.x + u;
+      const Y = YARD.y + v;
+      const x = Math.round(sxOf(X, Y));
+      const y = Math.round(syOf(X, Y, 0));
+      put(r, X, Y, 0, u < 1 || v < 1 ? P.woodLit : dither(x, y, 0.5, P.path, P.wood));
+    }),
+  );
   for (let i = 0; i < count; i++) {
-    const x = 200 + i * 22;
-    r.rect(x, 210, 1, 16, P.woodLit);
-    r.rect(x - 4, 214, 9, 1, P.woodLit);
-    r.rect(x - 1, 206, 3, 4, P.wood);
-    r.set(x, 207, P.blood);
+    const X = YARD.x + 10 + i * 12;
+    const Y = YARD.y + 12 + (i % 2) * 12;
+    span(0, 10, (z) => put(r, X, Y, z, P.woodLit));
+    span(-3, 3, (t) => put(r, X + t, Y, 7, P.woodLit));
+    span(10, 12, (z) => put(r, X, Y, z, P.wood));
+    put(r, X, Y, 11, P.blood);
   }
 }
 
-/** 앞 성벽과 성문. 성벽 단계가 오를수록 높고, 2단계부터 중간 탑이 선다. 원정 중이면 깃발이 내려간다. */
-function frontWall(r: Raster, tier: number, away: boolean, snow: boolean): void {
-  const top = WALL_FRONT_Y - tier * 3;
-  block(r, WALL_X0, top, WALL_X1 - WALL_X0, 256 - top);
-  crenels(r, WALL_X0, WALL_X1, top - 3, snow);
-  // 모서리 탑
-  const ttop = top - 12 - tier * 2;
-  for (const tx of [WALL_X0 - 6, WALL_X1 - 12]) {
-    block(r, tx, ttop, 18, 256 - ttop);
-    crenels(r, tx, tx + 18, ttop - 3, snow);
-  }
-  if (tier >= 2) {
-    for (const tx of [262, 474]) {
-      block(r, tx, ttop + 4, 14, 256 - ttop - 4);
-      crenels(r, tx, tx + 14, ttop + 1, snow);
-    }
-  }
-  // 성문 탑과 아치
-  const gtop = top - 14;
-  block(r, GATE_X - 26, gtop, 52, 256 - gtop);
-  crenels(r, GATE_X - 26, GATE_X + 26, gtop - 3, snow);
-  for (let y = top + 2; y < 256; y++) {
-    const half = y < top + 8 ? Math.round(Math.sqrt(Math.max(0, 64 - (top + 8 - y) ** 2))) + 2 : 10;
-    for (let x = GATE_X - half; x < GATE_X + half; x++) {
-      r.set(x, y, (x - GATE_X) % 3 === 0 || (y - top) % 4 === 0 ? P.stone2 : P.stone0);
-    }
-  }
-  torch(r, GATE_X - 30, top + 6);
-  torch(r, GATE_X + 30, top + 6);
-  // 깃대와 깃발
-  const poleTop = gtop - 26;
-  r.rect(GATE_X, poleTop, 1, 26, P.woodLit);
-  r.set(GATE_X, poleTop - 1, P.gold);
+/** 앞 성벽 둘과 성문. 성벽 단계 2부터 가운데 탑이 선다. 원정 중이면 성문 깃발이 내려간다. */
+function frontWalls(r: Raster, tier: number, away: boolean, snow: boolean): void {
+  const h = wallHeight(tier);
+  // 오른쪽 앞 성벽(X = S). 왼쪽 앞 성벽보다 멀다.
+  const right: Box = { x: S - WALL_T, y: 0, z: 0, w: WALL_T, d: S, h };
+  box(r, right);
+  crenels(r, right, "y", snow);
+  cornerTower(r, S - 10, -4, tier, snow);
+  if (tier >= 2) cornerTower(r, S - 10, S / 2 - 7, tier - 1, snow);
+  // 왼쪽 앞 성벽(Y = S): 성문 양쪽.
+  const leftA: Box = { x: 0, y: S - WALL_T, z: 0, w: GATE_X - 6, d: WALL_T, h };
+  const leftB: Box = { x: GATE_X + 14, y: S - WALL_T, z: 0, w: S - GATE_X - 14, d: WALL_T, h };
+  if (tier >= 2) cornerTower(r, 40, S - 10, tier - 1, snow);
+  box(r, leftA);
+  crenels(r, leftA, "x", snow);
+  // 성문 탑
+  const gate: Box = { x: GATE_X - 8, y: S - 12, z: 0, w: 24, d: 14, h: h + 10 };
+  box(r, gate);
+  crenels(r, gate, "x", snow);
+  faceRect(r, gate, "left", 6, 0, 12, 12, P.stone0);
+  for (let i = 0; i <= 12; i += 3) faceRect(r, gate, "left", 6 + i, 0, 0, 12, P.stone2);
+  faceRect(r, gate, "left", 6, 12, 12, 0, P.stone3);
+  box(r, leftB);
+  crenels(r, leftB, "x", snow);
+  if (tier >= 2) cornerTower(r, 130, S - 10, tier - 1, snow);
+  cornerTower(r, S - 10, S - 10, tier, snow);
+  cornerTower(r, -4, S - 10, tier, snow);
+  torch(r, GATE_X - 10, S + 2, 4);
+  torch(r, GATE_X + 18, S + 2, 4);
+  // 깃대와 깃발(성문 탑 위)
+  const pX = GATE_X + 4;
+  const pY = S - 5;
+  const pZ = gate.h;
+  span(0, 22, (z) => put(r, pX, pY, pZ + z, P.woodLit));
+  put(r, pX, pY, pZ + 23, P.gold);
   if (away) {
-    r.rect(GATE_X - 2, gtop - 5, 5, 4, P.banner);
+    span(0, 3, (u) => span(0, 3, (z) => put(r, pX + u, pY, pZ + 1 + z, P.banner)));
   } else {
-    r.rect(GATE_X + 1, poleTop + 1, 12, 14, P.banner);
-    r.rect(GATE_X + 5, poleTop + 5, 4, 5, P.gold);
-    r.set(GATE_X + 6, poleTop + 7, P.blood);
+    span(1, 11, (u) => span(0, 12, (z) => put(r, pX + u, pY, pZ + 9 + z, P.banner)));
+    span(4, 7, (u) => span(4, 8, (z) => put(r, pX + u, pY, pZ + 9 + z, P.gold)));
+    put(r, pX + 5.5, pY, pZ + 15, P.blood);
   }
 }
 
-/** 성 아래 장터: 성벽 밖 왼쪽 아래의 천막과 횃불. */
+/** 성 아래 장터: 언덕 아래 왼쪽 앞, 천막과 횃불. */
+const TENTS: readonly (readonly [number, number])[] = [
+  [36, 210],
+  [58, 222],
+  [80, 234],
+  [30, 236],
+];
+
 function market(r: Raster, snow: boolean): void {
-  const tents: readonly (readonly [number, number])[] = [
-    [196, 298],
-    [226, 306],
-    [262, 300],
-    [294, 308],
-  ];
-  for (const [x, y] of tents) {
-    r.rect(x, y, 24, 12, P.wood);
-    for (let j = 0; j < 7; j++) {
-      for (let i = -j - 2; i < 26 + j - (j > 0 ? j : 0); i++) {
-        const xx = x + i;
-        const c =
-          snow && j === 0 ? P.snow : Math.floor((xx - x) / 4) % 2 === 0 ? P.roofLit : P.roof;
-        r.set(xx, y - 7 + j, c);
-      }
-    }
-    lit(r, x + 9, y + 4, 6, 3);
+  const z = -HILL;
+  for (const [x, y] of TENTS) {
+    const b: Box = { x, y, z, w: 14, d: 12, h: 6 };
+    box(r, b, (u, _z, sx, sy) =>
+      Math.round(u) % 4 < 2 ? P.wood : dither(sx, sy, 0.5, P.wood, P.woodLit),
+    );
+    gable(r, b, 6, snow);
+    lamp(r, b, "left", 5, 1, 4, 2);
   }
-  torch(r, 190, 316);
-  torch(r, 324, 318);
-  // 상자
+  torch(r, 26, 222, z);
+  torch(r, 98, 246, z);
   for (const [x, y] of [
-    [214, 322],
-    [282, 324],
+    [50, 252],
+    [74, 210],
   ] as const) {
-    r.rect(x, y, 7, 5, P.woodLit);
-    r.rect(x, y + 2, 7, 1, P.wood);
+    box(
+      r,
+      { x, y, z, w: 4, d: 4, h: 3 },
+      () => P.woodLit,
+      () => P.wood,
+      () => P.woodLit,
+    );
   }
 }
 
-/** 공사 자리(그림 상수). 병영은 다음 막사 자리. */
+/** 장소 표지 자리(화면 백분율). keep.json이 이 자리를 따른다(테스트). */
+export const KEEP_ANCHORS: Readonly<Record<string, { x: number; y: number }>> = {
+  throne: pct(HALL.x + HALL.w / 2, HALL.y + HALL.d, 46),
+  watchtower: pct(WATCH.x + 8, WATCH.y + 16, 58),
+  altar: pct(ALTAR_X + 22, ALTAR_Y + 44, 30),
+  staff: pct(STAFF.x + 15, STAFF.y + STAFF.d, 16),
+  inner: pct(150, 154, 14),
+  barracks: pct(36, 96, 14),
+  gate: pct(GATE_X + 4, S, -6),
+  market: pct(58, 236, -HILL - 6),
+};
+
+/** 공사 자리(화면 네모). 병영은 다음 막사 자리. */
 function buildingArea(v: KeepView): [number, number, number, number] | null {
   switch (v.building) {
     case "training":
-      return [190, 200, 116, 32];
-    case "barracks": {
-      const [x, y] = BARRACKS_SLOTS[Math.min(v.barracks, BARRACKS_SLOTS.length - 1)]!;
-      return [x - 2, y - 8, 46, 22];
-    }
+      return screenRect({ ...YARD, h: 12 });
+    case "barracks":
+      return screenRect(barracksBox(Math.min(v.barracks, BARRACKS_SLOTS.length - 1)), 6);
     case "wall":
-      return [430, WALL_FRONT_Y - v.wall * 3 - 4, 80, 20];
+      return screenRect({ x: S - WALL_T, y: 40, z: 0, w: WALL_T, d: 60, h: wallHeight(v.wall) }, 4);
     case "manor":
-      return [596 - (40 + v.manor * 12) - 2, 160, 44 + v.manor * 12, 44];
-    case "tutor": {
-      const x = 596 - (40 + v.manor * 12) - 26;
-      return [x, 176, 24, 28];
-    }
+      return screenRect(innerBox(v.manor), 10);
+    case "tutor":
+      return screenRect(LIBRARY, 6);
     case null:
       return null;
   }
@@ -448,19 +644,19 @@ export function bakeKeep(v: KeepView): Raster {
   const r = new Raster(KEEP_W, KEEP_H);
   const snow = v.season === 3;
   sky(r);
-  mountains(r, snow);
+  land(r, v.season);
   altar(r, snow);
-  ground(r, v.season);
-  courtyard(r, snow);
-  backWall(r, v.wall, snow);
-  sideWalls(r, snow);
-  watchtower(r, snow);
+  hill(r, snow);
+  road(r);
+  backWalls(r, v.wall, snow);
+  cornerTower(r, -4, -4, v.wall, snow);
   throne(r, snow);
   barracks(r, v.barracks, snow);
   staffHall(r, snow);
-  inner(r, v.manor, v.tutors, snow);
   trainingYard(r, v.training);
-  frontWall(r, v.wall, v.away, snow);
+  inner(r, v.manor, v.tutors, snow);
+  watchtower(r, snow);
+  frontWalls(r, v.wall, v.away, snow);
   market(r, snow);
   const area = buildingArea(v);
   if (area !== null) scaffold(r, ...area);
