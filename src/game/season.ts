@@ -12,6 +12,7 @@ import { addNews, generateNews } from "./news";
 import { borderBattles, kingdomMarket } from "./world";
 import { runDelegation, staffReport } from "./staff";
 import { delegationMult } from "./staffCore";
+import { assignPortraits } from "./portraits";
 import { yearlyRoyals } from "./royals";
 import { settleCourtship, startCourtship } from "./courtship";
 import { familyAuras, familyUpkeep, homeIncome, settleFamily } from "./family";
@@ -410,6 +411,8 @@ export function endSeason(state: GameState, content: Content): GameState {
       yearlyRoyals(next, content, createRng(next.rngState).fork(`royals:${next.clock.year}`)),
       next.clock,
     );
+    // 성년이 된 공주의 초상(해시라 rng를 쓰지 않는다).
+    assignPortraits(next, content);
     // 교육·적성·성년 의식(4단계 T44). 출생 앞이라 성년이 된 아이가 아이 정원에서 먼저 빠진다.
     addNews(
       next,

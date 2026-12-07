@@ -105,6 +105,7 @@ const royalProfile = z.object({
   stats: statBlock,
   lead: z.number(),
   neg: z.number(),
+  portraitId: z.string().optional(),
 });
 const royal = z.object({
   id: z.string(),
