@@ -363,6 +363,13 @@
   margin-left: 4px;
 }
 
+.court-princess {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0;
+}
+
 .fog-grid {
   position: relative;
   display: flex;
@@ -1183,6 +1190,18 @@
 }
 .family-card .pill {
   margin-left: 4px;
+}
+.family-card-top {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.family-card-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
 }
 .family-affinity {
   display: grid;

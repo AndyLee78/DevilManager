@@ -180,6 +180,7 @@ export function projectReport(
         traits: [...p.traits],
         aura: p.aura,
         abilityBand: band(royalAbility(p, content), BAND_NARROW),
+        ...(p.portraitId === undefined ? {} : { portraitId: p.portraitId }),
       };
     }),
     exact: {

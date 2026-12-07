@@ -6,6 +6,7 @@ import { buildCost, buildError, FAMILY_CONSTRUCTION_KINDS } from "@game/faciliti
 import { familyUpkeep, manorLevel, tutorCount } from "@game/family";
 import { marriageBlock, spouseCap, spouseCount } from "@game/marriage";
 import type { Child, EduPolicy, FamilyMember, GameState } from "@game/types";
+import { Portrait } from "@ui/theme/Portrait";
 import { Bar, MenuItem, Win } from "@ui/theme/Win";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 import { money, placeName } from "./format";
@@ -28,25 +29,32 @@ function MemberCard({ m, game }: { m: FamilyMember; game: GameState }) {
   const married = m.marriedAt !== undefined;
   return (
     <div className="family-card">
-      <div className="family-card-head">
-        <b className="gold">{m.profile.name}</b>{" "}
-        <span className="tiny dim">
-          {t("ui.family.age", { n: m.age })} · {placeName(m.kingdomId)}
-        </span>{" "}
-        <span className="pill">{t(`ui.family.joined.${m.joinedBy}`)}</span>
-        {married && <span className="pill ok">{t("ui.family.married")}</span>}
-        {m.grudge === true && <span className="pill rumor">{t("ui.family.grudge")}</span>}
-        {m.twistedPride === true && <span className="pill">{t("ui.family.twistedPride")}</span>}
-      </div>
-      <div className="small family-affinity">
-        <span className="dim">{t("ui.family.affinity")}</span> <b>{Math.round(m.affinity)}</b>
-        <Bar ratio={m.affinity / f.affinityMax} />
-      </div>
-      <div className="tiny">
-        {t("ui.family.aura")}{" "}
-        <span className={m.grudge === true ? "red" : "gold"}>{t(`aura.${m.profile.aura}`)}</span>
-        {m.grudge === true && <span className="dim"> ({t("ui.family.auraPenalty")})</span>} ·{" "}
-        {t("ui.family.traits")} {m.profile.traits.map((x) => t(`trait.${x}`)).join("·")}
+      <div className="family-card-top">
+        <Portrait id={m.profile.portraitId} size="md" />
+        <div className="family-card-info">
+          <div className="family-card-head">
+            <b className="gold">{m.profile.name}</b>{" "}
+            <span className="tiny dim">
+              {t("ui.family.age", { n: m.age })} · {placeName(m.kingdomId)}
+            </span>{" "}
+            <span className="pill">{t(`ui.family.joined.${m.joinedBy}`)}</span>
+            {married && <span className="pill ok">{t("ui.family.married")}</span>}
+            {m.grudge === true && <span className="pill rumor">{t("ui.family.grudge")}</span>}
+            {m.twistedPride === true && <span className="pill">{t("ui.family.twistedPride")}</span>}
+          </div>
+          <div className="small family-affinity">
+            <span className="dim">{t("ui.family.affinity")}</span> <b>{Math.round(m.affinity)}</b>
+            <Bar ratio={m.affinity / f.affinityMax} />
+          </div>
+          <div className="tiny">
+            {t("ui.family.aura")}{" "}
+            <span className={m.grudge === true ? "red" : "gold"}>
+              {t(`aura.${m.profile.aura}`)}
+            </span>
+            {m.grudge === true && <span className="dim"> ({t("ui.family.auraPenalty")})</span>} ·{" "}
+            {t("ui.family.traits")} {m.profile.traits.map((x) => t(`trait.${x}`)).join("·")}
+          </div>
+        </div>
       </div>
       <div className="small family-policy">
         <span className="dim">{t("ui.family.policy")}</span>{" "}

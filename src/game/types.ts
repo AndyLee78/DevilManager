@@ -119,6 +119,8 @@ export interface RoyalProfile {
   stats: StatBlock;
   lead: number;
   neg: number;
+  /** 초상(공주 풀). 신상이 생길 때 붙고, 가문에 들어도 그대로 간다. 없으면 빈 틀. */
+  portraitId?: string;
 }
 
 /** 왕족 명부의 한 사람(기획서 15.2절). 성년 왕자는 7단계까지 존재만 있다(profile 없음). */
@@ -237,6 +239,8 @@ export interface PrincessDetail extends PrincessSighting {
   traits: TraitId[];
   aura: AuraId;
   abilityBand: Band;
+  /** 초상(이름이 보이는 등급 4부터). */
+  portraitId?: string;
 }
 
 export interface ReportL2 extends Omit<ReportL1, "level"> {
@@ -503,7 +507,7 @@ export type CouncilPerk = "blueprint" | "rareListing";
 export type CouncilMark = "fieldWin" | "dungeonClear" | "cleanWin" | "middleWin";
 
 export interface GameState {
-  saveVersion: 11;
+  saveVersion: 12;
   seed: number;
   rngState: number[];
   clock: Clock;

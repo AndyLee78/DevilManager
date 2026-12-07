@@ -37,7 +37,7 @@ export function migrateV5toV6(raw: Raw, content: Content): Raw {
   }
   if (added.size > 0) {
     seedRoyals(state, content, createRng(state.rngState).fork("world"), book, added);
-    assignPortraits(state, content);
+    assignPortraits(state, content, { princesses: false });
   }
   for (const def of content.dungeons) {
     if (state.dungeons[def.id] === undefined) {

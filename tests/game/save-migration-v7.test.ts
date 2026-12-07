@@ -13,6 +13,7 @@ import {
 import { CURRENT_SAVE_VERSION, migrate } from "@game/migrations";
 import { migrateV6toV7 } from "@game/migrations/v6to7";
 import type { Result } from "@game/result";
+import { withoutPrincessPortraits } from "../helpers/princessPortraits";
 import { parseSave, serializeGame } from "@game/save";
 import type { GameState } from "@game/types";
 
@@ -72,7 +73,7 @@ describe("세이브 6 → 7 (작업 지시서 T52)", () => {
     expect(home).toBe(true);
     expect(formation).toEqual(loaded.player.formation);
     // 원정 칸 말고는 그대로다.
-    const after = JSON.parse(serializeGame(loaded)) as Raw;
+    const after = withoutPrincessPortraits(JSON.parse(serializeGame(loaded)) as Raw);
     for (const key of Object.keys(raw)) {
       if (key === "saveVersion" || key === "expedition") continue;
       expect(after[key], key).toEqual(raw[key]);
@@ -99,7 +100,7 @@ describe("세이브 6 → 7 (작업 지시서 T52)", () => {
 
   it("옮긴 원정을 이어 가면 6의 코드와 같은 결과다(야전·공성·속국·회군)", () => {
     const want = JSON.parse(read("v6-expedition.next")) as Raw;
-    const got = JSON.parse(serializeGame(finish(loaded))) as Raw;
+    const got = withoutPrincessPortraits(JSON.parse(serializeGame(finish(loaded))) as Raw);
     // 야전에서 이탈한 왕국 부대의 충원 대기(5단계 T55)는 6의 코드에 없던 칸이다.
     for (const k of Object.values(got.kingdoms as Record<string, Raw>)) delete k.routed;
     const old = want.expedition as Raw;

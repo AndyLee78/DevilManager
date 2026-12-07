@@ -88,7 +88,7 @@ describe("세이브 (작업 지시서 T20)", () => {
     const text = serializeGame(newGame(5, content));
     expect(parseSave("{not json", content)).toEqual({ ok: false, error: "saveCorrupt" });
     expect(parseSave("[]", content)).toEqual({ ok: false, error: "saveCorrupt" });
-    expect(parseSave(text.replace('"saveVersion":11', '"saveVersion":12'), content)).toEqual({
+    expect(parseSave(text.replace('"saveVersion":12', '"saveVersion":13'), content)).toEqual({
       ok: false,
       error: "saveTooNew",
     });
