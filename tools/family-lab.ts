@@ -3,6 +3,7 @@ import type { Content } from "@content/schema";
 import type { StatId } from "@engine/battle/types";
 import type { AutoEducation, AutoFamily, AutoFamilyOptions } from "@game/autoFamily";
 import { autoSeason, type AutoPolicy } from "@game/autoplay";
+import { compatibility, type CompatGrade } from "@game/compat";
 import { activeGenerals } from "@game/generals";
 import { generalSlots } from "@game/levels";
 import { newGame } from "@game/newGame";
@@ -115,7 +116,14 @@ interface Row {
   readyPlay: number[];
   /** 연차마다 치른 전투 수 합계. */
   battlesByYear: number[];
+  /** 부부 상성(혼인한 계절의 등급)별 배우자 수와 그 배우자가 낳은 아이 수(M4). */
+  spouses: Record<CompatGrade, number>;
+  spouseBirths: Record<CompatGrade, number>;
   ms: number;
+}
+
+function zeroGrades(): Record<CompatGrade, number> {
+  return { low: 0, mid: 0, high: 0 };
 }
 
 function zeroOrigins(): Record<GeneralState["origin"], number> {
@@ -162,6 +170,8 @@ function runOne(
   let born = false;
   let played = false;
   let ready = false;
+  /** 배우자 id → 혼인한 계절의 상성. */
+  const gradeOf = new Map<string, CompatGrade>();
   const total = o.years * SEASONS_PER_YEAR;
   for (let i = 0; i < total; i += 1) {
     const before = state;
@@ -169,6 +179,18 @@ function runOne(
     state = r.state;
     const elapsed = (i + 1) / SEASONS_PER_YEAR;
     const f = r.summary.family;
+    for (const m of state.family) {
+      if (m.marriedAt === undefined || gradeOf.has(m.id)) continue;
+      const grade = compatibility(state, m, content).grade;
+      gradeOf.set(m.id, grade);
+      row.spouses[grade] += 1;
+    }
+    const had = new Set((before.children ?? []).map((c) => c.id));
+    for (const c of state.children ?? []) {
+      if (had.has(c.id)) continue;
+      const grade = gradeOf.get(c.motherId);
+      if (grade !== undefined) row.spouseBirths[grade] += 1;
+    }
     row.grown.push(...f.grown.map((g) => g.avg));
     row.births += f.born.length;
     if (!born && f.born.length > 0) {
@@ -222,6 +244,8 @@ function measure(o: Options, cfg: Config, keep: boolean, content: Content): Row 
     firstPlay: [],
     readyPlay: [],
     battlesByYear: new Array<number>(o.years).fill(0),
+    spouses: zeroGrades(),
+    spouseBirths: zeroGrades(),
     ms: 0,
   };
   const t0 = performance.now();
@@ -278,6 +302,17 @@ function report(o: Options, keep: boolean, content: Content): Verdict {
     const cfg = CONFIGS.find((c) => c.key === key)!;
     out.write(
       `${cfg.label.padEnd(12)}${num(mean(r.grown)).padStart(14)}${String(r.grown.length).padStart(10)}${num(median(r.firstBirth), 2).padStart(20)}${pct(r.firstBirth.length, o.n).padStart(11)}${(r.births / o.n).toFixed(2).padStart(11)}\n`,
+    );
+  }
+
+  out.write("\n부부 상성 (혼인한 계절의 등급, 배우자 수 · 배우자당 아이)\n");
+  for (const key of ["c85", "h40", "h85"]) {
+    const r = row(key);
+    const cfg = CONFIGS.find((c) => c.key === key)!;
+    const cell = (g: CompatGrade) =>
+      `${g} ${r.spouses[g]}명 · ${r.spouses[g] === 0 ? "—" : (r.spouseBirths[g] / r.spouses[g]).toFixed(2)}`;
+    out.write(
+      `${cfg.label.padEnd(12)}${(["low", "mid", "high"] as const).map(cell).join("   ")}\n`,
     );
   }
 
