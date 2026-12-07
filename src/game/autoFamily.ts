@@ -29,7 +29,7 @@ import type { Child, Clock, EduPolicy, FamilyMember, GameState } from "./types";
  * 교육 방침
  * - focus: 「아이마다 자연 열 하나에 집중」. 혈통 열(측면·없음이면 시드가 가장 높은 열)의 방침을
  *   교육기 동안 바꾸지 않는다. 슬롯이 모자라면 나이 많은 아이부터.
- *   교육기이거나 한 해 안에 교육기에 드는 아이가 슬롯보다 많으면 가정교사 시설을 짓는다(Q-038 E안).
+ *   교육기를 마치지 않은 아이(갓난아이 포함)가 슬롯보다 많으면 가정교사 시설을 미리 짓는다(Q-038 E·H안).
  *   공사가 비었고, 지은 뒤 공물이 다음 계절 정산 적자를 버틸 만할 때만(군사 방침의 훈련 시설과 같은 기준).
  * - neglect: 교육 방침을 주지 않는다.
  */
@@ -167,10 +167,10 @@ export function focusRow(child: Child, content: Content): Row {
   return best;
 }
 
-/** 교육기이거나 한 해 안에 교육기에 드는 아이 수. */
+/** 교육기를 마치지 않은 아이 수(갓난아이 포함). 교육기 전에 시설을 세워 둔다(Q-038 H안). */
 function schoolDemand(state: GameState, content: Content): number {
-  const [lo, hi] = content.campaign.education.ages;
-  return (state.children ?? []).filter((c) => c.age >= lo - 1 && c.age <= hi).length;
+  const hi = content.campaign.education.ages[1];
+  return (state.children ?? []).filter((c) => c.age <= hi).length;
 }
 
 /** 교육 자리가 모자랄 참이면 가정교사 시설을 짓는다(Q-038 E안). */

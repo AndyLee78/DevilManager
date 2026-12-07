@@ -131,10 +131,9 @@ describe("교육 집중의 가정교사 시설(Q-038 E안)", () => {
     return g;
   };
 
-  it("교육기이거나 한 해 안에 드는 아이가 슬롯보다 많으면 가정교사 시설을 짓는다", () => {
+  it("교육기를 마치지 않은 아이가 갓난아이까지 슬롯보다 많으면 가정교사 시설을 미리 짓는다", () => {
     const slots = content.campaign.education.slots;
-    const lo = content.campaign.education.ages[0];
-    const kids = Array.from({ length: slots + 1 }, (_, i) => child(`c${i}`, lo - 1));
+    const kids = Array.from({ length: slots + 1 }, (_, i) => child(`c${i}`, 0));
     const g = rich(withFamily([], kids));
     const n = familyDecide(g, focus, content);
     expect(n.construction?.kind).toBe("tutor");
@@ -145,8 +144,10 @@ describe("교육 집중의 가정교사 시설(Q-038 E안)", () => {
   it("아이가 슬롯 이하이거나, 공물이 모자라거나, 교육 방치면 짓지 않는다", () => {
     const slots = content.campaign.education.slots;
     const lo = content.campaign.education.ages[0];
+    const hi = content.campaign.education.ages[1];
     const few = Array.from({ length: slots }, (_, i) => child(`c${i}`, lo));
-    expect(familyDecide(rich(withFamily([], few)), focus, content).construction).toBeNull();
+    const grown = [...few, child("old", hi + 1)];
+    expect(familyDecide(rich(withFamily([], grown)), focus, content).construction).toBeNull();
 
     const many = [...few, child("cx", lo), child("young", lo - 2)];
     const poor = withFamily([], many);
