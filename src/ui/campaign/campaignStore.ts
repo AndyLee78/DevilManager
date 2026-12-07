@@ -160,6 +160,8 @@ interface CampaignStore {
   setFamilyPolicy: (memberId: string, policy: FamilyPolicy) => void;
   setFestival: (on: boolean) => void;
   marry: (memberId: string) => void;
+  /** 부부의 시간(2026-12-07 개정, 큰 결정). 결과는 game.coupleTime에 남는다. */
+  coupleTime: (memberId: string) => void;
   court: (kingdomId: string, royalId: string) => void;
   takeHostage: (kingdomId: string, royalId: string) => void;
   setEducation: (childId: string, policy: EduPolicy | null) => void;
@@ -378,6 +380,9 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
     },
     marry: (memberId) => {
       apply((g) => applyDecision(g, { kind: "marriage", memberId }, content));
+    },
+    coupleTime: (memberId) => {
+      apply((g) => applyDecision(g, { kind: "coupleTime", memberId }, content));
     },
     court: (kingdomId, royalId) => {
       apply((g) => applyDecision(g, { kind: "courtship", kingdomId, royalId }, content));

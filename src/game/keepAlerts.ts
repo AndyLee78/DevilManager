@@ -1,5 +1,6 @@
 import type { Content } from "@content/schema";
 import { annualPicks } from "./council";
+import { coupleTimeReady } from "./coupleTime";
 import { eduSlots, inSchoolAge } from "./education";
 import { awayOnExpedition, openExpeditions } from "./expeditionRoster";
 import { marriageBlock } from "./marriage";
@@ -25,6 +26,8 @@ export type KeepAlertReason =
   | "idleDrill"
   /** 내궁: 지금 혼인할 수 있는 사람이 있다. */
   | "canMarry"
+  /** 내궁: 결정이 남았고, 지금 부부의 시간을 보낼 수 있는 배우자가 있다(2026-12-07 개정). */
+  | "coupleTime"
   /** 내궁: 교육 자리가 남았고, 방침이 없는 교육기의 아이가 있다. */
   | "noEducation"
   /** 마계 제단: 봄에 고를 연간 과제가 남았다. */
@@ -78,6 +81,7 @@ export function keepAlerts(state: GameState, content: Content): KeepAlert[] {
     "canMarry",
     state.family.filter((m) => marriageBlock(state, m.id, content) === undefined).length,
   );
+  add("inner", "coupleTime", state.decisionsLeft > 0 ? coupleTimeReady(state, content).length : 0);
   const children = state.children ?? [];
   const taught = children.filter((ch) => ch.eduPolicy !== undefined).length;
   const waiting = children.filter(

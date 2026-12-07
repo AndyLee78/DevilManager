@@ -1,6 +1,8 @@
 import { t } from "@content/text";
 import type { StatId } from "@engine/battle/types";
 import { childCap } from "@game/birth";
+import { birthChance, compatibility } from "@game/compat";
+import { coupleTimeBlock } from "@game/coupleTime";
 import { eduSlots, inSchoolAge, projectChild } from "@game/education";
 import { buildCost, buildError, FAMILY_CONSTRUCTION_KINDS } from "@game/facilities";
 import { familyUpkeep, manorLevel, plannedFamilyCosts, tutorCount } from "@game/family";
@@ -8,6 +10,7 @@ import { marriageBlock, spouseCap, spouseCount } from "@game/marriage";
 import type { Child, EduPolicy, FamilyMember, GameState } from "@game/types";
 import { Portrait } from "@ui/theme/Portrait";
 import { Bar, MenuItem, Win } from "@ui/theme/Win";
+import { useState } from "react";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 import { money, placeName } from "./format";
 
@@ -54,6 +57,7 @@ function MemberCard({ m, game }: { m: FamilyMember; game: GameState }) {
             {m.grudge === true && <span className="dim"> ({t("ui.family.auraPenalty")})</span>} ·{" "}
             {t("ui.family.traits")} {m.profile.traits.map((x) => t(`trait.${x}`)).join("·")}
           </div>
+          <CompatLine m={m} game={game} />
         </div>
       </div>
       <div className="small family-policy">
@@ -82,6 +86,7 @@ function MemberCard({ m, game }: { m: FamilyMember; game: GameState }) {
           <span className="tiny dim"> · {t("ui.family.stay")}</span>
         )}
       </div>
+      {married && <CoupleTime m={m} game={game} />}
       {!married && (
         <div className="family-marry">
           <button
@@ -98,6 +103,102 @@ function MemberCard({ m, game }: { m: FamilyMember; game: GameState }) {
               ? t(`error.${block}`)
               : t("ui.family.marryNote", { n: content.campaign.marriage.minAffinity })}
           </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** 부부 상성과 그 이유(2026-12-07 개정). 값은 game/compat이 정한다. */
+function CompatLine({ m, game }: { m: FamilyMember; game: GameState }) {
+  const content = campaignContent();
+  const c = compatibility(game, m, content);
+  return (
+    <div className="tiny family-compat">
+      {t("ui.family.compat")}{" "}
+      <b className={c.grade === "high" ? "gold" : c.grade === "low" ? "red" : ""}>
+        {t(`ui.family.compat.${c.grade}`)}
+      </b>
+      {c.reasons.length > 0 && (
+        <span className="dim">
+          {" "}
+          ({c.reasons.map((r) => t(`ui.family.compatReason.${r}`)).join(", ")})
+        </span>
+      )}
+    </div>
+  );
+}
+
+/**
+ * 부부의 시간(2026-12-07 개정, 기획서 16장): 확인 창 → 큰 결정 → 그 자리의 결과.
+ * 이번 계절에 이미 보냈으면 장면(대사 한 줄)과 결과 한 줄을 보인다. 결과는 game.coupleTime에서 읽는다.
+ */
+function CoupleTime({ m, game }: { m: FamilyMember; game: GameState }) {
+  const content = campaignContent();
+  const take = useCampaignStore((s) => s.coupleTime);
+  const [asking, setAsking] = useState(false);
+  const done = (game.coupleTime ?? []).find((x) => x.memberId === m.id);
+  const grade = compatibility(game, m, content).grade;
+  if (done !== undefined) {
+    const child = (game.children ?? []).find((c) => c.id === done.childId);
+    return (
+      <div className="family-couple family-couple-scene small">
+        <span className="pill">{t("ui.family.coupleDone")}</span>
+        <div className="family-couple-line">{t(`ui.family.coupleLine.${grade}`)}</div>
+        <div className={child === undefined ? "dim" : "gold"}>
+          {child === undefined
+            ? t("ui.family.coupleNone")
+            : t("ui.family.coupleBorn", { child: child.name })}
+        </div>
+      </div>
+    );
+  }
+  const block = coupleTimeBlock(game, m.id, content);
+  const p = Math.round(birthChance(game, m, content) * 100);
+  const blocked = block !== undefined || game.decisionsLeft <= 0;
+  return (
+    <div className="family-couple">
+      <button
+        type="button"
+        disabled={blocked}
+        onClick={() => {
+          setAsking(true);
+        }}
+      >
+        {t("ui.family.coupleTime")}
+      </button>{" "}
+      <span className="tiny dim">
+        {block !== undefined
+          ? t(`error.${block}`)
+          : game.decisionsLeft <= 0
+            ? t("error.noDecisionsLeft")
+            : t("ui.family.coupleTimeNote", { p })}
+      </span>
+      {asking && !blocked && (
+        <div className="confirm-box small">
+          <div>
+            {t("ui.family.coupleTimeAsk", { name: m.profile.name, n: game.decisionsLeft, p })}
+          </div>
+          <div className="confirm-actions">
+            <button
+              type="button"
+              autoFocus
+              onClick={() => {
+                setAsking(false);
+                take(m.id);
+              }}
+            >
+              {t("ui.family.coupleTimeYes")}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setAsking(false);
+              }}
+            >
+              {t("ui.family.coupleTimeNo")}
+            </button>
+          </div>
         </div>
       )}
     </div>
