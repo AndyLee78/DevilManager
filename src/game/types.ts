@@ -303,6 +303,13 @@ export interface Expedition {
   siege?: ExpeditionSiege;
   /** 이 원정에서 받은 야전 배상(T40). 배상 대신 볼모를 고르면 되돌리고 지운다. */
   reparation?: number;
+  /**
+   * 이 원정의 출전 편성(5단계 T52). 칸에는 출전 부대(units), reserves는 예비대와 같다.
+   * 배치 화면과 공성 준비가 바꾸고, 전투는 이 편성으로 연다.
+   */
+  formation: FormationState;
+  /** 본거지 출전 편성 그대로 나간 원정. 돌아오면 이 원정의 편성이 본거지 출전 편성이 된다. */
+  home: boolean;
 }
 
 /** 공물 수입·지출 한 줄. 수입은 양수, 지출은 음수. */
@@ -332,8 +339,8 @@ export interface LedgerEntry {
   amount: number;
 }
 
-/** 데이터 명세 9.4. 3단계 범위는 악마까지다. */
-export type RankId = "ember" | "fiend" | "demon";
+/** 데이터 명세 9.4. 3단계 범위는 악마까지, 5단계(T52)에 상급 악마. */
+export type RankId = "ember" | "fiend" | "demon" | "archdemon";
 
 /** 군주 출신 혈족(4단계 T37, 기획서 5.1절). */
 export type LineageId = "ember" | "ironhorn" | "shadow" | "windmane";
@@ -374,7 +381,7 @@ export interface TerritoryState {
 }
 
 export interface GameState {
-  saveVersion: 6;
+  saveVersion: 7;
   seed: number;
   rngState: number[];
   clock: Clock;
@@ -386,7 +393,11 @@ export interface GameState {
   intel: Record<string, IntelReport>;
   pendingScouts: PendingScout[];
   news: NewsItem[];
-  expedition: Expedition | null;
+  /**
+   * 원정 목록(5단계 T52 「2개 전선」), 선포 순서. 끝나지 않은 원정은 등급의 동시 전쟁 수까지(던전 원정 포함).
+   * 끝난(done) 원정은 그 계절 동안 결과를 보여 주고 계절 끝이나 다음 선포에서 지운다.
+   */
+  expeditions: Expedition[];
   battleHistory: { kingdomId: string; tactic: TacticId; won: boolean; when: Clock }[];
   log: LedgerEntry[];
   /** 이번 계절에 원정으로 나가 있던 주 수(부대 id → 주). 훈련에서 뺀다. 계절이 바뀌면 비운다(T15). */

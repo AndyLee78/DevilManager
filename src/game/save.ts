@@ -161,8 +161,9 @@ const gameStateSchema = z.object({
       wrong: z.boolean(),
     }),
   ),
-  expedition: z
-    .object({
+  // 5단계 T52: 원정 목록(2개 전선). 원정마다 편성을 갖는다.
+  expeditions: z.array(
+    z.object({
       targetKind: z.enum(["kingdom", "dungeon"]),
       targetId: z.string(),
       units: z.array(z.string()),
@@ -191,8 +192,10 @@ const gameStateSchema = z.object({
         })
         .optional(),
       reparation: z.number().optional(),
-    })
-    .nullable(),
+      formation,
+      home: z.boolean(),
+    }),
+  ),
   battleHistory: z.array(
     z.object({ kingdomId: z.string(), tactic: tacticIdSchema, won: z.boolean(), when: clock }),
   ),
@@ -201,7 +204,7 @@ const gameStateSchema = z.object({
   lord: z.object({
     level: z.number().int().min(1),
     xp: z.number(),
-    rank: z.enum(["ember", "fiend", "demon"]),
+    rank: z.enum(["ember", "fiend", "demon", "archdemon"]),
     threat: z.number(),
     lineage: z.enum(["ember", "ironhorn", "shadow", "windmane"]),
     freeScout: z.boolean(),
@@ -345,18 +348,17 @@ export function shouldAutosave(prev: GameState, next: GameState): boolean {
   if (prev.prologue !== undefined && next.prologue === undefined) {
     return true;
   }
-  const before = prev.expedition;
-  const after = next.expedition;
-  if (after === null) {
-    return false;
-  }
-  if (after.phase === "done") {
-    return before?.phase !== "done";
-  }
-  // 도착한 주, 또는 확인 정찰로 한 주가 지나 다시 전투를 기다리는 주.
-  // 3단계 T31: 야전을 이겨 공성을 앞둔 때, 공성 주가 된 때, 공성을 이겨 점령을 고를 때도 같다.
-  const waiting = (p: string | undefined) => p === "battle" || p === "siege" || p === "conquest";
-  return (
-    waiting(after.phase) && (before?.phase !== after.phase || before.weeksOut !== after.weeksOut)
-  );
+  // 원정마다(5단계 T52 「2개 전선」) 대상으로 짝을 짓는다. 같은 대상의 원정은 동시에 하나다.
+  return next.expeditions.some((after) => {
+    const before = prev.expeditions.find((e) => e.targetId === after.targetId);
+    if (after.phase === "done") {
+      return before?.phase !== "done";
+    }
+    // 도착한 주, 또는 확인 정찰로 한 주가 지나 다시 전투를 기다리는 주.
+    // 3단계 T31: 야전을 이겨 공성을 앞둔 때, 공성 주가 된 때, 공성을 이겨 점령을 고를 때도 같다.
+    const waiting = (p: string | undefined) => p === "battle" || p === "siege" || p === "conquest";
+    return (
+      waiting(after.phase) && (before?.phase !== after.phase || before.weeksOut !== after.weeksOut)
+    );
+  });
 }

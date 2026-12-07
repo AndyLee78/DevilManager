@@ -119,7 +119,9 @@ export function HostageOffer({ game, kingdomId }: { game: GameState; kingdomId: 
       <ul className="tiny">
         {mode === "field" && (
           <li className="red">
-            {t("ui.hostage.refund", { n: money(game.expedition?.reparation ?? 0) })}
+            {t("ui.hostage.refund", {
+              n: money(game.expeditions.find((e) => e.targetId === kingdomId)?.reparation ?? 0),
+            })}
           </li>
         )}
         {mode === "vassal" && <li className="red">{t("ui.hostage.unrest", { n: h.unrest })}</li>}

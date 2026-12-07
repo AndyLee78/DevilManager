@@ -175,7 +175,7 @@ describe("적응 (기획서 7.1절)", () => {
     expect(left(endSeason(crossing, content))).toBe(10);
     // 원정이 끝났으면 남은 10주는 본거지 합동 훈련이라 2씩.
     const home = structuredClone(s);
-    home.expedition!.phase = "done";
+    home.expeditions[0]!.phase = "done";
     home.player.generals[0]!.adaptWeeksLeft = 20;
     expect(left(endSeason(home, content))).toBe(0);
   });
@@ -191,7 +191,8 @@ describe("적응 (기획서 7.1절)", () => {
           content,
         ),
       );
-      while (cur.expedition!.phase !== "battle") cur = must(advanceWeek(cur, "continue", content));
+      while (cur.expeditions[0]!.phase !== "battle")
+        cur = must(advanceWeek(cur, "continue", content));
       return startExpeditionBattle(cur, content).input.a.units.find((u) => u.id === "p-u1")!;
     };
     const s = assigned();

@@ -40,7 +40,7 @@ function midGame(seed: number): GameState {
 /** 1계절 진행: 원정을 회군시켜 끝내고 계절을 넘긴다. */
 function playSeason(s: GameState): GameState {
   let cur = must(advanceWeek(s, "retreat", content));
-  while (cur.expedition !== null && cur.expedition.phase !== "done") {
+  while (cur.expeditions.some((e) => e.phase !== "done")) {
     cur = must(advanceWeek(cur, "continue", content));
   }
   cur = must(applyDecision(cur, { kind: "scout", kingdomId: "kron", mode: "scout" }, content));
@@ -88,7 +88,7 @@ describe("세이브 (작업 지시서 T20)", () => {
     const text = serializeGame(newGame(5, content));
     expect(parseSave("{not json", content)).toEqual({ ok: false, error: "saveCorrupt" });
     expect(parseSave("[]", content)).toEqual({ ok: false, error: "saveCorrupt" });
-    expect(parseSave(text.replace('"saveVersion":6', '"saveVersion":7'), content)).toEqual({
+    expect(parseSave(text.replace('"saveVersion":7', '"saveVersion":8'), content)).toEqual({
       ok: false,
       error: "saveTooNew",
     });
@@ -144,12 +144,12 @@ describe("세이브 (작업 지시서 T20)", () => {
       let s = must(declareExpedition(s0, { kind: "kingdom", id: "bern" }, units, [], content));
       s = must(advanceWeek(s, "continue", content)); // 집결
       const arrived = must(advanceWeek(s, "continue", content)); // 이동 1주 → 도착
-      expect(arrived.expedition!.phase).toBe("battle");
+      expect(arrived.expeditions[0]!.phase).toBe("battle");
       expect(shouldAutosave(s, arrived)).toBe(true);
       const confirmed = must(advanceWeek(arrived, "confirmScout", content));
       expect(shouldAutosave(arrived, confirmed)).toBe(true);
       const back = must(advanceWeek(confirmed, "retreat", content));
-      expect(back.expedition!.phase).toBe("done");
+      expect(back.expeditions[0]!.phase).toBe("done");
       expect(shouldAutosave(confirmed, back)).toBe(true);
       expect(shouldAutosave(back, back)).toBe(false);
     });

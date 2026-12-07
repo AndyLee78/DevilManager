@@ -8,7 +8,7 @@ import { awayOnExpedition } from "./expeditionRoster";
 import { assignFormation, unitAptitude } from "./formation";
 import { unitsGauge } from "./intel";
 import { familyAuras, startMoraleBonus } from "./family";
-import { currentRank, withRankBonus } from "./levels";
+import { canHarshTax, currentRank, withRankBonus } from "./levels";
 import { fail, ok, type Result } from "./result";
 import { remnantId } from "./territory";
 import { hostageRebelMult } from "./hostageEffects";
@@ -114,7 +114,34 @@ export function setGarrison(
   return ok(next);
 }
 
-export type UnrestFactor = "base" | "noGarrison" | "garrisonStronger" | "veteranArmy";
+/**
+ * 속국 세율을 정한다(5단계 T52 가혹 징수, 기획서 19장 표·20장). 계절 방침이라 큰 결정을 쓰지 않는다.
+ * 고를 수 있는 값은 기본 세율(conquest.vassalTax)과 harshTax.rates뿐이고, 기본보다 높은 값은
+ * harshTax.rank부터다. 기본 아래로 내리는 선택은 기획서에 없다.
+ */
+export function setVassalTax(
+  state: GameState,
+  kingdomId: string,
+  rate: number,
+  content: Content,
+): Result<GameState> {
+  if (state.rebellions.length > 0) return fail("rebellionPending");
+  const t = state.territories[kingdomId];
+  if (t === undefined || t.status !== "vassal") return fail("notVassal");
+  const c = content.campaign.conquest;
+  if (rate !== c.vassalTax && !c.harshTax.rates.includes(rate)) return fail("badTaxRate");
+  if (rate > c.vassalTax && !canHarshTax(state, content)) return fail("rankTooLowForHarshTax");
+  const next = structuredClone(state);
+  next.territories[kingdomId]!.tax = rate;
+  return ok(next);
+}
+
+/** 속국의 지금 세율. 기록이 없으면 기본 세율이다. */
+export function vassalTaxRate(state: GameState, kingdomId: string, content: Content): number {
+  return state.territories[kingdomId]?.tax ?? content.campaign.conquest.vassalTax;
+}
+
+export type UnrestFactor = "base" | "noGarrison" | "garrisonStronger" | "veteranArmy" | "harshTax";
 
 /** 이번 계절 끝 불만 요인(기획서 19장 표의 3단계 항목). 화면도 이 목록을 보인다. */
 export function unrestFactors(
@@ -133,6 +160,11 @@ export function unrestFactors(
   }
   if (kingdom.units.some((x) => x.cohesion >= u.veteranArmyThreshold)) {
     out.push({ kind: "veteranArmy", amount: u.veteranArmy });
+  }
+  // 가혹 징수(5단계 T52): 기본 세율보다 높게 둔 계절마다.
+  const c = content.campaign.conquest;
+  if (vassalTaxRate(state, kingdomId, content) > c.vassalTax) {
+    out.push({ kind: "harshTax", amount: c.harshTax.unrest });
   }
   return out;
 }

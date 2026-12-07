@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { loadContent } from "@content/load";
 import { autoRun } from "@game/autoplay";
-import { migrate } from "@game/migrations";
+import { CURRENT_SAVE_VERSION, migrate } from "@game/migrations";
 import { migrateV5toV6 } from "@game/migrations/v5to6";
 import type { Result } from "@game/result";
 import { parseSave, serializeGame } from "@game/save";
@@ -46,14 +46,15 @@ describe("세이브 5 → 6 (작업 지시서 T50)", () => {
   const raw = JSON.parse(read("v5-family")) as Raw;
   const loaded = must(parseSave(read("v5-family"), content));
 
-  it("4단계 세이브가 버전 6이 되고 왕국이 12개다. 원래 칸은 그대로다", () => {
+  it("4단계 세이브가 최신 버전이 되고 왕국이 12개다. 원래 칸은 그대로다", () => {
     expect(raw.saveVersion).toBe(5);
     expect(Object.keys(raw.kingdoms as Raw).sort()).toEqual([...OLD].sort());
-    expect(loaded.saveVersion).toBe(6);
+    expect(loaded.saveVersion).toBe(CURRENT_SAVE_VERSION);
     expect(Object.keys(loaded.kingdoms).sort()).toEqual(content.kingdoms.map((k) => k.id).sort());
     const after = JSON.parse(serializeGame(loaded)) as Raw;
     for (const key of Object.keys(raw)) {
-      if (key === "saveVersion" || key === "kingdoms" || key === "dungeons") continue;
+      // 원정 칸은 6 → 7이 목록으로 옮긴다(save-migration-v7.test.ts).
+      if (["saveVersion", "kingdoms", "dungeons", "expedition"].includes(key)) continue;
       expect(after[key], key).toEqual(raw[key]);
     }
     for (const id of OLD) {

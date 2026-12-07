@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { t } from "@content/text";
 import { mapView, type MapNodeView, type MapView } from "@game/forecast";
 import { detectChance, scoutCost, type ScoutMode } from "@game/intel";
-import { scoutLimit } from "@game/levels";
+import { defaultSortie } from "@game/expedition";
+import { openExpeditions } from "@game/expeditionRoster";
+import { frontLimit, scoutLimit } from "@game/levels";
 import { dungeonDef } from "@game/territory";
 import type { GameState } from "@game/types";
 import {
@@ -179,8 +181,10 @@ function DeclareConfirm({
 }) {
   const declare = useCampaignStore((s) => s.declare);
   const content = campaignContent();
-  const units = Object.keys(game.player.formation.cells).length;
-  const reserves = game.player.formation.reserves.length;
+  const sortie = defaultSortie(game, content);
+  const units = sortie?.units.length ?? 0;
+  const reserves = sortie?.reserves.length ?? 0;
+  const second = openExpeditions(game).length > 0;
   return (
     <div className="confirm-box small">
       <div className="gold">
@@ -199,7 +203,7 @@ function DeclareConfirm({
           })}
         </div>
       )}
-      <div className="tiny dim">{t("ui.declare.sortie")}</div>
+      <div className="tiny dim">{t(second ? "ui.declare.secondFront" : "ui.declare.sortie")}</div>
       <div className="confirm-actions">
         <button
           type="button"
@@ -224,7 +228,12 @@ function Detail({ node, game }: { node: MapNodeView; game: GameState }) {
   const [pending, setPending] = useState<Pending>(null);
   const content = campaignContent();
   const noDecision = game.decisionsLeft <= 0;
-  const expOpen = game.expedition !== null && game.expedition.phase !== "done";
+  // 2개 전선(5단계 T52): 전선이 다 찼거나, 이미 그 대상에 원정이 있거나, 낼 부대가 모자라면 못 낸다.
+  const open = openExpeditions(game);
+  const expOpen =
+    open.length >= frontLimit(game, content) ||
+    open.some((e) => e.targetId === node.id) ||
+    defaultSortie(game, content) === undefined;
   const scoutBusy = game.pendingScouts.length >= scoutLimit(game, content);
   const done = () => {
     setPending(null);

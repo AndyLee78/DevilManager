@@ -5,6 +5,8 @@ import { assignGeneral } from "@game/barracks";
 import {
   advanceWeek,
   declareExpedition,
+  battleExpedition,
+  defaultSortie,
   playerSide as expeditionPlayerSide,
   resolveExpeditionBattle,
   setExpeditionFormation,
@@ -20,6 +22,7 @@ import { markGuideSeen, resetGuide, setGuideOff, type GuideId } from "@game/guid
 import {
   resolveRebellion,
   setGarrison,
+  setVassalTax,
   setRebellionFormation,
   startRebellionBattle,
 } from "@game/vassal";
@@ -115,12 +118,14 @@ interface CampaignStore {
   /** 부대 창설(3단계 T30). 병영 행동이라 큰 결정을 쓰지 않는다. */
   found: (troop: TroopId) => void;
   declare: (kind: "kingdom" | "dungeon", id: string) => boolean;
-  advance: (choice: WeekChoice) => void;
+  /** targetId가 없으면 끝나지 않은 원정 중 첫째(5단계 T52). */
+  advance: (choice: WeekChoice, targetId?: string) => void;
   /** 점령 선택(3단계 T32). 고르면 회군이 시작된다. */
   conquer: (choice: ConquestChoice) => void;
   endSeason: () => void;
   /** 속국 주둔 지정(3단계 T33). 계절 방침이라 큰 결정을 쓰지 않는다. */
   setGarrison: (kingdomId: string, unitIds: string[]) => boolean;
+  setVassalTax: (kingdomId: string, rate: number) => boolean;
   setDrill: (unitId: string, policy: DrillPolicy | null) => void;
   assignGeneral: (unitId: string, generalId: string | null) => void;
   /** 배치를 확정하고 야전을 연다. 전투 화면으로 간다. */
@@ -251,20 +256,18 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
       apply((g) => foundUnit(g, troop, content));
     },
     declare: (kind, id) => {
-      const done = apply((g) =>
-        declareExpedition(
-          g,
-          { kind, id },
-          Object.values(g.player.formation.cells) as string[],
-          g.player.formation.reserves,
-          content,
-        ),
-      );
+      // 둘째 전선(5단계 T52)은 본거지에 남은 부대에서 고른다(defaultSortie).
+      const done = apply((g) => {
+        const sortie = defaultSortie(g, content);
+        return sortie === undefined
+          ? { ok: false as const, error: "sortieCount" }
+          : declareExpedition(g, { kind, id }, sortie.units, sortie.reserves, content);
+      });
       if (done) set({ screen: "expedition" });
       return done;
     },
-    advance: (choice) => {
-      apply((g) => advanceWeek(g, choice, content));
+    advance: (choice, targetId) => {
+      apply((g) => advanceWeek(g, choice, content, targetId));
     },
     conquer: (choice) => {
       apply((g) => conquer(g, choice, content));
@@ -280,6 +283,7 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
       commit(endSeason(game, content));
     },
     setGarrison: (kingdomId, unitIds) => apply((g) => setGarrison(g, kingdomId, unitIds, content)),
+    setVassalTax: (kingdomId, rate) => apply((g) => setVassalTax(g, kingdomId, rate, content)),
     setDrill: (unitId, policy) => {
       apply((g) => setDrill(g, unitId, policy, content));
     },
@@ -313,7 +317,9 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
       const session = startExpeditionBattle(game, content);
       setPortraitFiles(portraitFiles(game));
       // 공성(3단계 T31)은 플레이어가 b다. 전투 화면이 좌우를 뒤집어 보인다.
-      useBattleStore.getState().beginFromSession(session, expeditionPlayerSide(game.expedition!));
+      useBattleStore
+        .getState()
+        .beginFromSession(session, expeditionPlayerSide(battleExpedition(game)!));
       set({ screen: "battle" });
       return true;
     },

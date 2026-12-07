@@ -46,12 +46,12 @@ describe("newGame (작업 지시서 T14)", () => {
 
   it("시작 상태: 공물, 시계, 결정 수, 시설 (기획서 9장, 4.1절)", () => {
     const s = newGame(7, content);
-    expect(s.saveVersion).toBe(6);
+    expect(s.saveVersion).toBe(7);
     expect(s.tribute).toBe(campaign.start.tribute);
     expect(s.clock).toEqual({ year: campaign.start.year, season: 0, week: 0 });
     expect(s.decisionsLeft).toBe(campaign.season.decisions);
     expect(s.player.facilities).toEqual(campaign.start.facilities);
-    expect(s.expedition).toBeNull();
+    expect(s.expeditions).toEqual([]);
     expect(s.intel).toEqual({});
     // 3단계 T27: 레벨 1, 경험 0, 잔불, 위협도 0, 영지 없음, 공사 없음. T37: 기본 출신은 잿불.
     expect(s.lord).toEqual({

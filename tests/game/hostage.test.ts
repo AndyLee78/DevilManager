@@ -67,7 +67,7 @@ function vassalOf(s: GameState, id: string): GameState {
 function fieldBattle(s: GameState, id: string, winner: Side): GameState {
   const cells = Object.values(s.player.formation.cells) as string[];
   let cur = must(declareExpedition(s, { kind: "kingdom", id }, cells, [], content));
-  while (cur.expedition!.phase !== "battle") cur = must(advanceWeek(cur, "continue", content));
+  while (cur.expeditions[0]!.phase !== "battle") cur = must(advanceWeek(cur, "continue", content));
   return must(resolveExpeditionBattle(cur, fake(winner), content));
 }
 
@@ -92,11 +92,11 @@ describe("볼모 요구 (작업 지시서 T40)", () => {
     const { s, id, royalId } = setup("fiend");
     const won = fieldBattle(s, id, "a");
     const production = content.kingdoms.find((k) => k.id === id)!.production;
-    expect(won.expedition!.reparation).toBe(production);
+    expect(won.expeditions[0]!.reparation).toBe(production);
     expect(hostageMode(won, id, content)).toBe("field");
     const next = must(takeHostage(won, id, royalId, content));
     expect(next.tribute).toBe(won.tribute - production);
-    expect(next.expedition!.reparation).toBeUndefined();
+    expect(next.expeditions[0]!.reparation).toBeUndefined();
     expect(next.family).toHaveLength(1);
     expect(next.lord.threat).toBe(won.lord.threat + h.threat);
     // 같은 원정에서 두 번째는 안 된다.
@@ -107,7 +107,7 @@ describe("볼모 요구 (작업 지시서 T40)", () => {
     });
     // 원정이 끝나 계절이 넘어가면 기회도 사라진다.
     let after = won;
-    while (after.expedition!.phase !== "done")
+    while (after.expeditions[0]!.phase !== "done")
       after = must(advanceWeek(after, "continue", content));
     after = endSeason(after, content);
     expect(hostageMode(after, id, content)).toBeUndefined();
@@ -116,7 +116,7 @@ describe("볼모 요구 (작업 지시서 T40)", () => {
   it("악마: 공성 대신 배상받고 회군하면 볼모를 고를 수 있다", () => {
     const { s, id, royalId } = setup("demon");
     let cur = fieldBattle(s, id, "a");
-    expect(cur.expedition!.phase).toBe("siege");
+    expect(cur.expeditions[0]!.phase).toBe("siege");
     expect(hostageMode(cur, id, content)).toBeUndefined();
     cur = must(advanceWeek(cur, "retreat", content));
     expect(hostageMode(cur, id, content)).toBe("field");

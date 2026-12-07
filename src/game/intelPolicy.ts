@@ -2,7 +2,7 @@ import type { Content } from "@content/schema";
 import { simulateBattle } from "@engine/battle/simulate";
 import type { ArmyInput, CellId, UnitInput } from "@engine/battle/types";
 import { createRng } from "@engine/rng";
-import { armyFrom } from "./expedition";
+import { armyFrom, battleExpedition } from "./expedition";
 import { assignFormation, TACTIC_IDS } from "./formation";
 import { BEATS } from "./kingdomAi";
 import { startMoraleBonus } from "./family";
@@ -48,7 +48,7 @@ export function tacticFormation(
   tactic: TacticId,
   content: Content,
 ): FormationState {
-  const exp = state.expedition!;
+  const exp = battleExpedition(state)!;
   const pool = new Set([...exp.units, ...exp.reserves]);
   const units = state.player.units.filter((u) => pool.has(u.id));
   return assignFormation(units, tactic, content);
@@ -122,7 +122,7 @@ export function bestAgainstSnapshot(
   content: Content,
   sims: number = SIM_PER_CANDIDATE,
 ): Candidate {
-  const exp = state.expedition!;
+  const exp = battleExpedition(state)!;
   const pool = new Set([...exp.units, ...exp.reserves]);
   const ours = state.player.units.filter((u) => pool.has(u.id));
   const enemy = estimateEnemy(snap, averageAbility(ours, content));

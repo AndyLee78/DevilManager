@@ -44,7 +44,7 @@ function arrive(rank: RankId, seed = 3, tweak?: (s: GameState) => GameState): Ga
   const cells = Object.values(s.player.formation.cells) as string[];
   const reserves = s.player.units.map((u) => u.id).filter((id) => !cells.includes(id));
   s = must(declareExpedition(s, { kind: "kingdom", id: TARGET }, cells, reserves, content));
-  while (s.expedition!.phase !== "battle") s = must(advanceWeek(s, "continue", content));
+  while (s.expeditions[0]!.phase !== "battle") s = must(advanceWeek(s, "continue", content));
   return s;
 }
 
@@ -73,8 +73,10 @@ function kingdomCells(s: GameState): string[] {
   return Object.values(s.kingdoms[TARGET]!.formation.cells) as string[];
 }
 
+/** 원정 중이면 그 원정의 편성(5단계 T52), 아니면 본거지 출전 편성의 칸에 선 부대. */
 function playerCells(s: GameState): string[] {
-  return Object.values(s.player.formation.cells) as string[];
+  const exp = s.expeditions.find((e) => e.phase !== "done");
+  return Object.values((exp?.formation ?? s.player.formation).cells) as string[];
 }
 
 /** 플레이어 군대를 크게 키운다(전투 결과를 확실히 하려는 테스트 장치). */
@@ -104,9 +106,9 @@ describe("원정에 공성 붙이기 (작업 지시서 T31)", () => {
     const field = fight(s);
     expect(field.result.winner).toBe("a");
     s = field.state;
-    expect(s.expedition!.phase).toBe("siege");
-    expect(s.expedition!.weeksLeftInPhase).toBe(1);
-    expect(s.expedition!.result).toBeUndefined();
+    expect(s.expeditions[0]!.phase).toBe("siege");
+    expect(s.expeditions[0]!.weeksLeftInPhase).toBe(1);
+    expect(s.expeditions[0]!.result).toBeUndefined();
     // 공성 전에는 배상이 없다(공성을 포기할 때 받는다). 야전 경험은 받는다.
     expect(s.log.some((l) => l.kind === "reward.kingdom")).toBe(false);
     expect(s.lord.xp).toBeGreaterThan(0);
@@ -116,13 +118,13 @@ describe("원정에 공성 붙이기 (작업 지시서 T31)", () => {
     const week = s.clock.week;
     s = must(advanceWeek(s, "continue", content));
     expect(s.clock.week).toBe(week + 1);
-    expect(s.expedition!.weeksLeftInPhase).toBe(0);
+    expect(s.expeditions[0]!.weeksLeftInPhase).toBe(0);
     expect(advanceWeek(s, "continue", content)).toEqual({ ok: false, error: "battlePending" });
 
     // 배치 화면: 공성 정보, 이탈 부대는 없다.
     const view = deployView(s, content)!;
     expect(view.siege).toEqual({ gateHp: 300, wall: 10 });
-    const out = new Set(s.expedition!.siege!.playerOut);
+    const out = new Set(s.expeditions[0]!.siege!.playerOut);
     expect(view.pool.some((u) => out.has(u.id))).toBe(false);
 
     const session = startExpeditionBattle(s, content, { recordEvents: false });
@@ -135,8 +137,8 @@ describe("원정에 공성 붙이기 (작업 지시서 T31)", () => {
     const siege = fight(s);
     expect(siege.result.winner).toBe("b");
     s = siege.state;
-    expect(s.expedition!.phase).toBe("conquest");
-    expect(s.expedition!.result).toEqual({ won: true, reason: siege.result.reason });
+    expect(s.expeditions[0]!.phase).toBe("conquest");
+    expect(s.expeditions[0]!.result).toEqual({ won: true, reason: siege.result.reason });
     // 점령 선택을 기다린다(T32). 계속은 거부된다.
     expect(advanceWeek(s, "continue", content)).toEqual({ ok: false, error: "conquestPending" });
     // 공성은 battleHistory에 넣지 않는다(야전 하나만).
@@ -148,7 +150,7 @@ describe("원정에 공성 붙이기 (작업 지시서 T31)", () => {
     const pOut = playerCells(s0).slice(0, 2);
     const kOut = kingdomCells(s0).slice(0, 3);
     let s = must(resolveExpeditionBattle(s0, fake("a", "rout", pOut, kOut), content));
-    expect(s.expedition!.siege).toEqual({
+    expect(s.expeditions[0]!.siege).toEqual({
       field: { won: true, reason: "rout" },
       playerOut: pOut,
       kingdomOut: kOut,
@@ -178,8 +180,8 @@ describe("원정에 공성 붙이기 (작업 지시서 T31)", () => {
     const s0 = arrive("demon");
     const pOut = playerCells(s0).slice(0, 1);
     let s = must(resolveExpeditionBattle(s0, fake("a", "rout", pOut, []), content));
-    expect(s.expedition!.units).not.toContain(pOut[0]);
-    expect(s.expedition!.reserves).not.toContain(pOut[0]);
+    expect(s.expeditions[0]!.units).not.toContain(pOut[0]);
+    expect(s.expeditions[0]!.reserves).not.toContain(pOut[0]);
     const awayBefore = s.awayWeeks[pOut[0]!] ?? 0;
     s = must(advanceWeek(s, "continue", content));
     expect(s.awayWeeks[pOut[0]!]).toBe(awayBefore + 1);
@@ -233,7 +235,7 @@ describe("원정에 공성 붙이기 (작업 지시서 T31)", () => {
     let s = must(resolveExpeditionBattle(s0, fake("a", "rout", pOut), content));
     expect(playerCells(s)).toHaveLength(10);
     s = must(advanceWeek(s, "retreat", content));
-    while (s.expedition!.phase !== "done") s = must(advanceWeek(s, "continue", content));
+    while (s.expeditions[0]!.phase !== "done") s = must(advanceWeek(s, "continue", content));
     expect(playerCells(s)).toHaveLength(11);
     // 이탈한 4개는 빈 칸 하나와 예비대(상한까지)로 돌아온다.
     for (const id of pOut)
@@ -262,8 +264,8 @@ describe("원정에 공성 붙이기 (작업 지시서 T31)", () => {
     const s0 = arrive("demon");
     const siege = must(resolveExpeditionBattle(s0, fake("a", "frontLanes"), content));
     const back = must(advanceWeek(siege, "retreat", content));
-    expect(back.expedition!.phase).toBe("return");
-    expect(back.expedition!.result).toEqual({ won: true, reason: "frontLanes" });
+    expect(back.expeditions[0]!.phase).toBe("return");
+    expect(back.expeditions[0]!.result).toEqual({ won: true, reason: "frontLanes" });
     const def = content.kingdoms.find((d) => d.id === TARGET)!;
     expect(back.log.filter((l) => l.kind === "reward.kingdom")).toEqual([
       { when: siege.clock, kind: "reward.kingdom", amount: def.production },
@@ -272,8 +274,8 @@ describe("원정에 공성 붙이기 (작업 지시서 T31)", () => {
     // 흉마귀: 같은 야전 승리가 곧바로 배상과 회군이 된다. 경험도 같다.
     const f0 = arrive("fiend");
     const fiend = must(resolveExpeditionBattle(f0, fake("a", "frontLanes"), content));
-    expect(fiend.expedition!.phase).toBe("return");
-    expect(fiend.expedition!.siege).toBeUndefined();
+    expect(fiend.expeditions[0]!.phase).toBe("return");
+    expect(fiend.expeditions[0]!.siege).toBeUndefined();
     expect(fiend.log.filter((l) => l.kind === "reward.kingdom")).toHaveLength(1);
     expect(fiend.lord.xp - f0.lord.xp).toBe(siege.lord.xp - s0.lord.xp);
   });
@@ -281,8 +283,8 @@ describe("원정에 공성 붙이기 (작업 지시서 T31)", () => {
   it("흉마귀 등급에서는 공성 선택지가 없다", () => {
     const f0 = arrive("fiend");
     const s = must(resolveExpeditionBattle(f0, fake("a", "rout"), content));
-    expect(s.expedition!.phase).not.toBe("siege");
-    expect(s.expedition!.siege).toBeUndefined();
+    expect(s.expeditions[0]!.phase).not.toBe("siege");
+    expect(s.expeditions[0]!.siege).toBeUndefined();
     delete s.prologue; // 탈환전을 마친 판(T49)
     expect(deployView(s, content)).toBeUndefined();
   });
@@ -290,16 +292,16 @@ describe("원정에 공성 붙이기 (작업 지시서 T31)", () => {
   it("야전에서 지면 공성 없이 회군한다", () => {
     const s0 = arrive("demon");
     const s = must(resolveExpeditionBattle(s0, fake("b", "rout"), content));
-    expect(s.expedition!.phase).toBe("return");
-    expect(s.expedition!.siege).toBeUndefined();
+    expect(s.expeditions[0]!.phase).toBe("return");
+    expect(s.expeditions[0]!.siege).toBeUndefined();
   });
 
   it("공성에서 지면 회군하고, 같은 계절에 다시 원정할 수 없다", () => {
     let s = must(resolveExpeditionBattle(arrive("demon"), fake("a", "rout"), content));
     s = must(advanceWeek(s, "continue", content));
     s = must(resolveExpeditionBattle(s, fake("a", "siegeHeld"), content));
-    expect(s.expedition!.phase).toBe("return");
-    expect(s.expedition!.result).toEqual({ won: false, reason: "siegeHeld" });
+    expect(s.expeditions[0]!.phase).toBe("return");
+    expect(s.expeditions[0]!.result).toEqual({ won: false, reason: "siegeHeld" });
     expect(s.log.some((l) => l.kind === "reward.kingdom")).toBe(false);
   });
 
@@ -307,7 +309,7 @@ describe("원정에 공성 붙이기 (작업 지시서 T31)", () => {
     let s = must(resolveExpeditionBattle(arrive("demon"), fake("a", "rout"), content));
     s = must(advanceWeek(s, "continue", content));
     // 공성에 선 부대 하나에 장군을 붙여 둔다.
-    const ledId = s.expedition!.units[0]!;
+    const ledId = s.expeditions[0]!.units[0]!;
     s = {
       ...s,
       player: {

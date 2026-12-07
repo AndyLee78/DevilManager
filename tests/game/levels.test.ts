@@ -54,7 +54,7 @@ function declare(s: GameState, target: ExpeditionTarget): Result<GameState> {
 /** 도착할 때까지 행군한다. */
 function arrive(s: GameState): GameState {
   let cur = s;
-  while (cur.expedition!.phase !== "battle") cur = must(advanceWeek(cur, "continue", content));
+  while (cur.expeditions[0]!.phase !== "battle") cur = must(advanceWeek(cur, "continue", content));
   return cur;
 }
 
@@ -85,12 +85,14 @@ describe("레벨과 누적 경험 (기획서 5장 표)", () => {
     expect(levelForXp(2340, content)).toBe(16);
   });
 
-  it("등급: 1~4 잔불, 5~15 흉마귀, 16 이상 악마. 레벨 24 이상도 3단계에서는 악마다", () => {
+  it("등급: 1~4 잔불, 5~15 흉마귀, 16~23 악마, 24 이상 상급 악마(5단계 T52)", () => {
     expect(rankForLevel(4, content).id).toBe("ember");
     expect(rankForLevel(5, content).id).toBe("fiend");
     expect(rankForLevel(15, content).id).toBe("fiend");
     expect(rankForLevel(16, content).id).toBe("demon");
-    expect(rankForLevel(30, content).id).toBe("demon");
+    expect(rankForLevel(23, content).id).toBe("demon");
+    expect(rankForLevel(24, content).id).toBe("archdemon");
+    expect(rankForLevel(30, content).id).toBe("archdemon");
   });
 });
 
@@ -108,7 +110,7 @@ describe("경험은 일이 일어날 때, 레벨과 등급은 계절 끝에", ()
   it("같은 계절에 같은 던전을 다시 깨면 경험은 1/4", () => {
     let s = newGame(5, content);
     s = settleBattle(arrive(must(declare(s, { kind: "dungeon", id: "jackalDen" }))), "a");
-    while (s.expedition!.phase !== "done") s = must(advanceWeek(s, "continue", content));
+    while (s.expeditions[0]!.phase !== "done") s = must(advanceWeek(s, "continue", content));
     s = settleBattle(arrive(must(declare(s, { kind: "dungeon", id: "jackalDen" }))), "a");
     expect(s.lord.xp).toBe(xp.frontierDungeon * (1 + xp.repeatDungeonMult));
   });
@@ -150,11 +152,14 @@ describe("경험은 일이 일어날 때, 레벨과 등급은 계절 끝에", ()
     expect(rankUps("demon", "demon", content)).toEqual([]);
   });
 
-  it("레벨 24를 넘어도 경험만 쌓이고 등급은 악마에 머문다", () => {
+  it("레벨 24에 닿으면 상급 악마가 되고, 그 위로는 경험만 쌓인다(5단계 T52)", () => {
     const s = newGame(9, content);
     const ended = endSeason({ ...s, lord: { ...s.lord, xp: 5000 } }, content);
     expect(ended.lord.level).toBe(24);
-    expect(ended.lord.rank).toBe("demon");
+    expect(ended.lord.rank).toBe("archdemon");
+    const more = endSeason({ ...s, lord: { ...s.lord, xp: 20000 } }, content);
+    expect(more.lord.level).toBeGreaterThan(24);
+    expect(more.lord.rank).toBe("archdemon");
   });
 });
 
@@ -316,9 +321,9 @@ describe("새로 열린 것과 경험 막대 (작업 지시서 T34)", () => {
     expect(list.some((u) => u.kind === "scouts")).toBe(r("ember").scouts !== r("fiend").scouts);
   });
 
-  it("흉마귀 → 악마: 공성과 점령", () => {
+  it("흉마귀 → 악마: 중견국 선포, 공성과 점령", () => {
     const list = rankUnlocks("fiend", "demon", content);
-    expect(list[0]).toEqual({ kind: "siege" });
+    expect(list.slice(0, 2)).toEqual([{ kind: "kingdomSize", size: "middle" }, { kind: "siege" }]);
     expect(list.some((u) => u.kind === "kingdomWar" || u.kind === "frontierClosed")).toBe(false);
     expect(list).toContainEqual({
       kind: "barracksCap",
@@ -329,8 +334,19 @@ describe("새로 열린 것과 경험 막대 (작업 지시서 T34)", () => {
 
   it("두 등급을 한 번에 넘으면 둘 다 열린다", () => {
     const kinds = rankUnlocks("ember", "demon", content).map((u) => u.kind);
-    expect(kinds.slice(0, 3)).toEqual(["kingdomWar", "siege", "frontierClosed"]);
+    expect(kinds.slice(0, 4)).toEqual(["kingdomWar", "kingdomSize", "siege", "frontierClosed"]);
     expect(rankUnlocks("demon", "demon", content)).toEqual([]);
+  });
+
+  it("악마 → 상급 악마: 2개 전선과 가혹 징수, 동시 전쟁 숫자 줄은 없다(5단계 T52)", () => {
+    const list = rankUnlocks("demon", "archdemon", content);
+    expect(list.slice(0, 2)).toEqual([{ kind: "twoFronts" }, { kind: "harshTax" }]);
+    expect(list.some((u) => u.kind === "wars")).toBe(false);
+    // 강국은 대악마부터라 이 단계에서는 열리지 않는다.
+    expect(list.some((u) => u.kind === "kingdomSize")).toBe(false);
+    for (const kind of ["generalSlots", "scouts", "barracksCap", "moraleBonus"] as const) {
+      expect(list).toContainEqual({ kind, from: r("demon")[kind], to: r("archdemon")[kind] });
+    }
   });
 
   it("경험 막대: 레벨 구간 안의 경험과 필요량", () => {

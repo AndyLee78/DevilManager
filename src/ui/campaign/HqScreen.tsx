@@ -3,7 +3,8 @@ import { seasonForecast } from "@game/forecast";
 import { xpProgress } from "@game/levels";
 import { lineageDef } from "@game/lineage";
 import { territoryIncome } from "@game/territory";
-import type { GameState } from "@game/types";
+import { openExpeditions } from "@game/expeditionRoster";
+import type { Expedition, GameState } from "@game/types";
 import { Bar, MenuItem, Win } from "@ui/theme/Win";
 import { CourtshipBox } from "./FamilyPanels";
 import { campaignContent, useCampaignStore } from "./campaignStore";
@@ -215,10 +216,18 @@ function Decisions({ game }: { game: GameState }) {
   );
 }
 
-function ExpeditionBox({ game }: { game: GameState }) {
+function ExpeditionBoxes({ game }: { game: GameState }) {
+  return (
+    <>
+      {game.expeditions.map((exp) => (
+        <ExpeditionBox key={exp.targetId} exp={exp} />
+      ))}
+    </>
+  );
+}
+
+function ExpeditionBox({ exp }: { exp: Expedition }) {
   const setScreen = useCampaignStore((s) => s.setScreen);
-  const exp = game.expedition;
-  if (exp === null) return null;
   const name = placeName(exp.targetId);
   const text =
     exp.phase === "done"
@@ -281,10 +290,10 @@ function RebellionBox({ game }: { game: GameState }) {
 function Waiting({ game }: { game: GameState }) {
   const endSeason = useCampaignStore((s) => s.endSeason);
   const rebellion = game.rebellions.length > 0;
-  const open = (game.expedition !== null && game.expedition.phase !== "done") || rebellion;
+  const open = openExpeditions(game).length > 0 || rebellion;
   const empty =
     game.pendingScouts.length === 0 &&
-    game.expedition === null &&
+    game.expeditions.length === 0 &&
     game.construction === null &&
     game.courtship === null &&
     !rebellion;
@@ -309,7 +318,7 @@ function Waiting({ game }: { game: GameState }) {
             {t("ui.hq.waitBuild", { facility: t(`facility.${game.construction.kind}`) })}
           </div>
         )}
-        <ExpeditionBox game={game} />
+        <ExpeditionBoxes game={game} />
         <CourtshipBox game={game} />
       </div>
       <div className="hq-end">

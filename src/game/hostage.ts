@@ -4,7 +4,7 @@ import { interruptCourtship } from "./courtship";
 import { rankAtLeast } from "./levels";
 import { addNews } from "./news";
 import { fail, ok, type Result } from "./result";
-import type { GameState, NewsItem } from "./types";
+import type { Expedition, GameState, NewsItem } from "./types";
 
 export { hasHostageFrom, hostageIntelFloor, hostageRebelMult } from "./hostageEffects";
 
@@ -26,17 +26,20 @@ export function hostageMode(
   content: Content,
 ): HostageMode | undefined {
   if (state.territories[kingdomId]?.status === "vassal") return "vassal";
-  const exp = state.expedition;
   if (
-    exp !== null &&
-    exp.targetKind === "kingdom" &&
-    exp.targetId === kingdomId &&
-    exp.reparation !== undefined &&
+    reparationExpedition(state, kingdomId) !== undefined &&
     rankAtLeast(state.lord.rank, content.campaign.hostage.fieldRank, content)
   ) {
     return "field";
   }
   return undefined;
+}
+
+/** 그 왕국과의 야전에서 이겨 배상을 받은 원정(끝난 것 포함). 원정이 둘이어도 같은 왕국은 하나다. */
+function reparationExpedition(state: GameState, kingdomId: string): Expedition | undefined {
+  return state.expeditions.find(
+    (e) => e.targetKind === "kingdom" && e.targetId === kingdomId && e.reparation !== undefined,
+  );
 }
 
 /** 볼모를 요구한다. 대상은 그 왕국의 성년 공주. */
@@ -57,7 +60,7 @@ export function takeHostage(
   const c = next.clock;
   if (mode === "field") {
     // 배상 대신: 받은 배상을 되돌린다.
-    const exp = next.expedition!;
+    const exp = reparationExpedition(next, kingdomId)!;
     const paid = exp.reparation!;
     next.tribute -= paid;
     next.log.push({ when: { ...c }, kind: "reward.kingdom", amount: -paid });

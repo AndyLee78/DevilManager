@@ -12,7 +12,14 @@ import type {
   UnitInput,
 } from "@engine/battle/types";
 import { createRng } from "@engine/rng";
-import { expeditionMembers } from "./expeditionRoster";
+import {
+  awayOnExpedition,
+  battleExpedition,
+  battlePending,
+  expeditionMembers,
+  openExpeditions,
+  siegePending,
+} from "./expeditionRoster";
 import { assignFormation, TACTIC_IDS, unitAptitude } from "./formation";
 import { arriveScouts, confirmScout, expeditionDecay, fieldSighting } from "./intel";
 import { applyGeneralDeaths, rollAwakenings, tickAdaptation } from "./generals";
@@ -27,6 +34,7 @@ import {
   canSiege,
   canWar,
   currentRank,
+  frontLimit,
   frontierOpen,
   gainXp,
   kingdomSizeOpen,
@@ -52,6 +60,9 @@ import { generalAbility, unitAbility } from "./units";
  * 흐름: 선포 → 집결 1주 → 이동(길의 주수) → 도착(battle) → [확인 정찰 1주] → 야전 → 회군 → done.
  * 3단계 T31: 악마 등급부터 왕국 야전에서 이기면 siege가 붙는다.
  *   야전 승리 → siege(1주: 공성 / 배상받고 회군) → 공성 → 이기면 conquest(점령 선택, T32), 지면 회군.
+ * 5단계 T52 「2개 전선」: 원정은 목록(state.expeditions, 선포 순서)이고 동시에 등급의 동시 전쟁 수까지 연다.
+ *   한 주는 모든 원정에 함께 흐르고, 원정마다 선포 순서대로 처리한다. 전투와 점령 선택은 선포 순서가
+ *   앞선 원정부터 하나씩 치르고, 남은 것이 있으면 주가 넘어가지 않는다.
  * 모든 함수는 입력 상태를 바꾸지 않고 새 상태를 돌려준다.
  */
 
@@ -62,6 +73,13 @@ const COHESION_MAX = 100;
 /** battleHistory 보관 수(데이터 명세 8.4). */
 const HISTORY_KEEP = 10;
 const HOME = "home";
+
+export {
+  battleExpedition,
+  battlePending,
+  conquestExpedition,
+  siegePending,
+} from "./expeditionRoster";
 
 export type WeekChoice = "continue" | "confirmScout" | "retreat";
 
@@ -131,25 +149,75 @@ export function foughtThisSeason(state: GameState, kingdomId: string): boolean {
   return state.battleHistory.some((b) => b.kingdomId === kingdomId && seasonIndex(b.when) === now);
 }
 
-function isOpen(state: GameState): boolean {
-  return state.expedition !== null && state.expedition.phase !== "done";
+/**
+ * 원정마다 갈라 쓰는 rng 이름의 꼬리. 같은 주에 전투가 둘이면 이름이 겹치지 않게 한다.
+ * 끝나지 않은 원정 중 첫째는 꼬리가 없다(원정 하나일 때의 이름 그대로).
+ */
+export function expeditionTag(state: GameState, exp: Expedition): string {
+  return openExpeditions(state)[0] === exp ? "" : `:${exp.targetId}`;
 }
 
-/** 공성을 기다리는가(야전 승리 다음 주가 되었고 아직 치르지 않음). */
-export function siegePending(exp: Expedition | null): boolean {
-  return (
-    exp !== null && exp.phase === "siege" && exp.weeksLeftInPhase <= 0 && exp.result === undefined
-  );
+/**
+ * 선포할 때의 원정 편성. 출전 부대가 모두 본거지 편성의 칸에 있으면 그 칸 그대로(본거지 편성으로 나감),
+ * 아니면 지금 본거지 편성의 전술로 새로 짠다.
+ */
+function declaredFormation(
+  state: GameState,
+  unitIds: readonly string[],
+  reserveIds: readonly string[],
+  content: Content,
+): { formation: FormationState; home: boolean } {
+  const sortie = new Set(unitIds);
+  const cells: Partial<Record<CellId, string>> = {};
+  for (const [cell, id] of Object.entries(state.player.formation.cells) as [CellId, string][]) {
+    if (sortie.has(id)) cells[cell] = id;
+  }
+  if (Object.keys(cells).length === sortie.size) {
+    return { formation: { cells, reserves: [...reserveIds] }, home: true };
+  }
+  const units = state.player.units.filter((u) => sortie.has(u.id));
+  const built = assignFormation(units, classifyTactic(state.player.formation, content), content);
+  return { formation: { cells: built.cells, reserves: [...reserveIds] }, home: false };
 }
 
-/** 전투(야전 또는 공성)를 기다리는가. 배치와 전투 시작은 이때만 된다. */
-export function battlePending(exp: Expedition | null): boolean {
-  return (
-    exp !== null && ((exp.phase === "battle" && exp.result === undefined) || siegePending(exp))
-  );
+/**
+ * 원정 선포 화면이 내보낼 부대(5단계 T52). 본거지 출전 편성이 11칸 다 차 있고 그 부대가 모두 본거지에
+ * 있으면 그 편성 그대로(예비대 포함). 아니면(첫 원정이 본거지 편성을 데리고 나갔으면) 원정·주둔이 아닌
+ * 부대 중 능력이 높은 11개(같으면 연대, 그다음 id 순)를 출전으로, 다음 부대를 예비대 상한까지.
+ * 11개가 안 되면 undefined.
+ */
+export function defaultSortie(
+  state: GameState,
+  content: Content,
+): { units: string[]; reserves: string[] } | undefined {
+  const free = (id: string) => !awayOnExpedition(state, id) && garrisonOf(state, id) === undefined;
+  const f = state.player.formation;
+  const fielded = Object.values(f.cells).filter((id): id is string => id !== undefined);
+  if (fielded.length === SORTIE && fielded.every(free)) {
+    return { units: fielded, reserves: f.reserves.filter(free) };
+  }
+  const pool = state.player.units
+    .filter((u) => free(u.id))
+    .sort(
+      (a, b) =>
+        unitAbility(b, content) - unitAbility(a, content) ||
+        b.cohesion - a.cohesion ||
+        (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+    );
+  if (pool.length < SORTIE) return undefined;
+  return {
+    units: pool.slice(0, SORTIE).map((u) => u.id),
+    reserves: pool
+      .slice(SORTIE, SORTIE + content.balance.substitution.maxReserves)
+      .map((u) => u.id),
+  };
 }
 
-/** 큰 결정 「원정」. 출전 11개 부대와 예비대를 정한다. */
+/**
+ * 큰 결정 「원정」. 출전 11개 부대와 예비대를 정한다.
+ * 5단계 T52: 끝나지 않은 원정이 등급의 동시 전쟁 수(frontLimit)만큼 있으면 거부(expeditionBusy).
+ * 같은 대상에 두 원정은 거부(sameKingdomTwice), 다른 원정에 나간 부대도 거부(unitAway).
+ */
 export function declareExpedition(
   state: GameState,
   target: ExpeditionTarget,
@@ -157,7 +225,8 @@ export function declareExpedition(
   reserveIds: readonly string[],
   content: Content,
 ): Result<GameState> {
-  if (isOpen(state)) return fail("expeditionBusy");
+  const open = openExpeditions(state);
+  if (open.length >= frontLimit(state, content)) return fail("expeditionBusy");
   if (state.decisionsLeft <= 0) return fail("noDecisionsLeft");
   // 반란 주둔 전투(T33)를 먼저 치른다.
   if (state.rebellions.length > 0) return fail("rebellionPending");
@@ -173,6 +242,8 @@ export function declareExpedition(
   if (target.kind === "dungeon" && state.dungeons[target.id] === undefined) {
     return fail("unknownTarget");
   }
+  // 같은 대상에 두 전선을 열지 않는다(5단계 T52). 던전도 같다.
+  if (open.some((e) => e.targetId === target.id)) return fail("sameKingdomTwice");
   // 등급 제한(3단계 T28): 잔불은 왕국에 원정하지 못하고, 변방 던전은 흉마귀부터 닫힌다.
   if (target.kind === "kingdom" && !canWar(state, content)) return fail("rankNoWar");
   if (target.kind === "kingdom" && !kingdomSizeOpen(state, target.id, content)) {
@@ -201,11 +272,15 @@ export function declareExpedition(
   if (!all.every((id) => owned.has(id))) return fail("unknownUnit");
   // 주둔 부대는 원정에 나가지 못한다(기획서 18.1절 「주둔」, T33).
   if (all.some((id) => garrisonOf(state, id) !== undefined)) return fail("garrisoned");
+  // 한 부대는 한 원정에만(5단계 T52).
+  if (all.some((id) => awayOnExpedition(state, id))) return fail("unitAway");
   const route = shortestPath(mapNodeOf(target.id), content);
   if (route === undefined) return fail("noRoute");
 
   const next = clone(state);
-  next.expedition = {
+  // 끝난 원정의 결과는 새 원정을 내면 지운다(원정 하나일 때 새 원정이 덮어쓰던 것과 같다).
+  next.expeditions = next.expeditions.filter((e) => e.phase !== "done");
+  next.expeditions.push({
     targetKind: target.kind,
     targetId: target.id,
     units: [...unitIds],
@@ -215,7 +290,8 @@ export function declareExpedition(
     path: route.path,
     crossedSeason: false,
     weeksOut: 0,
-  };
+    ...declaredFormation(state, unitIds, reserveIds, content),
+  });
   next.decisionsLeft -= 1;
   if (target.kind === "kingdom") {
     const rng = createRng(next.rngState);
@@ -240,19 +316,22 @@ function addLedger(state: GameState, kind: LedgerKind, amount: number) {
 
 /**
  * 원정 중의 한 주. state를 직접 바꾼다.
- * 유지비, 대상 왕국 weeklyShift, 리포트 낡음, 정찰 도착을 처리하고 시계를 한 주 넘긴다.
- * 12주를 채우면 원정 도중에 endSeason을 부른다.
+ * 끝나지 않은 원정마다(선포 순서) 유지비, 대상 왕국 weeklyShift, 리포트 낡음을 처리하고,
+ * 정찰 도착을 처리한 뒤 시계를 한 주 넘긴다. 12주를 채우면 원정 도중에 endSeason을 부른다.
  */
 function passWeek(state: GameState, content: Content): GameState {
-  const exp = state.expedition!;
-  exp.weeksOut += 1;
+  const open = openExpeditions(state);
   const perUnitWeek = content.campaign.economy.expeditionPerUnitWeek;
-  addLedger(state, "expedition.upkeep", -perUnitWeek * exp.units.length);
-  for (const id of expeditionMembers(exp)) {
-    state.awayWeeks[id] = (state.awayWeeks[id] ?? 0) + 1;
+  for (const exp of open) {
+    exp.weeksOut += 1;
+    addLedger(state, "expedition.upkeep", -perUnitWeek * exp.units.length);
+    for (const id of expeditionMembers(exp)) {
+      state.awayWeeks[id] = (state.awayWeeks[id] ?? 0) + 1;
+    }
   }
   const rng = createRng(state.rngState);
-  if (exp.targetKind === "kingdom") {
+  for (const exp of open) {
+    if (exp.targetKind !== "kingdom") continue;
     state.kingdoms[exp.targetId] = weeklyShift(state.kingdoms[exp.targetId]!, content, rng);
     expeditionDecay(state, exp.targetId, exp.weeksOut, content);
   }
@@ -264,9 +343,44 @@ function passWeek(state: GameState, content: Content): GameState {
     return endSeason(state, content);
   }
   // 장군 적응(3단계 T29): 이 주에 원정에 나간 부대는 합동 훈련을 받지 않는다.
-  tickAdaptation(state, 1, new Set(expeditionMembers(exp)), content);
+  tickAdaptation(state, 1, new Set(open.flatMap(expeditionMembers)), content);
   state.clock = { ...state.clock, week: state.clock.week + 1 };
   return state;
+}
+
+/** 주가 흐른 뒤 원정 하나의 단계를 한 주 진행한다. state를 직접 바꾼다. */
+function tickPhase(state: GameState, e: Expedition, content: Content): void {
+  e.weeksLeftInPhase -= 1;
+  if (e.weeksLeftInPhase > 0) return;
+  if (e.phase === "gather") {
+    e.phase = "march";
+    e.weeksLeftInPhase = pathWeeks(e.path, content);
+  } else if (e.phase === "march") {
+    e.phase = "battle";
+    e.weeksLeftInPhase = 0;
+  } else if (e.phase === "return") {
+    e.phase = "done";
+    e.weeksLeftInPhase = 0;
+    arriveHome(state, e, content);
+  }
+}
+
+/**
+ * 원정이 본거지에 돌아왔다. 본거지 편성으로 나간 원정이면 이 원정의 편성(배치 화면·공성에서 바꾼 것)이
+ * 본거지 출전 편성이 된다. 공성 편성은 야전에서 이탈한 부대가 빠져 있으므로 빈 칸을 다시 채우고,
+ * 남은 이탈 부대는 예비대 상한까지 예비대로 돌린다.
+ */
+function arriveHome(state: GameState, e: Expedition, content: Content): void {
+  if (e.home) state.player.formation = structuredClone(e.formation);
+  refillFormation(state, content);
+  const f = state.player.formation;
+  const placed = new Set([...Object.values(f.cells), ...f.reserves]);
+  for (const id of e.siege?.playerOut ?? []) {
+    if (f.reserves.length >= content.balance.substitution.maxReserves) break;
+    if (!placed.has(id) && garrisonOf(state, id) === undefined && !awayOnExpedition(state, id)) {
+      f.reserves.push(id);
+    }
+  }
 }
 
 /** 회군에 걸리는 주 수: 지금까지 간 만큼 돌아온다. */
@@ -288,7 +402,9 @@ export function startReturn(exp: Expedition, weeks: number) {
 }
 
 /**
- * 원정을 한 주 진행한다.
+ * 원정을 한 주 진행한다. 고른 원정(targetId, 없으면 끝나지 않은 원정 중 첫째)에 choice를 쓰고,
+ * 주가 흐르면 다른 원정도 함께 한 주 나아간다(5단계 T52). 다른 원정이 전투나 점령 선택을 기다리면
+ * 주가 흐르지 않는다(battlePending, conquestPending).
  * - continue: 집결·이동·회군을 한 주 진행한다. 도착(battle)한 뒤에는 쓸 수 없다(전투를 치른다).
  * - confirmScout: 도착한 뒤, 대상 왕국에 1주 확인 정찰. 던전에는 쓸 수 없다.
  * - retreat: 전투 전이면 지금까지 간 만큼 돌아온다. 집결 중이면 바로 끝난다.
@@ -299,12 +415,16 @@ export function advanceWeek(
   state: GameState,
   choice: WeekChoice,
   content: Content,
+  targetId?: string,
 ): Result<GameState> {
-  if (!isOpen(state)) return fail("noExpedition");
+  const open0 = openExpeditions(state);
+  const idx = targetId === undefined ? 0 : open0.findIndex((e) => e.targetId === targetId);
+  if (open0.length === 0 || idx < 0) return fail("noExpedition");
   // 반란 주둔 전투(T33)를 먼저 치른다. 원정이 계절을 넘길 때 생길 수 있다.
   if (state.rebellions.length > 0) return fail("rebellionPending");
   let next = clone(state);
-  const exp = next.expedition!;
+  const exp = openExpeditions(next)[idx]!;
+  const others = openExpeditions(next).filter((e) => e !== exp);
 
   if (choice === "retreat" && exp.phase === "siege") {
     // 배상받고 회군: 흉마귀의 야전 승리와 같다. 경험은 야전에서 이미 받았다.
@@ -319,20 +439,30 @@ export function advanceWeek(
     startReturn(exp, marchedWeeks(exp, content));
     if (exp.phase === "done") return ok(next);
   }
+  // 주가 흐르려면 다른 원정의 전투와 점령 선택이 끝나 있어야 한다.
+  if (others.some((e) => e.phase === "conquest")) return fail("conquestPending");
+  if (others.some((e) => battlePending(e))) return fail("battlePending");
 
   if (choice === "confirmScout") {
     if (exp.phase === "siege") return fail("siegeNoScout");
     if (exp.phase !== "battle") return fail("notArrived");
     if (exp.targetKind !== "kingdom") return fail("confirmNotKingdom");
     // 한 주를 쓰고 그 주 끝에 사진을 찍는다. 그래야 같은 주의 원정 낡음(3주마다)을 맞지 않는다.
-    // 공물은 정찰비와 그 주 유지비를 함께 낼 수 있어야 한다(Q-011: 모자라면 거부).
-    const weekUpkeep = content.campaign.economy.expeditionPerUnitWeek * exp.units.length;
+    // 공물은 정찰비와 그 주 유지비(모든 원정)를 함께 낼 수 있어야 한다(Q-011: 모자라면 거부).
+    const perUnitWeek = content.campaign.economy.expeditionPerUnitWeek;
+    const weekUpkeep = openExpeditions(next).reduce((a, e) => a + perUnitWeek * e.units.length, 0);
     if (next.tribute < content.campaign.intel.confirm.cost + weekUpkeep) {
       return fail("notEnoughTribute");
     }
-    next.expedition!.phase = "confirm";
+    exp.phase = "confirm";
+    const order = openExpeditions(next).map((e) => e.targetId);
     next = passWeek(next, content);
-    next.expedition!.phase = "battle";
+    for (const id of order) {
+      const e = findOpen(next, id);
+      if (e === undefined) continue;
+      if (id === exp.targetId) e.phase = "battle";
+      else tickPhase(next, e, content);
+    }
     const scouted = confirmScout(next, exp.targetId, content);
     if (!scouted.ok) return scouted;
     return ok(scouted.state);
@@ -340,31 +470,18 @@ export function advanceWeek(
 
   if (exp.phase === "battle" || siegePending(exp)) return fail("battlePending");
 
+  const order = openExpeditions(next).map((e) => e.targetId);
   next = passWeek(next, content);
-  const e = next.expedition!;
-  e.weeksLeftInPhase -= 1;
-  if (e.weeksLeftInPhase <= 0) {
-    if (e.phase === "gather") {
-      e.phase = "march";
-      e.weeksLeftInPhase = pathWeeks(e.path, content);
-    } else if (e.phase === "march") {
-      e.phase = "battle";
-      e.weeksLeftInPhase = 0;
-    } else if (e.phase === "return") {
-      e.phase = "done";
-      e.weeksLeftInPhase = 0;
-      // 공성 편성은 야전에서 이탈한 부대가 빠져 있다. 돌아오면 빈 칸을 다시 채우고,
-      // 남은 이탈 부대는 예비대 상한까지 예비대로 돌린다.
-      refillFormation(next, content);
-      const f = next.player.formation;
-      const placed = new Set([...Object.values(f.cells), ...f.reserves]);
-      for (const id of e.siege?.playerOut ?? []) {
-        if (f.reserves.length >= content.balance.substitution.maxReserves) break;
-        if (!placed.has(id) && garrisonOf(next, id) === undefined) f.reserves.push(id);
-      }
-    }
+  for (const id of order) {
+    const e = findOpen(next, id);
+    if (e !== undefined) tickPhase(next, e, content);
   }
   return ok(next);
+}
+
+/** 그 대상의 끝나지 않은 원정. passWeek가 endSeason으로 상태를 새로 만들므로 대상으로 다시 찾는다. */
+function findOpen(state: GameState, targetId: string): Expedition | undefined {
+  return openExpeditions(state).find((e) => e.targetId === targetId);
 }
 
 /** 장군 8능력과 통솔을 그대로 넘긴다(데이터 명세 9.1). ability는 표시용 장군 능력이다. */
@@ -444,7 +561,8 @@ function dungeonUnitId(dungeonId: string, cell: CellId): string {
 /**
  * 배치 화면의 결과를 받아들인다(2단계 T22). 도착해 전투를 기다릴 때만 된다.
  * 칸 11개와 예비대는 모두 이 원정에 나온 부대(출전 + 예비) 안에서 고른다.
- * 플레이어 편성과 원정의 출전·예비 목록을 함께 바꾼다(전투 뒤 연대가 이 목록을 따른다).
+ * 원정 편성과 출전·예비 목록을 함께 바꾼다(전투 뒤 연대가 이 목록을 따른다).
+ * 원정이 둘이면 전투를 기다리는 원정 중 선포 순서가 앞선 것(battleExpedition)이다.
  */
 export function setExpeditionFormation(
   state: GameState,
@@ -452,8 +570,8 @@ export function setExpeditionFormation(
   reserves: readonly string[],
   content: Content,
 ): Result<GameState> {
-  const exp = state.expedition;
-  if (exp === null || !battlePending(exp)) {
+  const exp = battleExpedition(state);
+  if (exp === undefined) {
     return fail("notArrived");
   }
   const fielded = Object.values(cells).filter((id): id is string => id !== undefined);
@@ -471,8 +589,8 @@ export function setExpeditionFormation(
   }
 
   const next = clone(state);
-  next.player.formation = { cells: { ...cells }, reserves: [...reserves] };
-  const e = next.expedition!;
+  const e = battleExpedition(next)!;
+  e.formation = { cells: { ...cells }, reserves: [...reserves] };
   e.units = fielded;
   e.reserves = [...reserves];
   return ok(next);
@@ -517,16 +635,17 @@ export function startExpeditionBattle(
   content: Content,
   opts: { recordEvents?: boolean } = {},
 ): BattleSession {
-  const exp = state.expedition;
-  if (exp === null || !battlePending(exp)) {
+  const exp = battleExpedition(state);
+  if (exp === undefined) {
     throw new Error("no expedition waiting for battle");
   }
+  const tag = expeditionTag(state, exp);
   // 등급 오라(3단계 T28): 플레이어 부대만 시작 사기 보정을 받는다.
   const a = withRankBonus(
     armyFrom(
       state.player.units,
       state.player.generals,
-      state.player.formation,
+      exp.formation,
       new Set(exp.units),
       exp.reserves,
       content,
@@ -545,7 +664,7 @@ export function startExpeditionBattle(
       content,
     );
     const input: BattleInput = { a: defender, b: a, siege: siegeOptions(exp.targetId, content) };
-    const rng = createRng(state.rngState).fork(`siege:${c.year}.${c.season}.${c.week}`);
+    const rng = createRng(state.rngState).fork(`siege:${c.year}.${c.season}.${c.week}${tag}`);
     return startBattle(
       opts.recordEvents === false ? { ...input, recordEvents: false } : input,
       content,
@@ -569,7 +688,7 @@ export function startExpeditionBattle(
       bossUnitId: dungeonUnitId(def.id, def.army.bossCell as CellId),
     };
   }
-  const rng = createRng(state.rngState).fork(`battle:${c.year}.${c.season}.${c.week}`);
+  const rng = createRng(state.rngState).fork(`battle:${c.year}.${c.season}.${c.week}${tag}`);
   // 세월 넘기기(T23)는 이벤트를 기록하지 않는다. 결과는 같다.
   return startBattle(
     opts.recordEvents === false ? { a, b, recordEvents: false } : { a, b },
@@ -628,7 +747,7 @@ function siegeFormation(
   const sortie = new Set(exp.units);
   const cells: Partial<Record<CellId, string>> = {};
   const empty: CellId[] = [];
-  for (const [cell, id] of Object.entries(state.player.formation.cells) as [CellId, string][]) {
+  for (const [cell, id] of Object.entries(exp.formation.cells) as [CellId, string][]) {
     if (!sortie.has(id)) continue;
     if (out.has(id)) empty.push(cell);
     else cells[cell] = id;
@@ -661,8 +780,12 @@ function siegeFormation(
  * - 왕국은 이탈하지 않은 부대로 지난 전술의 편성 규칙을 다시 돌린다. 11개가 안 되면 칸을 비운다.
  * - 플레이어는 이탈한 부대를 빼고 예비대로 빈 칸을 채운다.
  */
-function prepareSiege(state: GameState, result: BattleResult, content: Content): void {
-  const exp = state.expedition!;
+function prepareSiege(
+  state: GameState,
+  exp: Expedition,
+  result: BattleResult,
+  content: Content,
+): void {
   const k = state.kingdoms[exp.targetId]!;
   const kingdomOut = new Set(result.outUnits.b);
   const playerOut = new Set(result.outUnits.a);
@@ -677,7 +800,7 @@ function prepareSiege(state: GameState, result: BattleResult, content: Content):
     { allowShort: true },
   );
   const formation = siegeFormation(state, exp, playerOut, content);
-  state.player.formation = formation;
+  exp.formation = formation;
   const members = new Set([...exp.units, ...exp.reserves]);
   exp.siege = {
     field: { won: true, reason: result.reason },
@@ -704,12 +827,13 @@ export function resolveExpeditionBattle(
   result: BattleResult,
   content: Content,
 ): Result<GameState> {
-  const exp0 = state.expedition;
-  if (exp0 === null || !battlePending(exp0)) {
+  const exp0 = battleExpedition(state);
+  if (exp0 === undefined) {
     return fail("noBattle");
   }
+  const tag = expeditionTag(state, exp0);
   const next = clone(state);
-  const exp = next.expedition!;
+  const exp = battleExpedition(next)!;
   const siege = exp.phase === "siege";
   const side = playerSide(exp);
   const won = result.winner === side;
@@ -789,7 +913,7 @@ export function resolveExpeditionBattle(
       before,
       content,
       createRng(next.rngState).fork(
-        `${siege ? "awakenSiege" : "awaken"}:${c.year}.${c.season}.${c.week}`,
+        `${siege ? "awakenSiege" : "awaken"}:${c.year}.${c.season}.${c.week}${tag}`,
       ),
     );
     assignPortraits(next, content);
@@ -798,7 +922,7 @@ export function resolveExpeditionBattle(
   if (!siege) {
     next.battleHistory.push({
       kingdomId: exp.targetId,
-      tactic: classifyTactic(next.player.formation, content),
+      tactic: classifyTactic(exp.formation, content),
       won,
       when: { ...next.clock },
     });
@@ -806,7 +930,7 @@ export function resolveExpeditionBattle(
   }
 
   if (toSiege) {
-    prepareSiege(next, result, content);
+    prepareSiege(next, exp, result, content);
     return ok(next);
   }
   exp.result = { won, reason: result.reason };

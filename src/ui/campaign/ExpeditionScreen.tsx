@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { t } from "@content/text";
-import { siegePending } from "@game/expedition";
+import { battleExpedition, siegePending } from "@game/expedition";
 import { detectChance } from "@game/intel";
 import { canSiege } from "@game/levels";
 import type { Expedition, GameState } from "@game/types";
@@ -146,11 +146,12 @@ function Sortie({ game, exp }: { game: GameState; exp: Expedition }) {
 }
 
 /** 야전 승리 뒤: 공성으로 가거나 배상받고 회군한다. 공성 주가 되면 배치로 간다(T31). */
-function SiegeActions({ exp }: { exp: Expedition }) {
+function SiegeActions({ exp, game }: { exp: Expedition; game: GameState }) {
   const advance = useCampaignStore((s) => s.advance);
   const setScreen = useCampaignStore((s) => s.setScreen);
   const def = campaignContent().kingdoms.find((k) => k.id === exp.targetId);
-  const pending = siegePending(exp);
+  // 원정이 둘이면 전투는 선포 순서대로 치른다(5단계 T52).
+  const pending = siegePending(exp) && battleExpedition(game) === exp;
   return (
     <div className="exp-actions">
       <span className="gold small">
@@ -171,7 +172,7 @@ function SiegeActions({ exp }: { exp: Expedition }) {
           type="button"
           autoFocus
           onClick={() => {
-            advance("continue");
+            advance("continue", exp.targetId);
           }}
         >
           {t("ui.exp.toSiege")}
@@ -180,7 +181,7 @@ function SiegeActions({ exp }: { exp: Expedition }) {
       <button
         type="button"
         onClick={() => {
-          advance("retreat");
+          advance("retreat", exp.targetId);
         }}
       >
         {t("ui.exp.reparations", { n: def?.production ?? 0 })}
@@ -201,7 +202,7 @@ function Actions({ exp, game }: { exp: Expedition; game: GameState }) {
   const content = campaignContent();
   const spec = content.campaign.intel.confirm;
 
-  if (exp.phase === "siege") return <SiegeActions exp={exp} />;
+  if (exp.phase === "siege") return <SiegeActions exp={exp} game={game} />;
   if (exp.phase === "conquest") return <ConquestCards exp={exp} game={game} />;
 
   if (exp.phase === "done") {
@@ -228,6 +229,15 @@ function Actions({ exp, game }: { exp: Expedition; game: GameState }) {
   }
 
   const arrived = exp.phase === "battle";
+  // 같은 주에 둘이 닿았으면 선포 순서가 앞선 원정의 전투부터(5단계 T52).
+  const first = battleExpedition(game);
+  if (arrived && first !== undefined && first !== exp) {
+    return (
+      <div className="exp-actions small dim">
+        {t("ui.exp.otherFirst", { target: placeName(first.targetId) })}
+      </div>
+    );
+  }
   if (confirming) {
     return (
       <div className="confirm-box small">
@@ -242,7 +252,7 @@ function Actions({ exp, game }: { exp: Expedition; game: GameState }) {
             type="button"
             autoFocus
             onClick={() => {
-              advance("confirmScout");
+              advance("confirmScout", exp.targetId);
               setConfirming(false);
             }}
           >
@@ -267,7 +277,7 @@ function Actions({ exp, game }: { exp: Expedition; game: GameState }) {
           type="button"
           autoFocus
           onClick={() => {
-            advance("continue");
+            advance("continue", exp.targetId);
           }}
         >
           {t("ui.exp.continue")}
@@ -298,7 +308,7 @@ function Actions({ exp, game }: { exp: Expedition; game: GameState }) {
         <button
           type="button"
           onClick={() => {
-            advance("retreat");
+            advance("retreat", exp.targetId);
           }}
         >
           {t("ui.exp.retreat")}
@@ -309,9 +319,14 @@ function Actions({ exp, game }: { exp: Expedition; game: GameState }) {
 }
 
 export function ExpeditionScreen({ game }: { game: GameState }) {
-  const exp = game.expedition;
+  const [picked, setPicked] = useState<string | null>(null);
   const content = campaignContent();
-  if (exp === null) {
+  // 원정이 둘이면(5단계 T52) 고른 원정, 없으면 전투를 기다리는 원정, 그다음 선포 순서의 첫째를 본다.
+  const exp =
+    game.expeditions.find((e) => e.targetId === picked) ??
+    battleExpedition(game) ??
+    game.expeditions[0];
+  if (exp === undefined) {
     return (
       <Win title={t("ui.exp.title")}>
         <div className="small dim">{t("ui.exp.none")}</div>
@@ -320,6 +335,24 @@ export function ExpeditionScreen({ game }: { game: GameState }) {
   }
   return (
     <div className="expedition">
+      {game.expeditions.length > 1 && (
+        <div className="exp-fronts" role="tablist">
+          {game.expeditions.map((e) => (
+            <button
+              key={e.targetId}
+              type="button"
+              role="tab"
+              aria-selected={e === exp}
+              className={e === exp ? "selected" : undefined}
+              onClick={() => {
+                setPicked(e.targetId);
+              }}
+            >
+              {t("ui.exp.front", { target: placeName(e.targetId), phase: t(`phase.${e.phase}`) })}
+            </button>
+          ))}
+        </div>
+      )}
       <Win
         title={`${t("ui.exp.title")} · ${placeName(exp.targetId)}`}
         sub={

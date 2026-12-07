@@ -190,9 +190,10 @@ export function familyAfterBattle(
   opts: AutoFamilyOptions,
   content: Content,
 ): GameState {
-  const exp = state.expedition;
+  // 세월 넘기기는 전선 하나만 쓰므로 방금 싸운 원정은 목록의 첫째다.
+  const exp = state.expeditions[0];
   const hostages = opts.family === "hostage40" || opts.family === "hostage85";
-  if (!hostages || exp === null || exp.targetKind !== "kingdom") return state;
+  if (!hostages || exp === undefined || exp.targetKind !== "kingdom") return state;
   return takeHostages(state, [exp.targetId], content);
 }
 

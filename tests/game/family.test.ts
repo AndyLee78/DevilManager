@@ -60,9 +60,9 @@ function withFamily(s: GameState, ...members: FamilyMember[]): GameState {
 /** 계절 끝 가문 처리만 한 번. */
 function settle(s: GameState, away = false): GameState {
   const next = structuredClone(s);
-  if (away) next.expedition = {} as Expedition;
+  if (away) next.expeditions = [{} as Expedition];
   settleFamily(next, content, nextClock(next.clock));
-  if (away) next.expedition = null;
+  if (away) next.expeditions = [];
   return next;
 }
 
@@ -282,7 +282,8 @@ describe("오라가 닿는 계산 지점 (작업 지시서 T41)", () => {
     const id = Object.keys(g.kingdoms).find((k) => isAdjacent(g, k, content))!;
     const cells = Object.values(g.player.formation.cells) as string[];
     let cur = must(declareExpedition(g, { kind: "kingdom", id }, cells, [], content));
-    while (cur.expedition!.phase !== "battle") cur = must(advanceWeek(cur, "continue", content));
+    while (cur.expeditions[0]!.phase !== "battle")
+      cur = must(advanceWeek(cur, "continue", content));
     return cur;
   }
 
@@ -309,7 +310,7 @@ describe("오라가 닿는 계산 지점 (작업 지시서 T41)", () => {
     };
     const delta = (s: GameState) => {
       const cur = toBattle(s);
-      const id = cur.expedition!.units[0]!;
+      const id = cur.expeditions[0]!.units[0]!;
       const before = cur.player.units.find((u) => u.id === id)!.cohesion;
       const after = must(resolveExpeditionBattle(cur, won, content));
       return after.player.units.find((u) => u.id === id)!.cohesion - before;

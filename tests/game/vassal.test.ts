@@ -478,8 +478,8 @@ describe("잔당 (작업 지시서 T33)", () => {
     const id = remnantId("edel");
     const cells = Object.values(s.player.formation.cells) as string[];
     s = must(declareExpedition(s, { kind: "dungeon", id }, cells, [], content));
-    expect(s.expedition!.path.at(-1)).toBe("edel");
-    while (s.expedition!.phase !== "battle") s = must(advanceWeek(s, "continue", content));
+    expect(s.expeditions[0]!.path.at(-1)).toBe("edel");
+    while (s.expeditions[0]!.phase !== "battle") s = must(advanceWeek(s, "continue", content));
     const xp = s.lord.xp;
     s = must(resolveExpeditionBattle(s, fake("a"), content));
     expect(s.territories.edel!.remnantDungeonId).toBeUndefined();
@@ -493,8 +493,13 @@ describe("잔당 (작업 지시서 T33)", () => {
     const s = ruined();
     let born = 0;
     for (let y = 1; y <= 2000; y += 1) {
-      const c = structuredClone(s);
-      c.clock = { year: y, season: 0, week: 0 };
+      // rollRemnants는 영지와 던전만 바꾼다. 12국 상태를 통째로 2000번 복사하면 느려서 그 둘만 복사한다.
+      const c: GameState = {
+        ...s,
+        territories: structuredClone(s.territories),
+        dungeons: { ...s.dungeons },
+        clock: { year: y, season: 0, week: 0 },
+      };
       if (rollRemnants(c, content).length > 0) born += 1;
     }
     // 0.5% × 2000 = 10 언저리. 넓게 본다(정확한 비율은 통계 테스트의 몫이 아니다).

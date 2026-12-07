@@ -3,7 +3,14 @@ import { t } from "@content/text";
 import { awayOnExpedition } from "@game/expeditionRoster";
 import { territoryIncome } from "@game/territory";
 import type { GameState, TerritoryState } from "@game/types";
-import { garrisonGauge, garrisonOf, kingdomGauge, unrestOutlook } from "@game/vassal";
+import {
+  garrisonGauge,
+  garrisonOf,
+  kingdomGauge,
+  unrestOutlook,
+  vassalTaxRate,
+} from "@game/vassal";
+import { canHarshTax } from "@game/levels";
 import { Win } from "@ui/theme/Win";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 import { HostageOffer } from "./FamilyPanels";
@@ -68,6 +75,40 @@ function GarrisonPicker({ kingdomId, game }: { kingdomId: string; game: GameStat
   );
 }
 
+/** 속국 세율(5단계 T52 가혹 징수). 기본 세율 위 값은 상급 악마부터 고른다. */
+function TaxPicker({ kingdomId, game }: { kingdomId: string; game: GameState }) {
+  const content = campaignContent();
+  const setTax = useCampaignStore((s) => s.setVassalTax);
+  const c = content.campaign.conquest;
+  const now = vassalTaxRate(game, kingdomId, content);
+  const open = canHarshTax(game, content);
+  return (
+    <div className="tax-panel small">
+      {t("ui.terr.tax")}{" "}
+      {[c.vassalTax, ...c.harshTax.rates].map((rate) => (
+        <button
+          key={rate}
+          type="button"
+          className={rate === now ? "selected" : undefined}
+          aria-pressed={rate === now}
+          disabled={rate > c.vassalTax && !open}
+          onClick={() => {
+            setTax(kingdomId, rate);
+          }}
+        >
+          {t("ui.terr.taxRate", { n: Math.round(rate * 100) })}
+        </button>
+      ))}
+      <div className="tiny dim">
+        {t(open ? "ui.terr.taxNote" : "ui.terr.taxLocked", {
+          n: c.harshTax.unrest,
+          rank: t(`rank.${c.harshTax.rank}`),
+        })}
+      </div>
+    </div>
+  );
+}
+
 function VassalDetail({ tr, game }: { tr: TerritoryState; game: GameState }) {
   const content = campaignContent();
   const u = content.campaign.unrest;
@@ -99,6 +140,7 @@ function VassalDetail({ tr, game }: { tr: TerritoryState; game: GameState }) {
           </tr>
         </tbody>
       </table>
+      <TaxPicker kingdomId={tr.kingdomId} game={game} />
       <HostageOffer game={game} kingdomId={tr.kingdomId} />
       <div className="tiny dim">
         {t("ui.terr.chanceNote", {

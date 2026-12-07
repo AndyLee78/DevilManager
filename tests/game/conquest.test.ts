@@ -62,11 +62,11 @@ function atConquest(seed = 3, tweak?: (s: GameState) => GameState): GameState {
       content,
     ),
   );
-  while (s.expedition!.phase !== "battle") s = must(advanceWeek(s, "continue", content));
+  while (s.expeditions[0]!.phase !== "battle") s = must(advanceWeek(s, "continue", content));
   s = must(resolveExpeditionBattle(s, fake("a"), content));
   s = must(advanceWeek(s, "continue", content));
   s = must(resolveExpeditionBattle(s, fake("b"), content));
-  expect(s.expedition!.phase).toBe("conquest");
+  expect(s.expeditions[0]!.phase).toBe("conquest");
   return s;
 }
 
@@ -152,7 +152,7 @@ describe("점령 처리 (작업 지시서 T32)", () => {
     expect(territoryIncome(s, content)).toEqual([[TARGET, def.production]]);
     expect(s.intel[TARGET]!.level).toBe(4);
     expect(s.lord.xp).toBe(base.lord.xp + content.campaign.xp.conquest[def.size]);
-    expect(["return", "done"]).toContain(s.expedition!.phase);
+    expect(["return", "done"]).toContain(s.expeditions[0]!.phase);
     // 게임 rng는 그대로다(장군 운명은 갈라 쓴다).
     expect(s.rngState).toEqual(base.rngState);
   });
@@ -262,7 +262,7 @@ describe("영지 이후 (작업 지시서 T32)", () => {
       def.production,
     );
     let s = ruined;
-    while (s.expedition !== null && s.expedition.phase !== "done") {
+    while (s.expeditions.some((e) => e.phase !== "done")) {
       s = must(advanceWeek(s, "continue", content));
     }
     const before = seasonForecast(s, content).endBalance;
@@ -277,7 +277,7 @@ describe("영지 이후 (작업 지시서 T32)", () => {
     // 같은 계절 첫머리에 보낸 정찰대가 멸망 뒤에 도착하는 상황. 발각으로 두어 편성 다시 짜기를 부른다.
     s.pendingScouts = [{ kingdomId: TARGET, kind: "scout", arriveWeek: 0, detected: true }];
     let next = s;
-    while (next.expedition !== null && next.expedition.phase !== "done") {
+    while (next.expeditions.some((e) => e.phase !== "done")) {
       next = must(advanceWeek(next, "continue", content));
     }
     const after = endSeason(next, content);
@@ -349,7 +349,7 @@ describe("영지 이후 (작업 지시서 T32)", () => {
 
   it("세월 넘기기가 점령 선택에서 멈추지 않는다", () => {
     const s = autoRun(atConquest(), 1, "idle", content).state;
-    expect(s.expedition?.phase ?? "done").not.toBe("conquest");
+    expect(s.expeditions[0]?.phase ?? "done").not.toBe("conquest");
   });
 });
 
@@ -382,7 +382,7 @@ describe("점령 선택의 계절 순수입 예상 (작업 지시서 T34)", () =
         expect(forecast).toBeDefined();
         let s = must(conquer(base, choice, content));
         const after = s.clock;
-        while (s.expedition !== null && s.expedition.phase !== "done") {
+        while (s.expeditions.some((e) => e.phase !== "done")) {
           s = must(advanceWeek(s, "continue", content));
         }
         const settled = () =>

@@ -707,6 +707,30 @@
   color: var(--gold);
 }
 
+/* 속국 세율(5단계 T52 가혹 징수). */
+.tax-panel {
+  margin-top: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.tax-panel .tiny {
+  flex-basis: 100%;
+}
+.tax-panel button.selected,
+.exp-fronts button.selected {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+/* 2개 전선(5단계 T52): 원정 화면 위의 전선 고르기. */
+.exp-fronts {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 6px;
+}
+
 /* 속국 불만과 주둔(3단계 T33). */
 .garrison-panel {
   margin-top: 6px;

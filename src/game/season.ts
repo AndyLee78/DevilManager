@@ -3,7 +3,7 @@ import type { StatId } from "@engine/battle/types";
 import { createRng } from "@engine/rng";
 import { arriveScouts, decayReport, sendScout, type ScoutMode } from "./intel";
 import { kingdomContext, seasonTick } from "./kingdomAi";
-import { expeditionMembers } from "./expeditionRoster";
+import { expeditionMembers, openExpeditions } from "./expeditionRoster";
 import { completeConstruction, startConstruction } from "./facilities";
 import { activeGenerals, ageAllGenerals, tickAdaptation } from "./generals";
 import { settleLevels } from "./levels";
@@ -260,8 +260,7 @@ export function endSeason(state: GameState, content: Content): GameState {
   }
   // 2-1. 장군 적응(3단계 T29). 원정 중에 흐른 주는 passWeek가 이미 셌다. 남은 주를 센다.
   {
-    const exp = next.expedition;
-    const away = new Set(exp !== null && exp.phase !== "done" ? expeditionMembers(exp) : []);
+    const away = new Set(openExpeditions(next).flatMap(expeditionMembers));
     tickAdaptation(next, weeks - next.clock.week, away, content);
   }
 
@@ -338,18 +337,15 @@ export function endSeason(state: GameState, content: Content): GameState {
     decayReport(next, id, content.campaign.intel.seasonDecay, content);
   }
 
-  // 7. 시계와 결정 수. 원정이 계절을 넘기면 다음 계절 결정이 하나 적다(기획서 4.1절).
+  // 7. 시계와 결정 수. 원정 하나가 계절을 넘기면 다음 계절 결정이 하나 적다(기획서 4.1절).
+  // 원정이 둘이면 둘 다 센다(5단계 T52).
   // 끝난 원정은 그 계절 동안만 결과를 보여 주고, 계절이 끝나면 지운다.
-  if (next.expedition !== null && next.expedition.phase === "done") {
-    next.expedition = null;
-  }
+  next.expeditions = openExpeditions(next);
   // 나가 있는 원정이 없으면 출전 편성의 빈 칸을 채운다. 공성에서 돌아온 편성이 11칸이 안 된 채
   // 저장된 세이브(이 수정 전)도 여기서 낫는다.
-  if (next.expedition === null) refillFormation(next, content);
-  const crossing = next.expedition !== null && next.expedition.phase !== "done";
-  if (crossing) {
-    next.expedition!.crossedSeason = true;
-  }
+  if (next.expeditions.length === 0) refillFormation(next, content);
+  const crossing = next.expeditions.length;
+  for (const e of next.expeditions) e.crossedSeason = true;
   next.clock = nextClock(next.clock);
   // 해마다 봄 계절 턴 시작: 모든 장군 노화와 은퇴(3단계 T29). 게임 rng에서 갈라 쓰고 게임 rng는 그대로다.
   if (next.clock.season === 0) {
@@ -379,7 +375,7 @@ export function endSeason(state: GameState, content: Content): GameState {
   }
   // 시설 완공(3단계 T30): 새 계절 0주에 올라간다.
   completeConstruction(next, content);
-  next.decisionsLeft = content.campaign.season.decisions - (crossing ? 1 : 0);
+  next.decisionsLeft = Math.max(0, content.campaign.season.decisions - crossing);
   next.awayWeeks = {};
 
   // 지난 계절 안에 오지 못한 정찰은 이번 계절 0주에 도착하고, 즉시 계절 낡음을 한 번 받는다.
