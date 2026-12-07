@@ -1212,6 +1212,21 @@
 .family-policy label {
   white-space: nowrap;
 }
+/* 부부의 시간(2026-12-07 개정): 이번 계절 장면은 금 테두리 안에 대사 한 줄과 결과 한 줄. */
+.family-couple-scene {
+  border-left: 2px solid var(--gold);
+  padding: 4px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.family-couple-scene .pill {
+  align-self: flex-start;
+  margin-left: 0;
+}
+.family-couple-line {
+  font-style: italic;
+}
 .family-crest {
   display: inline-block;
   width: 18px;

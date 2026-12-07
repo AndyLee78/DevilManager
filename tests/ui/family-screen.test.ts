@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { loadContent } from "@content/load";
 import { t } from "@content/text";
 import { newGame } from "@game/newGame";
-import type { Child, GameState } from "@game/types";
+import type { Child, FamilyMember, GameState } from "@game/types";
 import { FamilyScreen } from "@ui/campaign/FamilyScreen";
 
 /** 4단계 T46 완료 기준: 아이 화면에 얼굴 초상과 외모 문구가 없다(작업 지시서 4단계 수위 규칙). */
@@ -55,5 +55,89 @@ describe("가문 화면의 아이 (작업 지시서 T46)", () => {
   it("시드 정확값이 화면에 없다", () => {
     expect(html).not.toContain("51.234");
     expect(html).not.toContain("51.2");
+  });
+});
+
+/** 2026-12-07 개정(작업 지시서 M3): 부부 상성과 부부의 시간. 새 게임 군주는 잿불(창성). */
+describe("가문 화면의 부부의 시간 (작업 지시서 M3)", () => {
+  function spouse(id: string, traits: FamilyMember["profile"]["traits"], grudge = false) {
+    const v = 50;
+    const m: FamilyMember = {
+      id,
+      kingdomId: "edel",
+      age: 22,
+      profile: {
+        name: `배우자${id}`,
+        traits,
+        aura: "finance",
+        stats: { hp: v, def: v, thr: v, atk: v, crit: v, mind: v, spd: v, sup: v },
+        lead: v,
+        neg: v,
+      },
+      affinity: 70,
+      joinedBy: grudge ? "hostage" : "courtship",
+      ...(grudge ? { grudge: true } : {}),
+      joinedAt: { year: 0, season: 0, week: 0 },
+      marriedAt: { year: 0, season: 0, week: 0 },
+    };
+    return m;
+  }
+
+  function withSpouses(...ms: FamilyMember[]): GameState {
+    const s = newGame(1, content);
+    s.family = ms;
+    s.children = [];
+    return s;
+  }
+
+  const render = (s: GameState) => renderToStaticMarkup(createElement(FamilyScreen, { game: s }));
+  const pct = (x: number) => String(Math.round(x * 100));
+  const chance = content.campaign.birth.compat.chance;
+
+  it("부부 상성 세 등급과 이유가 보인다", () => {
+    const html = render(
+      withSpouses(
+        spouse("a", ["spear"]),
+        spouse("b", ["fortress"]),
+        spouse("c", ["fortress"], true),
+      ),
+    );
+    expect(html).toContain(t("ui.family.compat"));
+    for (const g of ["high", "mid", "low"] as const)
+      expect(html).toContain(t(`ui.family.compat.${g}`));
+    expect(html).toContain(t("ui.family.compatReason.shared"));
+    expect(html).toContain(t("ui.family.compatReason.grudge"));
+    // 등급별 확률이 단추 옆에 보인다.
+    for (const g of ["high", "mid", "low"] as const) {
+      expect(html).toContain(t("ui.family.coupleTimeNote", { p: pct(chance[g]) }));
+    }
+  });
+
+  it("단추는 혼인한 배우자에게만 있고, 막히면 이유를 보인다", () => {
+    const single = spouse("s", ["fortress"]);
+    delete single.marriedAt;
+    const s = withSpouses(spouse("a", ["fortress"]), single);
+    const html = render(s);
+    expect(html.split(t("ui.family.coupleTime")).length - 1).toBe(1);
+    s.decisionsLeft = 0;
+    expect(render(s)).toContain(t("error.noDecisionsLeft"));
+    s.decisionsLeft = 3;
+    s.family[0]!.affinity = 10;
+    expect(render(s)).toContain(t("error.affinity"));
+  });
+
+  it("이번 계절에 보냈으면 대사 한 줄과 결과 한 줄(아이 이름 또는 소식 없음)", () => {
+    const s = withSpouses(spouse("a", ["spear"]), spouse("b", ["fortress"]));
+    s.children = [child(1, 0)];
+    s.children[0]!.motherId = "a";
+    s.coupleTime = [{ memberId: "a", childId: s.children[0]!.id }, { memberId: "b" }];
+    const html = render(s);
+    expect(html.split(t("ui.family.coupleDone")).length - 1).toBe(2);
+    expect(html).toContain(t("ui.family.coupleLine.high"));
+    expect(html).toContain(t("ui.family.coupleLine.mid"));
+    expect(html).toContain(t("ui.family.coupleBorn", { child: "아이1" }));
+    expect(html).toContain(t("ui.family.coupleNone"));
+    // 보낸 배우자에게는 단추가 없다.
+    expect(html).not.toContain(t("ui.family.coupleTime"));
   });
 });

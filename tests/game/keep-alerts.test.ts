@@ -93,6 +93,20 @@ describe("keepAlerts", () => {
     expect(count(s, "inner", "canMarry")).toBe(1);
   });
 
+  it("내궁: 부부의 시간을 보낼 수 있는 배우자(결정이 남았을 때만, 2026-12-07 개정)", () => {
+    const s = base();
+    const m = s.family[0]!;
+    m.affinity = content.campaign.family.affinityMax;
+    expect(count(s, "inner", "coupleTime")).toBe(0); // 혼인 전
+    m.marriedAt = { ...s.clock };
+    expect(count(s, "inner", "coupleTime")).toBe(1);
+    s.decisionsLeft = 0;
+    expect(count(s, "inner", "coupleTime")).toBe(0);
+    s.decisionsLeft = 2;
+    s.coupleTime = [{ memberId: m.id }];
+    expect(count(s, "inner", "coupleTime")).toBe(0); // 이번 계절에 이미 보냈다
+  });
+
   it("내궁: 방침이 없는 교육기의 아이(자리가 있을 때만)", () => {
     const s = base();
     const age = content.campaign.education.ages[0];
