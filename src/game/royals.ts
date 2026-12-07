@@ -5,6 +5,7 @@ import { createNameBook, personName, type NameBook } from "./names";
 import { isRuined } from "./territory";
 import type {
   FamilyMember,
+  MarketState,
   GameState,
   KingdomState,
   NewsItem,
@@ -79,6 +80,11 @@ export function nameBookOf(state: GameState): NameBook {
   // 세이브 3 → 4 마이그레이션 때는 가문 칸이 아직 없다.
   for (const m of (state.family as FamilyMember[] | undefined) ?? []) book.used.add(m.profile.name);
   for (const c of state.children ?? []) book.used.add(c.name);
+  // 세이브 7 → 8 마이그레이션 전에는 시장 칸이 없다.
+  const market = state.market as MarketState | undefined;
+  for (const l of [...(market?.listings ?? []), ...(market?.disbanded ?? [])]) {
+    book.used.add(l.unit.name);
+  }
   return book;
 }
 

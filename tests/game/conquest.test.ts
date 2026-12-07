@@ -139,6 +139,10 @@ describe("점령 처리 (작업 지시서 T32)", () => {
     const k = s.kingdoms[TARGET]!;
     expect(k.units).toHaveLength(0);
     expect(k.generals).toHaveLength(0);
+    // 해산된 부대는 이적 시장의 해산 부대가 된다(5단계 T53).
+    expect(s.market.disbanded.map((d) => d.unit.id)).toEqual(
+      base.kingdoms[TARGET]!.units.map((u) => u.id),
+    );
     expect(s.lord.threat).toBe(base.lord.threat + c.threat.ruin);
     const loot = def.production * c.ruinLootSeasons;
     expect(s.log.at(-1)).toEqual({ when: s.clock, kind: "conquest.loot", amount: loot });

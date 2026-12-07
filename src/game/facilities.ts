@@ -166,7 +166,8 @@ export function completeConstruction(state: GameState, content: Content): void {
   state.construction = null;
 }
 
-function nextUnitId(units: readonly UnitState[]): string {
+/** 다음 플레이어 부대 id(p-uN). 시장에서 산 부대도 쓴다(T53). */
+export function nextUnitId(units: readonly UnitState[]): string {
   let n = 0;
   for (const u of units) {
     const m = /^p-u(\d+)$/.exec(u.id);

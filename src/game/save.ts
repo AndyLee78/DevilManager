@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { Content } from "@content/schema";
 import {
   cellIdSchema,
+  cultureIdSchema,
   rowSchema,
   statIdSchema,
   tacticIdSchema,
@@ -44,6 +45,14 @@ const unit = z.object({
   drill: drill.nullable(),
   generalId: z.string().optional(),
 });
+const listing = z.object({
+  id: z.string(),
+  kingdomId: z.string(),
+  culture: cultureIdSchema,
+  source: z.enum(["generated", "disbanded"]),
+  unit,
+});
+
 const general = z.object({
   id: z.string(),
   name: z.string(),
@@ -282,6 +291,8 @@ const gameStateSchema = z.object({
   // 가문 생활(T41). 없던 세이브는 축제 꺼짐, 연속 원정 0.
   festival: z.boolean().optional(),
   awaySeasons: z.number().int().min(0).optional(),
+  // 이적 시장(T53).
+  market: z.object({ listings: z.array(listing), disbanded: z.array(listing) }),
   // 진행 안내. 없던 세이브는 아무것도 보지 않은 것으로 본다.
   guide: z.object({ seen: z.array(z.string()), off: z.boolean() }).optional(),
 });

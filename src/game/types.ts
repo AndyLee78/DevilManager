@@ -1,3 +1,4 @@
+import type { CultureId } from "@content/schema";
 import type { CellId, EndReason, Row, StatBlock, TroopId } from "@engine/battle/types";
 
 /** 데이터 명세 8.4, 9.4 게임 상태. 순수 JSON이다(기술 설계서 8절). 3단계 T27까지 쓰는 부분만 둔다. */
@@ -331,7 +332,9 @@ export type LedgerKind =
   | "conquest.loot"
   | "courtship.gift"
   | "family.gift"
-  | "family.festival";
+  | "family.festival"
+  | "market.buy"
+  | "market.sell";
 
 export interface LedgerEntry {
   when: Clock;
@@ -380,8 +383,28 @@ export interface TerritoryState {
   remnantDungeonId?: string;
 }
 
+/**
+ * 이적 시장 매물(5단계 T53, 기획서 12장). 출처 왕국과 문화가 붙는다.
+ * unit은 매물 부대 그대로다(사면 새 id를 받고, 장군은 따라오지 않는다).
+ */
+export interface MarketListing {
+  id: string;
+  kingdomId: string;
+  culture: CultureId;
+  /** generated: 계절마다 새로 만든 매물. disbanded: 멸망으로 해산된 군대. */
+  source: "generated" | "disbanded";
+  unit: UnitState;
+}
+
+export interface MarketState {
+  /** 이번 계절 매물. 계절이 바뀌면 다시 뽑는다. */
+  listings: MarketListing[];
+  /** 멸망으로 해산되어 아직 매물로 나오지 않은 부대. 계절마다 매물 자리에 먼저 나온다. */
+  disbanded: MarketListing[];
+}
+
 export interface GameState {
-  saveVersion: 7;
+  saveVersion: 8;
   seed: number;
   rngState: number[];
   clock: Clock;
@@ -398,6 +421,8 @@ export interface GameState {
    * 끝난(done) 원정은 그 계절 동안 결과를 보여 주고 계절 끝이나 다음 선포에서 지운다.
    */
   expeditions: Expedition[];
+  /** 이적 시장(5단계 T53). */
+  market: MarketState;
   battleHistory: { kingdomId: string; tactic: TacticId; won: boolean; when: Clock }[];
   log: LedgerEntry[];
   /** 이번 계절에 원정으로 나가 있던 주 수(부대 id → 주). 훈련에서 뺀다. 계절이 바뀌면 비운다(T15). */
