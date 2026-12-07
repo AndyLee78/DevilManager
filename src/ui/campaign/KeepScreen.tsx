@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { t } from "@content/text";
+import { currentGoal, guideSpeaker, guideSpeakerGeneral, guideState, nextGuide } from "@game/guide";
+import { keepAlerts, type KeepAlert } from "@game/keepAlerts";
 import { keepView } from "@game/keepView";
 import type { GameState } from "@game/types";
 import { KEEP_H, KEEP_W, bakeKeep } from "@render/art/keep";
 import type { Raster } from "@render/art/raster";
+import { Portrait } from "@ui/theme/Portrait";
 import { MenuItem } from "@ui/theme/Win";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 import { EndSeason } from "./HqScreen";
@@ -48,8 +51,45 @@ function KeepCanvas({ game }: { game: GameState }) {
   );
 }
 
+/**
+ * 왼쪽 인물(K3): 안내를 켜 두면 진행 안내의 가신이 서서 지금 목표를 말한다.
+ * 안내를 껐으면 군단의 대표 장군(초상이 있는 현역 중 통솔이 가장 높은 이)이 말없이 선다.
+ */
+function KeepSpeaker({ game }: { game: GameState }) {
+  const content = campaignContent();
+  const off = guideState(game).off;
+  let general;
+  if (off) {
+    general = game.player.generals
+      .filter((g) => !g.retired && g.portraitId !== undefined)
+      .sort((a, b) => b.lead - a.lead || a.id.localeCompare(b.id))[0];
+  } else {
+    const id = nextGuide(game, "hq", content);
+    general = guideSpeakerGeneral(game, id === undefined ? "back" : guideSpeaker(id));
+  }
+  if (general === undefined) return null;
+  const goal = currentGoal(game, content);
+  return (
+    <div className="keep-speaker">
+      {!off && (
+        <div className="keep-bubble small" role="status">
+          {t(goal.key, goal.params)}
+        </div>
+      )}
+      <Portrait id={general.portraitId} size="lg" />
+      <div className="keep-speaker-name tiny">{general.name}</div>
+    </div>
+  );
+}
+
+/** 장소 표지의 할 일 표시: 홍색 점. 무엇인지는 읽기용 이름과 말풍선 도움말에 적는다. */
+function alertText(alerts: readonly KeepAlert[]): string {
+  return alerts.map((a) => t(`keep.alert.${a.reason}`, { n: a.count })).join(" · ");
+}
+
 export function KeepScreen({ game }: { game: GameState }) {
   const places = campaignContent().keep.places;
+  const alerts = keepAlerts(game, campaignContent());
   const setScreen = useCampaignStore((s) => s.setScreen);
   const [open, setOpen] = useState<string | null>(null);
   const refs = useRef(new Map<string, HTMLButtonElement>());
@@ -107,9 +147,12 @@ export function KeepScreen({ game }: { game: GameState }) {
     <div className="keep" onKeyDown={onKey}>
       <div className="keep-stage" role="group" aria-label={t("ui.keep.title")}>
         <KeepCanvas game={game} />
+        <KeepSpeaker game={game} />
         {places.map((p, i) => {
           const only = p.screens.length === 1 ? p.screens[0] : undefined;
           const names = p.screens.map((s) => t(`ui.camp.nav.${s}`)).join(" · ");
+          const mine = alerts.filter((a) => a.place === p.id);
+          const todo = alertText(mine);
           return (
             <div
               key={p.id}
@@ -126,8 +169,8 @@ export function KeepScreen({ game }: { game: GameState }) {
                 }}
                 aria-haspopup={only === undefined ? "menu" : undefined}
                 aria-expanded={only === undefined ? open === p.id : undefined}
-                title={names}
-                aria-label={`${t(`keep.${p.id}`)} (${names})`}
+                title={todo === "" ? names : `${names} — ${todo}`}
+                aria-label={`${t(`keep.${p.id}`)} (${names})${todo === "" ? "" : ` · ${todo}`}`}
                 onClick={() => {
                   if (only !== undefined) setScreen(only);
                   else setOpen(open === p.id ? null : p.id);
@@ -136,6 +179,7 @@ export function KeepScreen({ game }: { game: GameState }) {
                 <span className="keep-num">{i + 1}</span>
                 <span className="keep-name">{t(`keep.${p.id}`)}</span>
                 <span className="keep-sub tiny">{names}</span>
+                {mine.length > 0 && <span className="keep-alert" aria-hidden="true" />}
               </button>
               {open === p.id && (
                 <div className="keep-menu menu" role="menu" ref={menuRef}>

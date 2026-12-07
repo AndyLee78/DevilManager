@@ -32,6 +32,33 @@ describe("거점 장소 (keep.json)", () => {
   });
 });
 
+describe("가신과 할 일 (K3)", () => {
+  it("안내를 켜 두면 가신과 지금 목표 말풍선, 껐으면 말풍선 없이 대표 장군", () => {
+    const s = newGame(1, content);
+    delete s.prologue;
+    const on = renderToStaticMarkup(createElement(KeepScreen, { game: s }));
+    expect(on).toContain("keep-speaker");
+    expect(on).toContain("keep-bubble");
+    s.guide = { seen: [], off: true };
+    const off = renderToStaticMarkup(createElement(KeepScreen, { game: s }));
+    expect(off).toContain("keep-speaker");
+    expect(off).not.toContain("keep-bubble");
+  });
+
+  it("할 일이 있는 장소에만 홍색 점, 읽기용 이름에 무엇인지 적는다", () => {
+    const s = newGame(1, content);
+    s.decisionsLeft = 2;
+    const html = renderToStaticMarkup(createElement(KeepScreen, { game: s }));
+    expect(html).toContain("keep-alert");
+    expect(html).toContain(t("keep.alert.decisions", { n: 2 }));
+    s.decisionsLeft = 0;
+    s.news = [];
+    for (const u of s.player.units) u.drill = "front";
+    const none = renderToStaticMarkup(createElement(KeepScreen, { game: s }));
+    expect(none).not.toContain(t("keep.alert.decisions", { n: 2 }));
+  });
+});
+
 describe("방향키 이동", () => {
   const pts = [
     { id: "c", x: 50, y: 50 },
