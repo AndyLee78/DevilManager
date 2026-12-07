@@ -98,6 +98,8 @@ describe("세이브 6 → 7 (작업 지시서 T52)", () => {
   it("옮긴 원정을 이어 가면 6의 코드와 같은 결과다(야전·공성·속국·회군)", () => {
     const want = JSON.parse(read("v6-expedition.next")) as Raw;
     const got = JSON.parse(serializeGame(finish(loaded))) as Raw;
+    // 야전에서 이탈한 왕국 부대의 충원 대기(5단계 T55)는 6의 코드에 없던 칸이다.
+    for (const k of Object.values(got.kingdoms as Record<string, Raw>)) delete k.routed;
     const old = want.expedition as Raw;
     expect(old.phase).toBe("done");
     expect(old.siege).toBeDefined();

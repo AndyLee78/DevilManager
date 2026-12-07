@@ -272,6 +272,8 @@ export const campaignSchema = z.strictObject({
     facilities: z.record(kingdomSizeIdSchema, z.number().int()),
     /** 기획서 7.2절: 충원한 비율만큼 연대가 이 값 쪽으로 끌린다. */
     recruitCohesion: z.number(),
+    /** 5단계 T55(Q-012): 패주 부대 하나의 충원 비율. 연대가 recruitCohesion 쪽으로 이만큼 끌린다. */
+    recruitPull: z.number().min(0).max(1),
   }),
   /** 기획서 9장 시작 로스터. */
   start: z.strictObject({

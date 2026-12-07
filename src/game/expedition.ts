@@ -821,7 +821,7 @@ function prepareSiege(
  * - 야전 승리: 경험. 흉마귀는 배상받고 회군, 악마 이상은 공성 준비(배상은 공성을 포기할 때).
  * - 공성 승리: 점령 선택을 기다린다(conquest, T32). 공성 패배: 회군. battleHistory에는 야전만 남긴다.
  *
- * TODO(Q-012): 패주한 왕국 부대의 충원 비율(KingdomCtx.routed)은 기획이 정해질 때까지 반영하지 않는다.
+ * 야전에서 이탈한 왕국 부대는 충원 대기(KingdomState.routed)에 오른다(5단계 T55, Q-012).
  * 장군 사망과 각성은 3단계 T29부터 반영한다.
  */
 export function resolveExpeditionBattle(
@@ -868,6 +868,13 @@ export function resolveExpeditionBattle(
       routed,
       content,
     );
+    // 충원(T55, Q-012): 야전에서 이탈한 왕국 부대. 계절 끝 왕국 처리가 충원한다.
+    if (!siege) {
+      const out = result.outUnits[side === "a" ? "b" : "a"].filter(
+        (id) => k.units.some((u) => u.id === id) && !(k.routed ?? []).includes(id),
+      );
+      if (out.length > 0) k.routed = [...(k.routed ?? []), ...out];
+    }
     if (won && !siege) {
       const def = content.kingdoms.find((d) => d.id === exp.targetId)!;
       gainXp(next, content.campaign.xp.fieldWin[def.size]);
