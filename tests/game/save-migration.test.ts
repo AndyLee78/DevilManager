@@ -64,7 +64,7 @@ function pick(s: GameState) {
 
 describe("세이브 1 → 2 (작업 지시서 T27)", () => {
   it("현재 버전은 12다(공주 초상). 1에서 올릴 때 2~11을 거친다", () => {
-    expect(CURRENT_SAVE_VERSION).toBe(12);
+    expect(CURRENT_SAVE_VERSION).toBe(13);
   });
 
   for (const name of SAVES) {

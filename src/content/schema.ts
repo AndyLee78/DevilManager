@@ -430,9 +430,10 @@ export const campaignSchema = z.strictObject({
   }),
   /**
    * 출생과 시드(4단계 T43, 기획서 16장·16.2절).
-   * bands: 그해 친밀 하한별 출생 확률과 관계 품질 범위(하한 오름차순, 첫 하한 미만은 판정하지 않는다).
+   * bands: 친밀 하한별 관계 품질 범위(하한 오름차순, 첫 하한 미만은 부부의 시간을 쓸 수 없다).
+   * 출생 확률은 compat(부부 상성)이 정한다(2026-12-07 개정).
    * grudgeQuality: 원한이 남은 배우자의 관계 품질. 제외: 배우자 spouseMaxAge 이상, 아이 maxChildren,
-   * 지난해 출생, 아이 정원(childrenByManor[저택 등급 − 1]) 가득.
+   * recentSeasons 계절 안의 출생, 아이 정원(childrenByManor[저택 등급 − 1]) 가득.
    * 시드 = (군주 + 배우자) / 2 × 혈통 계수 × 관계 품질 × 무작위(roll), 상한 statCap.
    * 혈통 계수: 한쪽 특성이 가리키는 능력 lineageOne, 같은 특성이면 그 능력 lineageBoth(그 특성은 확정 유전).
    */
@@ -441,11 +442,22 @@ export const campaignSchema = z.strictObject({
       .array(
         z.strictObject({
           min: z.number(),
-          chance: z.number(),
           quality: z.tuple([z.number(), z.number()]),
         }),
       )
       .min(1),
+    /**
+     * 부부 상성(2026-12-07 개정, 기획서 16장). 보통(0)에서 시작해 요인을 더한다. 합이 1 이상이면 높음,
+     * -1 이하면 낮음. chance: 등급별 부부의 시간 1회의 출생 확률.
+     */
+    compat: z.strictObject({
+      shared: z.number(),
+      grudge: z.number(),
+      ruined: z.number(),
+      chance: z.strictObject({ low: z.number(), mid: z.number(), high: z.number() }),
+    }),
+    /** 그 배우자에게서 이 계절 수 안에 아이가 태어났으면 부부의 시간을 쓸 수 없다. */
+    recentSeasons: z.number().int().min(1),
     grudgeQuality: z.tuple([z.number(), z.number()]),
     spouseMaxAge: z.number().int(),
     maxChildren: z.number().int().min(1),

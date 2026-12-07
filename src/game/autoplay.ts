@@ -21,6 +21,7 @@ import {
   familyAfterBattle,
   familyChange,
   familyDecide,
+  coupleTimeDecide,
   NO_FAMILY,
   type AutoFamilyOptions,
   type AutoFamilySeason,
@@ -814,6 +815,8 @@ export function autoSeason(
     next = runExpedition(next, policy, content, out, fam);
   }
   if (sameSeason(next.clock, clock)) {
+    // 부부의 시간(2026-12-07 개정): 군사 결정과 원정 뒤 남은 결정으로. 원정이 계절을 넘기면 여기 오지 않는다.
+    next = coupleTimeDecide(next, fam, content);
     const ended = endSeason(next, content);
     out.rebels.push(...rebelsBetween(next, ended));
     next = ended;

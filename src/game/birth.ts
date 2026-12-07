@@ -5,22 +5,28 @@ import { lineageDef, lordStats } from "./lineage";
 import { manorLevel } from "./family";
 import { personName } from "./names";
 import { nameBookOf, traitStats } from "./royals";
-import type { Child, FamilyMember, GameState, NewsItem, TraitId } from "./types";
+import type { Child, Clock, FamilyMember, GameState, NewsItem, TraitId } from "./types";
 
 /**
  * 출생과 시드(4단계 T43, 기획서 16장·16.2절).
- * 해마다 봄, 혼인한 배우자마다: 판정 제외 → 그해 친밀 구간의 확률 → 출생.
+ * 2026-12-07 개정: 해마다 판정하지 않는다. 부부의 시간(coupleTime.ts)을 쓰는 순간 그 배우자 한 명만
+ * 상성의 확률로 판정한다. 관계 품질은 그 순간의 친밀이다.
  * 시드[능력] = (군주 + 배우자) / 2 × 혈통 계수 × 관계 품질 × 무작위, 상한 statCap.
  * state를 직접 바꾼다(호출하는 쪽이 복사본을 넘긴다).
  */
 
 const STATS: readonly StatId[] = ["hp", "def", "thr", "atk", "crit", "mind", "spd", "sup"];
 
-export type BirthSkip = "unmarried" | "age" | "children" | "lastYear" | "capacity" | "affinity";
+export type BirthSkip = "unmarried" | "age" | "children" | "recentBirth" | "capacity" | "affinity";
+
+/** 계절의 순번(연도 × 4 + 계절). 평시 1년은 계절 4번(기획서 3장, 구조 상수). */
+function seasonIndex(c: Clock): number {
+  return c.year * 4 + c.season;
+}
 
 type Band = Content["campaign"]["birth"]["bands"][number];
 
-/** 그해 친밀의 구간. 첫 하한 미만이면 undefined(판정하지 않는다). */
+/** 친밀의 구간. 첫 하한 미만이면 undefined(부부의 시간을 쓸 수 없다). */
 export function birthBand(affinity: number, content: Content): Band | undefined {
   let found: Band | undefined;
   for (const b of content.campaign.birth.bands) if (affinity >= b.min) found = b;
@@ -33,7 +39,7 @@ export function childCap(state: Pick<GameState, "player">, content: Content): nu
   return caps[Math.min(manorLevel(state), caps.length) - 1]!;
 }
 
-/** 이 배우자의 출생 판정을 건너뛰는 이유. 판정하면 undefined. */
+/** 이 배우자와 부부의 시간을 쓸 수 없는 출생 쪽 이유. 쓸 수 있으면 undefined. */
 export function birthSkip(
   state: GameState,
   spouse: FamilyMember,
@@ -45,13 +51,14 @@ export function birthSkip(
   if (spouse.age >= b.spouseMaxAge) return "age";
   const own = children.filter((c) => c.motherId === spouse.id);
   if (own.length >= b.maxChildren) return "children";
-  if (own.some((c) => c.bornAt.year === state.clock.year - 1)) return "lastYear";
+  const now = seasonIndex(state.clock);
+  if (own.some((c) => now - seasonIndex(c.bornAt) < b.recentSeasons)) return "recentBirth";
   if (children.length >= childCap(state, content)) return "capacity";
   if (birthBand(spouse.affinity, content) === undefined) return "affinity";
   return undefined;
 }
 
-/** 관계 품질의 범위: 원한이 남아 있으면 grudgeQuality, 아니면 그해 친밀 구간의 범위. */
+/** 관계 품질의 범위: 원한이 남아 있으면 grudgeQuality, 아니면 지금 친밀 구간의 범위. */
 export function qualityRange(spouse: FamilyMember, content: Content): readonly [number, number] {
   const b = content.campaign.birth;
   if (spouse.grudge === true) return b.grudgeQuality;
@@ -134,7 +141,7 @@ export function inheritTraits(
 }
 
 /** 한 배우자의 아이. 판정은 끝났다고 본다. */
-function bear(state: GameState, spouse: FamilyMember, content: Content, rng: Rng): Child {
+export function bear(state: GameState, spouse: FamilyMember, content: Content, rng: Rng): Child {
   const b = content.campaign.birth;
   const [lo, hi] = qualityRange(spouse, content);
   const quality = rng.uniform(lo, hi);
@@ -163,21 +170,29 @@ function bear(state: GameState, spouse: FamilyMember, content: Content, rng: Rng
   };
 }
 
-/**
- * 해마다 봄(시계가 봄으로 넘어간 직후, 왕족 명부 다음). 배우자마다 rng를 갈라 쓴다.
- * 판정 전에 가문 사람의 나이를 +1 한다. 출생 소식은 그 계절에 들어온 확인된 사실이다.
- */
-export function yearlyBirths(state: GameState, content: Content, rng: Rng): NewsItem[] {
-  const now = state.clock;
+/** 해마다 봄(시계가 봄으로 넘어간 직후): 가문 사람의 나이 +1. */
+export function ageFamily(state: GameState): void {
   for (const m of state.family) m.age += 1;
-  const news: NewsItem[] = [];
-  for (const spouse of state.family) {
-    if (birthSkip(state, spouse, content) !== undefined) continue;
-    const r = rng.fork(spouse.id);
-    if (!r.chance(birthBand(spouse.affinity, content)!.chance)) continue;
-    const child = bear(state, spouse, content, r);
-    state.children = [...(state.children ?? []), child];
-    news.push({
+}
+
+/**
+ * 출생 판정 한 번: 확률 chance에 맞으면 아이를 가문에 넣고 출생 소식을 돌려준다(그 계절, 확인된 사실).
+ * 판정 제외는 호출하는 쪽이 이미 보았다고 본다.
+ */
+export function rollBirth(
+  state: GameState,
+  spouse: FamilyMember,
+  chance: number,
+  content: Content,
+  rng: Rng,
+): { child: Child; news: NewsItem } | undefined {
+  if (!rng.chance(chance)) return undefined;
+  const now = state.clock;
+  const child = bear(state, spouse, content, rng);
+  state.children = [...(state.children ?? []), child];
+  return {
+    child,
+    news: {
       id: `news-${now.year}-${now.season}-birth-${child.id}`,
       when: { ...now },
       kind: "person",
@@ -185,7 +200,6 @@ export function yearlyBirths(state: GameState, content: Content, rng: Rng): News
       params: { name: spouse.profile.name, child: child.name },
       confirmed: true,
       wrong: false,
-    });
-  }
-  return news;
+    },
+  };
 }

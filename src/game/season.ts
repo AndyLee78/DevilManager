@@ -17,7 +17,8 @@ import { yearlyRoyals } from "./royals";
 import { settleCourtship, startCourtship } from "./courtship";
 import { familyAuras, familyUpkeep, homeIncome, settleFamily } from "./family";
 import { marry } from "./marriage";
-import { yearlyBirths } from "./birth";
+import { ageFamily } from "./birth";
+import { takeCoupleTime } from "./coupleTime";
 import { yearlyEducation } from "./education";
 import { isRuined, territoryIncome } from "./territory";
 import { mercenaryUpkeep, rollMarket, settleMercenaries, yearlyKingdomExiles } from "./market";
@@ -48,7 +49,9 @@ export type Decision =
   | { kind: "scout"; kingdomId: string; mode: ScoutMode }
   | { kind: "build"; facility: ConstructionKind }
   | { kind: "courtship"; kingdomId: string; royalId: string }
-  | { kind: "marriage"; memberId: string };
+  | { kind: "marriage"; memberId: string }
+  /** 부부의 시간(2026-12-07 개정): 결정하는 순간 출생 판정. */
+  | { kind: "coupleTime"; memberId: string };
 
 /** 방침마다 오르는 능력(기획서 8.1절 표). */
 const DRILL_STATS: Record<DrillPolicy, readonly StatId[]> = {
@@ -103,6 +106,11 @@ export function applyDecision(
     }
     case "marriage": {
       const error = marry(next, decision.memberId, content);
+      if (error !== undefined) return fail(error);
+      break;
+    }
+    case "coupleTime": {
+      const error = takeCoupleTime(next, decision.memberId, content);
       if (error !== undefined) return fail(error);
       break;
     }
@@ -392,6 +400,8 @@ export function endSeason(state: GameState, content: Content): GameState {
   const crossing = next.expeditions.length;
   for (const e of next.expeditions) e.crossedSeason = true;
   next.clock = nextClock(next.clock);
+  // 부부의 시간은 그 계절의 일이다(같은 배우자에게 한 계절 한 번).
+  delete next.coupleTime;
   // 해마다 봄 계절 턴 시작: 모든 장군 노화와 은퇴(3단계 T29). 게임 rng에서 갈라 쓰고 게임 rng는 그대로다.
   if (next.clock.season === 0) {
     ageAllGenerals(next, content, createRng(next.rngState).fork(`aging:${next.clock.year}`));
@@ -425,12 +435,8 @@ export function endSeason(state: GameState, content: Content): GameState {
       yearlyEducation(next, content, createRng(next.rngState).fork(`education:${next.clock.year}`)),
       next.clock,
     );
-    // 가문 나이와 출생(4단계 T43). 게임 rng에서 갈라 쓰고 게임 rng는 그대로다.
-    addNews(
-      next,
-      yearlyBirths(next, content, createRng(next.rngState).fork(`birth:${next.clock.year}`)),
-      next.clock,
-    );
+    // 가문 나이(4단계 T43). 출생은 해마다 판정하지 않고 부부의 시간에서 한다(2026-12-07 개정).
+    ageFamily(next);
   }
   // 시설 완공(3단계 T30): 새 계절 0주에 올라간다.
   completeConstruction(next, content);
