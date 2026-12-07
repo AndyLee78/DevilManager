@@ -43,6 +43,11 @@ export const AUTO_EDUCATIONS: readonly AutoEducation[] = ["focus", "neglect"];
 export interface AutoFamilyOptions {
   family: AutoFamily;
   education: AutoEducation;
+  /**
+   * 측정용(Q-038 D안): 친밀이 이 값보다 낮은 배우자에게는 부부의 시간을 쓰지 않는다.
+   * 없으면 막히지 않은 배우자 누구에게나 쓴다(기본).
+   */
+  coupleMinAffinity?: number;
 }
 
 /** 3단계 세월 넘기기와 같은 동작(가문에 손대지 않는다). */
@@ -198,8 +203,10 @@ export function coupleTimeDecide(
 ): GameState {
   if (opts.family === "neglect" || state.decisionsLeft <= 0) return state;
   const score = (m: FamilyMember) => GRADE_ORDER[compatibility(state, m, content).grade];
+  const min = opts.coupleMinAffinity;
   const ready = coupleTimeReady(state, content)
     .map((id) => state.family.find((m) => m.id === id)!)
+    .filter((m) => min === undefined || m.affinity >= min)
     .sort((a, b) => score(b) - score(a) || b.affinity - a.affinity || a.id.localeCompare(b.id));
   const pick = ready[0];
   if (pick === undefined) return state;

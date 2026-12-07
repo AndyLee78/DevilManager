@@ -40,6 +40,10 @@ interface Options {
   n: number;
   years: number;
   seed: number;
+  /** Q-038 진단: 자동 방침이 이 친밀 아래 배우자에게 부부의 시간을 쓰지 않는다(D안). */
+  coupleMin?: number;
+  /** Q-038 진단: 교육 자리(campaign.education.slots)를 이 값으로 바꿔 잰다. */
+  eduSlots?: number;
 }
 
 function parseArgs(argv: string[]): Options {
@@ -50,6 +54,8 @@ function parseArgs(argv: string[]): Options {
     if (argv[i] === "--n") options.n = Number(next);
     else if (argv[i] === "--years") options.years = Number(next);
     else if (argv[i] === "--seed") options.seed = Number(next);
+    else if (argv[i] === "--couple-min") options.coupleMin = Number(next);
+    else if (argv[i] === "--edu-slots") options.eduSlots = Number(next);
     else continue;
     i += 1;
   }
@@ -166,6 +172,7 @@ function runOne(
   content: Content,
 ): void {
   const opts: AutoFamilyOptions = { family: cfg.family, education: cfg.education };
+  if (o.coupleMin !== undefined) opts.coupleMinAffinity = o.coupleMin;
   let state = startState(seed, keep, content);
   let born = false;
   let played = false;
@@ -393,12 +400,27 @@ function verdictLines(v: Verdict): string[] {
 
 function main(): void {
   const o = parseArgs(process.argv.slice(2));
-  const content = loadContent();
+  const loaded = loadContent();
+  const content: Content =
+    o.eduSlots === undefined
+      ? loaded
+      : {
+          ...loaded,
+          campaign: {
+            ...loaded.campaign,
+            education: { ...loaded.campaign.education, slots: o.eduSlots },
+          },
+        };
   const out = process.stdout;
   out.write("가문 측정 (4단계 T48, T49 탈환 공주)\n");
   out.write(
     `시드 ${o.seed}~${o.seed + o.n - 1}, ${o.years}년(${o.years * SEASONS_PER_YEAR}계절), 방침마다 ${o.n}판, 군사 방침 속국 위주\n`,
   );
+  if (o.coupleMin !== undefined || o.eduSlots !== undefined) {
+    out.write(
+      `진단(Q-038): 부부의 시간 친밀 하한 ${o.coupleMin ?? "없음"} · 교육 자리 ${content.campaign.education.slots}\n`,
+    );
+  }
   const without = report(o, false, content);
   const withKeep = report(o, true, content);
   out.write("\n검증 문장\n");
