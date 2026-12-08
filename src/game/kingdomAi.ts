@@ -1,8 +1,17 @@
 import type { Content } from "@content/schema";
-import type { CellId, Row } from "@engine/battle/types";
+import { simulateBattle } from "@engine/battle/simulate";
+import type { ArmyInput, CellId, Row, TroopId } from "@engine/battle/types";
 import type { Rng } from "@engine/rng";
-import { assignFormation, pickTactic, TACTIC_IDS, zeroTactics } from "./formation";
+import { armyFrom } from "./expedition";
+import {
+  assignFormation,
+  MIRROR_TACTIC,
+  mirrorFormation,
+  pickTactic,
+  TACTIC_IDS,
+} from "./formation";
 import { cultureWeights } from "./kingdomGen";
+import { unitAbility } from "./units";
 import type { Clock, FormationState, GameState, KingdomState, TacticId } from "./types";
 
 /**
@@ -16,11 +25,15 @@ const LANES = 7;
 /** 대응에 쓰는 최근 전투 수(작업 지시서 T16). */
 const RECENT_BATTLES = 3;
 
+/** 플레이어 배치 모양: 칸 → 병종. */
+export type Shape = Partial<Record<CellId, TroopId>>;
+
 export interface BattleRecord {
   kingdomId: string;
   tactic: TacticId;
   won: boolean;
   when: Clock;
+  shape?: Shape;
 }
 
 export interface KingdomCtx {
@@ -32,10 +45,13 @@ export interface KingdomCtx {
    * kingdomContext가 채운다(보급로가 끊겼으면 앞의 절반, 올림). 5단계 T55, Q-012.
    */
   routed: Record<string, number>;
+  /** 근처 전투 중 가장 최근 것의 플레이어 배치 모양(소문). 없으면 평가하지 않는다(Q-037). */
+  shape?: Shape;
 }
 
 /**
- * X를 이기는 전술. 기본 셋은 방벽 > 쐐기 > 날개 > 방벽.
+ * X를 이기는 전술. 예시 배치끼리의 상성이다(화면 안내와 플레이어 자동 정찰 대응이 쓴다).
+ * 왕국 편성은 이 표가 아니라 평가로 맞선다(chooseFormation). 기본 셋은 방벽 > 쐐기 > 날개 > 방벽.
  * 사선은 반대쪽에 몰아 서는 사선으로 맞선다(Q-037 진단 4: 상대 몰림의 반대쪽 레인이 비어 놀게 된다).
  */
 export const BEATS: Record<TacticId, TacticId> = {
@@ -67,47 +83,105 @@ export function kingdomContext(state: GameState, kingdomId: string, content: Con
   const n =
     k !== undefined && supplyCut(k, state.clock) ? Math.ceil(pending.length / 2) : pending.length;
   const pull = content.campaign.kingdomAi.recruitPull;
+  const history = state.battleHistory.filter((b) => near.has(b.kingdomId)).slice(-RECENT_BATTLES);
+  const shape = [...history].reverse().find((b) => b.shape !== undefined)?.shape;
   return {
     clock: { ...state.clock },
-    history: state.battleHistory.filter((b) => near.has(b.kingdomId)).slice(-RECENT_BATTLES),
+    history,
     routed: Object.fromEntries(pending.slice(0, n).map((id) => [id, pull])),
+    ...(shape === undefined ? {} : { shape }),
   };
 }
 
-/** 최근 전투에서 플레이어가 가장 많이 쓴 전술. 동률이면 그중 가장 최근 것. */
-export function playerHabit(history: readonly BattleRecord[]): TacticId | undefined {
-  const recent = history.slice(-RECENT_BATTLES);
-  if (recent.length === 0) {
-    return undefined;
-  }
-  const count = zeroTactics();
-  for (const b of recent) count[b.tactic] += 1;
-  const best = Math.max(...TACTIC_IDS.map((t) => count[t]));
-  for (let i = recent.length - 1; i >= 0; i -= 1) {
-    const t = recent[i]!.tactic;
-    if (count[t] === best) {
-      return t;
-    }
-  }
-  return undefined;
-}
-
+/** 문화가 정하는 전술 성향(기획서 10.2절). 플레이어 배치에 대한 대응은 평가(chooseFormation)가 한다. */
 export function tacticWeights(
   kingdom: KingdomState,
-  ctx: KingdomCtx,
+  _ctx: KingdomCtx,
   content: Content,
 ): Record<TacticId, number> {
   const def = content.kingdoms.find((k) => k.id === kingdom.id);
   if (def === undefined) {
     throw new Error(`unknown kingdom ${kingdom.id}`);
   }
-  const weights = cultureWeights(def.cultures, content);
-  const habit = playerHabit(ctx.history);
-  if (habit !== undefined) {
-    // 위협도(5단계)가 없으므로 counterWeightThreat는 아직 쓰지 않는다.
-    weights[BEATS[habit]] += content.campaign.kingdomAi.counterWeight;
+  return cultureWeights(def.cultures, content);
+}
+
+export interface KingdomCandidate {
+  tactic: TacticId;
+  mirrored: boolean;
+  formation: FormationState;
+}
+
+/** 다섯 예시 배치를 제 부대로 짠 것과, 사선이 아닌 것의 좌우 뒤집기(8개). */
+export function kingdomCandidates(kingdom: KingdomState, content: Content): KingdomCandidate[] {
+  const list: KingdomCandidate[] = [];
+  for (const tactic of TACTIC_IDS) {
+    const formation = assignFormation(kingdom.units, tactic, content);
+    list.push({ tactic, mirrored: false, formation });
+    if (MIRROR_TACTIC[tactic] === undefined) {
+      list.push({ tactic, mirrored: true, formation: mirrorFormation(formation) });
+    }
   }
-  return weights;
+  return list;
+}
+
+/**
+ * 소문으로 아는 플레이어 배치 모양을 군대로 어림한다. 능력과 연대는 그 왕국 부대의 평균이다
+ * (플레이어 자동 정찰 대응이 적 능력을 우리 평균으로 두는 것의 거울).
+ */
+export function rumorArmy(shape: Shape, kingdom: KingdomState, content: Content): ArmyInput {
+  const n = Math.max(1, kingdom.units.length);
+  const ability = kingdom.units.reduce((s, u) => s + unitAbility(u, content), 0) / n;
+  const cohesion = kingdom.units.reduce((s, u) => s + u.cohesion, 0) / n;
+  return {
+    units: (Object.entries(shape) as [CellId, TroopId][]).map(([cell, troop]) => ({
+      id: `rumor:${cell}`,
+      troop,
+      cell,
+      ability,
+      cohesion,
+    })),
+  };
+}
+
+/**
+ * 후보마다 모의 전투 evalSims번의 왕국 승수와 여유(전투마다 남은 부대 수 왕국 − 소문 군대의 합).
+ * 플레이어가 a, 왕국이 b(야전과 같다). 여유는 승수가 같은 후보끼리 가린다(Q-037 동점 처리 A).
+ */
+export function evaluateCandidates(
+  kingdom: KingdomState,
+  shape: Shape,
+  content: Content,
+  rng: Rng,
+): { candidate: KingdomCandidate; wins: number; margin: number }[] {
+  const sims = content.campaign.kingdomAi.evalSims;
+  return kingdomCandidates(kingdom, content).map((candidate, c) => {
+    let wins = 0;
+    let margin = 0;
+    for (let i = 0; i < sims; i += 1) {
+      const a = rumorArmy(shape, kingdom, content);
+      const b = armyFrom(
+        kingdom.units,
+        kingdom.generals,
+        candidate.formation,
+        undefined,
+        candidate.formation.reserves,
+        content,
+      );
+      const r = simulateBattle({ a, b, recordEvents: false }, content, rng.fork(`eval:${c}:${i}`));
+      if (r.winner === "b") wins += 1;
+      margin += r.survivors.b - r.survivors.a;
+    }
+    return { candidate, wins, margin };
+  });
+}
+
+/** 승수가 많으면 낫고, 같으면 여유가 큰 쪽이 낫다. 둘 다 같으면 앞 후보를 둔다. */
+export function betterCandidate(
+  q: { wins: number; margin: number },
+  p: { wins: number; margin: number },
+): boolean {
+  return q.wins > p.wins || (q.wins === p.wins && q.margin > p.margin);
 }
 
 function cellRow(cell: CellId): Row {
@@ -148,8 +222,20 @@ export function chooseFormation(
   content: Content,
   rng: Rng,
 ): { tactic: TacticId; formation: FormationState } {
-  const tactic = pickTactic(tacticWeights(kingdom, ctx, content), rng);
-  let formation = assignFormation(kingdom.units, tactic, content);
+  // 플레이어의 지난 배치 모양을 알면 evalChance 확률로 후보를 평가해 가장 잘 이기는 것을 고른다.
+  // 같으면 앞선 후보. 아니면 문화 성향으로 뽑는다(기획서 10.2절, Q-037).
+  let tactic: TacticId;
+  let formation: FormationState;
+  const ai = content.campaign.kingdomAi;
+  if (ctx.shape !== undefined && ai.evalChance > 0 && rng.next() < ai.evalChance) {
+    const scored = evaluateCandidates(kingdom, ctx.shape, content, rng.fork(`eval:${kingdom.id}`));
+    const best = scored.reduce((p, q) => (betterCandidate(q, p) ? q : p));
+    tactic = best.candidate.tactic;
+    formation = best.candidate.formation;
+  } else {
+    tactic = pickTactic(tacticWeights(kingdom, ctx, content), rng);
+    formation = assignFormation(kingdom.units, tactic, content);
+  }
   const [lo, hi] = content.campaign.kingdomAi.variantMoves;
   const moves = rng.int(lo, hi);
   for (let i = 0; i < moves; i += 1) {

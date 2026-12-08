@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { loadContent } from "@content/load";
+import { noKingdomEval } from "../helpers/prototypeWorld";
 import { finishBattle, isFinished, stepRound } from "@engine/battle/simulate";
 import { conquer } from "@game/conquest";
 import {
@@ -27,7 +28,8 @@ import type { GameState } from "@game/types";
  * 야전·점령 경험이 바뀌어 군주 경험 2660→2640. 나머지는 6의 코드 결과 그대로다.
  */
 
-const content = loadContent();
+// 왕국의 배치 평가(Q-037)는 6의 코드에 없었으므로 끈다.
+const content = noKingdomEval(loadContent());
 const DIR = "tests/fixtures/saves";
 type Raw = Record<string, unknown>;
 
@@ -103,6 +105,8 @@ describe("세이브 6 → 7 (작업 지시서 T52)", () => {
     const got = withoutPrincessPortraits(JSON.parse(serializeGame(finish(loaded))) as Raw);
     // 야전에서 이탈한 왕국 부대의 충원 대기(5단계 T55)는 6의 코드에 없던 칸이다.
     for (const k of Object.values(got.kingdoms as Record<string, Raw>)) delete k.routed;
+    // 전투 기록의 배치 모양(Q-037)도 6의 코드에 없던 칸이다.
+    for (const b of got.battleHistory as Raw[]) delete b.shape;
     const old = want.expedition as Raw;
     expect(old.phase).toBe("done");
     expect(old.siege).toBeDefined();

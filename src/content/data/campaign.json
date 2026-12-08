@@ -68,8 +68,8 @@
     "rumorWrong": 0.2
   },
   "kingdomAi": {
-    "counterWeight": 4,
-    "counterWeightThreat": 6,
+    "evalChance": 0.5,
+    "evalSims": 8,
     "variantMoves": [1, 2],
     "reformOnDeclare": 0.5,
     "weeklyShift": 0.15,

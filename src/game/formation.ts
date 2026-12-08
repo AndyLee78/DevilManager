@@ -23,6 +23,20 @@ export const MIRROR_TACTIC: Partial<Record<TacticId, TacticId>> = {
   obliqueRight: "obliqueLeft",
 };
 
+function mirrorCell(cell: CellId): CellId {
+  const lane = Number(cell.slice(1));
+  return `${cell[0]}${8 - lane}` as CellId;
+}
+
+/** 배치를 좌우로 뒤집는다(레인 L → 8 - L). */
+export function mirrorFormation(f: FormationState): FormationState {
+  const cells: Partial<Record<CellId, string>> = {};
+  for (const [cell, id] of Object.entries(f.cells) as [CellId, string][]) {
+    cells[mirrorCell(cell)] = id;
+  }
+  return { cells, reserves: [...f.reserves] };
+}
+
 /** 빈 가중치 표(전술마다 0). */
 export function zeroTactics(): Record<TacticId, number> {
   return Object.fromEntries(TACTIC_IDS.map((t) => [t, 0])) as Record<TacticId, number>;

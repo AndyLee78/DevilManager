@@ -299,8 +299,10 @@ export const campaignSchema = z.strictObject({
   }),
   news: z.strictObject({ perSeason: intRange, rumorWrong: z.number() }),
   kingdomAi: z.strictObject({
-    counterWeight: z.number(),
-    counterWeightThreat: z.number(),
+    /** 플레이어의 지난 배치 모양을 알 때 후보를 평가해 가장 잘 이기는 것을 고를 확률(Q-037). */
+    evalChance: z.number(),
+    /** 후보 하나를 평가하는 모의 전투 수. */
+    evalSims: z.number().int().min(1),
     variantMoves: intRange,
     reformOnDeclare: z.number(),
     weeklyShift: z.number(),

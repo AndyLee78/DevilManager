@@ -612,7 +612,7 @@
   "ui.deploy.need": "The sortie needs exactly 11 units.",
   "ui.deploy.tactic": "Redeploy by tactic",
   "ui.deploy.tacticCycleTitle": "Tactic matchups: Bulwark beats Wedge, Wedge beats Wings, Wings beats Bulwark",
-  "ui.deploy.tacticCycle": "Each tactic beats the one its arrow points to. Tactics carry no bonus of their own; the shape of the formation decides the fight. Between armies with low cohesion, the cycle runs backward.",
+  "ui.deploy.tacticCycle": "Tactics are example formations. The arrows show how the examples match up: each beats the one it points to. Tactics carry no bonus of their own; the shape of the formation decides the fight. Between armies with low cohesion, the cycle runs backward. Kingdoms hear rumors of your last formation and set up against it, so sticking to one shape gets you read.",
   "ui.deploy.tacticOblique": "Left and Right Oblique stand outside the cycle. They crowd one side, so enemies facing the empty lanes have no one to strike. Strong against an evenly spread enemy, weak against an oblique massed on the other side.",
   "ui.deploy.tacticEnemy": "Enemy",
   "ui.deploy.tacticGood": "Favored",

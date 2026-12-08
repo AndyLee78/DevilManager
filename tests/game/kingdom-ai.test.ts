@@ -4,15 +4,17 @@ import type { CellId } from "@engine/battle/types";
 import { createRng } from "@engine/rng";
 import {
   BEATS,
+  betterCandidate,
   chooseFormation,
   kingdomContext,
   onDeclared,
   onDetected,
-  playerHabit,
+  evaluateCandidates,
+  kingdomCandidates,
   seasonTick,
   weeklyShift,
-  type BattleRecord,
   type KingdomCtx,
+  type Shape,
 } from "@game/kingdomAi";
 import { generateKingdom } from "@game/kingdomGen";
 import { createNameBook } from "@game/names";
@@ -38,6 +40,32 @@ function ctx(history: TacticId[] = [], routed: Record<string, number> = {}): Kin
     clock: CLOCK,
     history: history.map((tactic) => ({ kingdomId: "bern", tactic, won: true, when: CLOCK })),
     routed,
+  };
+}
+
+/** 경기병 없는 사선(진단에서 본 실제 군대의 몰아 서기). */
+const OBLIQUE: Shape = {
+  F1: "shield",
+  F2: "shield",
+  F3: "shield",
+  F4: "shield",
+  M2: "priest",
+  M3: "priest",
+  M4: "priest",
+  B1: "archer",
+  B2: "archer",
+  B3: "archer",
+  B4: "archer",
+};
+
+function shaped(): KingdomCtx {
+  return { ...ctx(["bulwark"]), shape: OBLIQUE };
+}
+
+function withEval(evalChance: number) {
+  return {
+    ...content,
+    campaign: { ...content.campaign, kingdomAi: { ...ai, evalChance } },
   };
 }
 
@@ -69,21 +97,79 @@ describe("편성 규칙 (기획서 10.2절)", () => {
     expect(Math.abs(s.obliqueRight - 1 / 12)).toBeLessThanOrEqual(0.04);
   });
 
-  it("통계: 플레이어가 최근 3전 모두 날개면 쐐기에 +4 → 쐐기 (3+4)/16 = 44% ± 4%p", () => {
-    expect(BEATS.wings).toBe("wedge");
+  it("통계: 배치 모양을 모르면 최근 3전이 날개여도 문화 성향 그대로다", () => {
     const s = tacticShares(kingdom("bern"), ctx(["wings", "wings", "wings"]), 1000, 2);
-    expect(Math.abs(s.wedge - 7 / 16)).toBeLessThanOrEqual(0.04);
+    expect(Math.abs(s.bulwark - 5 / 12)).toBeLessThanOrEqual(0.04);
+    expect(Math.abs(s.wedge - 3 / 12)).toBeLessThanOrEqual(0.04);
   });
 
-  it("통계: 플레이어가 사선(좌)를 자주 쓰면 사선(우)에 +4 → (1+4)/16 = 31% ± 4%p (Q-037 답 C)", () => {
-    const s = tacticShares(
-      kingdom("bern"),
-      ctx(["obliqueLeft", "bulwark", "obliqueLeft"]),
-      1000,
-      3,
-    );
-    expect(Math.abs(s.obliqueRight - 5 / 16)).toBeLessThanOrEqual(0.04);
-    expect(Math.abs(s.obliqueLeft - 1 / 16)).toBeLessThanOrEqual(0.04);
+  it("통계: 모양을 알아도 평가 확률이 0이면 문화 성향 그대로다", () => {
+    const c = withEval(0);
+    const rng = createRng(4);
+    const count = zeroTactics();
+    for (let i = 0; i < 1000; i += 1) {
+      count[chooseFormation(kingdom("bern"), shaped(), c, rng).tactic] += 1;
+    }
+    expect(Math.abs(count.bulwark / 1000 - 5 / 12)).toBeLessThanOrEqual(0.04);
+  });
+
+  it("모양을 알고 평가하면 후보 8개 중 모의 전투로 가장 많이 이기는 것을 고른다(Q-037)", () => {
+    const k = kingdom("bern");
+    expect(kingdomCandidates(k, content)).toHaveLength(8);
+    const c = withEval(1);
+    for (let seed = 1; seed <= 5; seed += 1) {
+      const r = createRng(seed);
+      r.next();
+      const scored = evaluateCandidates(k, OBLIQUE, c, r.fork(`eval:${k.id}`));
+      const best = scored.reduce((p, q) => (betterCandidate(q, p) ? q : p)).candidate;
+      const top = Math.max(...scored.map((x) => x.wins));
+      const tied = scored.filter((x) => x.wins === top);
+      expect(Math.max(...tied.map((x) => x.margin))).toBe(
+        scored.find((x) => x.candidate === best)!.margin,
+      );
+      const chosen = chooseFormation(k, shaped(), c, createRng(seed));
+      expect(chosen.tactic).toBe(best.tactic);
+      expect(scored).toHaveLength(8);
+    }
+  });
+
+  it("승수가 같으면 여유(남은 부대 수 차)가 큰 후보를, 그것도 같으면 앞 후보를 둔다(Q-037 동점 처리 A)", () => {
+    expect(betterCandidate({ wins: 3, margin: -20 }, { wins: 2, margin: 30 })).toBe(true);
+    expect(betterCandidate({ wins: 0, margin: -10 }, { wins: 0, margin: -40 })).toBe(true);
+    expect(betterCandidate({ wins: 0, margin: -40 }, { wins: 0, margin: -40 })).toBe(false);
+    expect(betterCandidate({ wins: 0, margin: -50 }, { wins: 0, margin: -40 })).toBe(false);
+  });
+
+  it("후보마다 여유가 달라 승수 동점을 가릴 수 있다", () => {
+    const k = kingdom("bern");
+    const scored = evaluateCandidates(k, OBLIQUE, content, createRng(11));
+    for (const x of scored) {
+      expect(x.margin).toBeGreaterThanOrEqual(-FIELD * ai.evalSims);
+      expect(x.margin).toBeLessThanOrEqual(FIELD * ai.evalSims);
+    }
+    expect(new Set(scored.map((x) => x.margin)).size).toBeGreaterThan(1);
+  });
+
+  it("평가로 고른 배치는 그 모양을 문화 성향으로 뽑은 것보다 잘 이긴다", () => {
+    const k = kingdom("bern");
+    const scored = evaluateCandidates(k, OBLIQUE, content, createRng(9));
+    const best = Math.max(...scored.map((x) => x.wins));
+    const mean = scored.reduce((a, x) => a + x.wins, 0) / scored.length;
+    expect(best).toBeGreaterThan(mean);
+  });
+
+  it("왕국은 근처 전투 중 가장 최근의 배치 모양을 안다", () => {
+    const s = newGame(1, content);
+    const old: Shape = { F1: "shield" };
+    const recent: Shape = { F2: "archer" };
+    s.battleHistory = [
+      { kingdomId: "bern", tactic: "bulwark", won: true, when: CLOCK, shape: old },
+      { kingdomId: "bern", tactic: "wedge", won: false, when: CLOCK, shape: recent },
+      { kingdomId: "bern", tactic: "wings", won: false, when: CLOCK },
+    ];
+    expect(kingdomContext(s, "bern", content).shape).toEqual(recent);
+    s.battleHistory = [];
+    expect(kingdomContext(s, "bern", content).shape).toBeUndefined();
   });
 
   it("상성: 방벽 > 쐐기 > 날개 > 방벽, 사선은 반대쪽 사선이 이긴다", () => {
@@ -94,15 +180,6 @@ describe("편성 규칙 (기획서 10.2절)", () => {
       obliqueLeft: "obliqueRight",
       obliqueRight: "obliqueLeft",
     });
-  });
-
-  it("가장 많이 쓴 전술, 동률이면 가장 최근 것. 최근 3전만 본다", () => {
-    const rec = (ts: TacticId[]): BattleRecord[] =>
-      ts.map((tactic) => ({ kingdomId: "bern", tactic, won: false, when: CLOCK }));
-    expect(playerHabit([])).toBeUndefined();
-    expect(playerHabit(rec(["wedge", "wedge", "wings"]))).toBe("wedge");
-    expect(playerHabit(rec(["bulwark", "wedge", "wings"]))).toBe("wings");
-    expect(playerHabit(rec(["wings", "wings", "bulwark", "wedge", "wedge"]))).toBe("wedge");
   });
 
   it("편성은 항상 유효하다(시드 500개 × 왕국 3개). 변형은 같은 열 안에서만 옮긴다", () => {
