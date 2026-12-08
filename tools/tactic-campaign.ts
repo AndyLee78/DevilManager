@@ -23,8 +23,11 @@ import { CANDIDATES, label, withCandidates } from "./tactic-candidates.ts";
  *
  * 2. 가진 병종 수로 종심을 짤 수 있는지, 능력·연대가 제각각인 실제 군대에서도 이기는지.
  * 5. 왕국이 종심을 방벽으로 잘못 읽어 날개를 늘리는 것이 승률을 얼마나 바꾸는지.
+ * 4. (--kingdom) 왕국도 제 부대로 몰아 서는 배치를 짜면 플레이어 배치의 우위가 남는지.
+ *    왕국이 플레이어 배치를 알고 가장 잘 맞서는 배치를 고를 때(최선 대응)의 승률도 본다.
  *
  *   pnpm tactic-campaign [--seeds 30] [--n 40] [--years 3,6,10,15] [--autopsy oblique,wings,column]
+ *                        [--player column,spread,oblique] [--kingdom column,oblique,obliqueR,spread]
  */
 
 const args = process.argv.slice(2);
@@ -39,6 +42,10 @@ const YEARS = arg("--years", "3,6,10,15").split(",").map(Number);
 const AUTOPSY = arg("--autopsy", "")
   .split(",")
   .filter((x) => x !== "");
+/** 진단 4: 승부가 갈릴 만한 대진에서 왕국이 기본 셋에 더해 이 배치로도 다시 짠다. 비우면 하지 않는다. */
+const KINGDOM_ALT = arg("--kingdom", "")
+  .split(",")
+  .filter((x) => x !== "");
 const SEASONS_PER_YEAR = 4;
 const SORTIE = 11;
 /** 승부가 갈릴 만한 대진: 기본 셋 평균 승률이 이 범위 안. */
@@ -46,7 +53,11 @@ const CONTESTED = [0.2, 0.8] as const;
 
 const content = withCandidates(loadContent());
 const WORLD = { growth: "barracks", council: "follow", exiles: true } as const;
-const PLAYER_TACTICS = [...TACTIC_IDS, "column", "spread", "oblique"] as const;
+const PLAYER_TACTICS: readonly string[] = [
+  ...TACTIC_IDS,
+  ...arg("--player", "column,spread,oblique").split(","),
+];
+const KINGDOM_TACTICS: readonly string[] = [...TACTIC_IDS, ...KINGDOM_ALT];
 const TROOPS: readonly TroopId[] = ["shield", "priest", "archer", "cavalry"];
 const TROOP_LABEL: Record<string, string> = {
   shield: "방패",
@@ -69,6 +80,8 @@ interface Case {
   colVs: Record<TacticId, number>;
   /** 문화 가중치로 본 왕국 전술 확률: 습관 없음, 습관 방벽(종심을 지금처럼 읽음), 습관 쐐기(방벽이 대응으로 오름). */
   weights: Record<"none" | "misread" | "correct", Record<TacticId, number>>;
+  /** 진단 4: [플레이어 배치][왕국이 다시 짠 배치] 플레이어 승률. 승부가 갈릴 만한 대진만. */
+  alt?: Record<string, Record<string, number>>;
 }
 interface Snap {
   year: number;
@@ -204,6 +217,20 @@ function snapshot(state: GameState, year: number, seed: number): Snap | undefine
         }
       }
     }
+    let alt: Case["alt"];
+    if (KINGDOM_ALT.length > 0 && avg >= CONTESTED[0] && avg <= CONTESTED[1]) {
+      alt = {};
+      const kf = Object.fromEntries(
+        KINGDOM_TACTICS.map((kt) => {
+          const f = assignFormation(k.units, kt as TacticId, content);
+          return [kt, () => armyFrom(k.units, k.generals, f, undefined, f.reserves, content)];
+        }),
+      );
+      for (const t of PLAYER_TACTICS) {
+        alt[t] = {};
+        for (const kt of KINGDOM_TACTICS) alt[t][kt] = winRate(player[t]!, kf[kt]!, (s += 1));
+      }
+    }
     const colVs = {} as Record<TacticId, number>;
     for (const kt of TACTIC_IDS) {
       const f = assignFormation(k.units, kt, content);
@@ -224,6 +251,7 @@ function snapshot(state: GameState, year: number, seed: number): Snap | undefine
       wr,
       colVs,
       weights: { none: probs(base), misread: plus("bulwark"), correct: plus("wedge") },
+      ...(alt === undefined ? {} : { alt }),
     });
   }
   return { year, counts, fit, cases };
@@ -320,6 +348,39 @@ out.write(
     .map(label)
     .join("·")} (tools/tactic-candidates.ts)\n`,
 );
+
+if (KINGDOM_ALT.length > 0) {
+  const cs = snaps.flatMap((x) => x.cases.filter((c) => c.alt !== undefined));
+  const alts = cs.map((c) => c.alt!);
+  out.write(`
+진단 4: 왕국도 다시 짠다(승부가 갈릴 만한 대진 ${cs.length}개, 모든 연차, 대진마다 ${N}전)
+행은 플레이어 배치, 열은 왕국이 제 부대로 다시 짠 배치. 플레이어 승률
+         ${KINGDOM_TACTICS.map((t) => label(t).padStart(6)).join("")}   왕국 최선 대응: 기본 셋 중   전부 중   가장 자주 고른 대응
+`);
+  for (const t of PLAYER_TACTICS) {
+    const worst = (ks: readonly string[]) =>
+      mean(alts.map((a) => Math.min(...ks.map((k) => a[t]![k]!))));
+    const pickCount: Record<string, number> = {};
+    for (const a of alts) {
+      const k = [...KINGDOM_TACTICS].sort((p, q) => a[t]![p]! - a[t]![q]!)[0]!;
+      bump(pickCount, k, 1);
+    }
+    const top = Object.entries(pickCount)
+      .sort((p, q) => q[1] - p[1])
+      .slice(0, 2)
+      .map(([k, v]) => `${label(k)} ${pct(v / alts.length).trim()}`)
+      .join(", ");
+    out.write(
+      `${label(t).padEnd(6)}${KINGDOM_TACTICS.map((k) => pct(mean(alts.map((a) => a[t]![k]!)))).join("")}            ${pct(worst(TACTIC_IDS))}        ${pct(worst(KINGDOM_TACTICS))}   ${top}
+`,
+    );
+  }
+  // 플레이어가 왕국 배치를 보고 고를 때(왕국 배치마다 플레이어 최선)
+  out.write(
+    `플레이어가 왕국 배치를 알고 가장 잘 맞서면 ${KINGDOM_TACTICS.map((k) => `${label(k)} ${pct(mean(alts.map((a) => Math.max(...PLAYER_TACTICS.map((t) => a[t]![k]!))))).trim()}`).join(" · ")}
+`,
+  );
+}
 
 if (AUTOPSY.length > 0) {
   out.write(`

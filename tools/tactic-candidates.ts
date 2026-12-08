@@ -20,6 +20,7 @@ export const LABELS: Record<string, string> = {
   battery: "포대",
   charge: "기병돌격",
   oblique: "사선",
+  obliqueR: "사선R",
   chapel: "성가대",
   pincer: "집게",
 };
@@ -63,6 +64,13 @@ export const CANDIDATES: Record<string, Slot[]> = {
     ...S("F3 F4", "shield"),
     ...S("M2 M3 M4", "priest"),
     ...S("B1 B2 B3 B4", "archer"),
+  ],
+  // 사선을 좌우로 뒤집은 것(레인 4~7). 왕국이 플레이어의 반대쪽에 몰 때를 본다(진단 4).
+  obliqueR: [
+    ...S("F6 F7", "cavalry"),
+    ...S("F4 F5", "shield"),
+    ...S("M4 M5 M6", "priest"),
+    ...S("B4 B5 B6 B7", "archer"),
   ],
   chapel: [
     ...S("F3 F4 F5", "shield"),
