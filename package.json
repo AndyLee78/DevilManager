@@ -20,6 +20,8 @@
     "conquest-lab": "vite-node tools/conquest-lab.ts",
     "family-lab": "vite-node tools/family-lab.ts",
     "tactic-lab": "vite-node tools/tactic-lab.ts",
+    "tactic-autopsy": "vite-node tools/tactic-autopsy.ts",
+    "tactic-campaign": "vite-node tools/tactic-campaign.ts",
     "world-lab": "vite-node tools/world-lab.ts",
     "portraits": "vite-node tools/portraits.ts"
   },

@@ -1,5 +1,5 @@
 import { loadContent } from "@content/load";
-import type { Content } from "@content/schema";
+import { label, withCandidates } from "./tactic-candidates.ts";
 import { measureBothSides, type TacticId } from "./winrate.ts";
 
 /**
@@ -10,81 +10,8 @@ import { measureBothSides, type TacticId } from "./winrate.ts";
  *   pnpm tactic-lab [--n 300] [--ability 70] [--cohesion 50]
  */
 
-type Slot = { cell: string; troop: string };
-const S = (cells: string, troop: string): Slot[] =>
-  cells.split(" ").map((cell) => ({ cell, troop }));
-
-const LABELS: Record<string, string> = {
-  bulwark: "방벽",
-  wedge: "쐐기",
-  wings: "날개",
-  crescent: "초승달",
-  column: "종심",
-  hammer: "망치",
-  spread: "산개",
-  wall: "철벽",
-  battery: "포대",
-  charge: "기병돌격",
-  oblique: "사선",
-  chapel: "성가대",
-  pincer: "집게",
-};
-
 /** 5개 순환에서 이긴다고 볼 승률. */
 const DECISIVE = 0.55;
-
-const CANDIDATES: Record<string, Slot[]> = {
-  crescent: [
-    ...S("F3 F4 F5", "shield"),
-    ...S("M3 M4 M5", "priest"),
-    ...S("B1 B2 B4 B6 B7", "archer"),
-  ],
-  column: [
-    ...S("F2 F3 F4 F5 F6", "shield"),
-    ...S("M3 M4 M5", "priest"),
-    ...S("B3 B4 B5", "archer"),
-  ],
-  hammer: [
-    ...S("F1 F7 B1 B7", "cavalry"),
-    ...S("F3 F4 F5", "shield"),
-    ...S("M4", "priest"),
-    ...S("B3 B4 B5", "archer"),
-  ],
-  spread: [
-    ...S("F1 F3 F5 F7", "shield"),
-    ...S("M2 M4 M6", "priest"),
-    ...S("B1 B3 B5 B7", "archer"),
-  ],
-  wall: [...S("F2 F3 F4 F5 F6", "shield"), ...S("M2 M3 M4 M5 M6", "priest"), ...S("B4", "archer")],
-  battery: [
-    ...S("F3 F4 F5", "shield"),
-    ...S("M4", "priest"),
-    ...S("B1 B2 B3 B4 B5 B6 B7", "archer"),
-  ],
-  charge: [
-    ...S("F1 F2 F6 F7 B1 B2 B6 B7", "cavalry"),
-    ...S("F4", "shield"),
-    ...S("M4", "priest"),
-    ...S("B4", "archer"),
-  ],
-  oblique: [
-    ...S("F1 F2", "cavalry"),
-    ...S("F3 F4", "shield"),
-    ...S("M2 M3 M4", "priest"),
-    ...S("B1 B2 B3 B4", "archer"),
-  ],
-  chapel: [
-    ...S("F3 F4 F5", "shield"),
-    ...S("M1 M2 M3 M4 M5 M6 M7", "priest"),
-    ...S("B4", "archer"),
-  ],
-  pincer: [
-    ...S("F1 F7 B1 B7", "cavalry"),
-    ...S("F3 F4 F5", "shield"),
-    ...S("M3 M5", "priest"),
-    ...S("B3 B5", "archer"),
-  ],
-};
 
 const args = process.argv.slice(2);
 const arg = (k: string, d: number) => {
@@ -95,14 +22,7 @@ const n = arg("--n", 150);
 const ability = arg("--ability", 70);
 const cohesion = arg("--cohesion", 50);
 
-const base = loadContent();
-for (const [k, v] of Object.entries(CANDIDATES)) {
-  if (v.length !== 11 || new Set(v.map((x) => x.cell)).size !== 11) throw new Error(k);
-}
-const content = {
-  ...base,
-  tactics: { ...base.tactics, ...CANDIDATES },
-} as unknown as Content;
+const content = withCandidates(loadContent());
 const ids = Object.keys(content.tactics);
 const m: Record<string, Record<string, number>> = {};
 let seed = 1;
@@ -125,7 +45,6 @@ for (let i = 0; i < ids.length; i += 1) {
   }
 }
 const out = process.stdout;
-const label = (id: string) => LABELS[id] ?? id;
 const avg = (id: string) =>
   ids.filter((x) => x !== id).reduce((a, x) => a + m[id]![x]!, 0) / (ids.length - 1);
 out.write(
