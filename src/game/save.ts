@@ -105,6 +105,7 @@ const royalProfile = z.object({
   stats: statBlock,
   lead: z.number(),
   neg: z.number(),
+  portraitId: z.string().optional(),
 });
 const royal = z.object({
   id: z.string(),
@@ -314,6 +315,10 @@ const gameStateSchema = z.object({
   // 가문 생활(T41). 없던 세이브는 축제 꺼짐, 연속 원정 0.
   festival: z.boolean().optional(),
   awaySeasons: z.number().int().min(0).optional(),
+  // 부부의 시간(세이브 13). 없던 세이브는 이번 계절에 쓰지 않은 것이다.
+  coupleTime: z
+    .array(z.object({ memberId: z.string(), childId: z.string().optional() }))
+    .optional(),
   // 이적 시장(T53).
   staff: z.object({
     seats: z.partialRecord(staffRole, z.string()),

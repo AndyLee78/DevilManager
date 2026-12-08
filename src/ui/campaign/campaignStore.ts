@@ -72,6 +72,8 @@ import { useSaveStore } from "@ui/save/saveStore";
 const content = loadContent();
 
 export type CampaignScreen =
+  /** 거점(6단계 K1): 첫 화면. 본거지 그림 위의 장소로 기능 화면에 들어간다. */
+  | "keep"
   | "hq"
   | "map"
   | "report"
@@ -158,6 +160,8 @@ interface CampaignStore {
   setFamilyPolicy: (memberId: string, policy: FamilyPolicy) => void;
   setFestival: (on: boolean) => void;
   marry: (memberId: string) => void;
+  /** 부부의 시간(2026-12-07 개정, 큰 결정). 결과는 game.coupleTime에 남는다. */
+  coupleTime: (memberId: string) => void;
   court: (kingdomId: string, royalId: string) => void;
   takeHostage: (kingdomId: string, royalId: string) => void;
   setEducation: (childId: string, policy: EduPolicy | null) => void;
@@ -217,7 +221,7 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
 
   return {
     game: null,
-    screen: "hq",
+    screen: "keep",
     selected: null,
     error: null,
     rankUp: null,
@@ -260,7 +264,7 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
       set({
         game: loaded.state,
         // 탈환전 전에 저장된 판은 탈환전 배치로 돌아간다(T49).
-        screen: prologuePending(loaded.state) ? "deploy" : "hq",
+        screen: prologuePending(loaded.state) ? "deploy" : "keep",
         selected: null,
         error: null,
         rankUp: null,
@@ -377,6 +381,9 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
     marry: (memberId) => {
       apply((g) => applyDecision(g, { kind: "marriage", memberId }, content));
     },
+    coupleTime: (memberId) => {
+      apply((g) => applyDecision(g, { kind: "coupleTime", memberId }, content));
+    },
     court: (kingdomId, royalId) => {
       apply((g) => applyDecision(g, { kind: "courtship", kingdomId, royalId }, content));
     },
@@ -409,8 +416,8 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
       if (get().game?.rebellions.length) {
         apply((g) => resolveRebellion(g, result, content));
         useBattleStore.getState().reset();
-        // 다음 반란이 남아 있으면 그 배치로, 아니면 본부로.
-        set({ screen: get().game!.rebellions.length > 0 ? "deploy" : "hq" });
+        // 다음 반란이 남아 있으면 그 배치로, 아니면 거점으로.
+        set({ screen: get().game!.rebellions.length > 0 ? "deploy" : "keep" });
         return;
       }
       apply((g) => resolveExpeditionBattle(g, result, content));

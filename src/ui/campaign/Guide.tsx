@@ -15,6 +15,8 @@ import { campaignContent, useCampaignStore, type CampaignScreen } from "./campai
 /** 진행 안내(캠페인 도입 4절): 지금 목표 한 줄과, 화면 아래 가신의 한두 줄. */
 
 function viewOf(screen: CampaignScreen): GuideView {
+  // 거점(6단계 K1)은 본부의 입구다. 본부 첫 화면의 안내가 거점에서 뜬다.
+  if (screen === "keep") return "hq";
   if (
     screen === "hq" ||
     screen === "deploy" ||

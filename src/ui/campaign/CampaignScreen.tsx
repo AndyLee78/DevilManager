@@ -1,4 +1,4 @@
-import { Suspense, lazy } from "react";
+import { Suspense, lazy, useEffect } from "react";
 import { nameText, t } from "@content/text";
 import { seasonForecast } from "@game/forecast";
 import { prologuePending } from "@game/prologue";
@@ -14,6 +14,7 @@ import { ComingOfAgeCeremony, CourtshipPanel } from "./FamilyPanels";
 import { FamilyScreen } from "./FamilyScreen";
 import { Advisor, GoalLine } from "./Guide";
 import { HqScreen } from "./HqScreen";
+import { KeepScreen } from "./KeepScreen";
 import { MapScreen } from "./MapScreen";
 import { MarketScreen } from "./MarketScreen";
 import { CouncilScreen } from "./CouncilScreen";
@@ -32,7 +33,9 @@ const DevScreen = import.meta.env.DEV
   ? lazy(() => import("./DevScreen").then((m) => ({ default: m.DevScreen })))
   : null;
 
+/** 탭 줄(6단계 K1부터 숙련자의 단축 줄). 맨 앞이 거점이다. */
 const NAV: Screen[] = [
+  "keep",
   "hq",
   "map",
   "territory",
@@ -96,10 +99,51 @@ function ReportScreen({ game }: { game: GameState }) {
   );
 }
 
+/** Esc로 거점에 돌아오는 화면(6단계 K1). 배치·전투·장면은 제 흐름이 있어 빼고, 입력 칸이나 의식 창이 떠 있으면 건드리지 않는다. */
+const ESC_BACK: ReadonlySet<Screen> = new Set<Screen>([
+  "hq",
+  "map",
+  "territory",
+  "report",
+  "roster",
+  "family",
+  "market",
+  "staff",
+  "council",
+  "barracks",
+  "expedition",
+  "dev",
+]);
+
+function useEscToKeep(screen: Screen, blocked: boolean) {
+  const setScreen = useCampaignStore((s) => s.setScreen);
+  useEffect(() => {
+    if (blocked || !ESC_BACK.has(screen)) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      const el = document.activeElement;
+      if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) return;
+      if (el instanceof HTMLSelectElement) return;
+      e.preventDefault();
+      setScreen("keep");
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [screen, blocked, setScreen]);
+}
+
 export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
   const game = useCampaignStore((s) => s.game);
   const screen = useCampaignStore((s) => s.screen);
   const setScreen = useCampaignStore((s) => s.setScreen);
+  const rankUp = useCampaignStore((s) => s.rankUp);
+  const ceremonies = useCampaignStore((s) => s.ceremonies);
+  useEscToKeep(
+    screen,
+    game === null || prologuePending(game) || rankUp !== null || ceremonies.length > 0,
+  );
   const error = useCampaignStore((s) => s.error);
   const prologueScene = useCampaignStore((s) => s.prologueScene);
   const resolveBattle = useCampaignStore((s) => s.resolveBattle);
@@ -159,6 +203,7 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
         </div>
       )}
       <div className="camp-body">
+        {shown === "keep" && <KeepScreen game={game} />}
         {shown === "hq" && <HqScreen game={game} />}
         {shown === "map" && <MapScreen game={game} />}
         {shown === "territory" && <TerritoryScreen game={game} />}

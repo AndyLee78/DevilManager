@@ -15,6 +15,7 @@ import { startMoraleBonus } from "./family";
 import { currentRank, gainXp, withRankBonus } from "./levels";
 import { personName } from "./names";
 import { addNews } from "./news";
+import { assignPortraits } from "./portraits";
 import { fail, ok, type Result } from "./result";
 import { nameBookOf, traitStats } from "./royals";
 import type { FamilyMember, GameState, RoyalProfile, TraitId } from "./types";
@@ -199,6 +200,7 @@ export function resolvePrologue(
   gainXp(next, content.campaign.xp.frontierDungeon);
   const princess = keepPrincess(next, content, createRng(next.rngState).fork("prologue:princess"));
   next.family.push(princess);
+  assignPortraits(next, content);
   delete next.prologue;
   const c = next.clock;
   addNews(

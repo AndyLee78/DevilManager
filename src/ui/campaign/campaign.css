@@ -363,6 +363,13 @@
   margin-left: 4px;
 }
 
+.court-princess {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0;
+}
+
 .fog-grid {
   position: relative;
   display: flex;
@@ -582,28 +589,169 @@
   margin-bottom: 12px;
 }
 
-/* 배치(T22): 캠페인 띠 아래에 들어가므로 높이를 줄인다. */
-.campaign .deploy-screen {
+/* 배치(T22): 전장이 캠페인 띠 아래를 다 쓰고, 아래 띠에 출전 수·적 요약·탭·전투 시작을 둔다.
+   탭은 누를 때만 전장 오른쪽(적 진영 위)에 겹쳐 연다. */
+.camp-body:has(> .deploy-screen) {
+  display: flex;
+  min-height: 0;
+  padding: 6px 12px 8px;
+}
+
+.deploy-screen {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  min-height: 0;
+  outline: none;
+}
+
+.deploy-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+}
+
+.deploy-drawer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(400px, 46%);
+  z-index: 3;
+  overflow: auto;
+  font-size: 13px;
+  padding: 10px 12px;
+}
+
+.deploy-drawer .win-title {
+  min-height: 32px;
+  margin-bottom: 4px;
+  padding-right: 64px;
+  line-height: 32px;
+}
+
+.deploy-drawer-close {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  min-height: 32px;
+}
+
+.deploy-units {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 4px;
+  margin: 6px 0 8px;
+}
+
+.deploy-unit {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 6px;
+  align-items: baseline;
+  padding: 4px 6px;
+  min-height: 0;
+  text-align: left;
+  border: 1px solid var(--edge-lo);
+  background: var(--night);
+  color: var(--text);
+}
+
+.deploy-unit.sel {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.deploy-unit-stats {
+  grid-column: 1 / -1;
+}
+
+.tactic-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tactic-cycle {
+  display: block;
   width: 100%;
-  height: min(calc(100vh - 120px), 760px);
-  padding: 0;
+  max-width: 260px;
+  margin: 0 auto;
+}
+
+.tactic-cycle-arrow {
+  stroke: var(--edge-mid);
+  stroke-width: 2;
+}
+
+.tactic-cycle-arrow.hot {
+  stroke: var(--gold);
+  stroke-width: 3;
+}
+
+.tactic-cycle-head {
+  fill: var(--edge-hi);
+}
+
+.tactic-node circle {
+  fill: var(--panel);
+  stroke: var(--edge-hi);
+  stroke-width: 2;
+}
+
+.tactic-node text {
+  fill: var(--text);
+  font-size: 14px;
+}
+
+.tactic-node.enemy circle {
+  stroke: var(--blood);
+  stroke-width: 3;
+}
+
+.tactic-node.good circle {
+  stroke: var(--gold);
+  stroke-width: 3;
+}
+
+.tactic-node .tactic-node-tag {
+  font-size: 11px;
+}
+
+.tactic-node.enemy .tactic-node-tag {
+  fill: var(--blood);
+}
+
+.tactic-node.good .tactic-node-tag {
+  fill: var(--gold);
 }
 
 .deploy-tactics {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.deploy-tactics li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .deploy-tactics button {
-  min-height: 32px;
+  flex: none;
+  min-height: 40px;
+  min-width: 72px;
 }
 
-.deploy-units .menu-item {
-  display: block;
-  width: 100%;
-  min-height: 0;
-  text-align: left;
+.deploy-tactics li.good button {
+  border-color: var(--gold);
 }
 
 .deploy-where {
@@ -612,9 +760,122 @@
   color: var(--gold);
 }
 
+.deploy-bar {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 6px 10px;
+  background: var(--panel);
+  border: 2px solid var(--edge-hi);
+}
+
+.deploy-bar-info {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.deploy-bar-title {
+  color: var(--gold);
+  margin-right: 12px;
+}
+
+/* 배치 화면의 가신 안내는 자리를 차지하지 않고 전장 아래쪽 땅 위에 뜬다. 전장 높이가 줄면
+   캔버스가 한 단계 작은 배율로 떨어지기 때문이다. */
+.campaign:has(.deploy-screen) .advisor {
+  position: fixed;
+  left: 50%;
+  bottom: 76px;
+  transform: translateX(-50%);
+  width: min(760px, calc(100vw - 32px));
+  margin: 0;
+  box-sizing: border-box;
+}
+
+.deploy-bar-enemy {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.deploy-bar-selected {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.deploy-bar-selected button,
+.deploy-bar-tabs button,
+.deploy-bar-actions button {
+  min-height: 40px;
+}
+
+.deploy-bar-tabs,
+.deploy-bar-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.deploy-fight {
+  min-width: 96px;
+}
+
+/* 낮은 화면(휴대폰 가로): 탭 줄과 안내를 숨기고 아래 띠를 한 줄로 줄여 전장을 키운다.
+   돌아가는 길은 띠의 "원정 화면으로" 단추가 맡는다. */
+@media (max-height: 520px) {
+  .campaign:has(.deploy-screen) .camp-nav,
+  .campaign:has(.deploy-screen) .camp-goal {
+    display: none;
+  }
+
+  .camp-body:has(> .deploy-screen) {
+    padding: 2px 4px 4px;
+  }
+
+  .deploy-screen {
+    gap: 4px;
+  }
+
+  .deploy-bar {
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding: 2px 6px;
+  }
+
+  .deploy-bar-title,
+  .deploy-bar-hint,
+  .deploy-need {
+    display: none;
+  }
+
+  .deploy-bar-selected button,
+  .deploy-bar-tabs button,
+  .deploy-bar-actions button {
+    min-height: 36px;
+    padding: 0 8px;
+  }
+
+  .deploy-drawer {
+    width: min(360px, 52%);
+  }
+
+  .campaign:has(.deploy-screen) .advisor {
+    bottom: 48px;
+    padding: 4px 8px;
+  }
+
+  .deploy-units {
+    grid-template-columns: 1fr;
+  }
+}
+
 .deploy-enemy-list {
   margin: 4px 0;
   padding-left: 1.2em;
+  columns: 2;
 }
 
 /* 개발 도구(T23) */
@@ -1184,6 +1445,18 @@
 .family-card .pill {
   margin-left: 4px;
 }
+.family-card-top {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.family-card-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
 .family-affinity {
   display: grid;
   grid-template-columns: auto auto 1fr;
@@ -1192,6 +1465,21 @@
 }
 .family-policy label {
   white-space: nowrap;
+}
+/* 부부의 시간(2026-12-07 개정): 이번 계절 장면은 금 테두리 안에 대사 한 줄과 결과 한 줄. */
+.family-couple-scene {
+  border-left: 2px solid var(--gold);
+  padding: 4px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.family-couple-scene .pill {
+  align-self: flex-start;
+  margin-left: 0;
+}
+.family-couple-line {
+  font-style: italic;
 }
 .family-crest {
   display: inline-block;
@@ -1351,4 +1639,217 @@
 
 .map-node-front {
   color: var(--blood);
+}
+
+/* 거점(6단계 K1): 그림 위의 장소 표지. 그림(K2)이 없으면 어두운 바탕만. */
+.keep {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.keep-stage {
+  position: relative;
+  /* 16:9를 지키며 화면 높이에 맞춘다(위 띠·목표·탭 줄·아래 줄 몫 190px). */
+  width: min(100%, 1244px, calc((100vh - 190px) * 16 / 9));
+  aspect-ratio: 16 / 9;
+  margin: 0 auto;
+  border: 3px solid var(--edge-hi);
+  box-shadow: inset 0 0 0 2px var(--edge-lo);
+  background:
+    radial-gradient(ellipse at 58% 30%, #251d36 0%, #120f1c 55%, #08070c 100%), var(--night);
+  overflow: hidden;
+}
+
+.keep-place {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.keep-sign {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  column-gap: 6px;
+  min-width: 96px;
+  min-height: 44px;
+  padding: 4px 10px;
+  background: var(--panel);
+  border: 2px solid var(--edge-mid);
+  box-shadow: inset 0 0 0 1px var(--edge-lo);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.keep-sign:hover,
+.keep-sign:focus-visible,
+.keep-sign.active {
+  border-color: var(--gold);
+  color: var(--gold);
+  outline: none;
+}
+
+.keep-num {
+  grid-row: span 2;
+  color: var(--dim);
+  font-size: 11px;
+}
+
+.keep-name {
+  font-size: 14px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.keep-sub {
+  color: var(--dim);
+  text-align: left;
+}
+
+.keep-menu {
+  position: absolute;
+  top: 100%;
+  z-index: 2;
+  margin-top: 4px;
+  min-width: 120px;
+  padding: 4px;
+  background: var(--panel);
+  border: 2px solid var(--edge-hi);
+}
+
+.keep-foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 1244px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.keep-foot .hq-end {
+  margin: 0;
+}
+
+/* 6단계 K1부터 탭 줄은 숙련자의 단축 줄이다. 거점이 입구라 글자를 줄이고, 좁으면 옆으로 민다. */
+.camp-nav {
+  overflow-x: auto;
+}
+
+.camp-nav button {
+  font-size: 11px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* 낮은 화면(휴대폰 가로): 거점에서는 탭 줄과 목표 줄을 숨기고 그림을 키운다. 기능 화면에서는 탭 줄이 돌아오는 길이다. */
+@media (max-height: 520px) {
+  .campaign:has(.keep) .camp-nav,
+  .campaign:has(.keep) .camp-goal {
+    display: none;
+  }
+
+  .campaign:has(.keep) .camp-body {
+    padding-top: 6px;
+  }
+
+  .keep-stage {
+    width: min(100%, calc((100vh - 84px) * 16 / 9));
+  }
+
+  .keep-sub {
+    display: none;
+  }
+
+  /* 그림이 작아 표지가 겹치지 않게 줄인다(손가락 자리 32px). */
+  .keep-sign {
+    min-width: 0;
+    min-height: 32px;
+    padding: 2px 6px;
+  }
+
+  .keep-name {
+    font-size: 12px;
+  }
+}
+
+/* 거점 그림(6단계 K2): 640×360 픽셀을 보간 없이 키운다. */
+.keep-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+/* 거점에서는 가신이 지금 목표를 말하므로 위의 목표 줄을 숨긴다. */
+.campaign:has(.keep) .camp-goal {
+  display: none;
+}
+
+/* 거점 가신(6단계 K3): 그림 왼쪽 가장자리에 큰 초상과 지금 목표 말풍선. 장소 표지를 가리지 않게 누르지 않는다. */
+.keep-speaker {
+  position: absolute;
+  left: 1.5%;
+  bottom: 3%;
+  width: 17%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.keep-speaker .portrait-lg {
+  border: 2px solid var(--edge-hi);
+  box-shadow: inset 0 0 0 1px var(--edge-lo);
+}
+
+.keep-bubble {
+  position: relative;
+  padding: 6px 8px;
+  background: var(--panel);
+  border: 2px solid var(--edge-hi);
+  color: var(--text);
+}
+
+.keep-bubble::after {
+  content: "";
+  position: absolute;
+  left: 18px;
+  bottom: -8px;
+  border: 4px solid transparent;
+  border-top-color: var(--edge-hi);
+}
+
+.keep-speaker-name {
+  color: var(--gold);
+  text-align: center;
+}
+
+/* 장소의 할 일: 표지 오른쪽 위의 홍색 점. */
+.keep-sign {
+  position: relative;
+}
+
+.keep-alert {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 9px;
+  height: 9px;
+  background: var(--blood);
+  border: 1px solid var(--gold);
+}
+
+@media (max-height: 520px) {
+  .keep-bubble {
+    display: none;
+  }
+
+  .keep-speaker {
+    width: 13%;
+  }
 }

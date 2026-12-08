@@ -225,6 +225,7 @@ function RoyalList({ view, takenYear }: { view: AtLeast2; takenYear: number }) {
         {view.level === 4
           ? view.adultPrincesses.map((p) => (
               <span key={p.royalId} className="general-chip">
+                <Portrait id={p.portraitId} />
                 <span className="gold">{nameText(p.name)}</span>{" "}
                 <span className="tiny">
                   {t("ui.report.princessAge", { n: p.age })} ·{" "}

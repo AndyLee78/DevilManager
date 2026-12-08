@@ -7,7 +7,7 @@ import {
   inheritTraits,
   lineageFactors,
   qualityRange,
-  yearlyBirths,
+  rollBirth,
 } from "@game/birth";
 import { lordStats } from "@game/lineage";
 import { newGame } from "@game/newGame";
@@ -74,7 +74,7 @@ function withSpouse(m: FamilyMember, children: Child[] = []): GameState {
 const mean = (xs: number[]) => xs.reduce((a, x) => a + x, 0) / xs.length;
 
 describe("출생 판정 제외 (작업 지시서 T43)", () => {
-  it("판정 제외 다섯 가지와 혼인 전", () => {
+  it("판정 제외 다섯 가지와 혼인 전 (2026-12-07: 지난해 → 지난 4계절)", () => {
     const m = spouse(50);
     expect(birthSkip(withSpouse(m), m, content)).toBeUndefined();
     // 40세 이상
@@ -83,9 +83,11 @@ describe("출생 판정 제외 (작업 지시서 T43)", () => {
     // 아이 4명
     const four = [1, 2, 3, 4].map((n) => child(m.id, 0, n));
     expect(birthSkip(withSpouse(m, four), m, content)).toBe("children");
-    // 지난해 출생
-    expect(birthSkip(withSpouse(m, [child(m.id, 4, 1)]), m, content)).toBe("lastYear");
-    expect(birthSkip(withSpouse(m, [child(m.id, 3, 1)]), m, content)).toBeUndefined();
+    // 지난 4계절 안의 출생(지금 5년 봄): 4년 봄은 4계절 전이라 괜찮고, 4년 여름은 3계절 전이다.
+    expect(birthSkip(withSpouse(m, [child(m.id, 4, 1)]), m, content)).toBeUndefined();
+    const summer = child(m.id, 4, 1);
+    summer.bornAt = { year: 4, season: 1, week: 0 };
+    expect(birthSkip(withSpouse(m, [summer]), m, content)).toBe("recentBirth");
     // 아이 정원(저택 1단계 6명) 가득: 다른 배우자의 아이로 채운다.
     const others = [1, 2, 3, 4, 5, 6].map((n) => child(`x${n}`, 0, n));
     expect(birthSkip(withSpouse(m, others), m, content)).toBe("capacity");
@@ -98,12 +100,10 @@ describe("출생 판정 제외 (작업 지시서 T43)", () => {
     expect(birthSkip(withSpouse(single), single, content)).toBe("unmarried");
   });
 
-  it("봄에 가문 나이가 오르고, 판정이 되면 아이와 소식이 생긴다", () => {
-    const s = withSpouse(spouse(100));
-    s.clock = { year: 5, season: 3, week: 0 };
-    // 확률 55%라 여러 해를 돌려 한 번은 태어나게 한다.
-    let cur = s;
-    for (let i = 0; i < 40 && (cur.children ?? []).length === 0; i += 1) {
+  it("봄에 가문 나이가 오르고, 해마다 저절로 아이가 생기지는 않는다(2026-12-07 개정)", () => {
+    let cur = withSpouse(spouse(100));
+    cur.clock = { year: 5, season: 3, week: 0 };
+    for (let i = 0; i < 40; i += 1) {
       cur.tribute = 10_000;
       const before = cur.family[0]!.age;
       const next = endSeason(cur, content);
@@ -111,11 +111,7 @@ describe("출생 판정 제외 (작업 지시서 T43)", () => {
       else expect(next.family[0]!.age).toBe(before);
       cur = next;
     }
-    const kids = cur.children ?? [];
-    expect(kids).toHaveLength(1);
-    expect(kids[0]).toMatchObject({ motherId: "edel-r9", age: 0, shownRange: b.shownRange });
-    expect(kids[0]!.bornAt.season).toBe(0);
-    expect(cur.news.some((n) => n.textKey === "news.person.birth")).toBe(true);
+    expect(cur.children ?? []).toHaveLength(0);
   });
 });
 
@@ -182,7 +178,7 @@ describe("시드 (작업 지시서 T43)", () => {
     const personal = new Set<string | undefined>();
     for (let i = 0; i < 200; i += 1) {
       const s = withSpouse(spouse(60, { grudge: true }));
-      yearlyBirths(s, content, createRng(i));
+      rollBirth(s, s.family[0]!, 1, content, createRng(i));
       for (const c of s.children ?? []) personal.add(c.personal);
     }
     expect(personal.has("distrust")).toBe(true);
@@ -194,7 +190,7 @@ describe("시드 (작업 지시서 T43)", () => {
       const out = new Set<string | undefined>();
       for (let i = 0; i < 200; i += 1) {
         const s = withSpouse(spouse(affinity));
-        yearlyBirths(s, content, createRng(i));
+        rollBirth(s, s.family[0]!, 1, content, createRng(i));
         for (const c of s.children ?? []) out.add(c.personal);
       }
       return out;

@@ -404,7 +404,8 @@ export const campaignSchema = z.strictObject({
     affinityMax: z.number(),
     stay: z.number(),
     gift: z.strictObject({ cost: z.number(), gain: z.number() }),
-    event: z.number(),
+    /** 공동 행사(기획서 15.4절): 비용, 친밀, 출신 속국의 불만(음수). */
+    event: z.strictObject({ cost: z.number(), gain: z.number(), unrest: z.number() }),
     festival: z.strictObject({ cost: z.number(), gain: z.number() }),
     neglect: z.number(),
     neglectSeasons: z.number().int().min(1),
@@ -429,9 +430,10 @@ export const campaignSchema = z.strictObject({
   }),
   /**
    * 출생과 시드(4단계 T43, 기획서 16장·16.2절).
-   * bands: 그해 친밀 하한별 출생 확률과 관계 품질 범위(하한 오름차순, 첫 하한 미만은 판정하지 않는다).
+   * bands: 친밀 하한별 관계 품질 범위(하한 오름차순, 첫 하한 미만은 부부의 시간을 쓸 수 없다).
+   * 출생 확률은 compat(부부 상성)이 정한다(2026-12-07 개정).
    * grudgeQuality: 원한이 남은 배우자의 관계 품질. 제외: 배우자 spouseMaxAge 이상, 아이 maxChildren,
-   * 지난해 출생, 아이 정원(childrenByManor[저택 등급 − 1]) 가득.
+   * recentSeasons 계절 안의 출생, 아이 정원(childrenByManor[저택 등급 − 1]) 가득.
    * 시드 = (군주 + 배우자) / 2 × 혈통 계수 × 관계 품질 × 무작위(roll), 상한 statCap.
    * 혈통 계수: 한쪽 특성이 가리키는 능력 lineageOne, 같은 특성이면 그 능력 lineageBoth(그 특성은 확정 유전).
    */
@@ -440,11 +442,22 @@ export const campaignSchema = z.strictObject({
       .array(
         z.strictObject({
           min: z.number(),
-          chance: z.number(),
           quality: z.tuple([z.number(), z.number()]),
         }),
       )
       .min(1),
+    /**
+     * 부부 상성(2026-12-07 개정, 기획서 16장). 보통(0)에서 시작해 요인을 더한다. 합이 1 이상이면 높음,
+     * -1 이하면 낮음. chance: 등급별 부부의 시간 1회의 출생 확률.
+     */
+    compat: z.strictObject({
+      shared: z.number(),
+      grudge: z.number(),
+      ruined: z.number(),
+      chance: z.strictObject({ low: z.number(), mid: z.number(), high: z.number() }),
+    }),
+    /** 그 배우자에게서 이 계절 수 안에 아이가 태어났으면 부부의 시간을 쓸 수 없다. */
+    recentSeasons: z.number().int().min(1),
     grudgeQuality: z.tuple([z.number(), z.number()]),
     spouseMaxAge: z.number().int(),
     maxChildren: z.number().int().min(1),
@@ -786,6 +799,37 @@ export const mapSchema = z.strictObject({
   ),
 });
 
+/** 거점 화면이 들어가는 기능 화면(6단계 K1). UI의 화면 이름이지만 여기서는 문자열로만 본다. */
+export const keepScreenIds = [
+  "hq",
+  "territory",
+  "map",
+  "report",
+  "expedition",
+  "barracks",
+  "roster",
+  "family",
+  "market",
+  "staff",
+  "council",
+] as const;
+
+/** 거점 화면의 장소(6단계 K1). 그림 위 위치와 들어가는 화면. 게임 규칙에는 쓰지 않는다. */
+export const keepSchema = z.strictObject({
+  places: z
+    .array(
+      z.strictObject({
+        id: z.string().min(1),
+        /** 그림 위 위치(0~100, 왼쪽 위 기준 백분율). 장소 표지의 가운데. */
+        x: z.number().min(0).max(100),
+        y: z.number().min(0).max(100),
+        /** 하나면 바로 들어가고, 둘이면 작은 메뉴를 띄운다. */
+        screens: z.array(z.enum(keepScreenIds)).min(1).max(2),
+      }),
+    )
+    .min(1),
+});
+
 export const kingdomsSchema = z.array(
   z.strictObject({
     id: z.string().min(1),
@@ -858,6 +902,7 @@ export interface Content {
   devPresets: z.infer<typeof devPresetsSchema>;
   campaign: Campaign;
   map: z.infer<typeof mapSchema>;
+  keep: z.infer<typeof keepSchema>;
   kingdoms: KingdomDef[];
   dungeons: DungeonDef[];
   cultures: z.infer<typeof culturesSchema>;

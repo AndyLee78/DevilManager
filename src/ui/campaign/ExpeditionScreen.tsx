@@ -219,7 +219,7 @@ function Actions({ exp, game }: { exp: Expedition; game: GameState }) {
           type="button"
           autoFocus
           onClick={() => {
-            setScreen("hq");
+            setScreen("keep");
           }}
         >
           {t("ui.exp.toHq")}

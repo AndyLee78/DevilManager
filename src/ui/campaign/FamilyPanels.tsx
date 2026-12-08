@@ -4,6 +4,7 @@ import type { StatId } from "@engine/battle/types";
 import { courtshipBlock, courtshipTerms } from "@game/courtship";
 import { hostageMode } from "@game/hostage";
 import type { GameState, PrincessDetail, PrincessSighting } from "@game/types";
+import { Portrait } from "@ui/theme/Portrait";
 import { Win } from "@ui/theme/Win";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 import { money, placeName } from "./format";
@@ -23,6 +24,11 @@ function knownPrincesses(
   const snap = game.intel[kingdomId]?.snapshot;
   if (snap === undefined || snap.level === 0 || snap.level === 1) return [];
   return snap.adultPrincesses;
+}
+
+/** 등급 4(이름이 보이는 공주)면 초상, 아니면 아무것도. */
+function PrincessFace({ p }: { p: PrincessSighting | PrincessDetail }) {
+  return "name" in p ? <Portrait id={p.portraitId} size="sm" /> : null;
 }
 
 function princessLabel(p: PrincessSighting | PrincessDetail): string {
@@ -56,7 +62,8 @@ export function CourtshipPanel({ game, kingdomId }: { game: GameState; kingdomId
           {known.map((p) => {
             const block = courtshipBlock(game, kingdomId, p.royalId, content);
             return (
-              <li key={p.royalId}>
+              <li key={p.royalId} className="court-princess">
+                <PrincessFace p={p} />
                 {princessLabel(p)}{" "}
                 <button
                   type="button"
@@ -139,7 +146,8 @@ export function HostageOffer({ game, kingdomId }: { game: GameState; kingdomId: 
         <div className="tiny dim">{t("ui.hostage.unknown")}</div>
       ) : (
         known.map((p) => (
-          <div key={p.royalId}>
+          <div key={p.royalId} className="court-princess">
+            <PrincessFace p={p} />
             {princessLabel(p)}{" "}
             <button
               type="button"

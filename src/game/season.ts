@@ -12,11 +12,13 @@ import { addNews, generateNews } from "./news";
 import { borderBattles, kingdomMarket } from "./world";
 import { runDelegation, staffReport } from "./staff";
 import { delegationMult } from "./staffCore";
+import { assignPortraits } from "./portraits";
 import { yearlyRoyals } from "./royals";
 import { settleCourtship, startCourtship } from "./courtship";
 import { familyAuras, familyUpkeep, homeIncome, settleFamily } from "./family";
 import { marry } from "./marriage";
-import { yearlyBirths } from "./birth";
+import { ageFamily } from "./birth";
+import { takeCoupleTime } from "./coupleTime";
 import { yearlyEducation } from "./education";
 import { isRuined, territoryIncome } from "./territory";
 import { mercenaryUpkeep, rollMarket, settleMercenaries, yearlyKingdomExiles } from "./market";
@@ -47,7 +49,9 @@ export type Decision =
   | { kind: "scout"; kingdomId: string; mode: ScoutMode }
   | { kind: "build"; facility: ConstructionKind }
   | { kind: "courtship"; kingdomId: string; royalId: string }
-  | { kind: "marriage"; memberId: string };
+  | { kind: "marriage"; memberId: string }
+  /** 부부의 시간(2026-12-07 개정): 결정하는 순간 출생 판정. */
+  | { kind: "coupleTime"; memberId: string };
 
 /** 방침마다 오르는 능력(기획서 8.1절 표). */
 const DRILL_STATS: Record<DrillPolicy, readonly StatId[]> = {
@@ -102,6 +106,11 @@ export function applyDecision(
     }
     case "marriage": {
       const error = marry(next, decision.memberId, content);
+      if (error !== undefined) return fail(error);
+      break;
+    }
+    case "coupleTime": {
+      const error = takeCoupleTime(next, decision.memberId, content);
       if (error !== undefined) return fail(error);
       break;
     }
@@ -299,10 +308,14 @@ export function endSeason(state: GameState, content: Content): GameState {
   // 3-1. 경험 보조금, 레벨과 등급(3단계 T28). 공물 정산 다음.
   settleLevels(next, content);
 
-  // 3-2. 가문 생활(4단계 T41): 축제·선물 비용, 친밀, 방치. 구애 앞이라 이번 계절에 든 공주는 다음 계절부터 받는다.
+  // 3-2. 가문 생활(4단계 T41): 축제·선물·공동 행사 비용, 친밀, 방치. 구애 앞이라 이번 계절에 든 공주는 다음 계절부터 받는다.
+  // 공동 행사의 정치 효과를 받는 나라는 불만(4-1)과 낡음(6)에 넘긴다(세이브에 넣지 않는다).
+  let eventKingdoms: string[];
   {
     const arrives = nextClock(next.clock);
-    addNews(next, settleFamily(next, content, arrives), arrives);
+    const settled = settleFamily(next, content, arrives);
+    eventKingdoms = settled.eventKingdoms;
+    addNews(next, settled.news, arrives);
   }
 
   // 3-3. 구애 예물과 진척(4단계 T39). 게임 rng에서 갈라 쓰고 게임 rng는 그대로다.
@@ -334,7 +347,7 @@ export function endSeason(state: GameState, content: Content): GameState {
 
   // 4-1. 속국 불만·반란 판정(3단계 T33). 왕국 AI 다음, 소식 앞. 게임 rng는 그대로다.
   {
-    const rebels = settleUnrest(next, content);
+    const rebels = settleUnrest(next, content, eventKingdoms);
     // 주둔이 없어 전투 없이 독립한 속국은 다음 계절 소식으로 알린다(확인된 사실).
     const arrives = nextClock(next.clock);
     const waiting = new Set(next.rebellions.map((r) => r.kingdomId));
@@ -372,6 +385,8 @@ export function endSeason(state: GameState, content: Content): GameState {
   for (const id of Object.keys(next.intel)) {
     // 멸망 영지는 내부 등급 4로 고정이다(기획서 18.1절 6번).
     if (isRuined(next, id)) continue;
+    // 공동 행사(2026-12-07 개정): 출신 독립국의 리포트는 그 계절 낡지 않는다.
+    if (eventKingdoms.includes(id) && next.territories[id] === undefined) continue;
     decayReport(next, id, content.campaign.intel.seasonDecay, content);
   }
 
@@ -385,6 +400,8 @@ export function endSeason(state: GameState, content: Content): GameState {
   const crossing = next.expeditions.length;
   for (const e of next.expeditions) e.crossedSeason = true;
   next.clock = nextClock(next.clock);
+  // 부부의 시간은 그 계절의 일이다(같은 배우자에게 한 계절 한 번).
+  delete next.coupleTime;
   // 해마다 봄 계절 턴 시작: 모든 장군 노화와 은퇴(3단계 T29). 게임 rng에서 갈라 쓰고 게임 rng는 그대로다.
   if (next.clock.season === 0) {
     ageAllGenerals(next, content, createRng(next.rngState).fork(`aging:${next.clock.year}`));
@@ -410,18 +427,16 @@ export function endSeason(state: GameState, content: Content): GameState {
       yearlyRoyals(next, content, createRng(next.rngState).fork(`royals:${next.clock.year}`)),
       next.clock,
     );
+    // 성년이 된 공주의 초상(해시라 rng를 쓰지 않는다).
+    assignPortraits(next, content);
     // 교육·적성·성년 의식(4단계 T44). 출생 앞이라 성년이 된 아이가 아이 정원에서 먼저 빠진다.
     addNews(
       next,
       yearlyEducation(next, content, createRng(next.rngState).fork(`education:${next.clock.year}`)),
       next.clock,
     );
-    // 가문 나이와 출생(4단계 T43). 게임 rng에서 갈라 쓰고 게임 rng는 그대로다.
-    addNews(
-      next,
-      yearlyBirths(next, content, createRng(next.rngState).fork(`birth:${next.clock.year}`)),
-      next.clock,
-    );
+    // 가문 나이(4단계 T43). 출생은 해마다 판정하지 않고 부부의 시간에서 한다(2026-12-07 개정).
+    ageFamily(next);
   }
   // 시설 완공(3단계 T30): 새 계절 0주에 올라간다.
   completeConstruction(next, content);

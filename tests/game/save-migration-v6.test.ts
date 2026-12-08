@@ -5,6 +5,7 @@ import { autoRun } from "@game/autoplay";
 import { CURRENT_SAVE_VERSION, migrate } from "@game/migrations";
 import { migrateV5toV6 } from "@game/migrations/v5to6";
 import type { Result } from "@game/result";
+import { withoutPrincessPortraits } from "../helpers/princessPortraits";
 import { parseSave, serializeGame } from "@game/save";
 import type { GameState } from "@game/types";
 
@@ -51,7 +52,7 @@ describe("세이브 5 → 6 (작업 지시서 T50)", () => {
     expect(Object.keys(raw.kingdoms as Raw).sort()).toEqual([...OLD].sort());
     expect(loaded.saveVersion).toBe(CURRENT_SAVE_VERSION);
     expect(Object.keys(loaded.kingdoms).sort()).toEqual(content.kingdoms.map((k) => k.id).sort());
-    const after = JSON.parse(serializeGame(loaded)) as Raw;
+    const after = withoutPrincessPortraits(JSON.parse(serializeGame(loaded)) as Raw);
     for (const key of Object.keys(raw)) {
       // 원정 칸은 6 → 7이 목록으로 옮긴다(save-migration-v7.test.ts).
       if (["saveVersion", "kingdoms", "dungeons", "expedition"].includes(key)) continue;

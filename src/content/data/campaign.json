@@ -161,10 +161,17 @@
   },
   "birth": {
     "bands": [
-      { "min": 40, "chance": 0.3, "quality": [0.85, 1.0] },
-      { "min": 60, "chance": 0.45, "quality": [1.05, 1.15] },
-      { "min": 85, "chance": 0.55, "quality": [1.2, 1.3] }
+      { "min": 40, "quality": [0.85, 1.0] },
+      { "min": 60, "quality": [1.05, 1.15] },
+      { "min": 85, "quality": [1.2, 1.3] }
     ],
+    "compat": {
+      "shared": 1,
+      "grudge": -1,
+      "ruined": -1,
+      "chance": { "low": 0.3, "mid": 0.45, "high": 0.6 }
+    },
+    "recentSeasons": 4,
     "grudgeQuality": [0.92, 1.02],
     "spouseMaxAge": 40,
     "maxChildren": 4,
@@ -209,7 +216,7 @@
     "affinityMax": 100,
     "stay": 1,
     "gift": { "cost": 10, "gain": 6 },
-    "event": 4,
+    "event": { "cost": 5, "gain": 3, "unrest": -4 },
     "festival": { "cost": 25, "gain": 4 },
     "neglect": -3,
     "neglectSeasons": 2,

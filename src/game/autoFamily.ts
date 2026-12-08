@@ -1,7 +1,11 @@
 import type { Content } from "@content/schema";
 import type { Row, StatId } from "@engine/battle/types";
+import { compatibility, type CompatGrade } from "./compat";
+import { coupleTimeReady } from "./coupleTime";
 import { courtshipBlock } from "./courtship";
 import { eduSlots, inSchoolAge, lineageRow, setEducation } from "./education";
+import { buildCost, buildError } from "./facilities";
+import { seasonSettleTotal } from "./forecast";
 import { setFamilyPolicy } from "./family";
 import { hostageMode, takeHostage } from "./hostage";
 import { marriageBlock, spouseCap, spouseCount } from "./marriage";
@@ -19,10 +23,14 @@ import type { Child, Clock, EduPolicy, FamilyMember, GameState } from "./types";
  * - hostage85: 「볼모·85 대기」. 볼모 위주와 같이 들이되, 친밀 85까지 기다려 혼인한다(T48 비교용).
  * - neglect: 「가문 방치」. 가문에 아무것도 하지 않는다(방침 없음, 혼인 없음).
  * 방치가 아니면 가문 모두에게 선물과 공동 행사를 건다. 새 사람은 배우자 정원이 빌 때만 들인다.
+ * 부부의 시간(2026-12-07 개정): 방치가 아니면 군사 결정과 원정을 마친 뒤, 원정이 남지 않았고 결정이 남았으면
+ * 막히지 않은 배우자 중 상성 → 친밀이 높은 순으로 한 명에게 쓴다(coupleTimeDecide).
  *
  * 교육 방침
  * - focus: 「아이마다 자연 열 하나에 집중」. 혈통 열(측면·없음이면 시드가 가장 높은 열)의 방침을
  *   교육기 동안 바꾸지 않는다. 슬롯이 모자라면 나이 많은 아이부터.
+ *   교육기를 마치지 않은 아이(갓난아이 포함)가 슬롯보다 많으면 가정교사 시설을 미리 짓는다(Q-038 E·H안).
+ *   공사가 비었고, 지은 뒤 공물이 다음 계절 정산 적자를 버틸 만할 때만(군사 방침의 훈련 시설과 같은 기준).
  * - neglect: 교육 방침을 주지 않는다.
  */
 
@@ -39,6 +47,11 @@ export const AUTO_EDUCATIONS: readonly AutoEducation[] = ["focus", "neglect"];
 export interface AutoFamilyOptions {
   family: AutoFamily;
   education: AutoEducation;
+  /**
+   * 측정용(Q-038 D안): 친밀이 이 값보다 낮은 배우자에게는 부부의 시간을 쓰지 않는다.
+   * 없으면 막히지 않은 배우자 누구에게나 쓴다(기본).
+   */
+  coupleMinAffinity?: number;
 }
 
 /** 3단계 세월 넘기기와 같은 동작(가문에 손대지 않는다). */
@@ -154,6 +167,21 @@ export function focusRow(child: Child, content: Content): Row {
   return best;
 }
 
+/** 교육기를 마치지 않은 아이 수(갓난아이 포함). 교육기 전에 시설을 세워 둔다(Q-038 H안). */
+function schoolDemand(state: GameState, content: Content): number {
+  const hi = content.campaign.education.ages[1];
+  return (state.children ?? []).filter((c) => c.age <= hi).length;
+}
+
+/** 교육 자리가 모자랄 참이면 가정교사 시설을 짓는다(Q-038 E안). */
+export function buildTutor(state: GameState, content: Content): GameState {
+  if (schoolDemand(state, content) <= eduSlots(state, content)) return state;
+  if (buildError(state, "tutor", content) !== undefined) return state;
+  const deficit = Math.max(0, -seasonSettleTotal(state, content));
+  if (state.tribute - buildCost(state, "tutor", content) < deficit) return state;
+  return orElse(applyDecision(state, { kind: "build", facility: "tutor" }, content), state);
+}
+
 function teach(state: GameState, content: Content): GameState {
   let next = state;
   const waiting = (state.children ?? [])
@@ -180,8 +208,28 @@ export function familyDecide(
     if (opts.family === "courtship85") next = startCourting(next, content);
     else next = takeHostages(next, kingdomIds(next), content);
   }
-  if (opts.education === "focus") next = teach(next, content);
+  if (opts.education === "focus") next = teach(buildTutor(next, content), content);
   return next;
+}
+
+const GRADE_ORDER: Record<CompatGrade, number> = { high: 2, mid: 1, low: 0 };
+
+/** 계절의 마지막 가문 결정: 남은 결정 하나로 부부의 시간. 방치면 쓰지 않는다. */
+export function coupleTimeDecide(
+  state: GameState,
+  opts: AutoFamilyOptions,
+  content: Content,
+): GameState {
+  if (opts.family === "neglect" || state.decisionsLeft <= 0) return state;
+  const score = (m: FamilyMember) => GRADE_ORDER[compatibility(state, m, content).grade];
+  const min = opts.coupleMinAffinity;
+  const ready = coupleTimeReady(state, content)
+    .map((id) => state.family.find((m) => m.id === id)!)
+    .filter((m) => min === undefined || m.affinity >= min)
+    .sort((a, b) => score(b) - score(a) || b.affinity - a.affinity || a.id.localeCompare(b.id));
+  const pick = ready[0];
+  if (pick === undefined) return state;
+  return orElse(applyDecision(state, { kind: "coupleTime", memberId: pick.id }, content), state);
 }
 
 /** 야전에서 이긴 직후(배상을 받은 그 자리): 「볼모 위주」는 배상 대신 볼모를 받는다. */

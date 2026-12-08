@@ -119,6 +119,8 @@ export interface RoyalProfile {
   stats: StatBlock;
   lead: number;
   neg: number;
+  /** 초상(공주 풀). 신상이 생길 때 붙고, 가문에 들어도 그대로 간다. 없으면 빈 틀. */
+  portraitId?: string;
 }
 
 /** 왕족 명부의 한 사람(기획서 15.2절). 성년 왕자는 7단계까지 존재만 있다(profile 없음). */
@@ -237,6 +239,8 @@ export interface PrincessDetail extends PrincessSighting {
   traits: TraitId[];
   aura: AuraId;
   abilityBand: Band;
+  /** 초상(이름이 보이는 등급 4부터). */
+  portraitId?: string;
 }
 
 export interface ReportL2 extends Omit<ReportL1, "level"> {
@@ -352,6 +356,7 @@ export type LedgerKind =
   | "courtship.gift"
   | "family.gift"
   | "family.festival"
+  | "family.event"
   | "market.buy"
   | "market.sell"
   | "market.exile"
@@ -503,7 +508,7 @@ export type CouncilPerk = "blueprint" | "rareListing";
 export type CouncilMark = "fieldWin" | "dungeonClear" | "cleanWin" | "middleWin";
 
 export interface GameState {
-  saveVersion: 11;
+  saveVersion: 13;
   seed: number;
   rngState: number[];
   clock: Clock;
@@ -553,6 +558,11 @@ export interface GameState {
   festival?: boolean;
   /** 군주가 연속으로 원정에 나가 있던 계절 수(T41 방치). 없으면 0. */
   awaySeasons?: number;
+  /**
+   * 이번 계절 부부의 시간(2026-12-07 개정, 세이브 13). 쓴 배우자와, 아이가 생겼으면 그 아이 id.
+   * 계절이 넘어가면 지운다. 없으면 이번 계절에 쓰지 않았다.
+   */
+  coupleTime?: { memberId: string; childId?: string }[];
   /** 진행 안내(캠페인 도입 4절). 없으면 아무것도 보지 않았고 켜져 있다. */
   guide?: GuideState;
 }

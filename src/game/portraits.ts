@@ -1,11 +1,13 @@
 import type { Content, CultureId, PortraitDef } from "@content/schema";
-import type { GameState, GeneralState, ReportL2 } from "./types";
+import type { GameState, GeneralState, ReportL2, RoyalProfile } from "./types";
 
 /**
  * 초상 배정. 기획서 24.3절, 초상 지침 1.1·7절.
  * - 플레이어의 시작 가신과 각성 장군은 악마 풀의 가신 몫(role "retainer"). 다 쓰면 혼혈 장군.
  * - 왕국 장군은 사람 장군 풀에서, 그 장군의 문화와 성별로 좁힌다(24.3절 2번). 나이대가 맞으면 먼저.
  * - 이미 다른 인물에게 배정된 초상은 뺀다(4번). 다 떨어지면 같은 조건에서 다시 쓴다(5번의 단순화).
+ * - 성년 공주(신상이 있는 왕족)와 가문의 배우자는 공주 풀에서, 출신 왕국의 문화로 좁힌다.
+ *   신상에 붙이므로 공주가 가문에 들어도 같은 얼굴이다. 왕자는 신상이 7단계라 아직 없다.
  * - 한 번 배정한 초상은 바꾸지 않는다. 고르는 순서는 해시라 무작위 상태를 쓰지 않는다.
  *   플레이어 장군은 게임 시드와 장군 id, 왕국 장군은 장군 id만 쓴다. 왕국은 게임 시드와 상관없이
  *   kingdoms.json의 seed로 정해지므로(T14) 그 장군의 얼굴도 판마다 같다.
@@ -102,8 +104,15 @@ function choose(
   return fallback.length > 0 ? fallback[hash(key) % fallback.length]!.id : undefined;
 }
 
-/** 초상이 없는 장군에게 초상을 붙이고, 리포트 속 같은 장군에게도 옮겨 적는다. */
-export function assignPortraits(state: GameState, content: Content): void {
+/**
+ * 초상이 없는 장군과 성년 공주·배우자에게 초상을 붙이고, 리포트 속 같은 사람에게도 옮겨 적는다.
+ * `princesses: false`는 장군만(세이브 5 → 6처럼 공주 초상이 없던 때의 단계를 재현할 때).
+ */
+export function assignPortraits(
+  state: GameState,
+  content: Content,
+  opts: { princesses?: boolean } = {},
+): void {
   const all = [
     ...state.player.generals,
     ...Object.keys(state.kingdoms)
@@ -125,7 +134,50 @@ export function assignPortraits(state: GameState, content: Content): void {
     const cultures = def?.cultures ?? [];
     for (const g of k.generals) give(g, g.id, kingdomStages(g, cultures, content));
   }
+  if (opts.princesses !== false) assignPrincesses(state, content);
   copyToReports(state);
+}
+
+/** 공주의 문화: 출신 왕국의 문화. 왕국이 아닌 곳(탈환 공주의 본거지)이면 첫 혈통 특성의 혈족 문화. */
+function cultureOf(kingdomId: string, profile: RoyalProfile, content: Content): CultureId[] {
+  const def = content.kingdoms.find((d) => d.id === kingdomId);
+  if (def !== undefined) return [...def.cultures];
+  const lineage = content.campaign.lineages.find((l) => l.trait === profile.traits[0]);
+  return lineage === undefined ? [] : [lineage.culture];
+}
+
+/** 공주의 후보 단계: 출신 왕국의 문화 → 공주 풀 전체. */
+function princessStages(cultures: readonly CultureId[]): Filter[] {
+  const princess: Filter = (p) => p.pool === "princess";
+  return [
+    (p) => princess(p) && p.culture.some((c) => (cultures as readonly string[]).includes(c)),
+    princess,
+  ];
+}
+
+/** 신상이 있는 왕족(성년 공주)과 가문의 배우자에게 공주 초상을 붙인다. 열쇠는 왕족 id. */
+function assignPrincesses(state: GameState, content: Content): void {
+  const people: { id: string; kingdomId: string; profile: RoyalProfile }[] = [
+    ...state.family.map((m) => ({ id: m.id, kingdomId: m.kingdomId, profile: m.profile })),
+    ...Object.keys(state.kingdoms)
+      .sort()
+      .flatMap((kingdomId) =>
+        state.kingdoms[kingdomId]!.royals.flatMap((r) =>
+          r.profile === undefined ? [] : [{ id: r.id, kingdomId, profile: r.profile }],
+        ),
+      ),
+  ];
+  const used = new Set(
+    people.map((x) => x.profile.portraitId).filter((id): id is string => id !== undefined),
+  );
+  for (const x of people) {
+    if (x.profile.portraitId !== undefined) continue;
+    const cultures = cultureOf(x.kingdomId, x.profile, content);
+    const id = choose(x.id, princessStages(cultures), used, content);
+    if (id === undefined) continue;
+    x.profile.portraitId = id;
+    used.add(id);
+  }
 }
 
 /** 리포트(등급 2 이상)의 장군에 초상 id를 옮겨 적는다. 등급 4는 id로, 2·3은 이름으로 찾는다. */
@@ -146,6 +198,15 @@ function copyToReports(state: GameState): void {
         if (eg.portraitId === undefined && g?.portraitId !== undefined) {
           eg.portraitId = g.portraitId;
         }
+      }
+      // 등급 4의 공주(이름이 보인다). 찍은 뒤 가문에 든 공주는 가문에서 찾는다.
+      const royals = state.kingdoms[kingdomId]?.royals ?? [];
+      for (const p of snap.adultPrincesses) {
+        if (p.portraitId !== undefined) continue;
+        const id =
+          royals.find((r) => r.id === p.royalId)?.profile?.portraitId ??
+          state.family.find((m) => m.id === p.royalId)?.profile.portraitId;
+        if (id !== undefined) p.portraitId = id;
       }
     }
   }

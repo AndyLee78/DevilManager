@@ -6,7 +6,8 @@
  * - 검수를 통과한 파일(rating.pass === true)만 넣는다(기획서 24.3절 1번).
  * - 게임 표시 크기는 240×320(초상 지침 3절). WebP로 public/portraits/{id}.webp에 쓴다.
  * - 목록은 src/content/data/portraits.json. 배정 규칙이 읽는 태그만 담는다.
- * - 화면에 쓰는 풀만 만든다. 공주·왕자·용사는 그 기능이 생기는 단계에서 POOLS에 더한다.
+ * - 화면에 쓰는 풀만 만든다. 공주는 성년 공주의 신상과 가문에 쓴다. 왕자(신상이 7단계)·용사는
+ *   그 기능이 생기는 단계에서 POOLS에 더한다.
  */
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -15,7 +16,7 @@ import sharp from "sharp";
 const SRC = "art/portraits";
 const OUT = "public/portraits";
 const MANIFEST = "src/content/data/portraits.json";
-const POOLS = ["general", "demon"] as const;
+const POOLS = ["general", "demon", "princess"] as const;
 const WIDTH = 240;
 const HEIGHT = 320;
 const QUALITY = 82;

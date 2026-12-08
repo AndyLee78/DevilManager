@@ -9,44 +9,27 @@ import { moveFocus } from "@render/layout";
 import { useSettings } from "@ui/theme/settings";
 import { Win } from "@ui/theme/Win";
 import { campaignContent, useCampaignStore } from "./campaignStore";
+import {
+  cellOf,
+  DEPLOY_TABS,
+  counterOf,
+  enemySummary,
+  place,
+  usualTacticOf,
+  type Cells,
+  type DeployTab,
+} from "./deployPanel";
 import { placeName } from "./format";
+import { TacticPanel } from "./TacticPanel";
 
 /**
  * 원정 배치(2단계 T22). 우리 편 21칸만 고친다. 적 쪽은 deployView가 리포트에서 만든 것만 그린다:
  * 등급 3 이상은 실루엣, 아니면 안개.
+ * 전장이 화면을 거의 다 쓰고, 아래 띠에 출전 수·적 요약·탭·전투 시작을 둔다. 탭(부대, 적 정보, 전술)은
+ * 누를 때만 전장 오른쪽 적 진영 위에 겹쳐 연다. 우리 편 칸은 가리지 않는다.
  */
 
-type Cells = Partial<Record<CellId, string>>;
-
 const ENEMY_PREFIX = "enemy-";
-/** 출전 부대 수(구조 상수, AGENTS 규칙 4). */
-function cellOf(cells: Cells, id: string): CellId | undefined {
-  return (Object.keys(cells) as CellId[]).find((c) => cells[c] === id);
-}
-
-/** id를 cell에 둔다. 자리에 있던 부대는 id가 있던 자리(칸이나 예비, 또는 빠짐)로 바꿔 보낸다. */
-function place(
-  cells: Cells,
-  reserves: string[],
-  id: string,
-  cell: CellId,
-): { cells: Cells; reserves: string[] } {
-  const next: Cells = { ...cells };
-  let nextReserves = [...reserves];
-  const from = cellOf(next, id);
-  const occupant = next[cell];
-  if (from !== undefined) delete next[from];
-  const reserveAt = nextReserves.indexOf(id);
-  if (reserveAt >= 0) nextReserves.splice(reserveAt, 1);
-  next[cell] = id;
-  if (occupant !== undefined && occupant !== id) {
-    if (from !== undefined) next[from] = occupant;
-    else if (reserveAt >= 0) nextReserves.splice(reserveAt, 0, occupant);
-    else nextReserves = [...nextReserves, occupant];
-  }
-  return { cells: next, reserves: nextReserves };
-}
-
 function EnemyInfo({ view }: { view: DeployView }) {
   const e = view.enemy;
   if (view.targetKind === "dungeon") {
@@ -95,7 +78,13 @@ function EnemyInfo({ view }: { view: DeployView }) {
       {siege}
       <div className="dim">{t("ui.deploy.fog", { n: e.level })}</div>
       {e.usualTactic !== undefined && (
-        <div>{t("ui.deploy.usual", { tactic: t(`tactic.${e.usualTactic}`) })}</div>
+        <div>
+          {t("ui.deploy.usual", { tactic: t(`tactic.${e.usualTactic}`) })}
+          <span className="gold">
+            {" · "}
+            {t("ui.deploy.usualCounter", { counter: t(`tactic.${counterOf(e.usualTactic)}`) })}
+          </span>
+        </div>
       )}
       {e.list !== undefined && (
         <>
@@ -125,7 +114,7 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [hover, setHover] = useState<{ side: Side; cell: CellId } | null>(null);
   const [focus, setFocus] = useState<{ side: Side; cell: CellId }>({ side: "a", cell: "F4" });
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [tab, setTab] = useState<DeployTab | null>(null);
 
   const byId = useMemo(() => new Map(view.pool.map((u) => [u.id, u])), [view.pool]);
   const fielded = Object.keys(cells).length;
@@ -181,6 +170,8 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
     setSelected(null);
   };
 
+  const usual = usualTacticOf(view);
+
   const applyTactic = (tactic: TacticId) => {
     const units = game.player.units.filter((u) => byId.has(u.id));
     if (units.length < view.fieldSize) return;
@@ -199,13 +190,26 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
   const generalName = (id: string | undefined) =>
     id === undefined ? undefined : nameText(view.generals.find((g) => g.id === id)?.name);
 
+  const fieldedText = t("ui.deploy.count", {
+    n: fielded,
+    max: view.fieldSize,
+    r: reserves.length,
+    rmax: maxReserves,
+  });
+  const canReserve =
+    selected !== null && !reserves.includes(selected) && reserves.length < maxReserves;
+  const selectedName = selected === null ? undefined : byId.get(selected)?.name;
+
   return (
     <div
-      className={
-        drawerOpen ? "formation-screen deploy-screen drawer-open" : "formation-screen deploy-screen"
-      }
+      className="deploy-screen"
       tabIndex={0}
       onKeyDown={(e) => {
+        if (e.key === "Escape" && tab !== null) {
+          e.preventDefault();
+          setTab(null);
+          return;
+        }
         if (
           e.key === "ArrowLeft" ||
           e.key === "ArrowRight" ||
@@ -223,101 +227,136 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
         }
       }}
     >
-      <FormationCanvas
-        units={canvasUnits}
-        backdrop={backdrop}
-        hideEnemy
-        {...(view.enemy.kind === "fog" ? { fogSide: "b" as Side } : {})}
-        interactive
-        selectedId={selected}
-        hover={hover}
-        focus={focus}
-        duelCells={new Set<CellId>()}
-        onHover={setHover}
-        onSelectUnit={(id) => {
-          if (!id.startsWith(ENEMY_PREFIX)) setSelected(id);
-        }}
-        onPlace={placeAt}
-        onDragDrop={(id, side, cell) => {
-          if (id.startsWith(ENEMY_PREFIX) || side !== "a") return;
-          const r = place(cells, reserves, id, cell);
-          setCells(r.cells);
-          setReserves(r.reserves);
-          setSelected(null);
-          setFocus({ side, cell });
-        }}
-      />
-      <button
-        type="button"
-        className="drawer-toggle"
-        aria-expanded={drawerOpen}
-        onClick={() => {
-          setDrawerOpen((v) => !v);
-        }}
-      >
-        {drawerOpen ? t("ui.drawer.close") : t("ui.drawer.open")}
-      </button>
-      <Win
-        as="aside"
-        title={`${t("ui.deploy.title")} · ${placeName(view.targetId)}`}
-        className="formation-panel deploy-panel"
-      >
-        <div className="tiny dim">{t("ui.deploy.hint")}</div>
-        <h3 className="win-sub-title">{t("ui.deploy.tactic")}</h3>
-        <div className="deploy-tactics">
-          {(Object.keys(content.tactics) as TacticId[]).map((tac) => (
+      <div className="deploy-stage">
+        <FormationCanvas
+          units={canvasUnits}
+          backdrop={backdrop}
+          hideEnemy
+          {...(view.enemy.kind === "fog" ? { fogSide: "b" as Side } : {})}
+          interactive
+          selectedId={selected}
+          hover={hover}
+          focus={focus}
+          duelCells={new Set<CellId>()}
+          onHover={setHover}
+          onSelectUnit={(id) => {
+            if (!id.startsWith(ENEMY_PREFIX)) setSelected(id);
+          }}
+          onPlace={placeAt}
+          onDragDrop={(id, side, cell) => {
+            if (id.startsWith(ENEMY_PREFIX) || side !== "a") return;
+            const r = place(cells, reserves, id, cell);
+            setCells(r.cells);
+            setReserves(r.reserves);
+            setSelected(null);
+            setFocus({ side, cell });
+          }}
+        />
+        {tab !== null && (
+          <Win as="aside" title={t(`ui.deploy.tab.${tab}`)} className="deploy-drawer">
             <button
-              key={tac}
               type="button"
+              className="deploy-drawer-close"
               onClick={() => {
-                applyTactic(tac);
+                setTab(null);
               }}
             >
-              {t(`tactic.${tac}`)}
+              {t("ui.drawer.close")}
+            </button>
+            {tab === "units" && (
+              <>
+                <div className="tiny dim">{t("ui.deploy.hint")}</div>
+                <div className="deploy-units">
+                  {view.pool.map((u) => (
+                    <button
+                      key={u.id}
+                      type="button"
+                      className={selected === u.id ? "deploy-unit sel" : "deploy-unit"}
+                      aria-pressed={selected === u.id}
+                      onClick={() => {
+                        setSelected(selected === u.id ? null : u.id);
+                      }}
+                    >
+                      <span className="deploy-where">{where(u.id)}</span>
+                      <span className="deploy-unit-name">{nameText(u.name)}</span>
+                      <span className="tiny dim deploy-unit-stats">
+                        {t(`troop.${u.troop}`)} · {Math.round(u.ability)} · {Math.round(u.cohesion)}
+                        {generalName(u.generalId) !== undefined && (
+                          <span className="gold"> · {generalName(u.generalId)}</span>
+                        )}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                <button type="button" disabled={!canReserve} onClick={toReserve}>
+                  {t("ui.deploy.toReserve")}
+                </button>
+              </>
+            )}
+            {tab === "enemy" && <EnemyInfo view={view} />}
+            {tab === "tactic" && (
+              <TacticPanel {...(usual === undefined ? {} : { usual })} onApply={applyTactic} />
+            )}
+          </Win>
+        )}
+      </div>
+      <div className="deploy-bar">
+        <div className="deploy-bar-info">
+          <div className="small">
+            <span className="deploy-bar-title">
+              {t("ui.deploy.title")} · {placeName(view.targetId)}
+            </span>
+            <span className={ready ? "" : "red"}>
+              {fieldedText}
+              {!ready && <span className="deploy-need"> · {t("ui.deploy.need")}</span>}
+            </span>
+          </div>
+          <div className="small deploy-bar-enemy">
+            {t("ui.deploy.enemy")}: {enemySummary(view)}
+          </div>
+        </div>
+        <div className="deploy-bar-selected small">
+          {selectedName === undefined ? (
+            <span className="dim deploy-bar-hint">{t("ui.deploy.hintShort")}</span>
+          ) : (
+            <>
+              <span className="gold">{t("ui.deploy.selected", { name: selectedName })}</span>
+              <button type="button" disabled={!canReserve} onClick={toReserve}>
+                {t("ui.deploy.toReserveShort")}
+              </button>
+            </>
+          )}
+        </div>
+        <div className="deploy-bar-tabs" role="group">
+          {DEPLOY_TABS.map((id) => (
+            <button
+              key={id}
+              type="button"
+              className={tab === id ? "active" : ""}
+              aria-pressed={tab === id}
+              onClick={() => {
+                setTab(tab === id ? null : id);
+              }}
+            >
+              {t(`ui.deploy.tab.${id}`)}
             </button>
           ))}
         </div>
-        <h3 className="win-sub-title">
-          {t("ui.exp.sortie")} {fielded} / {view.fieldSize} · {t("ui.deploy.reserves")}{" "}
-          {reserves.length} / {maxReserves}
-        </h3>
-        <div className="menu deploy-units">
-          {view.pool.map((u) => (
+        <div className="deploy-bar-actions">
+          {/* 탈환전(T49)은 이기기 전에 돌아갈 곳이 없다. */}
+          {view.targetKind !== "prologue" && (
             <button
-              key={u.id}
               type="button"
-              className={selected === u.id ? "menu-item sel" : "menu-item"}
-              aria-pressed={selected === u.id}
               onClick={() => {
-                setSelected(selected === u.id ? null : u.id);
+                setScreen(view.targetKind === "rebellion" ? "keep" : "expedition");
               }}
             >
-              <span className="deploy-where">{where(u.id)}</span> {nameText(u.name)}{" "}
-              <span className="tiny dim">
-                {t(`troop.${u.troop}`)} · {Math.round(u.ability)} · {Math.round(u.cohesion)}
-                {generalName(u.generalId) !== undefined && (
-                  <span className="gold"> · {generalName(u.generalId)}</span>
-                )}
-              </span>
+              {t(view.targetKind === "rebellion" ? "ui.deploy.backHq" : "ui.deploy.back")}
             </button>
-          ))}
-        </div>
-        <button
-          type="button"
-          disabled={
-            selected === null || reserves.includes(selected) || reserves.length >= maxReserves
-          }
-          onClick={toReserve}
-        >
-          {t("ui.deploy.toReserve")}
-        </button>
-        <h3 className="win-sub-title">{t("ui.deploy.enemy")}</h3>
-        <EnemyInfo view={view} />
-        {!ready && <div className="tiny red">{t("ui.deploy.need")}</div>}
-        <div className="confirm-actions">
+          )}
           <button
             type="button"
-            className="active"
+            className="active deploy-fight"
             disabled={!ready}
             onClick={() => {
               fight(cells, reserves);
@@ -325,19 +364,8 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
           >
             {t("ui.deploy.fight")}
           </button>
-          {/* 탈환전(T49)은 이기기 전에 돌아갈 곳이 없다. */}
-          {view.targetKind !== "prologue" && (
-            <button
-              type="button"
-              onClick={() => {
-                setScreen(view.targetKind === "rebellion" ? "hq" : "expedition");
-              }}
-            >
-              {t(view.targetKind === "rebellion" ? "ui.deploy.backHq" : "ui.deploy.back")}
-            </button>
-          )}
         </div>
-      </Win>
+      </div>
     </div>
   );
 }
