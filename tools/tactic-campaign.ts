@@ -1,13 +1,13 @@
 import { loadContent } from "@content/load";
 import { simulateBattle } from "@engine/battle/simulate";
-import type { ArmyInput, TroopId } from "@engine/battle/types";
+import type { ArmyInput, CellId, TroopId } from "@engine/battle/types";
 import { createRng } from "@engine/rng";
 import { autoSeason } from "@game/autoplay";
 import { NO_FAMILY } from "@game/autoFamily";
-import { armyFrom, classifyTactic } from "@game/expedition";
+import { armyFrom } from "@game/expedition";
 import { startMoraleBonus } from "@game/family";
 import { assignFormation, TACTIC_IDS } from "@game/formation";
-import { BEATS } from "@game/kingdomAi";
+import { evaluateCandidates, type Shape } from "@game/kingdomAi";
 import { cultureWeights } from "@game/kingdomGen";
 import { currentRank, withRankBonus } from "@game/levels";
 import { newGame } from "@game/newGame";
@@ -87,17 +87,13 @@ const need = (t: string) =>
 
 interface Case {
   wr: Record<string, number>;
-  /** 종심 대 왕국이 기본 전술마다 다시 짠 편성. */
-  colVs: Record<TacticId, number>;
-  /** 문화 가중치로 본 왕국 전술 확률: 습관 없음, 습관 방벽(종심을 지금처럼 읽음), 습관 쐐기(방벽이 대응으로 오름). */
-  weights: Record<"none" | "misread" | "correct", Record<TacticId, number>>;
   /** 진단 4: [플레이어 배치][왕국이 다시 짠 배치] 플레이어 승률. 승부가 갈릴 만한 대진만. */
   alt?: Record<string, Record<string, number>>;
   /**
-   * 플레이어가 그 배치를 습관으로 쓸 때 왕국 전술 확률로 본 기대 승률(Q-037 답 C 전후).
-   * 전: 기본 셋만, 습관은 기본 셋 중 겹침이 큰 것으로 읽는다. 후: 다섯 전술, 사선은 반대쪽 사선이 대응.
+   * 플레이어가 그 배치를 고집할 때(왕국이 그 모양을 소문으로 안다). culture: 문화 성향으로 뽑은 배치에 대한
+   * 기대 승률, evalBest: 왕국이 평가로 고른 배치에 대한 승률, tactic: 그 배치(Q-037 기본 셋을 예시로).
    */
-  habit?: Record<string, { beforeNone: number; before: number; afterNone: number; after: number }>;
+  habit?: Record<string, { culture: number; evalBest: number; tactic: string }>;
 }
 interface Snap {
   year: number;
@@ -183,11 +179,6 @@ function winRate(a: () => ArmyInput, b: () => ArmyInput, seed: number): number {
   return w / N;
 }
 
-function probs(w: Record<TacticId, number>): Record<TacticId, number> {
-  const s = BASE3.reduce((a, t) => a + w[t], 0);
-  return Object.fromEntries(BASE3.map((t) => [t, w[t] / s])) as Record<TacticId, number>;
-}
-
 function snapshot(state: GameState, year: number, seed: number): Snap | undefined {
   // 원정 중인 부대도 넣는다(연차 끝에 원정이 나가 있어도 그 군대로 짤 수 있는 배치를 본다).
   const pool: UnitState[] = state.player.units.filter((u) => garrisonOf(state, u.id) === undefined);
@@ -249,47 +240,42 @@ function snapshot(state: GameState, year: number, seed: number): Snap | undefine
         for (const kt of KINGDOM_TACTICS) alt[t][kt] = winRate(player[t]!, kf[kt]!, (s += 1));
       }
     }
-    const colVs = {} as Record<TacticId, number>;
-    for (const kt of BASE3) {
-      const f = assignFormation(k.units, kt, content);
-      colVs[kt] = winRate(
-        player.column!,
-        () => armyFrom(k.units, k.generals, f, undefined, f.reserves, content),
-        (s += 1),
-      );
-    }
     const def = content.kingdoms.find((d) => d.id === id)!;
     const base = cultureWeights(def.cultures, content);
     let habit: Case["habit"];
     if (alt !== undefined) {
       habit = {};
-      const cw = content.campaign.kingdomAi.counterWeight;
-      const expect = (ks: readonly TacticId[], counter: TacticId | undefined, t: string) => {
-        const w = Object.fromEntries(ks.map((k) => [k, base[k] + (k === counter ? cw : 0)]));
-        const sum = ks.reduce((a, k) => a + w[k]!, 0);
-        return ks.reduce((a, k) => a + (w[k]! / sum) * alt![t]![k]!, 0);
-      };
+      const sum = TACTIC_IDS.reduce((a, t) => a + base[t], 0);
+      const troopOf = new Map(pool.map((u) => [u.id, u.troop]));
       for (const t of PLAYER_TACTICS) {
-        const used = new Set(Object.keys(fstate[t]!.cells));
-        const overlap = (k: TacticId) => content.tactics[k].filter((x) => used.has(x.cell)).length;
-        const read3 = BASE3.reduce((b, k) => (overlap(k) > overlap(b) ? k : b), BASE3[0]!);
+        const shape: Shape = {};
+        for (const [cell, uid] of Object.entries(fstate[t]!.cells) as [CellId, string][]) {
+          shape[cell] = troopOf.get(uid)!;
+        }
+        const scored = evaluateCandidates(k, shape, content, createRng((s += 1)));
+        const best = scored.reduce((p, q) => (q.wins > p.wins ? q : p)).candidate;
+        const evalBest = winRate(
+          player[t]!,
+          () =>
+            armyFrom(
+              k.units,
+              k.generals,
+              best.formation,
+              undefined,
+              best.formation.reserves,
+              content,
+            ),
+          (s += 1),
+        );
         habit[t] = {
-          beforeNone: expect(BASE3, undefined, t),
-          before: expect(BASE3, BEATS[read3], t),
-          afterNone: expect(TACTIC_IDS, undefined, t),
-          after: expect(TACTIC_IDS, BEATS[classifyTactic(fstate[t]!, content)], t),
+          culture: TACTIC_IDS.reduce((a, kt) => a + (base[kt] / sum) * alt[t]![kt]!, 0),
+          evalBest,
+          tactic: `${label(best.tactic)}${best.mirrored ? "↔" : ""}`,
         };
       }
     }
-    const plus = (habit: TacticId) => {
-      const w = { ...base };
-      w[BEATS[habit]] += content.campaign.kingdomAi.counterWeight;
-      return probs(w);
-    };
     cases.push({
       wr,
-      colVs,
-      weights: { none: probs(base), misread: plus("bulwark"), correct: plus("wedge") },
       ...(alt === undefined ? {} : { alt }),
       ...(habit === undefined ? {} : { habit }),
     });
@@ -366,22 +352,6 @@ table(
   (c) => baseAvg(c) >= CONTESTED[0] && baseAvg(c) <= CONTESTED[1],
 );
 
-out.write(`\n진단 5: 종심 대 왕국이 기본 전술마다 다시 짠 편성(승부가 갈릴 만한 대진)\n`);
-out.write(
-  `연차  대진  종심 대 방벽  쐐기  날개   기대 승률: 습관 없음  지금(방벽으로 읽음→날개↑)  바로 읽으면(→방벽↑)\n`,
-);
-for (const y of YEARS) {
-  const cs = snaps
-    .filter((x) => x.year === y)
-    .flatMap((x) =>
-      x.cases.filter((c) => baseAvg(c) >= CONTESTED[0] && baseAvg(c) <= CONTESTED[1]),
-    );
-  const exp = (k: keyof Case["weights"]) =>
-    mean(cs.map((c) => BASE3.reduce((a, t) => a + c.weights[k][t] * c.colVs[t], 0)));
-  out.write(
-    `${String(y).padStart(3)}년 ${String(cs.length).padStart(5)}  ${BASE3.map((t) => pct(mean(cs.map((c) => c.colVs[t])))).join("")}          ${pct(exp("none"))}                 ${pct(exp("misread"))}                 ${pct(exp("correct"))}\n`,
-  );
-}
 out.write(
   `\n후보 배치: ${Object.keys(CANDIDATES)
     .filter((k) => (PLAYER_TACTICS as readonly string[]).includes(k))
@@ -415,14 +385,24 @@ if (DIAG4) {
 `,
     );
   }
+  const ec = content.campaign.kingdomAi.evalChance;
   out.write(`
-플레이어가 그 배치를 습관으로 쓸 때 기대 승률(왕국 전술 확률 = 문화 가중치 + 습관 대응 ${content.campaign.kingdomAi.counterWeight})
-배치       C 전: 습관 없음  습관 읽힘   C 후: 습관 없음  습관 읽힘
+플레이어가 그 배치를 고집할 때(왕국이 그 모양을 소문으로 안다. 평가 확률 ${ec}, 모의 전투 ${content.campaign.kingdomAi.evalSims}번)
+배치      문화 성향에   평가로 고른 배치에   기대 승률   왕국이 평가로 가장 자주 고른 배치
 `);
   for (const t of PLAYER_TACTICS) {
     const hs = cs.map((c) => c.habit![t]!);
+    const culture = mean(hs.map((h) => h.culture));
+    const evalBest = mean(hs.map((h) => h.evalBest));
+    const picks: Record<string, number> = {};
+    for (const h of hs) bump(picks, h.tactic, 1);
+    const top = Object.entries(picks)
+      .sort((p, q) => q[1] - p[1])
+      .slice(0, 3)
+      .map(([k, v]) => `${k} ${pct(v / hs.length).trim()}`)
+      .join(", ");
     out.write(
-      `${label(t).padEnd(8)}       ${pct(mean(hs.map((h) => h.beforeNone)))}     ${pct(mean(hs.map((h) => h.before)))}          ${pct(mean(hs.map((h) => h.afterNone)))}     ${pct(mean(hs.map((h) => h.after)))}
+      `${label(t).padEnd(8)}  ${pct(culture)}        ${pct(evalBest)}          ${pct(ec * evalBest + (1 - ec) * culture)}     ${top}
 `,
     );
   }

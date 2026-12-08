@@ -532,7 +532,14 @@ export interface GameState {
   staff: StaffState;
   /** 마계 평의회(5단계 T58). */
   council: CouncilState;
-  battleHistory: { kingdomId: string; tactic: TacticId; won: boolean; when: Clock }[];
+  battleHistory: {
+    kingdomId: string;
+    tactic: TacticId;
+    won: boolean;
+    when: Clock;
+    /** 플레이어 배치 모양(칸 → 병종). 왕국이 소문으로 알고 편성을 고른다(Q-037). 옛 저장에는 없다. */
+    shape?: Partial<Record<CellId, TroopId>>;
+  }[];
   log: LedgerEntry[];
   /** 이번 계절에 원정으로 나가 있던 주 수(부대 id → 주). 훈련에서 뺀다. 계절이 바뀌면 비운다(T15). */
   awayWeeks: Record<string, number>;

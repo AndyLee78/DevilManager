@@ -230,7 +230,13 @@ const gameStateSchema = z.object({
     }),
   ),
   battleHistory: z.array(
-    z.object({ kingdomId: z.string(), tactic: tacticIdSchema, won: z.boolean(), when: clock }),
+    z.object({
+      kingdomId: z.string(),
+      tactic: tacticIdSchema,
+      won: z.boolean(),
+      when: clock,
+      shape: z.partialRecord(cellIdSchema, troopIdSchema).optional(),
+    }),
   ),
   log: z.array(z.object({ when: clock, kind: z.string(), amount: z.number() })),
   awayWeeks: z.record(z.string(), z.number()),

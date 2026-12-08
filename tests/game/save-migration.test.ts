@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { loadContent } from "@content/load";
-import { prototypeContent } from "../helpers/prototypeWorld";
+import { prototypeContent, withoutShapes } from "../helpers/prototypeWorld";
 import { ROW_TROOP } from "@engine/battle/build";
 import { finishBattle, isFinished, stepRound } from "@engine/battle/simulate";
 import type { Row } from "@engine/battle/types";
@@ -55,7 +55,7 @@ function pick(s: GameState) {
     clock: s.clock,
     tribute: s.tribute,
     rngState: s.rngState,
-    battleHistory: s.battleHistory,
+    battleHistory: withoutShapes(s.battleHistory),
     log: s.log,
     units: s.player.units,
     kingdomUnits: Object.values(s.kingdoms).map((k) => k.units),
@@ -151,12 +151,12 @@ describe("세이브 1 → 2 (작업 지시서 T27)", () => {
         cur = must(advanceWeek(cur, "continue", content));
       }
     }
-    // 2단계 코드에는 패주 부대 충원(5단계 T55)이 없었다. 충원 비율 0으로 넘긴다.
+    // 2단계 코드에는 패주 부대 충원(5단계 T55)과 왕국의 배치 평가(Q-037)가 없었다. 둘 다 끈다.
     const noRecruit = {
       ...content,
       campaign: {
         ...content.campaign,
-        kingdomAi: { ...content.campaign.kingdomAi, recruitPull: 0 },
+        kingdomAi: { ...content.campaign.kingdomAi, recruitPull: 0, evalChance: 0 },
       },
     };
     cur = endSeason(cur, noRecruit);
@@ -168,13 +168,13 @@ describe("세이브 1 → 2 (작업 지시서 T27)", () => {
   it("v1-late: 장군이 붙은 군대로 두 계절 더 싸운 결과가 2단계 코드의 결과와 같다", () => {
     const loaded = must(parseSave(read("v1-late"), content));
     expect(loaded.player.units.some((u) => u.generalId !== undefined)).toBe(true);
-    // 2단계 코드에는 왕국 시장·국경 전투(5단계 T56)와 충원(T55)이 없었다. 모두 꺼서 넘긴다.
+    // 2단계 코드에는 왕국 시장·국경 전투(5단계 T56)와 충원(T55), 왕국의 배치 평가(Q-037)가 없었다. 모두 꺼서 넘긴다.
     const c = content.campaign;
     const legacy = {
       ...content,
       campaign: {
         ...c,
-        kingdomAi: { ...c.kingdomAi, recruitPull: 0 },
+        kingdomAi: { ...c.kingdomAi, recruitPull: 0, evalChance: 0 },
         market: { ...c.market, kingdom: { ...c.market.kingdom, buy: 0, sell: 0 } },
         border: { ...c.border, chance: 0 },
       },

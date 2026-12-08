@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { loadContent } from "@content/load";
-import { prototypeContent } from "../helpers/prototypeWorld";
+import { noKingdomEval, prototypeContent, withoutShapes } from "../helpers/prototypeWorld";
 import { autoRun } from "@game/autoplay";
 import { CURRENT_SAVE_VERSION, migrate } from "@game/migrations";
 import { migrateV2toV3 } from "@game/migrations/v2to3";
@@ -22,7 +22,8 @@ import type { GameState } from "@game/types";
  */
 
 // 골든 세이브는 3국 지도의 코드로 만들었으므로 같은 지도로 돌린다(5단계 T50). 12국 올리기는 v6 테스트가 본다.
-const content = prototypeContent(loadContent());
+// 왕국의 배치 평가(Q-037)는 그 코드에 없었으므로 끈다.
+const content = noKingdomEval(prototypeContent(loadContent()));
 const DIR = "tests/fixtures/saves";
 type Raw = Record<string, unknown>;
 
@@ -105,7 +106,7 @@ describe("세이브 2 → 3 (작업 지시서 T37)", () => {
       clock: n.clock,
       tribute: n.tribute,
       rngState: n.rngState,
-      battleHistory: n.battleHistory,
+      battleHistory: withoutShapes(n.battleHistory),
       lord,
       territories: n.territories,
       units: n.player.units,

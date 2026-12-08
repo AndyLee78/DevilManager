@@ -75,20 +75,19 @@ describe("소식 (기획서 11.4절)", () => {
     expect(Math.abs(wrong / total - news.rumorWrong)).toBeLessThanOrEqual(0.02);
   });
 
-  it("경향은 대응 가중치까지 넣은 다음 계절 가중치에서 가장 큰 전술이다", () => {
+  it("경향은 문화 성향에서 가장 큰 전술이다(플레이어 배치 대응은 평가라 경향에 넣지 않는다, Q-037)", () => {
     const s = newGame(1, content);
     expect(trendTactic(s, "bern", content)).toBe("bulwark");
     expect(trendTactic(s, "edel", content)).toBe("wings");
     expect(trendTactic(s, "kron", content)).toBe("wedge");
-    // 베른 근처에서 플레이어가 날개만 썼다면 날개를 이기는 쐐기에 +4가 붙는다.
+    // 베른 근처에서 플레이어가 날개만 써도 성향은 그대로다.
     s.battleHistory = ["wings", "wings", "wings"].map((t) => ({
       kingdomId: "bern",
       tactic: t as TacticId,
       won: true,
       when: { ...s.clock },
     }));
-    // 기사 5/3/2/1/1에 쐐기 +4 → 5/7/2/1/1.
-    expect(trendTactic(s, "bern", content)).toBe("wedge");
+    expect(trendTactic(s, "bern", content)).toBe("bulwark");
   });
 
   it("맞는 경향 소식의 전술이 다음 계절 실제 전술과 맞는 비율 = 그 전술의 가중치 비율", () => {

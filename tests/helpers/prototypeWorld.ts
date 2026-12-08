@@ -20,3 +20,26 @@ export function prototypeContent(content: Content): Content {
     },
   };
 }
+
+/**
+ * 왕국의 배치 평가(Q-037, 플레이어의 지난 배치 모양에 맞서 편성을 고른다)를 끈 콘텐츠.
+ * 평가가 생기기 전 코드로 만든 기록(골든 세이브)과 비교하는 테스트가 쓴다.
+ */
+export function noKingdomEval(content: Content): Content {
+  return {
+    ...content,
+    campaign: {
+      ...content.campaign,
+      kingdomAi: { ...content.campaign.kingdomAi, evalChance: 0 },
+    },
+  };
+}
+
+/** 전투 기록에서 배치 모양(Q-037)을 뺀다. 그 칸이 없던 코드의 기록과 비교할 때 쓴다. */
+export function withoutShapes<T extends { shape?: unknown }>(history: readonly T[]): T[] {
+  return history.map((b) => {
+    const c = { ...b };
+    delete c.shape;
+    return c;
+  });
+}

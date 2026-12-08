@@ -137,7 +137,8 @@ describe("세월 넘기기 점령 방침", () => {
       expect(r.seasons).toHaveLength(YEARS6);
       expect(JSON.stringify(autoRun(strongDemon(5), YEARS6, p, content))).toBe(JSON.stringify(r));
     }
-  });
+    // 왕국의 배치 평가(Q-037) 모의 전투로 길어졌다. 전체 실행에서 기본 5초를 넘긴다.
+  }, 60_000);
 
   it("멸망 위주는 점령한 왕국을 모두 멸망시킨다", () => {
     const last = runs.conquestRuin!.seasons.at(-1)!;

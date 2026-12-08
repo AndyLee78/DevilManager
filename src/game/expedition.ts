@@ -9,6 +9,7 @@ import type {
   GeneralInput,
   SiegeOptions,
   Side,
+  TroopId,
   UnitInput,
 } from "@engine/battle/types";
 import { createRng } from "@engine/rng";
@@ -943,11 +944,18 @@ export function resolveExpeditionBattle(
   }
 
   if (!siege) {
+    const troopOf = new Map(next.player.units.map((u) => [u.id, u.troop]));
+    const shape: Partial<Record<CellId, TroopId>> = {};
+    for (const [cell, id] of Object.entries(exp.formation.cells) as [CellId, string][]) {
+      const troop = troopOf.get(id);
+      if (troop !== undefined) shape[cell] = troop;
+    }
     next.battleHistory.push({
       kingdomId: exp.targetId,
       tactic: classifyTactic(exp.formation, content),
       won,
       when: { ...next.clock },
+      shape,
     });
     next.battleHistory = next.battleHistory.slice(-HISTORY_KEEP);
   }

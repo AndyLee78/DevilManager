@@ -23,7 +23,7 @@ function pickOther<T>(items: readonly T[], not: T, rng: Rng): T {
   return others[rng.int(0, others.length - 1)]!;
 }
 
-/** 다음 계절에 그 왕국이 쓸 가중치(대응 포함)에서 가장 큰 전술. */
+/** 그 왕국의 문화 성향에서 가장 큰 전술. 플레이어 배치에 맞선 평가(Q-037)는 넣지 않는다. */
 export function trendTactic(state: GameState, kingdomId: string, content: Content): TacticId {
   const w = tacticWeights(
     state.kingdoms[kingdomId]!,

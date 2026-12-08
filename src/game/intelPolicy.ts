@@ -3,7 +3,9 @@ import { simulateBattle } from "@engine/battle/simulate";
 import type { ArmyInput, CellId, UnitInput } from "@engine/battle/types";
 import { createRng } from "@engine/rng";
 import { armyFrom, battleExpedition } from "./expedition";
-import { assignFormation, MIRROR_TACTIC, TACTIC_IDS } from "./formation";
+import { assignFormation, MIRROR_TACTIC, mirrorFormation, TACTIC_IDS } from "./formation";
+
+export { mirrorFormation };
 import { BEATS } from "./kingdomAi";
 import { startMoraleBonus } from "./family";
 import { currentRank, withRankBonus } from "./levels";
@@ -29,19 +31,6 @@ function mid(band: Band): number {
 }
 
 /** 레인 n을 8 − n으로 뒤집은 칸. 열(F/M/B)은 그대로. */
-function mirrorCell(cell: CellId): CellId {
-  const lane = Number(cell.slice(1));
-  return `${cell[0]}${8 - lane}` as CellId;
-}
-
-export function mirrorFormation(f: FormationState): FormationState {
-  const cells: Partial<Record<CellId, string>> = {};
-  for (const [cell, id] of Object.entries(f.cells) as [CellId, string][]) {
-    cells[mirrorCell(cell)] = id;
-  }
-  return { cells, reserves: [...f.reserves] };
-}
-
 /** 원정에 나온 부대(출전 + 예비)로 전술 배치를 만든다. */
 export function tacticFormation(
   state: GameState,
