@@ -1,7 +1,7 @@
 import type { Content } from "@content/schema";
 import type { CellId, Row } from "@engine/battle/types";
 import type { Rng } from "@engine/rng";
-import { assignFormation, pickTactic, TACTIC_IDS } from "./formation";
+import { assignFormation, pickTactic, TACTIC_IDS, zeroTactics } from "./formation";
 import { cultureWeights } from "./kingdomGen";
 import type { Clock, FormationState, GameState, KingdomState, TacticId } from "./types";
 
@@ -34,11 +34,16 @@ export interface KingdomCtx {
   routed: Record<string, number>;
 }
 
-/** 방벽 > 쐐기 > 날개 > 방벽. X를 이기는 전술. */
+/**
+ * X를 이기는 전술. 기본 셋은 방벽 > 쐐기 > 날개 > 방벽.
+ * 사선은 반대쪽에 몰아 서는 사선으로 맞선다(Q-037 진단 4: 상대 몰림의 반대쪽 레인이 비어 놀게 된다).
+ */
 export const BEATS: Record<TacticId, TacticId> = {
   wedge: "bulwark",
   wings: "wedge",
   bulwark: "wings",
+  obliqueLeft: "obliqueRight",
+  obliqueRight: "obliqueLeft",
 };
 
 function seasonIndex(c: Clock): number {
@@ -75,7 +80,7 @@ export function playerHabit(history: readonly BattleRecord[]): TacticId | undefi
   if (recent.length === 0) {
     return undefined;
   }
-  const count: Record<TacticId, number> = { bulwark: 0, wedge: 0, wings: 0 };
+  const count = zeroTactics();
   for (const b of recent) count[b.tactic] += 1;
   const best = Math.max(...TACTIC_IDS.map((t) => count[t]));
   for (let i = recent.length - 1; i >= 0; i -= 1) {

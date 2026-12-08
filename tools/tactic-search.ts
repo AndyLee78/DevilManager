@@ -1,8 +1,7 @@
 import { loadContent } from "@content/load";
 import type { Content } from "@content/schema";
 import { createRng, type Rng } from "@engine/rng";
-import { TACTIC_IDS } from "@game/formation";
-import { CANDIDATES, label, type Slot, withCandidates } from "./tactic-candidates.ts";
+import { BASE3, label, type Slot, withCandidates } from "./tactic-candidates.ts";
 import { measureBothSides } from "./winrate.ts";
 
 /**
@@ -160,7 +159,7 @@ out.write(
   `가장 강한 배치 자동 탐색(Q-037 진단 3): 능력 ${ability}, 연대 ${cohesion}, 병종 구성 ${mix === undefined ? "자유" : TROOPS.map((t) => `${LETTER[t]}${mix[t]}`).join(" ")}\n`,
 );
 out.write(
-  `판마다 출발점 ${TACTIC_IDS.length + Object.keys(CANDIDATES).length + 3}개 × 언덕 오르기 ${ITERS}걸음, 걸음마다 상대마다 ${N}전×2, 마지막 평가 ${FINAL}전×2\n`,
+  `판마다 출발점 ${Object.keys(base.tactics).length + 3}개 × 언덕 오르기 ${ITERS}걸음, 걸음마다 상대마다 ${N}전×2, 마지막 평가 ${FINAL}전×2\n`,
 );
 out.write(`칸 표기: S 방패, P 사제, A 궁수, C 경기병, . 빈 칸. 왼쪽이 레인 1\n`);
 
@@ -168,10 +167,10 @@ const champions: { name: string; g: Genome }[] = [];
 const rng = createRng(20_261_208);
 let seed = 1000;
 for (let round = 1; round <= ROUNDS; round += 1) {
-  const opps: (Genome | string)[] = [...TACTIC_IDS, ...champions.map((c) => c.g)];
-  const oppNames = [...TACTIC_IDS.map(label), ...champions.map((c) => c.name)];
+  const opps: (Genome | string)[] = [...BASE3, ...champions.map((c) => c.g)];
+  const oppNames = [...BASE3.map(label), ...champions.map((c) => c.name)];
   const starts: Genome[] = [
-    ...[...TACTIC_IDS, ...Object.keys(CANDIDATES)].map((t) =>
+    ...Object.keys(base.tactics).map((t) =>
       fitMix(fromSlots((base.tactics as unknown as Record<string, Slot[]>)[t]!)),
     ),
     ...champions.map((c) => new Map(c.g)),
@@ -204,7 +203,7 @@ for (let round = 1; round <= ROUNDS; round += 1) {
     `\n━ ${round}판: 상대 ${oppNames.join("·")} (${Math.round((Date.now() - t0) / 1000)}s)\n`,
   );
   // 비교: 이미 있는 배치 중 가장 나은 것
-  const known = [...TACTIC_IDS, ...Object.keys(CANDIDATES)].map((t) => ({
+  const known = Object.keys(base.tactics).map((t) => ({
     t,
     s: scores(
       fitMix(fromSlots((base.tactics as unknown as Record<string, Slot[]>)[t]!)),
@@ -231,9 +230,9 @@ for (let round = 1; round <= ROUNDS; round += 1) {
 
 // 마지막: 기본 셋·후보·탐색 최강끼리 맞대결 표(행이 이긴 비율)
 const field: { name: string; g: Genome | string }[] = [
-  ...TACTIC_IDS.map((t) => ({ name: label(t), g: t as string })),
+  ...BASE3.map((t) => ({ name: label(t), g: t as string })),
   { name: label("column"), g: "column" },
-  { name: label("oblique"), g: "oblique" },
+  { name: label("obliqueLeft"), g: "obliqueLeft" },
   ...champions,
 ];
 out.write(

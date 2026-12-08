@@ -12,6 +12,7 @@ import {
   enemySummary,
   place,
   TACTIC_BEATS,
+  type CycleTacticId,
   TACTIC_ORDER,
   usualTacticOf,
   type Cells,
@@ -102,15 +103,17 @@ describe("칸에 두기 (place)", () => {
 
 describe("전술 탭의 상성 순환", () => {
   it("순환은 기본 전술 셋을 한 번씩 돌고 방벽 > 쐐기 > 날개 > 방벽이다(기획서 13장)", () => {
-    expect([...TACTIC_ORDER].sort()).toEqual(Object.keys(content.tactics).sort());
+    expect([...TACTIC_ORDER].sort()).toEqual(["bulwark", "wedge", "wings"]);
     expect(TACTIC_BEATS).toEqual({ bulwark: "wedge", wedge: "wings", wings: "bulwark" });
-    for (const tac of TACTIC_ORDER) expect(TACTIC_BEATS[counterOf(tac)]).toBe(tac);
+    for (const tac of TACTIC_ORDER) {
+      expect(TACTIC_BEATS[counterOf(tac) as CycleTacticId]).toBe(tac);
+    }
   });
 
   it("적 전술을 모르면 그림과 설명만 있고 표시는 없다", () => {
     const html = renderToStaticMarkup(createElement(TacticPanel, { onApply: () => {} }));
     expect(html).toContain("tactic-cycle");
-    for (const tac of TACTIC_ORDER) {
+    for (const tac of Object.keys(content.tactics)) {
       expect(html).toContain(t(`tactic.${tac}`));
       expect(html).toContain(t(`ui.deploy.tacticDesc.${tac}`));
     }
@@ -128,6 +131,24 @@ describe("전술 탭의 상성 순환", () => {
     expect(html).toContain(
       t("ui.deploy.tacticAdvice", { tactic: t("tactic.wedge"), counter: t("tactic.bulwark") }),
     );
+  });
+
+  it("사선은 순환 그림 밖이고, 적이 사선을 쓰면 반대쪽 사선을 권한다(Q-037 답 C)", () => {
+    expect(counterOf("obliqueLeft")).toBe("obliqueRight");
+    expect(counterOf("obliqueRight")).toBe("obliqueLeft");
+    const html = renderToStaticMarkup(
+      createElement(TacticPanel, { usual: "obliqueLeft", onApply: () => {} }),
+    );
+    expect(html).toContain(t("ui.deploy.tacticOblique"));
+    expect(html).not.toContain("tactic-node enemy");
+    expect(html).not.toContain("tactic-cycle-arrow hot");
+    expect(html).toContain(
+      t("ui.deploy.tacticAdvice", {
+        tactic: t("tactic.obliqueLeft"),
+        counter: t("tactic.obliqueRight"),
+      }),
+    );
+    expect(html).toContain('<li class="good"><button type="button">' + t("tactic.obliqueRight"));
   });
 
   it("안개 리포트의 자주 쓰는 전술만 읽는다", () => {

@@ -17,6 +17,7 @@ import {
 import { generateKingdom } from "@game/kingdomGen";
 import { createNameBook } from "@game/names";
 import { newGame } from "@game/newGame";
+import { TACTIC_IDS, zeroTactics } from "@game/formation";
 import { endSeason } from "@game/season";
 import type { FormationState, KingdomState, TacticId } from "@game/types";
 
@@ -53,27 +54,46 @@ function expectValid(f: FormationState, k: KingdomState) {
 
 function tacticShares(k: KingdomState, c: KingdomCtx, n: number, seed: number) {
   const rng = createRng(seed);
-  const count: Record<TacticId, number> = { bulwark: 0, wedge: 0, wings: 0 };
+  const count = zeroTactics();
   for (let i = 0; i < n; i += 1) count[chooseFormation(k, c, content, rng).tactic] += 1;
-  return { bulwark: count.bulwark / n, wedge: count.wedge / n, wings: count.wings / n };
+  return Object.fromEntries(TACTIC_IDS.map((t) => [t, count[t] / n])) as Record<TacticId, number>;
 }
 
 describe("편성 규칙 (기획서 10.2절)", () => {
-  it("통계: 기사 문화, 대응 없음, 1,000번 뽑기 → 50/30/20% ± 4%p", () => {
+  it("통계: 기사 문화(5·3·2·1·1), 대응 없음, 1,000번 뽑기 → 42/25/17/8/8% ± 4%p", () => {
     const s = tacticShares(kingdom("bern"), ctx(), 1000, 1);
-    expect(Math.abs(s.bulwark - 0.5)).toBeLessThanOrEqual(0.04);
-    expect(Math.abs(s.wedge - 0.3)).toBeLessThanOrEqual(0.04);
-    expect(Math.abs(s.wings - 0.2)).toBeLessThanOrEqual(0.04);
+    expect(Math.abs(s.bulwark - 5 / 12)).toBeLessThanOrEqual(0.04);
+    expect(Math.abs(s.wedge - 3 / 12)).toBeLessThanOrEqual(0.04);
+    expect(Math.abs(s.wings - 2 / 12)).toBeLessThanOrEqual(0.04);
+    expect(Math.abs(s.obliqueLeft - 1 / 12)).toBeLessThanOrEqual(0.04);
+    expect(Math.abs(s.obliqueRight - 1 / 12)).toBeLessThanOrEqual(0.04);
   });
 
-  it("통계: 플레이어가 최근 3전 모두 날개면 쐐기에 +4 → 쐐기 (3+4)/14 = 50% ± 4%p", () => {
+  it("통계: 플레이어가 최근 3전 모두 날개면 쐐기에 +4 → 쐐기 (3+4)/16 = 44% ± 4%p", () => {
     expect(BEATS.wings).toBe("wedge");
     const s = tacticShares(kingdom("bern"), ctx(["wings", "wings", "wings"]), 1000, 2);
-    expect(Math.abs(s.wedge - 0.5)).toBeLessThanOrEqual(0.04);
+    expect(Math.abs(s.wedge - 7 / 16)).toBeLessThanOrEqual(0.04);
   });
 
-  it("상성 순환: 방벽 > 쐐기 > 날개 > 방벽", () => {
-    expect(BEATS).toEqual({ wedge: "bulwark", wings: "wedge", bulwark: "wings" });
+  it("통계: 플레이어가 사선(좌)를 자주 쓰면 사선(우)에 +4 → (1+4)/16 = 31% ± 4%p (Q-037 답 C)", () => {
+    const s = tacticShares(
+      kingdom("bern"),
+      ctx(["obliqueLeft", "bulwark", "obliqueLeft"]),
+      1000,
+      3,
+    );
+    expect(Math.abs(s.obliqueRight - 5 / 16)).toBeLessThanOrEqual(0.04);
+    expect(Math.abs(s.obliqueLeft - 1 / 16)).toBeLessThanOrEqual(0.04);
+  });
+
+  it("상성: 방벽 > 쐐기 > 날개 > 방벽, 사선은 반대쪽 사선이 이긴다", () => {
+    expect(BEATS).toEqual({
+      wedge: "bulwark",
+      wings: "wedge",
+      bulwark: "wings",
+      obliqueLeft: "obliqueRight",
+      obliqueRight: "obliqueLeft",
+    });
   });
 
   it("가장 많이 쓴 전술, 동률이면 가장 최근 것. 최근 3전만 본다", () => {

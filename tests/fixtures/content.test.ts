@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { loadContent } from "@content/load";
-import { parseContentFile, tacticSchema } from "@content/schema";
+import tacticsData from "@content/data/tactics.json";
+import { parseContentFile, tacticSchema, tacticsSchema } from "@content/schema";
 import { t } from "@content/text";
 
 interface Fixtures {
@@ -62,7 +63,9 @@ describe("콘텐츠 JSON", () => {
   });
 
   it("tactics.json이 fixture tactics와 같다", () => {
-    expect(content.tactics).toEqual(fixtures.tactics);
+    // 몰아 서는 전술(tactics-extra.json, Q-037)은 시뮬레이터에 없어 이 비교에서 뺀다.
+    expect(parseContentFile("tactics.json", tacticsSchema, tacticsData)).toEqual(fixtures.tactics);
+    expect(content.tactics).toMatchObject(fixtures.tactics as object);
   });
 
   it("칸이 10개이거나 겹치면 전술 스키마가 거부한다", () => {

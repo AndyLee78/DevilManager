@@ -1,9 +1,11 @@
 import { t } from "@content/text";
+import { TACTIC_IDS } from "@game/formation";
 import type { TacticId } from "@game/types";
-import { counterOf, TACTIC_BEATS, TACTIC_ORDER } from "./deployPanel";
+import { counterOf, type CycleTacticId, TACTIC_BEATS, TACTIC_ORDER } from "./deployPanel";
 
 /**
  * 배치 화면의 전술 탭. 기본 전술 셋의 상성 순환을 그림으로 보이고, 전술마다 한 줄 설명과 다시 배치 단추를 둔다.
+ * 사선 좌·우는 순환 밖이라 그림에 없고 설명 한 줄과 단추만 둔다(Q-037 답 C).
  * 적이 자주 쓰는 전술을 알면(정찰 리포트) 그 전술과 그것을 이기는 전술을 그림과 단추에 표시한다.
  * 전술에는 따로 붙는 효과가 없다. 차이는 배치 모양에서 나온다(기획서 13장).
  */
@@ -19,12 +21,15 @@ const POS: readonly { x: number; y: number }[] = [
   { x: 42, y: H - R - 20 },
 ];
 
-function at(tactic: TacticId): { x: number; y: number } {
+function at(tactic: CycleTacticId): { x: number; y: number } {
   return POS[TACTIC_ORDER.indexOf(tactic)]!;
 }
 
 /** from 원의 가장자리에서 to 원의 가장자리 조금 앞까지. */
-function arrow(from: TacticId, to: TacticId): { x1: number; y1: number; x2: number; y2: number } {
+function arrow(
+  from: CycleTacticId,
+  to: CycleTacticId,
+): { x1: number; y1: number; x2: number; y2: number } {
   const a = at(from);
   const b = at(to);
   const dx = b.x - a.x;
@@ -109,6 +114,7 @@ export function TacticPanel({
     <div className="tactic-panel">
       <TacticCycle {...(usual === undefined ? {} : { usual })} />
       <div className="tiny dim">{t("ui.deploy.tacticCycle")}</div>
+      <div className="tiny dim">{t("ui.deploy.tacticOblique")}</div>
       {usual !== undefined && good !== undefined && (
         <div className="small gold">
           {t("ui.deploy.tacticAdvice", {
@@ -119,7 +125,7 @@ export function TacticPanel({
       )}
       <div className="tiny dim">{t("ui.deploy.tactic")}</div>
       <ul className="deploy-tactics">
-        {TACTIC_ORDER.map((tac) => (
+        {TACTIC_IDS.map((tac) => (
           <li key={tac} className={tac === good ? "good" : undefined}>
             <button
               type="button"

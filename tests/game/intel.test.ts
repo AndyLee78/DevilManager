@@ -256,7 +256,7 @@ describe("정찰 (기획서 11.1절)", () => {
   });
 
   it("발각 직후 왕국의 실제 편성이 스냅샷과 다르다 (시드 10으로 고정)", () => {
-    // 시드 10: 베른 확인 정찰이 발각되고, 다시 짠 편성에서 11칸 중 10칸이 스냅샷과 다르다.
+    // 시드 10: 베른 확인 정찰이 발각되고, 다시 짠 편성에서 11칸 중 9칸이 스냅샷과 다르다.
     const s = newGame(1, content);
     s.rngState = createRng(10).getState();
     const r = must(confirmScout(s, "bern", content));
@@ -269,7 +269,7 @@ describe("정찰 (기획서 11.1절)", () => {
       ([c, v]) =>
         names.get(k.formation.cells[c as keyof typeof k.formation.cells]!) !== v!.unitName,
     ).length;
-    expect(differ).toBe(10);
+    expect(differ).toBe(9);
   });
 });
 

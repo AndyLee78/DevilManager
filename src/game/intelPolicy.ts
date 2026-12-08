@@ -3,7 +3,7 @@ import { simulateBattle } from "@engine/battle/simulate";
 import type { ArmyInput, CellId, UnitInput } from "@engine/battle/types";
 import { createRng } from "@engine/rng";
 import { armyFrom, battleExpedition } from "./expedition";
-import { assignFormation, TACTIC_IDS } from "./formation";
+import { assignFormation, MIRROR_TACTIC, TACTIC_IDS } from "./formation";
 import { BEATS } from "./kingdomAi";
 import { startMoraleBonus } from "./family";
 import { currentRank, withRankBonus } from "./levels";
@@ -101,13 +101,15 @@ function averageAbility(units: readonly UnitState[], content: Content): number {
   return units.reduce((s, u) => s + unitAbility(u, content), 0) / units.length;
 }
 
-/** 기본 전술 3개와 그 좌우 뒤집기. */
+/** 전술마다 배치와 그 좌우 뒤집기. 사선 좌·우는 서로의 뒤집기라 뒤집지 않는다. */
 export function candidates(state: GameState, content: Content): Candidate[] {
   const list: Candidate[] = [];
   for (const tactic of TACTIC_IDS) {
     const base = tacticFormation(state, tactic, content);
     list.push({ tactic, mirrored: false, formation: base });
-    list.push({ tactic, mirrored: true, formation: mirrorFormation(base) });
+    if (MIRROR_TACTIC[tactic] === undefined) {
+      list.push({ tactic, mirrored: true, formation: mirrorFormation(base) });
+    }
   }
   return list;
 }

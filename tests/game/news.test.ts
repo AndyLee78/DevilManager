@@ -87,13 +87,14 @@ describe("소식 (기획서 11.4절)", () => {
       won: true,
       when: { ...s.clock },
     }));
-    // 기사 5/3/2에 쐐기 +4 → 5/7/2.
+    // 기사 5/3/2/1/1에 쐐기 +4 → 5/7/2/1/1.
     expect(trendTactic(s, "bern", content)).toBe("wedge");
   });
 
   it("맞는 경향 소식의 전술이 다음 계절 실제 전술과 맞는 비율 = 그 전술의 가중치 비율", () => {
-    // 가중치 비율: 에델(기마) 날개 6/10, 베른(기사) 방벽 5/10, 크론(마도+상업) 쐐기 9/20.
-    const expected: Record<string, number> = { edel: 0.6, bern: 0.5, kron: 0.45 };
+    // 가중치 비율(사선 좌·우 1씩 포함): 에델(기마) 날개 6/12, 베른(기사) 방벽 5/12,
+    // 크론(마도+상업) 쐐기 9/24.
+    const expected: Record<string, number> = { edel: 6 / 12, bern: 5 / 12, kron: 9 / 24 };
     const hit: Record<string, number> = { edel: 0, bern: 0, kron: 0 };
     const seen: Record<string, number> = { edel: 0, bern: 0, kron: 0 };
     // 왕국이 12개라(T50) 세 나라의 경향 소식이 줄어 표본을 늘렸다.

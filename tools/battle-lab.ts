@@ -73,7 +73,13 @@ function pct(value: number): string {
   return `${(value * 100).toFixed(0)}%`;
 }
 
-const LABELS: Record<TacticId, string> = { bulwark: "방벽", wedge: "쐐기", wings: "날개" };
+const LABELS: Record<TacticId, string> = {
+  bulwark: "방벽",
+  wedge: "쐐기",
+  wings: "날개",
+  obliqueLeft: "사선좌",
+  obliqueRight: "사선우",
+};
 
 /** 공성 표에 늘어놓는 성벽 수치. 기획서 13.4.1의 약소 10, 중견 20, 강국 30과 문화 보정 +10. */
 const SIEGE_WALLS = [10, 20, 30, 40] as const;
