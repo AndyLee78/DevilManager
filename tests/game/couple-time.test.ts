@@ -292,6 +292,16 @@ describe("자동 가문의 부부의 시간 (작업 지시서 M2)", () => {
     away.expeditions = [{} as Expedition];
     expect(coupleTimeDecide(away, opts, content)).toBe(away);
   });
+
+  it("측정용 친밀 하한(Q-038 D안)이 있으면 그 아래 배우자는 건너뛴다", () => {
+    const low = spouse("a", { affinity: 50, traits: ["spear"] });
+    const ok = spouse("b", { affinity: 90 });
+    const s = game([low, ok]);
+    const gated = coupleTimeDecide(s, { ...opts, coupleMinAffinity: 85 }, content);
+    expect(gated.coupleTime?.map((x) => x.memberId)).toEqual([ok.id]);
+    const none = game([low]);
+    expect(coupleTimeDecide(none, { ...opts, coupleMinAffinity: 85 }, content)).toBe(none);
+  });
 });
 
 describe("세이브 12 → 13 (작업 지시서 M2)", () => {

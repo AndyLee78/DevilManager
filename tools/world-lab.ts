@@ -29,7 +29,7 @@ import type { GameState, GeneralState } from "@game/types";
  *   던전(잠김 없음)도 없는 계절의 비율.
  * - 공성: 공성 성공률, 야전 뒤 왕국에 남은 부대 수별 성공률(Q-023 (3)).
  * - 반란: 주둔 전투 승률, 불만 구간별(Q-023 (5)).
- * - 혈통: 구애·85 − 볼모·40 성년 자식 평균 능력 차(목표 12~13).
+ * - 혈통: 구애·85 − 볼모·40 성년 자식 평균 능력 차(목표 11~13, Q-038).
  * - 등급: 상급 악마 도달 연차(21장: 12년 차 안팎).
  *
  * 검증 문장 2·4와 혈통 격차는 탈환 공주가 없는 판으로 판정한다(Q-030). 있는 판도 함께 낸다.
@@ -94,7 +94,7 @@ const COUNCIL_YEAR = 20;
 const COUNCIL_GAP = [6, 10] as const;
 const EMPTY_MAX = 0.5;
 const NO_TARGET_MAX = 0.1;
-const LINEAGE_GAP = [12, 13] as const;
+const LINEAGE_GAP = [11, 13] as const;
 
 interface Config {
   key: string;

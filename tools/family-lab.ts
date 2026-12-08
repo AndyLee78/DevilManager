@@ -3,6 +3,7 @@ import type { Content } from "@content/schema";
 import type { StatId } from "@engine/battle/types";
 import type { AutoEducation, AutoFamily, AutoFamilyOptions } from "@game/autoFamily";
 import { autoSeason, type AutoPolicy } from "@game/autoplay";
+import { compatibility, type CompatGrade } from "@game/compat";
 import { activeGenerals } from "@game/generals";
 import { generalSlots } from "@game/levels";
 import { newGame } from "@game/newGame";
@@ -39,6 +40,10 @@ interface Options {
   n: number;
   years: number;
   seed: number;
+  /** Q-038 진단: 자동 방침이 이 친밀 아래 배우자에게 부부의 시간을 쓰지 않는다(D안). */
+  coupleMin?: number;
+  /** Q-038 진단: 교육 자리(campaign.education.slots)를 이 값으로 바꿔 잰다. */
+  eduSlots?: number;
 }
 
 function parseArgs(argv: string[]): Options {
@@ -49,6 +54,8 @@ function parseArgs(argv: string[]): Options {
     if (argv[i] === "--n") options.n = Number(next);
     else if (argv[i] === "--years") options.years = Number(next);
     else if (argv[i] === "--seed") options.seed = Number(next);
+    else if (argv[i] === "--couple-min") options.coupleMin = Number(next);
+    else if (argv[i] === "--edu-slots") options.eduSlots = Number(next);
     else continue;
     i += 1;
   }
@@ -115,7 +122,14 @@ interface Row {
   readyPlay: number[];
   /** 연차마다 치른 전투 수 합계. */
   battlesByYear: number[];
+  /** 부부 상성(혼인한 계절의 등급)별 배우자 수와 그 배우자가 낳은 아이 수(M4). */
+  spouses: Record<CompatGrade, number>;
+  spouseBirths: Record<CompatGrade, number>;
   ms: number;
+}
+
+function zeroGrades(): Record<CompatGrade, number> {
+  return { low: 0, mid: 0, high: 0 };
 }
 
 function zeroOrigins(): Record<GeneralState["origin"], number> {
@@ -158,10 +172,13 @@ function runOne(
   content: Content,
 ): void {
   const opts: AutoFamilyOptions = { family: cfg.family, education: cfg.education };
+  if (o.coupleMin !== undefined) opts.coupleMinAffinity = o.coupleMin;
   let state = startState(seed, keep, content);
   let born = false;
   let played = false;
   let ready = false;
+  /** 배우자 id → 혼인한 계절의 상성. */
+  const gradeOf = new Map<string, CompatGrade>();
   const total = o.years * SEASONS_PER_YEAR;
   for (let i = 0; i < total; i += 1) {
     const before = state;
@@ -169,6 +186,18 @@ function runOne(
     state = r.state;
     const elapsed = (i + 1) / SEASONS_PER_YEAR;
     const f = r.summary.family;
+    for (const m of state.family) {
+      if (m.marriedAt === undefined || gradeOf.has(m.id)) continue;
+      const grade = compatibility(state, m, content).grade;
+      gradeOf.set(m.id, grade);
+      row.spouses[grade] += 1;
+    }
+    const had = new Set((before.children ?? []).map((c) => c.id));
+    for (const c of state.children ?? []) {
+      if (had.has(c.id)) continue;
+      const grade = gradeOf.get(c.motherId);
+      if (grade !== undefined) row.spouseBirths[grade] += 1;
+    }
     row.grown.push(...f.grown.map((g) => g.avg));
     row.births += f.born.length;
     if (!born && f.born.length > 0) {
@@ -222,6 +251,8 @@ function measure(o: Options, cfg: Config, keep: boolean, content: Content): Row 
     firstPlay: [],
     readyPlay: [],
     battlesByYear: new Array<number>(o.years).fill(0),
+    spouses: zeroGrades(),
+    spouseBirths: zeroGrades(),
     ms: 0,
   };
   const t0 = performance.now();
@@ -278,6 +309,17 @@ function report(o: Options, keep: boolean, content: Content): Verdict {
     const cfg = CONFIGS.find((c) => c.key === key)!;
     out.write(
       `${cfg.label.padEnd(12)}${num(mean(r.grown)).padStart(14)}${String(r.grown.length).padStart(10)}${num(median(r.firstBirth), 2).padStart(20)}${pct(r.firstBirth.length, o.n).padStart(11)}${(r.births / o.n).toFixed(2).padStart(11)}\n`,
+    );
+  }
+
+  out.write("\n부부 상성 (혼인한 계절의 등급, 배우자 수 · 배우자당 아이)\n");
+  for (const key of ["c85", "h40", "h85"]) {
+    const r = row(key);
+    const cfg = CONFIGS.find((c) => c.key === key)!;
+    const cell = (g: CompatGrade) =>
+      `${g} ${r.spouses[g]}명 · ${r.spouses[g] === 0 ? "—" : (r.spouseBirths[g] / r.spouses[g]).toFixed(2)}`;
+    out.write(
+      `${cfg.label.padEnd(12)}${(["low", "mid", "high"] as const).map(cell).join("   ")}\n`,
     );
   }
 
@@ -358,12 +400,27 @@ function verdictLines(v: Verdict): string[] {
 
 function main(): void {
   const o = parseArgs(process.argv.slice(2));
-  const content = loadContent();
+  const loaded = loadContent();
+  const content: Content =
+    o.eduSlots === undefined
+      ? loaded
+      : {
+          ...loaded,
+          campaign: {
+            ...loaded.campaign,
+            education: { ...loaded.campaign.education, slots: o.eduSlots },
+          },
+        };
   const out = process.stdout;
   out.write("가문 측정 (4단계 T48, T49 탈환 공주)\n");
   out.write(
     `시드 ${o.seed}~${o.seed + o.n - 1}, ${o.years}년(${o.years * SEASONS_PER_YEAR}계절), 방침마다 ${o.n}판, 군사 방침 속국 위주\n`,
   );
+  if (o.coupleMin !== undefined || o.eduSlots !== undefined) {
+    out.write(
+      `진단(Q-038): 부부의 시간 친밀 하한 ${o.coupleMin ?? "없음"} · 교육 자리 ${content.campaign.education.slots}\n`,
+    );
+  }
   const without = report(o, false, content);
   const withKeep = report(o, true, content);
   out.write("\n검증 문장\n");

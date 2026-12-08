@@ -124,6 +124,52 @@ describe("familyDecide", () => {
   });
 });
 
+describe("교육 집중의 가정교사 시설(Q-038 E안)", () => {
+  const focus = { family: "neglect", education: "focus" } as const;
+  const rich = (g: GameState) => {
+    g.tribute = 1000;
+    return g;
+  };
+
+  it("교육기를 마치지 않은 아이가 갓난아이까지 슬롯보다 많으면 가정교사 시설을 미리 짓는다", () => {
+    const slots = content.campaign.education.slots;
+    const kids = Array.from({ length: slots + 1 }, (_, i) => child(`c${i}`, 0));
+    const g = rich(withFamily([], kids));
+    const n = familyDecide(g, focus, content);
+    expect(n.construction?.kind).toBe("tutor");
+    expect(n.tribute).toBe(g.tribute - content.campaign.manor.tutorCost);
+    expect(n.decisionsLeft).toBe(g.decisionsLeft - 1);
+  });
+
+  it("아이가 슬롯 이하이거나, 공물이 모자라거나, 교육 방치면 짓지 않는다", () => {
+    const slots = content.campaign.education.slots;
+    const lo = content.campaign.education.ages[0];
+    const hi = content.campaign.education.ages[1];
+    const few = Array.from({ length: slots }, (_, i) => child(`c${i}`, lo));
+    const grown = [...few, child("old", hi + 1)];
+    expect(familyDecide(rich(withFamily([], grown)), focus, content).construction).toBeNull();
+
+    const many = [...few, child("cx", lo), child("young", lo - 2)];
+    const poor = withFamily([], many);
+    poor.tribute = content.campaign.manor.tutorCost - 1;
+    expect(familyDecide(poor, focus, content).construction).toBeNull();
+
+    const g = rich(withFamily([], many));
+    expect(
+      familyDecide(g, { family: "neglect", education: "neglect" }, content).construction,
+    ).toBeNull();
+    expect(familyDecide(g, focus, content).construction?.kind).toBe("tutor");
+  });
+
+  it("최대 수까지 지었으면 더 짓지 않는다", () => {
+    const lo = content.campaign.education.ages[0];
+    const kids = Array.from({ length: 20 }, (_, i) => child(`c${i}`, lo));
+    const g = rich(withFamily([], kids));
+    g.player.facilities.tutors = content.campaign.manor.tutorMax;
+    expect(familyDecide(g, focus, content).construction).toBeNull();
+  });
+});
+
 describe("focusRow", () => {
   it("혈통 특성이 없으면 방침 능력의 시드 합이 가장 큰 열", () => {
     const c = child("c1", 8);
