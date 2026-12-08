@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { t } from "@content/text";
+import { nameText, t } from "@content/text";
 import type { StatId } from "@engine/battle/types";
 import { courtshipBlock, courtshipTerms } from "@game/courtship";
 import { hostageMode } from "@game/hostage";
@@ -193,7 +193,7 @@ export function ComingOfAgeCeremony() {
           <span className="portrait portrait-md portrait-empty coa-frame" aria-hidden="true" />
           <div>
             <div className="rankup-lead">
-              <b className="gold">{g.name}</b> · {t("ui.family.age", { n: g.age })}
+              <b className="gold">{nameText(g.name)}</b> · {t("ui.family.age", { n: g.age })}
             </div>
             <div className="tiny dim">
               {t("ui.coa.parents", { mother: mother ?? "—" })} ·{" "}

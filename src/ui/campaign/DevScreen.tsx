@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { t } from "@content/text";
+import { nameText, t } from "@content/text";
 import {
   AUTO_EDUCATIONS,
   AUTO_FAMILIES,
@@ -281,7 +281,7 @@ function AutoRunPanel({ game }: { game: GameState }) {
                     {r.roster.joined.map((j, i) => (
                       <span key={`j${i}`} className="gold">
                         {" "}
-                        +{j.name}({t(`origin.${j.origin}`)})
+                        +{nameText(j.name)}({t(`origin.${j.origin}`)})
                       </span>
                     ))}
                     {r.roster.retired.map((n, i) => (
@@ -428,7 +428,7 @@ function AgePanel({ game }: { game: GameState }) {
       <div className="tiny">
         {game.player.generals
           .filter((g) => !g.retired)
-          .map((g) => `${g.name} ${t("ui.dev.age", { age: g.age })}`)
+          .map((g) => `${nameText(g.name)} ${t("ui.dev.age", { age: g.age })}`)
           .join(" · ")}
       </div>
     </Win>

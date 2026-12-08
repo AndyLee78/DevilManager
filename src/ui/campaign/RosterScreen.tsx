@@ -1,4 +1,4 @@
-import { t } from "@content/text";
+import { nameText, t } from "@content/text";
 import type { StatId } from "@engine/battle/types";
 import { activeGenerals } from "@game/generals";
 import { generalSlots } from "@game/levels";
@@ -42,7 +42,9 @@ export function RosterScreen({ game }: { game: GameState }) {
   const active = activeGenerals(game.player.generals);
   const retired = game.player.generals.filter((g) => g.retired);
   const unitOf = new Map(
-    game.player.units.filter((u) => u.generalId !== undefined).map((u) => [u.generalId!, u.name]),
+    game.player.units
+      .filter((u) => u.generalId !== undefined)
+      .map((u) => [u.generalId!, nameText(u.name)]),
   );
   return (
     <div className="roster">
@@ -76,7 +78,7 @@ export function RosterScreen({ game }: { game: GameState }) {
                   <td>
                     <Portrait id={g.portraitId} size="sm" />
                   </td>
-                  <td className="gold">{g.name}</td>
+                  <td className="gold">{nameText(g.name)}</td>
                   <td className="num">{g.age}</td>
                   {STATS.map((s) => (
                     <td key={s} className="num">
@@ -106,7 +108,7 @@ export function RosterScreen({ game }: { game: GameState }) {
           <ul className="small roster-retired-list">
             {retired.map((g) => (
               <li key={g.id}>
-                <Portrait id={g.portraitId} size="sm" /> <span>{g.name}</span>{" "}
+                <Portrait id={g.portraitId} size="sm" /> <span>{nameText(g.name)}</span>{" "}
                 <span className="dim">
                   {t("ui.roster.col.age")} {g.age} · <Origin g={g} game={game} />
                 </span>

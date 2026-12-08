@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { t } from "@content/text";
+import { nameText, t } from "@content/text";
 import { currentGoal, guideSpeaker, guideSpeakerGeneral, guideState, nextGuide } from "@game/guide";
 import { keepAlerts, type KeepAlert } from "@game/keepAlerts";
 import { keepView } from "@game/keepView";
@@ -77,7 +77,7 @@ function KeepSpeaker({ game }: { game: GameState }) {
         </div>
       )}
       <Portrait id={general.portraitId} size="lg" />
-      <div className="keep-speaker-name tiny">{general.name}</div>
+      <div className="keep-speaker-name tiny">{nameText(general.name)}</div>
     </div>
   );
 }

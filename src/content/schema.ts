@@ -861,6 +861,8 @@ const syllables = z.array(z.string().min(1)).min(1);
 
 export const namesSchema = z.strictObject({
   unitPattern: z.string().min(1),
+  /** 부대 번호 서수 꼴. 키는 Intl.PluralRules의 ordinal 범주, 값은 `{n}`을 담은 꼴. */
+  unitOrdinal: z.record(z.string(), z.string().includes("{n}")),
   unitPrefixes: z.record(z.enum(["legion", ...cultureIdSchema.options]), syllables),
   person: z.record(
     cultureIdSchema,

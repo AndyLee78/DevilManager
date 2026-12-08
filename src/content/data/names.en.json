@@ -1,0 +1,62 @@
+{
+  "unitPattern": "{n} {prefix} {troop}",
+  "unitOrdinal": { "one": "{n}st", "two": "{n}nd", "few": "{n}rd", "other": "{n}th" },
+  "unitPrefixes": {
+    "legion": ["Blackbanner", "Underland", "Oldkeep", "Blackplume"],
+    "knight": ["Bastion", "Royal", "Spark", "Spearborn"],
+    "arcane": ["Archive", "Tower", "Moonlight", "Shade"],
+    "horse": ["Steppe", "Mane", "Wind", "Gallop"],
+    "sea": ["Harbor", "Wave", "Sail", "Seaway"],
+    "theocracy": ["Sanctum", "Dawn", "Grail", "Belltower"],
+    "merchant": ["Goldcoin", "Caravan", "Scales", "Bazaar"],
+    "mountain": ["Pass", "Rock", "Ironhorn", "Snowpeak"]
+  },
+  "person": {
+    "knight": {
+      "front": ["Ro", "Wal", "Gun", "Er", "Ha", "Sieg", "O", "Ber"],
+      "middle": ["te", "t", "hel"],
+      "endM": ["ran", "hardt", "mund", "bert", "ric"],
+      "endF": ["ria", "hilde", "linde", "gard", "el"]
+    },
+    "arcane": {
+      "front": ["Se", "I", "A", "El", "Va", "Mi", "Sa"],
+      "middle": ["ri", "re", "sil"],
+      "endM": ["dor", "ris", "an", "el"],
+      "endF": ["raphine", "rien", "sia", "elin"]
+    },
+    "horse": {
+      "front": ["Te", "Ka", "Ba", "Ha", "A", "Tu", "Bo"],
+      "middle": ["mu", "r", "gan"],
+      "endM": ["rin", "gan", "bar", "tur"],
+      "endF": ["re", "na", "shin", "ya"]
+    },
+    "sea": {
+      "front": ["Ma", "Le", "Co", "Na", "Ri", "Pa", "Sa"],
+      "middle": ["re", "ri", "ro"],
+      "endM": ["no", "ro", "en", "s"],
+      "endF": ["na", "ra", "ella", "rina"]
+    },
+    "theocracy": {
+      "front": ["A", "Be", "Ma", "Lu", "Se", "Flav", "O"],
+      "middle": ["nu", "ri", "re"],
+      "endM": ["us", "en", "rion"],
+      "endF": ["a", "ia", "ele"]
+    },
+    "merchant": {
+      "front": ["Bel", "Lo", "Con", "Ma", "Vi", "En", "Ta"],
+      "middle": ["lo", "ren", "ta"],
+      "endM": ["ri", "to", "an", "co"],
+      "endF": ["ta", "na", "retta", "ria"]
+    },
+    "mountain": {
+      "front": ["Dun", "Gu", "O", "Bri", "Ha", "To", "U"],
+      "middle": ["ga", "r", "ro"],
+      "endM": ["gar", "rim", "dun", "s"],
+      "endF": ["da", "ha", "grid", "run"]
+    }
+  },
+  "demon": {
+    "front": ["As", "Mor", "Ka", "Bel", "Za", "Ne", "Ba", "Gra"],
+    "end": ["kar", "ven", "el", "ros", "ris", "ze", "k"]
+  }
+}

@@ -1,4 +1,4 @@
-import { t } from "@content/text";
+import { nameText, t } from "@content/text";
 import { STAFF_ROLES, delegated, staffEfficiency, staffMember } from "@game/staff";
 import type { GameState, StaffReportItem, StaffRole } from "@game/types";
 import { Portrait } from "@ui/theme/Portrait";
@@ -46,7 +46,7 @@ function Seat({ game, role }: { game: GameState; role: StaffRole }) {
             <span className="dim">{t("ui.staff.empty")}</span>
           ) : (
             <>
-              <b>{member.name}</b>
+              <b>{nameText(member.name)}</b>
               <div className="tiny dim">
                 {t(`ui.staff.stat.${stat}`)} {Math.round(member[stat])}
               </div>
@@ -66,7 +66,7 @@ function Seat({ game, role }: { game: GameState; role: StaffRole }) {
           <option value="">{t("ui.staff.none")}</option>
           {candidates.map((g) => (
             <option key={g.id} value={g.id}>
-              {g.name} · {t(`ui.staff.stat.${stat}`)} {Math.round(g[stat])}
+              {nameText(g.name)} · {t(`ui.staff.stat.${stat}`)} {Math.round(g[stat])}
             </option>
           ))}
         </select>

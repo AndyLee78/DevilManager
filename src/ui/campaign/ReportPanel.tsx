@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { t } from "@content/text";
+import { nameText, t } from "@content/text";
 import type { CellId, TroopId } from "@engine/battle/types";
 import type {
   Band,
@@ -187,7 +187,7 @@ function UnitTable({ view, cellOf }: { view: AtLeast2; cellOf?: Map<string, Cell
               <Swatch troop={u.troop} />
               {t(`troop.${u.troop}`)}
             </td>
-            <td>{u.name}</td>
+            <td>{nameText(u.name)}</td>
             <td>{range(u.cohesionBand)}</td>
           </tr>
         ))}
@@ -204,7 +204,7 @@ function GeneralList({ view }: { view: AtLeast2 }) {
       {view.generals.map((g) => (
         <span key={g.name} className="general-chip">
           <Portrait id={g.portraitId} />
-          <span className="gold">{g.name}</span>{" "}
+          <span className="gold">{nameText(g.name)}</span>{" "}
           <span className="tiny dim">{range(g.abilityBand)}</span>
         </span>
       ))}
@@ -226,7 +226,7 @@ function RoyalList({ view, takenYear }: { view: AtLeast2; takenYear: number }) {
           ? view.adultPrincesses.map((p) => (
               <span key={p.royalId} className="general-chip">
                 <Portrait id={p.portraitId} />
-                <span className="gold">{p.name}</span>{" "}
+                <span className="gold">{nameText(p.name)}</span>{" "}
                 <span className="tiny">
                   {t("ui.report.princessAge", { n: p.age })} ·{" "}
                   {p.traits.map((x) => t(`trait.${x}`)).join("·")} · {t(`aura.${p.aura}`)} ·{" "}

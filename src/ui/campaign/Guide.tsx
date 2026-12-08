@@ -1,4 +1,4 @@
-import { t } from "@content/text";
+import { nameText, t } from "@content/text";
 import {
   currentGoal,
   guideSpeaker,
@@ -63,7 +63,7 @@ export function Advisor({ game }: { game: GameState }) {
       <Portrait id={general?.portraitId} size="sm" />
       <div className="advisor-body">
         <div className="tiny dim">
-          {general?.name ?? t("ui.guide.speaker")} ·{" "}
+          {nameText(general?.name) ?? t("ui.guide.speaker")} ·{" "}
           {t(speaker === "front" ? "ui.guide.frontRole" : "ui.guide.backRole")}
         </div>
         <div className="small">{t(`tutorial.${id}`, guideParams(id))}</div>

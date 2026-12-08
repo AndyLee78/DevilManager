@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect } from "react";
-import { t } from "@content/text";
+import { nameText, t } from "@content/text";
 import { seasonForecast } from "@game/forecast";
 import { prologuePending } from "@game/prologue";
 import type { GameState } from "@game/types";
@@ -163,7 +163,8 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
               : "ui.result.applyReturn",
         )}
         generalName={(id) =>
-          game.player.generals.find((g) => g.id === id)?.name ?? t("ui.result.enemyGeneral")
+          nameText(game.player.generals.find((g) => g.id === id)?.name) ??
+          t("ui.result.enemyGeneral")
         }
         onBack={() => {
           const result = useBattleStore.getState().result();

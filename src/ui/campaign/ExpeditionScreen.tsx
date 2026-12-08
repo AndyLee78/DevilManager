@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { t } from "@content/text";
+import { nameText, t } from "@content/text";
 import { battleExpedition, siegePending } from "@game/expedition";
 import { detectChance } from "@game/intel";
 import { canSiege } from "@game/levels";
@@ -100,7 +100,7 @@ function Sortie({ game, exp }: { game: GameState; exp: Expedition }) {
   const content = campaignContent();
   const byId = new Map(game.player.units.map((u) => [u.id, u]));
   const general = (id: string | undefined) =>
-    id === undefined ? undefined : game.player.generals.find((g) => g.id === id)?.name;
+    id === undefined ? undefined : nameText(game.player.generals.find((g) => g.id === id)?.name);
   return (
     <Win
       title={t("ui.exp.sortie")}
@@ -126,7 +126,7 @@ function Sortie({ game, exp }: { game: GameState; exp: Expedition }) {
             return (
               <tr key={id} className={reserve || out ? "dim" : ""}>
                 <td>
-                  {u.name}
+                  {nameText(u.name)}
                   {reserve && <span className="tiny"> · {t("ui.deploy.reserves")}</span>}
                   {out && <span className="tiny red"> · {t("ui.exp.outOfSiege")}</span>}
                 </td>

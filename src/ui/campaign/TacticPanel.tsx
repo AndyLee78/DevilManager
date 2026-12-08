@@ -9,13 +9,14 @@ import { counterOf, TACTIC_BEATS, TACTIC_ORDER } from "./deployPanel";
  */
 
 const W = 240;
-const H = 172;
-const R = 27;
-/** 시계 방향 세 꼭짓점: 위, 오른쪽 아래, 왼쪽 아래. */
+const H = 190;
+/** 원 반지름. 영어 「Bulwark」(14px에서 59px)가 들어가는 크기. */
+const R = 33;
+/** 시계 방향 세 꼭짓점: 위, 오른쪽 아래, 왼쪽 아래. 아래 원 밑에는 표시(적·유리) 자리를 둔다. */
 const POS: readonly { x: number; y: number }[] = [
-  { x: W / 2, y: 34 },
-  { x: W - 40, y: H - 36 },
-  { x: 40, y: H - 36 },
+  { x: W / 2, y: R + 4 },
+  { x: W - 42, y: H - R - 20 },
+  { x: 42, y: H - R - 20 },
 ];
 
 function at(tactic: TacticId): { x: number; y: number } {
