@@ -144,16 +144,20 @@ export function rumorArmy(shape: Shape, kingdom: KingdomState, content: Content)
   };
 }
 
-/** 후보마다 모의 전투 evalSims번의 왕국 승수. 플레이어가 a, 왕국이 b(야전과 같다). */
+/**
+ * 후보마다 모의 전투 evalSims번의 왕국 승수와 여유(전투마다 남은 부대 수 왕국 − 소문 군대의 합).
+ * 플레이어가 a, 왕국이 b(야전과 같다). 여유는 승수가 같은 후보끼리 가린다(Q-037 동점 처리 A).
+ */
 export function evaluateCandidates(
   kingdom: KingdomState,
   shape: Shape,
   content: Content,
   rng: Rng,
-): { candidate: KingdomCandidate; wins: number }[] {
+): { candidate: KingdomCandidate; wins: number; margin: number }[] {
   const sims = content.campaign.kingdomAi.evalSims;
   return kingdomCandidates(kingdom, content).map((candidate, c) => {
     let wins = 0;
+    let margin = 0;
     for (let i = 0; i < sims; i += 1) {
       const a = rumorArmy(shape, kingdom, content);
       const b = armyFrom(
@@ -166,9 +170,18 @@ export function evaluateCandidates(
       );
       const r = simulateBattle({ a, b, recordEvents: false }, content, rng.fork(`eval:${c}:${i}`));
       if (r.winner === "b") wins += 1;
+      margin += r.survivors.b - r.survivors.a;
     }
-    return { candidate, wins };
+    return { candidate, wins, margin };
   });
+}
+
+/** 승수가 많으면 낫고, 같으면 여유가 큰 쪽이 낫다. 둘 다 같으면 앞 후보를 둔다. */
+export function betterCandidate(
+  q: { wins: number; margin: number },
+  p: { wins: number; margin: number },
+): boolean {
+  return q.wins > p.wins || (q.wins === p.wins && q.margin > p.margin);
 }
 
 function cellRow(cell: CellId): Row {
@@ -216,7 +229,7 @@ export function chooseFormation(
   const ai = content.campaign.kingdomAi;
   if (ctx.shape !== undefined && ai.evalChance > 0 && rng.next() < ai.evalChance) {
     const scored = evaluateCandidates(kingdom, ctx.shape, content, rng.fork(`eval:${kingdom.id}`));
-    const best = scored.reduce((p, q) => (q.wins > p.wins ? q : p));
+    const best = scored.reduce((p, q) => (betterCandidate(q, p) ? q : p));
     tactic = best.candidate.tactic;
     formation = best.candidate.formation;
   } else {

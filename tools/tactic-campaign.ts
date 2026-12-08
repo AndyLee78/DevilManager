@@ -7,7 +7,7 @@ import { NO_FAMILY } from "@game/autoFamily";
 import { armyFrom } from "@game/expedition";
 import { startMoraleBonus } from "@game/family";
 import { assignFormation, TACTIC_IDS } from "@game/formation";
-import { evaluateCandidates, type Shape } from "@game/kingdomAi";
+import { betterCandidate, evaluateCandidates, type Shape } from "@game/kingdomAi";
 import { cultureWeights } from "@game/kingdomGen";
 import { currentRank, withRankBonus } from "@game/levels";
 import { newGame } from "@game/newGame";
@@ -253,7 +253,7 @@ function snapshot(state: GameState, year: number, seed: number): Snap | undefine
           shape[cell] = troopOf.get(uid)!;
         }
         const scored = evaluateCandidates(k, shape, content, createRng((s += 1)));
-        const best = scored.reduce((p, q) => (q.wins > p.wins ? q : p)).candidate;
+        const best = scored.reduce((p, q) => (betterCandidate(q, p) ? q : p)).candidate;
         const evalBest = winRate(
           player[t]!,
           () =>

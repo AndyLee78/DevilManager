@@ -4,6 +4,7 @@ import type { CellId } from "@engine/battle/types";
 import { createRng } from "@engine/rng";
 import {
   BEATS,
+  betterCandidate,
   chooseFormation,
   kingdomContext,
   onDeclared,
@@ -120,12 +121,33 @@ describe("편성 규칙 (기획서 10.2절)", () => {
       const r = createRng(seed);
       r.next();
       const scored = evaluateCandidates(k, OBLIQUE, c, r.fork(`eval:${k.id}`));
+      const best = scored.reduce((p, q) => (betterCandidate(q, p) ? q : p)).candidate;
       const top = Math.max(...scored.map((x) => x.wins));
-      const first = scored.find((x) => x.wins === top)!.candidate;
+      const tied = scored.filter((x) => x.wins === top);
+      expect(Math.max(...tied.map((x) => x.margin))).toBe(
+        scored.find((x) => x.candidate === best)!.margin,
+      );
       const chosen = chooseFormation(k, shaped(), c, createRng(seed));
-      expect(chosen.tactic).toBe(first.tactic);
+      expect(chosen.tactic).toBe(best.tactic);
       expect(scored).toHaveLength(8);
     }
+  });
+
+  it("승수가 같으면 여유(남은 부대 수 차)가 큰 후보를, 그것도 같으면 앞 후보를 둔다(Q-037 동점 처리 A)", () => {
+    expect(betterCandidate({ wins: 3, margin: -20 }, { wins: 2, margin: 30 })).toBe(true);
+    expect(betterCandidate({ wins: 0, margin: -10 }, { wins: 0, margin: -40 })).toBe(true);
+    expect(betterCandidate({ wins: 0, margin: -40 }, { wins: 0, margin: -40 })).toBe(false);
+    expect(betterCandidate({ wins: 0, margin: -50 }, { wins: 0, margin: -40 })).toBe(false);
+  });
+
+  it("후보마다 여유가 달라 승수 동점을 가릴 수 있다", () => {
+    const k = kingdom("bern");
+    const scored = evaluateCandidates(k, OBLIQUE, content, createRng(11));
+    for (const x of scored) {
+      expect(x.margin).toBeGreaterThanOrEqual(-FIELD * ai.evalSims);
+      expect(x.margin).toBeLessThanOrEqual(FIELD * ai.evalSims);
+    }
+    expect(new Set(scored.map((x) => x.margin)).size).toBeGreaterThan(1);
   });
 
   it("평가로 고른 배치는 그 모양을 문화 성향으로 뽑은 것보다 잘 이긴다", () => {
