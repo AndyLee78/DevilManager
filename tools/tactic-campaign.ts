@@ -24,7 +24,7 @@ import { CANDIDATES, label, withCandidates } from "./tactic-candidates.ts";
  * 2. 가진 병종 수로 종심을 짤 수 있는지, 능력·연대가 제각각인 실제 군대에서도 이기는지.
  * 5. 왕국이 종심을 방벽으로 잘못 읽어 날개를 늘리는 것이 승률을 얼마나 바꾸는지.
  *
- *   pnpm tactic-campaign [--seeds 30] [--n 40] [--years 3,6,10,15]
+ *   pnpm tactic-campaign [--seeds 30] [--n 40] [--years 3,6,10,15] [--autopsy oblique,wings,column]
  */
 
 const args = process.argv.slice(2);
@@ -35,6 +35,10 @@ const arg = (k: string, d: string) => {
 const SEEDS = Number(arg("--seeds", "30"));
 const N = Number(arg("--n", "40"));
 const YEARS = arg("--years", "3,6,10,15").split(",").map(Number);
+/** 해부할 배치(승부가 갈릴 만한 대진에서 이벤트 로그를 모은다). 비우면 하지 않는다. */
+const AUTOPSY = arg("--autopsy", "")
+  .split(",")
+  .filter((x) => x !== "");
 const SEASONS_PER_YEAR = 4;
 const SORTIE = 11;
 /** 승부가 갈릴 만한 대진: 기본 셋 평균 승률이 이 범위 안. */
@@ -73,6 +77,73 @@ interface Snap {
   cases: Case[];
 }
 
+const PHASES = ["initiativeFire", "rangedFire", "frontClash", "middle", "heal"] as const;
+const PHASE_LABEL: Record<string, string> = {
+  initiativeFire: "주도권사격",
+  rangedFire: "사격",
+  frontClash: "전열충돌",
+  middle: "중열공격",
+  heal: "치유",
+};
+interface Autopsy {
+  battles: number;
+  wins: number;
+  reasons: Record<string, number>;
+  idle: { p: number; e: number };
+  enemyIdleLane: number[];
+  dealt: { p: Record<string, number>; e: Record<string, number> };
+  /** 배치 칸마다 선 병종(대진 수). */
+  cellTroop: Record<string, Record<string, number>>;
+}
+const autopsy: Record<string, Autopsy> = {};
+const REASON_LABEL: Record<string, string> = {
+  rout: "패주",
+  frontLanes: "전열레인",
+  hpSum: "체력합",
+  defenderTie: "수비동률",
+};
+function bump(m: Record<string, number>, k: string, v: number): void {
+  m[k] = (m[k] ?? 0) + v;
+}
+
+/** 플레이어가 a. 이벤트 로그로 노는 부대와 단계별 피해를 모은다. */
+function dissect(t: string, a: () => ArmyInput, b: () => ArmyInput, seed: number): void {
+  const z = (autopsy[t] ??= {
+    battles: 0,
+    wins: 0,
+    reasons: {},
+    idle: { p: 0, e: 0 },
+    enemyIdleLane: Array<number>(content.balance.grid.lanes + 1).fill(0),
+    dealt: { p: {}, e: {} },
+    cellTroop: {},
+  });
+  const rng = createRng(seed);
+  for (let i = 0; i < N; i += 1) {
+    const input = { a: a(), b: b(), recordEvents: true };
+    const mine = new Set(input.a.units.map((u) => u.id));
+    const r = simulateBattle(input, content, rng);
+    z.battles += 1;
+    if (r.winner === "a") z.wins += 1;
+    bump(z.reasons, `${r.winner === "a" ? "승" : "패"}·${REASON_LABEL[r.reason] ?? r.reason}`, 1);
+    const active = new Set<string>();
+    for (const e of r.events) {
+      if (e.t === "hit") {
+        bump(z.dealt[mine.has(e.src) ? "p" : "e"], e.phase, e.amount);
+        active.add(e.src);
+      } else if (e.t === "heal" && e.amount > 0) {
+        bump(z.dealt[mine.has(e.src) ? "p" : "e"], "heal", e.amount);
+        active.add(e.src);
+      }
+    }
+    for (const u of input.a.units) if (!active.has(u.id)) z.idle.p += 1;
+    for (const u of input.b.units) {
+      if (active.has(u.id)) continue;
+      z.idle.e += 1;
+      z.enemyIdleLane[Number(u.cell.slice(1))]! += 1;
+    }
+  }
+}
+
 function winRate(a: () => ArmyInput, b: () => ArmyInput, seed: number): number {
   const rng = createRng(seed);
   let w = 0;
@@ -97,11 +168,13 @@ function snapshot(state: GameState, year: number, seed: number): Snap | undefine
   );
   const bonus = startMoraleBonus(state, currentRank(state, content).moraleBonus, content);
   const player: Record<string, () => ArmyInput> = {};
+  const formations: Record<string, Partial<Record<string, string>>> = {};
   const fit: Record<string, number> = {};
   for (const t of PLAYER_TACTICS) {
     const f = assignFormation(pool, t as TacticId, content);
     const byId = new Map(pool.map((u) => [u.id, u]));
     const slots = (content.tactics as Record<string, { cell: string; troop: string }[]>)[t]!;
+    formations[t] = f.cells;
     fit[t] = slots.filter(
       (s) => byId.get(f.cells[s.cell as never] ?? "")?.troop === s.troop,
     ).length;
@@ -120,6 +193,17 @@ function snapshot(state: GameState, year: number, seed: number): Snap | undefine
       armyFrom(k.units, k.generals, k.formation, undefined, k.formation.reserves, content);
     const wr: Record<string, number> = {};
     for (const t of PLAYER_TACTICS) wr[t] = winRate(player[t]!, enemy, (s += 1));
+    const avg = TACTIC_IDS.reduce((a, t) => a + wr[t]!, 0) / TACTIC_IDS.length;
+    if (avg >= CONTESTED[0] && avg <= CONTESTED[1]) {
+      for (const t of AUTOPSY) {
+        dissect(t, player[t]!, enemy, (s += 1));
+        const byId = new Map(pool.map((u) => [u.id, u.troop]));
+        const z = autopsy[t]!;
+        for (const [cell, uid] of Object.entries(formations[t]!)) {
+          bump((z.cellTroop[cell] ??= {}), byId.get(uid ?? "") ?? "?", 1);
+        }
+      }
+    }
     const colVs = {} as Record<TacticId, number>;
     for (const kt of TACTIC_IDS) {
       const f = assignFormation(k.units, kt, content);
@@ -236,3 +320,53 @@ out.write(
     .map(label)
     .join("·")} (tools/tactic-candidates.ts)\n`,
 );
+
+if (AUTOPSY.length > 0) {
+  out.write(`
+해부: 승부가 갈릴 만한 대진, 플레이어가 그 배치로 짰을 때(대진마다 ${N}전, 모든 연차)
+`);
+  for (const t of AUTOPSY) {
+    const z = autopsy[t];
+    if (z === undefined) continue;
+    const b = z.battles;
+    out.write(`
+■ ${label(t)}: 승률 ${pct(z.wins / b).trim()}, ${b}전
+`);
+    out.write(
+      `  끝난 까닭: ${Object.entries(z.reasons)
+        .sort((p, q) => q[1] - p[1])
+        .map(([k, v]) => `${k} ${pct(v / b).trim()}`)
+        .join(" · ")}
+`,
+    );
+    out.write(
+      `  노는 부대(판당): 플레이어 ${(z.idle.p / b).toFixed(1)} · 왕국 ${(z.idle.e / b).toFixed(1)}  왕국의 노는 부대 레인별 ${z.enemyIdleLane
+        .slice(1)
+        .map((v, i) => `L${i + 1} ${(v / b).toFixed(1)}`)
+        .join(" ")}
+`,
+    );
+    out.write(`  판당 피해·치유   ${PHASES.map((p) => PHASE_LABEL[p]!.padStart(6)).join("")}
+`);
+    for (const side of ["p", "e"] as const) {
+      out.write(
+        `  ${side === "p" ? "플레이어" : "왕국    "}       ${PHASES.map((p) => String(Math.round((z.dealt[side][p] ?? 0) / b)).padStart(7)).join("")}
+`,
+      );
+    }
+    const cells = Object.keys(z.cellTroop).sort();
+    const cases = Object.values(z.cellTroop[cells[0]!] ?? {}).reduce((a, v) => a + v, 0);
+    out.write(
+      `  칸마다 선 병종: ${cells
+        .map(
+          (c) =>
+            `${c} ${Object.entries(z.cellTroop[c]!)
+              .sort((p, q) => q[1] - p[1])
+              .map(([tr, v]) => `${TROOP_LABEL[tr] ?? tr}${Math.round((v / cases) * 100)}`)
+              .join("/")}`,
+        )
+        .join(" · ")}
+`,
+    );
+  }
+}
