@@ -141,9 +141,11 @@ describe("캠페인 콘텐츠", () => {
   });
 
   it("문화: 기획서 10.2절 전술 성향표", () => {
-    expect(content.cultures.knight).toEqual({ bulwark: 5, wedge: 3, wings: 2 });
-    expect(content.cultures.horse).toEqual({ bulwark: 2, wedge: 2, wings: 6 });
-    expect(content.cultures.arcane).toEqual({ bulwark: 2, wedge: 6, wings: 2 });
+    // 사선 좌·우는 모든 문화가 1(Q-037 답 C)
+    const ob = { obliqueLeft: 1, obliqueRight: 1 };
+    expect(content.cultures.knight).toEqual({ bulwark: 5, wedge: 3, wings: 2, ...ob });
+    expect(content.cultures.horse).toEqual({ bulwark: 2, wedge: 2, wings: 6, ...ob });
+    expect(content.cultures.arcane).toEqual({ bulwark: 2, wedge: 6, wings: 2, ...ob });
     expect(Object.keys(content.cultures)).toHaveLength(7);
   });
 

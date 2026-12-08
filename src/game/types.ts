@@ -3,7 +3,8 @@ import type { CellId, EndReason, Row, StatBlock, TroopId } from "@engine/battle/
 
 /** 데이터 명세 8.4, 9.4 게임 상태. 순수 JSON이다(기술 설계서 8절). 3단계 T27까지 쓰는 부분만 둔다. */
 
-export type TacticId = "bulwark" | "wedge" | "wings";
+/** 기본 셋(방벽·쐐기·날개)과 몰아 서는 사선 좌·우(Q-037 답 C). */
+export type TacticId = "bulwark" | "wedge" | "wings" | "obliqueLeft" | "obliqueRight";
 export type Season = 0 | 1 | 2 | 3;
 export type IntelLevel = 0 | 1 | 2 | 3 | 4;
 export type DrillPolicy = "front" | "middle" | "back" | "formation" | "joint";

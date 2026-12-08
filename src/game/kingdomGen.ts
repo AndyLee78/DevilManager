@@ -1,7 +1,7 @@
 import type { Content, CultureId, KingdomDef } from "@content/schema";
 import type { Row, TroopId } from "@engine/battle/types";
 import { createRng, type Rng } from "@engine/rng";
-import { assignFormation, pickTactic, TACTIC_IDS } from "./formation";
+import { assignFormation, pickTactic, TACTIC_IDS, zeroTactics } from "./formation";
 import { personName, unitName, type NameBook } from "./names";
 import type { GeneralState, KingdomState, TacticId, UnitState } from "./types";
 import { generalFromAbility, statsFromAbility } from "./units";
@@ -14,7 +14,7 @@ function pick<T>(rng: Rng, items: readonly T[]): T {
 
 /** 문화 태그가 둘 이상이면 행을 더한다(기획서 10.2절). */
 export function cultureWeights(cultures: readonly CultureId[], content: Content) {
-  const sum: Record<TacticId, number> = { bulwark: 0, wedge: 0, wings: 0 };
+  const sum = zeroTactics();
   for (const c of cultures) {
     for (const t of TACTIC_IDS) {
       sum[t] += content.cultures[c][t];

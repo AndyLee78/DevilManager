@@ -9,7 +9,24 @@ import type { FormationState, TacticId, UnitState } from "./types";
  * 변형(같은 열 빈 칸으로 옮기기)과 대응 가중치는 T16에서 더한다.
  */
 
-export const TACTIC_IDS: readonly TacticId[] = ["bulwark", "wedge", "wings"];
+export const TACTIC_IDS: readonly TacticId[] = [
+  "bulwark",
+  "wedge",
+  "wings",
+  "obliqueLeft",
+  "obliqueRight",
+];
+
+/** 좌우로 뒤집으면 다른 전술이 되는 것. 뒤집은 배치를 따로 후보로 둘 필요가 없다. */
+export const MIRROR_TACTIC: Partial<Record<TacticId, TacticId>> = {
+  obliqueLeft: "obliqueRight",
+  obliqueRight: "obliqueLeft",
+};
+
+/** 빈 가중치 표(전술마다 0). */
+export function zeroTactics(): Record<TacticId, number> {
+  return Object.fromEntries(TACTIC_IDS.map((t) => [t, 0])) as Record<TacticId, number>;
+}
 
 /** 가중치로 전술 하나를 뽑는다. 가중치 합이 0이면 오류. */
 export function pickTactic(weights: Record<TacticId, number>, rng: Rng): TacticId {

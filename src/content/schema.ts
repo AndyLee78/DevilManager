@@ -138,6 +138,15 @@ export const tacticsSchema = z.strictObject({
   wings: tacticSchema,
 });
 
+/**
+ * 몰아 서는 전술(Q-037 답 C). tactics.json은 시뮬레이터 fixture와 같아야 하므로 따로 둔다.
+ * 불러올 때 tactics.json과 합친다.
+ */
+export const extraTacticsSchema = z.strictObject({
+  obliqueLeft: tacticSchema,
+  obliqueRight: tacticSchema,
+});
+
 export const stringsSchema = z.record(z.string(), z.string());
 
 export const devPresetsSchema = z.strictObject({
@@ -158,7 +167,7 @@ const intRange = z
   .tuple([z.number().int(), z.number().int()])
   .refine(([lo, hi]) => lo <= hi, "lo > hi");
 export const rowSchema = z.enum(["F", "M", "B"]);
-export const tacticIdSchema = z.enum(["bulwark", "wedge", "wings"]);
+export const tacticIdSchema = z.enum(["bulwark", "wedge", "wings", "obliqueLeft", "obliqueRight"]);
 export const cultureIdSchema = z.enum([
   "knight",
   "arcane",
@@ -854,7 +863,13 @@ export const dungeonsSchema = z.array(
 
 export const culturesSchema = z.record(
   cultureIdSchema,
-  z.strictObject({ bulwark: z.number(), wedge: z.number(), wings: z.number() }),
+  z.strictObject({
+    bulwark: z.number(),
+    wedge: z.number(),
+    wings: z.number(),
+    obliqueLeft: z.number(),
+    obliqueRight: z.number(),
+  }),
 );
 
 const syllables = z.array(z.string().min(1)).min(1);
@@ -897,7 +912,7 @@ export type PortraitDef = z.infer<typeof portraitsSchema>[number];
 export interface Content {
   balance: z.infer<typeof balanceSchema>;
   troops: z.infer<typeof troopsSchema>;
-  tactics: z.infer<typeof tacticsSchema>;
+  tactics: z.infer<typeof tacticsSchema> & z.infer<typeof extraTacticsSchema>;
   strings: z.infer<typeof stringsSchema>;
   devPresets: z.infer<typeof devPresetsSchema>;
   campaign: Campaign;

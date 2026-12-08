@@ -4,6 +4,7 @@ import { createRng, type Rng } from "@engine/rng";
 import { perkReady, consumePerk } from "./council";
 import { awayOnExpedition } from "./expeditionRoster";
 import { barracksCapacity, nextUnitId } from "./facilities";
+import { TACTIC_IDS } from "./formation";
 import { cultureWeights } from "./kingdomGen";
 import { rankAtLeast } from "./levels";
 import { personName, unitName } from "./names";
@@ -63,7 +64,7 @@ export function playerCulture(state: GameState, content: Content): CultureId {
 function cultureTactic(cultures: CultureId | readonly CultureId[], content: Content): TacticId {
   const w = cultureWeights(typeof cultures === "string" ? [cultures] : cultures, content);
   let best: TacticId = "bulwark";
-  for (const t of ["bulwark", "wedge", "wings"] as const) if (w[t] > w[best]) best = t;
+  for (const t of TACTIC_IDS) if (w[t] > w[best]) best = t;
   return best;
 }
 

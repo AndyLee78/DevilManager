@@ -1,6 +1,7 @@
 import { t } from "@content/text";
 import type { CellId } from "@engine/battle/types";
 import type { DeployView } from "@game/deployView";
+import { BEATS } from "@game/kingdomAi";
 import type { TacticId } from "@game/types";
 import { campaignContent } from "./campaignStore";
 
@@ -68,22 +69,25 @@ export function enemySummary(view: DeployView): string {
   return parts.join(" · ");
 }
 
+/** 상성 순환을 이루는 기본 셋. 사선 좌·우는 순환 밖이다(Q-037 답 C). */
+export type CycleTacticId = "bulwark" | "wedge" | "wings";
+
 /** 전술 탭이 순환 그림에 놓는 차례(시계 방향). */
-export const TACTIC_ORDER: readonly TacticId[] = ["bulwark", "wedge", "wings"];
+export const TACTIC_ORDER: readonly CycleTacticId[] = ["bulwark", "wedge", "wings"];
 
 /**
  * 기본 전술의 상성 순환(기획서 13장, 13.7절): 키가 값을 이긴다. 방벽 > 쐐기 > 날개 > 방벽.
  * 화면 안내용이다. 전투는 이 표를 읽지 않고 배치 그대로 싸운다(연대가 낮은 군대끼리는 거꾸로 돈다).
  */
-export const TACTIC_BEATS: Readonly<Record<TacticId, TacticId>> = {
+export const TACTIC_BEATS: Readonly<Record<CycleTacticId, CycleTacticId>> = {
   bulwark: "wedge",
   wedge: "wings",
   wings: "bulwark",
 };
 
-/** tactic을 이기는 전술. */
+/** tactic을 이기는 전술. 왕국 AI의 대응 표(BEATS)와 같다. 사선은 반대쪽 사선. */
 export function counterOf(tactic: TacticId): TacticId {
-  return TACTIC_ORDER.find((x) => TACTIC_BEATS[x] === tactic)!;
+  return BEATS[tactic];
 }
 
 /** 리포트로 아는 적의 자주 쓰는 전술(안개 등급에서만 보인다). */

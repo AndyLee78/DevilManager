@@ -1,10 +1,14 @@
 import type { Content } from "@content/schema";
+import type { TacticId } from "@game/types";
 
 /**
  * 전술 후보 배치(Q-037). 측정 도구가 함께 쓴다. 게임 데이터(tactics.json)가 아니다.
  */
 
 export type Slot = { cell: string; troop: string };
+
+/** 상성 순환을 이루는 기본 셋. 측정 표의 「기본 셋」은 이것이다(사선 좌·우는 게임 전술이지만 넣지 않는다). */
+export const BASE3: readonly TacticId[] = ["bulwark", "wedge", "wings"];
 const S = (cells: string, troop: string): Slot[] =>
   cells.split(" ").map((cell) => ({ cell, troop }));
 
@@ -19,8 +23,8 @@ export const LABELS: Record<string, string> = {
   wall: "철벽",
   battery: "포대",
   charge: "기병돌격",
-  oblique: "사선",
-  obliqueR: "사선R",
+  obliqueLeft: "사선좌",
+  obliqueRight: "사선우",
   chapel: "성가대",
   pincer: "집게",
 };
@@ -58,19 +62,6 @@ export const CANDIDATES: Record<string, Slot[]> = {
     ...S("F4", "shield"),
     ...S("M4", "priest"),
     ...S("B4", "archer"),
-  ],
-  oblique: [
-    ...S("F1 F2", "cavalry"),
-    ...S("F3 F4", "shield"),
-    ...S("M2 M3 M4", "priest"),
-    ...S("B1 B2 B3 B4", "archer"),
-  ],
-  // 사선을 좌우로 뒤집은 것(레인 4~7). 왕국이 플레이어의 반대쪽에 몰 때를 본다(진단 4).
-  obliqueR: [
-    ...S("F6 F7", "cavalry"),
-    ...S("F4 F5", "shield"),
-    ...S("M4 M5 M6", "priest"),
-    ...S("B4 B5 B6 B7", "archer"),
   ],
   chapel: [
     ...S("F3 F4 F5", "shield"),

@@ -10,6 +10,7 @@ import devPresetsData from "@content/data/dev-presets.json";
 import portraitsData from "@content/data/portraits.json";
 import stringsData from "@content/data/strings.ko.json";
 import tacticsData from "@content/data/tactics.json";
+import extraTacticsData from "@content/data/tactics-extra.json";
 import troopsData from "@content/data/troops.json";
 import {
   balanceSchema,
@@ -17,6 +18,7 @@ import {
   culturesSchema,
   devPresetsSchema,
   dungeonsSchema,
+  extraTacticsSchema,
   keepSchema,
   kingdomsSchema,
   mapSchema,
@@ -33,7 +35,10 @@ export function loadContent(): Content {
   return {
     balance: parseContentFile("balance.json", balanceSchema, balanceData),
     troops: parseContentFile("troops.json", troopsSchema, troopsData),
-    tactics: parseContentFile("tactics.json", tacticsSchema, tacticsData),
+    tactics: {
+      ...parseContentFile("tactics.json", tacticsSchema, tacticsData),
+      ...parseContentFile("tactics-extra.json", extraTacticsSchema, extraTacticsData),
+    },
     strings: parseContentFile("strings.ko.json", stringsSchema, stringsData),
     devPresets: parseContentFile("dev-presets.json", devPresetsSchema, devPresetsData),
     campaign: parseContentFile("campaign.json", campaignSchema, campaignData),

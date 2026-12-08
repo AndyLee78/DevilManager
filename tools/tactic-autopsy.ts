@@ -4,10 +4,9 @@ import { simulateBattle } from "@engine/battle/simulate";
 import type { ArmyInput, BattleEvent, CellId, Phase, Side } from "@engine/battle/types";
 import { createRng } from "@engine/rng";
 import { classifyTactic } from "@game/expedition";
-import { TACTIC_IDS } from "@game/formation";
 import { BEATS } from "@game/kingdomAi";
 import type { TacticId } from "@game/types";
-import { CANDIDATES, label, withCandidates } from "./tactic-candidates.ts";
+import { BASE3, label, withCandidates } from "./tactic-candidates.ts";
 import { buildWinrateArmy, measureBothSides } from "./winrate.ts";
 
 /**
@@ -212,7 +211,7 @@ out.write(
   `\n\n습관 분류(Q-037 진단 5): 왕국은 플레이어 배치를 칸이 가장 많이 겹치는 기본 전술로 읽고, 그것을 이기는 전술의 가중치를 올린다.\n`,
 );
 out.write(`배치      읽힘    왕국 대응   대응의 승률   기본 셋 중 가장 잘 듣는 것\n`);
-const ids = [...TACTIC_IDS, ...Object.keys(CANDIDATES)];
+const ids = Object.keys(content.tactics);
 for (const id of ids) {
   const cells = Object.fromEntries(
     (content.tactics as Record<string, { cell: string }[]>)[id]!.map((s) => [s.cell, s.cell]),
@@ -220,7 +219,7 @@ for (const id of ids) {
   const read = classifyTactic({ cells, reserves: [] }, content);
   const counter = BEATS[read];
   const vs: Record<string, number> = {};
-  for (const k of TACTIC_IDS) {
+  for (const k of BASE3) {
     if (k === id) continue;
     vs[k] = measureBothSides(
       content as Content,
