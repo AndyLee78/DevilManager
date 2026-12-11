@@ -20,6 +20,7 @@ import {
 import type { Raster } from "@render/art/raster";
 import { Win } from "@ui/theme/Win";
 import { campaignContent, useCampaignStore } from "./campaignStore";
+import { declareBlock } from "./declareBlock";
 import { placeName } from "./format";
 import { GradeBoxes } from "./ReportPanel";
 
@@ -237,12 +238,7 @@ function Detail({ node, game }: { node: MapNodeView; game: GameState }) {
   const [pending, setPending] = useState<Pending>(null);
   const content = campaignContent();
   const noDecision = game.decisionsLeft <= 0;
-  // 2개 전선(5단계 T52): 전선이 다 찼거나, 이미 그 대상에 원정이 있거나, 낼 부대가 모자라면 못 낸다.
-  const open = openExpeditions(game);
-  const expOpen =
-    open.length >= frontLimit(game, content) ||
-    open.some((e) => e.targetId === node.id) ||
-    defaultSortie(game, content) === undefined;
+  const block = declareBlock(game, node.id, content);
   const scoutBusy = game.pendingScouts.length >= scoutLimit(game, content);
   const done = () => {
     setPending(null);
@@ -318,6 +314,11 @@ function Detail({ node, game }: { node: MapNodeView; game: GameState }) {
         <div className="small red">{t("ui.map.remnantRisen")}</div>
       )}
 
+      {pending === null &&
+        block !== undefined &&
+        node.locked === undefined &&
+        node.territory === undefined &&
+        !node.foughtThisSeason && <div className="small red">{t(block)}</div>}
       {pending === null && (
         <div className="map-actions">
           {node.kind === "kingdom" && (
@@ -346,7 +347,7 @@ function Detail({ node, game }: { node: MapNodeView; game: GameState }) {
             type="button"
             disabled={
               noDecision ||
-              expOpen ||
+              block !== undefined ||
               node.foughtThisSeason ||
               node.locked !== undefined ||
               node.territory !== undefined
