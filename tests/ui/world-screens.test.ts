@@ -14,6 +14,7 @@ import type { GameState, GeneralState } from "@game/types";
 import { useCampaignStore } from "@ui/campaign/campaignStore";
 import { CouncilScreen } from "@ui/campaign/CouncilScreen";
 import { HqScreen } from "@ui/campaign/HqScreen";
+import { declareBlock } from "@ui/campaign/declareBlock";
 import { MapScreen } from "@ui/campaign/MapScreen";
 import { MarketScreen } from "@ui/campaign/MarketScreen";
 import { StaffScreen } from "@ui/campaign/StaffScreen";
@@ -181,6 +182,31 @@ describe("지도와 본부 (작업 지시서 T59)", () => {
     for (const k of content.kingdoms) expect(out).toContain(t(`kingdom.${k.id}`));
     expect(out.split("map-node-front").length - 1).toBe(1);
     expect(out).toContain(t("ui.hq.fronts", { n: 1, max: 1 }));
+  });
+
+  it("원정 선포가 막히면 까닭을 고른다: 같은 대상, 전선 다 참, 남은 부대 부족(5단계 판정에서 찾음)", () => {
+    const declared = (rank: "demon" | "archdemon") => {
+      const s = atRank(newGame(3, content), rank, content);
+      delete s.prologue;
+      return must(
+        declareExpedition(
+          s,
+          { kind: "kingdom", id: "edel" },
+          Object.values(s.player.formation.cells) as string[],
+          s.player.formation.reserves,
+          content,
+        ),
+      );
+    };
+    const fresh = atRank(newGame(3, content), "archdemon", content);
+    delete fresh.prologue;
+    expect(declareBlock(fresh, "bern", content)).toBeUndefined();
+    expect(declareBlock(declared("demon"), "bern", content)).toBe("error.expeditionBusy");
+    const arch = declared("archdemon");
+    expect(declareBlock(arch, "edel", content)).toBe("error.sameKingdomTwice");
+    // 상급 악마는 전선이 둘이지만, 시작 부대는 첫 원정에 다 나가 둘째를 낼 부대가 없다.
+    expect(arch.player.units.length).toBeLessThan(2 * 11);
+    expect(declareBlock(arch, "bern", content)).toBe("ui.map.noSortie");
   });
 
   it("본부: 속국 세율과 전선 수", () => {

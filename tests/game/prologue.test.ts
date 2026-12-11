@@ -8,6 +8,7 @@ import { markGuideSeen, nextGuide } from "@game/guide";
 import { newGame } from "@game/newGame";
 import {
   autoPrologue,
+  settlePrologue,
   KEEP_ID,
   keepArmy,
   prologueFieldSize,
@@ -209,5 +210,24 @@ describe("안내 (T49)", () => {
     expect(nextGuide(g, "family", content)).not.toBe("affinityFirst");
     g.family[0]!.affinity = content.campaign.marriage.minAffinity;
     expect(nextGuide(g, "family", content)).toBe("affinityFirst");
+  });
+});
+
+describe("세월 넘기기 앞 탈환 정리 (5단계 판정에서 찾음)", () => {
+  it("탈환전이 남았으면 치러서 끝내고, 이기면 탈환 공주가 든다", () => {
+    const g = newGame(3, content);
+    const s = settlePrologue(g, content, 20);
+    expect(s.prologue).toBeUndefined();
+    expect(s).toEqual(autoPrologue(g, content, 20));
+    expect(g.prologue).toBeDefined();
+  });
+
+  it("끝내 이기지 못하면(시도 0번) 탈환 없이 시작하고, 이미 끝난 판은 그대로다", () => {
+    const g = newGame(3, content);
+    const skipped = settlePrologue(g, content, 0);
+    expect(skipped.prologue).toBeUndefined();
+    expect(skipped.family).toHaveLength(0);
+    expect(g.prologue).toBeDefined();
+    expect(settlePrologue(skipped, content, 20)).toBe(skipped);
   });
 });

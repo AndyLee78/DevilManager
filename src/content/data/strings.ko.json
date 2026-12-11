@@ -348,6 +348,7 @@
   "ui.map.pending": "정찰 {week}주째 도착 예정",
   "ui.map.fought": "이번 계절에 이미 싸웠다",
   "ui.map.rewarded": "이번 계절 보상을 이미 받았다",
+  "ui.map.noSortie": "본거지에 남은 부대로는 출전 11개를 채우지 못한다. 원정이나 주둔에서 돌아오기를 기다리거나 병영에서 부대를 늘린다.",
   "ui.map.openReport": "리포트 보기",
   "ui.map.route": "본거지에서 {n}주",
   "dungeon.kind.frontier": "변방 던전",

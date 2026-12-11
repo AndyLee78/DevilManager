@@ -233,6 +233,20 @@ export function autoPrologue(state: GameState, content: Content, tries: number):
   return next;
 }
 
+/**
+ * 개발 도구 세월 넘기기 앞(5단계 판정에서 찾음): 탈환전이 남았으면 autoPrologue로 치르고,
+ * tries번 안에 이기지 못하면 탈환 없이 시작한다(world-lab의 공주 없는 판과 같다).
+ * 탈환전 표시가 남으면 화면이 탭을 「개발」만 보이기 때문이다. 자동 진행 자체는 탈환전을 다루지 않는다.
+ */
+export function settlePrologue(state: GameState, content: Content, tries: number): GameState {
+  if (!prologuePending(state)) return state;
+  const next = autoPrologue(state, content, tries);
+  if (!prologuePending(next)) return next;
+  const skipped = structuredClone(next);
+  delete skipped.prologue;
+  return skipped;
+}
+
 /** 엔진 세션을 끝까지 돌린다. */
 function runToEnd(session: BattleSession): BattleResult {
   while (!isFinished(session)) stepRound(session);
