@@ -917,6 +917,8 @@
   "ui.family.aura": "Aura",
   "ui.family.auraPenalty": "Penalty from grudge",
   "ui.family.traits": "Bloodline",
+  "ui.portrait.open": "View {name}'s portrait",
+  "ui.portrait.close": "Click anywhere or press Esc to close",
   "ui.family.policy": "This season",
   "ui.family.gift": "Gift ({cost})",
   "ui.family.event": "Joint event ({cost})",
