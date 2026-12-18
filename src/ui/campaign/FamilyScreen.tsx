@@ -5,7 +5,15 @@ import { birthChance, compatibility } from "@game/compat";
 import { coupleTimeBlock } from "@game/coupleTime";
 import { eduSlots, inSchoolAge, projectChild } from "@game/education";
 import { buildCost, buildError, FAMILY_CONSTRUCTION_KINDS } from "@game/facilities";
-import { familyUpkeep, manorLevel, plannedFamilyCosts, tutorCount } from "@game/family";
+import {
+  actGains,
+  affinityForecast,
+  familyUpkeep,
+  lordAway,
+  manorLevel,
+  plannedFamilyCosts,
+  tutorCount,
+} from "@game/family";
 import { marriageBlock, spouseCap, spouseCount } from "@game/marriage";
 import type { Child, EduPolicy, FamilyMember, GameState } from "@game/types";
 import { Bar, MenuItem, Win } from "@ui/theme/Win";
@@ -22,12 +30,53 @@ import { money, placeName } from "./format";
 const STATS: readonly StatId[] = ["hp", "def", "thr", "atk", "crit", "mind", "spd", "sup"];
 const EDU: readonly EduPolicy[] = ["front", "middle", "back", "lead", "neg"];
 
-function MemberCard({ m, game }: { m: FamilyMember; game: GameState }) {
+/**
+ * 이번 계절 행동 하나(선물·공동 행사). 누르면 켜고 끄는 단추다. 행동은 계절 끝에 한다(기획서 15.4절).
+ * 켜진 단추는 금 테두리와 체크 표시(CSS)로 보인다.
+ */
+function ActToggle({
+  on,
+  title,
+  sub,
+  warn,
+  onToggle,
+}: {
+  on: boolean;
+  title: string;
+  sub: string;
+  warn?: string;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={on ? "family-act active" : "family-act"}
+      aria-pressed={on}
+      onClick={onToggle}
+    >
+      <span className="family-act-title">{title}</span>
+      <span className="tiny dim">{sub}</span>
+      {warn !== undefined && <span className="tiny red">{warn}</span>}
+    </button>
+  );
+}
+
+function MemberCard({
+  m,
+  game,
+  forecast,
+}: {
+  m: FamilyMember;
+  game: GameState;
+  forecast: number | undefined;
+}) {
   const content = campaignContent();
   const f = content.campaign.family;
   const setPolicy = useCampaignStore((s) => s.setFamilyPolicy);
   const marry = useCampaignStore((s) => s.marry);
   const policy = m.policy ?? { gift: false, event: false };
+  const gains = actGains(game, m, content);
+  const gain = (x: number) => String(Math.round(x * 10) / 10);
   const block = marriageBlock(game, m.id, content);
   const married = m.marriedAt !== undefined;
   return (
@@ -71,31 +120,35 @@ function MemberCard({ m, game }: { m: FamilyMember; game: GameState }) {
           <CompatLine m={m} game={game} />
         </div>
       </div>
-      <div className="small family-policy">
-        <span className="dim">{t("ui.family.policy")}</span>{" "}
-        <label>
-          <input
-            type="checkbox"
-            checked={policy.gift}
-            onChange={() => {
+      <div className="family-actions">
+        <div className="tiny dim">{t("ui.family.policy")}</div>
+        <div className="family-act-row">
+          <ActToggle
+            on={policy.gift}
+            title={t("ui.family.act.gift")}
+            sub={t("ui.family.act.giftSub", { n: gain(gains.gift), cost: f.gift.cost })}
+            onToggle={() => {
               setPolicy(m.id, { ...policy, gift: !policy.gift });
             }}
-          />{" "}
-          {t("ui.family.gift", { cost: f.gift.cost })}
-        </label>{" "}
-        <label>
-          <input
-            type="checkbox"
-            checked={policy.event}
-            onChange={() => {
+          />
+          <ActToggle
+            on={policy.event}
+            title={t("ui.family.act.event")}
+            sub={t("ui.family.act.eventSub", { n: gain(gains.event), cost: f.event.cost })}
+            {...(lordAway(game) ? { warn: t("ui.family.act.eventAway") } : {})}
+            onToggle={() => {
               setPolicy(m.id, { ...policy, event: !policy.event });
             }}
-          />{" "}
-          {t("ui.family.event", { cost: f.event.cost })}
-        </label>
-        {!policy.gift && !policy.event && (
-          <span className="tiny dim"> · {t("ui.family.stay")}</span>
-        )}
+          />
+        </div>
+        <div className="tiny">
+          {forecast !== undefined &&
+            t("ui.family.act.forecast", {
+              from: Math.round(m.affinity),
+              to: Math.round(forecast),
+            })}
+          {!policy.gift && !policy.event && <span className="dim"> · {t("ui.family.stay")}</span>}
+        </div>
       </div>
       {married && <CoupleTime m={m} game={game} />}
       {!married && (
@@ -423,6 +476,7 @@ function Facilities({ game }: { game: GameState }) {
 }
 
 export function FamilyScreen({ game }: { game: GameState }) {
+  const forecast = affinityForecast(game, campaignContent());
   return (
     <div className="family">
       <Win
@@ -435,7 +489,7 @@ export function FamilyScreen({ game }: { game: GameState }) {
         ) : (
           <div className="family-cards">
             {game.family.map((m) => (
-              <MemberCard key={m.id} m={m} game={game} />
+              <MemberCard key={m.id} m={m} game={game} forecast={forecast[m.id]} />
             ))}
           </div>
         )}

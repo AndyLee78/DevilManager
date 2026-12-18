@@ -9,6 +9,8 @@ import {
 } from "@game/expedition";
 import { foundAbility } from "@game/facilities";
 import {
+  actGains,
+  affinityForecast,
   familyAuras,
   plannedEventKingdoms,
   plannedFamilyCosts,
@@ -494,5 +496,44 @@ describe("공동 행사의 비용과 정치 효과 (작업 지시서 M1)", () =>
       event: 2 * evt.cost,
       festival: f.festival.cost,
     });
+  });
+});
+
+describe("계절 끝 친밀 전망 (가문 화면 행동 단추)", () => {
+  it("사람마다 정산과 같은 값을 내고, 원래 상태는 바꾸지 않는다", () => {
+    const a = member("finance", { affinity: 40 });
+    const b = member("training", { affinity: 30, grudge: true });
+    const c = member("scouting", { affinity: 20 });
+    a.policy = { gift: true, event: true };
+    b.policy = { gift: true, event: false };
+    let s = withFamily(base, a, b, c);
+    s = setFestival(s, true);
+    const before = structuredClone(s);
+    const fc = affinityForecast(s, content);
+    expect(s).toEqual(before);
+    const settled = settle(s);
+    for (const m of settled.family) expect(fc[m.id]).toBe(m.affinity);
+    expect(fc[a.id]).toBe(40 + f.gift.gain + f.event.gain + f.festival.gain);
+    expect(fc[b.id]).toBe(30 + f.gift.gain * f.grudge.mult + f.festival.gain);
+    expect(fc[c.id]).toBe(20 + f.stay + f.festival.gain);
+  });
+
+  it("행동별 친밀 상승은 원한 배수를 곱한다(전망과 같은 값)", () => {
+    const a = member("finance", { affinity: 40 });
+    const b = member("training", { affinity: 30, grudge: true });
+    const s = withFamily(base, a, b);
+    expect(actGains(s, s.family[0]!, content)).toEqual({ gift: f.gift.gain, event: f.event.gain });
+    const g = actGains(s, s.family[1]!, content);
+    expect(g).toEqual({ gift: f.gift.gain * f.grudge.mult, event: f.event.gain * f.grudge.mult });
+    s.family[1]!.policy = { gift: true, event: true };
+    expect(affinityForecast(s, content)[b.id]).toBe(30 + g.gift + g.event);
+  });
+
+  it("공물이 모자라도 걸어 둔 행동을 센다(전망)", () => {
+    const a = member("finance", { affinity: 40 });
+    a.policy = { gift: true, event: false };
+    const s = withFamily(base, a);
+    s.tribute = 0;
+    expect(affinityForecast(s, content)[a.id]).toBe(40 + f.gift.gain);
   });
 });

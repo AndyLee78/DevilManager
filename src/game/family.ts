@@ -123,7 +123,7 @@ function eventTarget(state: GameState, kingdomId: string): boolean {
 }
 
 /** 군주가 이번 계절 원정에 나가 있는가(계절 끝 기준, 끝난 원정 포함. Q-026 4). */
-function lordAway(state: GameState): boolean {
+export function lordAway(state: GameState): boolean {
   return state.expeditions.length > 0;
 }
 
@@ -194,7 +194,7 @@ export function settleFamily(state: GameState, content: Content, arrives: Clock)
   // 위임한 집사의 효율(5단계 T57): 선물·공동 행사의 친밀 상승량에 곱한다.
   const steward = stewardEfficiency(state, content);
   for (const m of state.family) {
-    const mult = (m.grudge === true ? f.grudge.mult : 1) * steward;
+    const mult = actMult(m, steward, content);
     let delta = 0;
     let acted = false;
     if (m.policy?.gift === true && state.tribute - gifts - events >= f.gift.cost) {
@@ -233,4 +233,31 @@ function prideNews(m: FamilyMember, when: Clock): NewsItem {
     confirmed: true,
     wrong: false,
   };
+}
+
+function actMult(m: FamilyMember, steward: number, content: Content): number {
+  return (m.grudge === true ? content.campaign.family.grudge.mult : 1) * steward;
+}
+
+/** 이 사람에게 선물·공동 행사를 하면 오르는 친밀(원한 배수와 집사 효율을 곱한 값). 화면 단추가 쓴다. */
+export function actGains(
+  state: GameState,
+  m: FamilyMember,
+  content: Content,
+): { gift: number; event: number } {
+  const f = content.campaign.family;
+  const mult = actMult(m, stewardEfficiency(state, content), content);
+  return { gift: f.gift.gain * mult, event: f.event.gain * mult };
+}
+
+/**
+ * 계절 끝 친밀 전망(가문 화면의 행동 단추): 사본에 settleFamily를 돌려 사람마다 계절 끝 친밀을 돌려준다.
+ * 원한, 집사 효율, 축제, 방치, 원정 중 공동 행사가 모두 정산 그대로 들어간다.
+ * plannedEventKingdoms처럼 공물이 모자라 행동이 빠지는 경우는 보지 않는다.
+ */
+export function affinityForecast(state: GameState, content: Content): Record<string, number> {
+  const copy = structuredClone(state);
+  copy.tribute = Number.MAX_SAFE_INTEGER;
+  settleFamily(copy, content, copy.clock);
+  return Object.fromEntries(copy.family.map((m) => [m.id, m.affinity]));
 }

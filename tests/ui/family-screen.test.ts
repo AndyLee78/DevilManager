@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { loadContent } from "@content/load";
 import { nameText, t } from "@content/text";
+import { affinityForecast } from "@game/family";
 import { newGame } from "@game/newGame";
 import type { Child, FamilyMember, GameState } from "@game/types";
 import { FamilyScreen } from "@ui/campaign/FamilyScreen";
@@ -150,6 +151,35 @@ describe("가문 화면의 부부의 시간 (작업 지시서 M3)", () => {
     );
     expect(html).toContain("portrait-empty");
     expect(html).not.toContain("portrait-zoom");
+  });
+
+  it("이번 계절 행동은 켜고 끄는 단추다: 선물·공동 행사, 효과와 비용, 계절 끝 친밀 전망", () => {
+    const f = content.campaign.family;
+    const a = spouse("a", ["spear"]);
+    a.policy = { gift: true, event: false };
+    const b = spouse("b", ["fortress"]);
+    const s = withSpouses(a, b);
+    const html = render(s);
+    const cards = html.slice(html.indexOf("family-cards"), html.indexOf("family-children"));
+    expect(cards).not.toContain('type="checkbox"');
+    expect(html.split('class="family-act active" aria-pressed="true"').length - 1).toBe(1);
+    expect(html.split('class="family-act" aria-pressed="false"').length - 1).toBe(3);
+    expect(html).toContain(t("ui.family.act.giftSub", { n: f.gift.gain, cost: f.gift.cost }));
+    expect(html).toContain(t("ui.family.act.eventSub", { n: f.event.gain, cost: f.event.cost }));
+    const fc = affinityForecast(s, content);
+    expect(html).toContain(t("ui.family.act.forecast", { from: 70, to: fc.a! }));
+    expect(html).toContain(t("ui.family.act.forecast", { from: 70, to: fc.b! }));
+    expect(html.split(t("ui.family.stay")).length - 1).toBe(1);
+    expect(html).not.toContain(t("ui.family.act.eventAway"));
+    // 원한이 있으면 단추에 적힌 친밀 상승도 원한 배수만큼 줄어든다.
+    s.family[1]!.grudge = true;
+    const half = (x: number) => String(Math.round(x * f.grudge.mult * 10) / 10);
+    expect(render(s)).toContain(
+      t("ui.family.act.giftSub", { n: half(f.gift.gain), cost: f.gift.cost }),
+    );
+    delete s.family[1]!.grudge;
+    s.expeditions = [{} as GameState["expeditions"][number]];
+    expect(render(s)).toContain(t("ui.family.act.eventAway"));
   });
 
   it("단추는 혼인한 배우자에게만 있고, 막히면 이유를 보인다", () => {
