@@ -1463,8 +1463,45 @@
   gap: 6px;
   align-items: center;
 }
-.family-policy label {
-  white-space: nowrap;
+/* 배우자 행동(가문 화면): 이번 계절 선물·공동 행사는 켜고 끄는 단추, 큰 결정은 그 아래 넓은 단추. */
+.family-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-top: 1px solid var(--line, #3a2a2a);
+  padding-top: 4px;
+}
+.family-act-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+.family-act {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+  padding: 4px 8px;
+}
+.family-act-title::before {
+  content: "\25A1  ";
+  color: var(--edge-mid);
+}
+.family-act.active {
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--gold);
+}
+.family-act.active .family-act-title::before {
+  content: "\2713  ";
+  color: var(--gold);
+}
+.family-couple,
+.family-marry {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
 }
 /* 부부의 시간(2026-12-07 개정): 이번 계절 장면은 금 테두리 안에 대사 한 줄과 결과 한 줄. */
 .family-couple-scene {
@@ -1856,4 +1893,44 @@
   .keep-speaker {
     width: 13%;
   }
+}
+
+/* 누르면 크게 보는 초상(가문 화면). 그림은 240×320이라 두 배까지만 키운다. */
+.portrait-zoom-btn {
+  padding: 0;
+  min-height: 0;
+  border: none;
+  background: none;
+  cursor: zoom-in;
+  flex: none;
+  line-height: 0;
+}
+.portrait-zoom-btn:hover:not(:disabled) .portrait,
+.portrait-zoom-btn:focus-visible .portrait {
+  border-color: var(--gold);
+}
+.portrait-zoom-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  background: rgb(8 7 12 / 88%);
+  cursor: zoom-out;
+  animation: rankup-in 0.25s ease-out;
+}
+.portrait-zoom {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.portrait-zoom img {
+  height: min(640px, calc(100vh - 120px));
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  object-position: top;
+  border: 2px solid var(--edge-hi);
+  background: var(--ink);
 }
