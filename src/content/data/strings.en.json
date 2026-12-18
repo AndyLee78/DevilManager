@@ -348,6 +348,7 @@
   "ui.map.pending": "Scouts arrive week {week}",
   "ui.map.fought": "Already fought this season",
   "ui.map.rewarded": "Already rewarded this season",
+  "ui.map.noSortie": "Not enough units left at home to field 11. Wait for an expedition or garrison to return, or raise more units in the barracks.",
   "ui.map.openReport": "View report",
   "ui.map.route": "{n} {n|one:week|other:weeks} from the Keep",
   "dungeon.kind.frontier": "Frontier dungeon",
