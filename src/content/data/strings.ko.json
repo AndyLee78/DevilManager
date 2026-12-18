@@ -917,6 +917,8 @@
   "ui.family.aura": "오라",
   "ui.family.auraPenalty": "원한이라 페널티",
   "ui.family.traits": "혈통",
+  "ui.portrait.open": "{name}의 초상 크게 보기",
+  "ui.portrait.close": "아무 데나 누르거나 Esc로 닫는다",
   "ui.family.policy": "이번 계절 할 일 · 누르면 켜고 끈다, 계절 끝에 한다",
   "ui.family.act.gift": "선물",
   "ui.family.act.giftSub": "친밀 +{n} · 공물 {cost}",

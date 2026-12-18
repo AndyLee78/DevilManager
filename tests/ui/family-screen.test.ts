@@ -2,11 +2,12 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { loadContent } from "@content/load";
-import { t } from "@content/text";
+import { nameText, t } from "@content/text";
 import { affinityForecast } from "@game/family";
 import { newGame } from "@game/newGame";
 import type { Child, FamilyMember, GameState } from "@game/types";
 import { FamilyScreen } from "@ui/campaign/FamilyScreen";
+import { PortraitZoom } from "@ui/campaign/PortraitZoom";
 
 /** 4단계 T46 완료 기준: 아이 화면에 얼굴 초상과 외모 문구가 없다(작업 지시서 4단계 수위 규칙). */
 
@@ -112,6 +113,44 @@ describe("가문 화면의 부부의 시간 (작업 지시서 M3)", () => {
     for (const g of ["high", "mid", "low"] as const) {
       expect(html).toContain(t("ui.family.coupleTimeNote", { p: pct(chance[g]) }));
     }
+  });
+
+  it("배우자·후보 초상은 누르면 크게 보는 단추다", () => {
+    const a = spouse("a", ["spear"]);
+    a.profile.portraitId = "portrait.demon.0001";
+    const b = spouse("b", ["fortress"]);
+    delete b.marriedAt;
+    b.profile.portraitId = "portrait.demon.0002";
+    const html = render(withSpouses(a, b));
+    for (const m of [a, b]) {
+      expect(html).toContain(t("ui.portrait.open", { name: nameText(m.profile.name) }));
+    }
+    expect(html.split("portrait-zoom-btn").length - 1).toBe(2);
+    // 닫힌 채로 시작한다.
+    expect(html).not.toContain("portrait-zoom-veil");
+  });
+
+  it("열린 큰 초상은 장막 위에 큰 그림과 이름을 띄운다", () => {
+    const html = renderToStaticMarkup(
+      createElement(PortraitZoom, {
+        id: "portrait.demon.0001",
+        label: "시험",
+        caption: "시험 · 에델",
+        open: true,
+      }),
+    );
+    expect(html).toContain('class="portrait-zoom-veil" role="dialog" aria-modal="true"');
+    expect(html).toContain('portraits/portrait.demon.0001.webp" alt="시험"');
+    expect(html).toContain("시험 · 에델");
+    expect(html).toContain(t("ui.portrait.close"));
+  });
+
+  it("초상이 없으면 누를 단추 없이 빈 틀만 그린다", () => {
+    const html = renderToStaticMarkup(
+      createElement(PortraitZoom, { id: undefined, label: "시험", caption: "", open: true }),
+    );
+    expect(html).toContain("portrait-empty");
+    expect(html).not.toContain("portrait-zoom");
   });
 
   it("이번 계절 행동은 켜고 끄는 단추다: 선물·공동 행사, 효과와 비용, 계절 끝 친밀 전망", () => {

@@ -16,10 +16,10 @@ import {
 } from "@game/family";
 import { marriageBlock, spouseCap, spouseCount } from "@game/marriage";
 import type { Child, EduPolicy, FamilyMember, GameState } from "@game/types";
-import { Portrait } from "@ui/theme/Portrait";
 import { Bar, MenuItem, Win } from "@ui/theme/Win";
 import { useState } from "react";
 import { campaignContent, useCampaignStore } from "./campaignStore";
+import { PortraitZoom } from "./PortraitZoom";
 import { money, placeName } from "./format";
 
 /**
@@ -82,7 +82,18 @@ function MemberCard({
   return (
     <div className="family-card">
       <div className="family-card-top">
-        <Portrait id={m.profile.portraitId} size="md" />
+        <PortraitZoom
+          id={m.profile.portraitId}
+          label={nameText(m.profile.name)}
+          caption={
+            <>
+              <b className="gold">{nameText(m.profile.name)}</b>{" "}
+              <span className="small dim">
+                {t("ui.family.age", { n: m.age })} · {placeName(m.kingdomId)}
+              </span>
+            </>
+          }
+        />
         <div className="family-card-info">
           <div className="family-card-head">
             <b className="gold">{nameText(m.profile.name)}</b>{" "}
