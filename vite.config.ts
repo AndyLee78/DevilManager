@@ -7,6 +7,8 @@ export default defineConfig({
   base: process.env.PAGES_BASE ?? "/",
   plugins: [react()],
   resolve: { alias },
+  // 코드 작업 워크트리는 본 폴더 아래 .claude/worktrees/에 있다. 본 폴더의 개발 서버가 그 파일을 지켜보지 않게 한다.
+  server: { watch: { ignored: ["**/.claude/**"] } },
   test: {
     include: ["tests/**/*.test.ts"],
     exclude: ["**/node_modules/**", "**/dist/**", "tests/**/*.stats.test.ts"],

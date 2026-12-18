@@ -13,7 +13,7 @@ const engineImportMessage = {
 
 export default tseslint.config(
   {
-    ignores: ["dist", "coverage", "node_modules", "sim", "platforms"],
+    ignores: ["dist", "coverage", "node_modules", "sim", "platforms", ".claude"],
   },
   eslint.configs.recommended,
   ...tseslint.configs.recommended,
