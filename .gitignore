@@ -40,3 +40,5 @@ out/
 
 # 에이전트 로컬 설정
 .claude/settings.local.json
+.claude/launch.json
+.claude/worktrees/
