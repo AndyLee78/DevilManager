@@ -13,6 +13,7 @@ import type {
 import { Portrait } from "@ui/theme/Portrait";
 import { Win } from "@ui/theme/Win";
 import { clockText } from "./format";
+import { ReportCompare } from "./ReportCompare";
 
 /**
  * 리포트(2단계 T21). IntelReport(찍은 사진과 표시 등급)만 받아 등급별로 그린다(기획서 11.2절 표).
@@ -292,7 +293,14 @@ function SiloLane({ lane, view }: { lane: number; view: AtLeast3 }) {
   );
 }
 
-function Formation({ report }: { report: IntelReport | undefined }) {
+function Formation({
+  report,
+  past = false,
+}: {
+  report: IntelReport | undefined;
+  /** 지난 리포트다. 늘 지금과 다를 수 있다고 적는다. */
+  past?: boolean;
+}) {
   const view = report?.snapshot;
   const shown = report?.level ?? 0;
   if (!hasL2(view)) {
@@ -316,7 +324,7 @@ function Formation({ report }: { report: IntelReport | undefined }) {
   for (const [cell, c] of Object.entries(view.cells) as [CellId, { unitName: string }][]) {
     cellOf.set(c.unitName, cell);
   }
-  const stale = shown < view.level || report?.detected === true;
+  const stale = past || shown < view.level || report?.detected === true;
   return (
     <Win title={t("ui.report.formationGrid")} className="report-right">
       <div className="report-grid-row">
@@ -339,10 +347,13 @@ function Formation({ report }: { report: IntelReport | undefined }) {
 export function ReportPanel({
   title,
   report,
+  prev,
   actions,
 }: {
   title: string;
   report: IntelReport | undefined;
+  /** 같은 왕국의 바로 앞 리포트(T64). */
+  prev?: IntelReport;
   actions?: ReactNode;
 }) {
   const shown = report?.level ?? 0;
@@ -376,6 +387,13 @@ export function ReportPanel({
         {actions}
       </Win>
       <Formation report={report} />
+      {report !== undefined && (
+        <ReportCompare
+          prev={prev}
+          report={report}
+          {...(prev === undefined ? {} : { past: <Formation report={prev} past /> })}
+        />
+      )}
     </div>
   );
 }

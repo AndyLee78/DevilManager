@@ -93,7 +93,11 @@ function ReportScreen({ game }: { game: GameState }) {
           </button>
         ))}
       </div>
-      <ReportPanel title={placeName(id)} report={game.intel[id]} />
+      <ReportPanel
+        title={placeName(id)}
+        report={game.intel[id]}
+        {...(game.prevIntel[id] === undefined ? {} : { prev: game.prevIntel[id] })}
+      />
       <CourtshipPanel game={game} kingdomId={id} />
     </div>
   );

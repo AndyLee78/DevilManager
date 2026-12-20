@@ -61,6 +61,7 @@ describe("세이브 2 → 3 (작업 지시서 T37)", () => {
       "saveVersion",
       "kingdoms",
       "intel",
+      "prevIntel",
       "family",
       "courtship",
       "expedition",

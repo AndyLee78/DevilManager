@@ -112,7 +112,18 @@ describe("세이브 6 → 7 (작업 지시서 T52)", () => {
     expect(old.siege).toBeDefined();
     for (const key of Object.keys(want)) {
       if (key === "saveVersion" || key === "expedition") continue;
-      expect(got[key], key).toEqual(want[key]);
+      // 야전 목격 표시(sighting)는 13 → 14에서 생긴 칸이다(T64).
+      const value =
+        key === "intel"
+          ? Object.fromEntries(
+              Object.entries(got.intel as Record<string, Raw>).map(([id, r]) => {
+                const rest = { ...r };
+                delete rest.sighting;
+                return [id, rest];
+              }),
+            )
+          : got[key];
+      expect(value, key).toEqual(want[key]);
     }
     const e = { ...(got.expeditions as Raw[])[0]! };
     delete e.formation;

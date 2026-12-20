@@ -329,6 +329,24 @@
   gap: 18px;
 }
 
+.report-compare {
+  grid-column: 1 / -1;
+}
+
+.compare-row {
+  margin-top: 4px;
+}
+
+.compare-row ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.report-compare summary {
+  cursor: pointer;
+  padding: 8px 0;
+}
+
 .report-left {
   position: relative;
 }
