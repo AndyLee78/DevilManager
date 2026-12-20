@@ -4,6 +4,7 @@ import { childCap } from "@game/birth";
 import { birthChance, compatibility } from "@game/compat";
 import { coupleTimeBlock } from "@game/coupleTime";
 import { eduSlots, inSchoolAge, projectChild } from "@game/education";
+import { childGrowth } from "@game/growth";
 import { buildCost, buildError, FAMILY_CONSTRUCTION_KINDS } from "@game/facilities";
 import {
   actGains,
@@ -19,6 +20,7 @@ import type { Child, EduPolicy, FamilyMember, GameState } from "@game/types";
 import { Bar, MenuItem, Win } from "@ui/theme/Win";
 import { useState } from "react";
 import { campaignContent, useCampaignStore } from "./campaignStore";
+import { GrowthHistory } from "./GrowthHistory";
 import { PortraitZoom } from "./PortraitZoom";
 import { money, placeName } from "./format";
 
@@ -285,53 +287,68 @@ function ChildRow({ c, game }: { c: Child; game: GameState }) {
   const mother = game.family.find((m) => m.id === c.motherId)?.profile.name;
   const school = inSchoolAge(c.age, content);
   return (
-    <tr>
-      <td>
-        <Crest />
-      </td>
-      <td className="gold">{nameText(c.name)}</td>
-      <td className="num">{c.age}</td>
-      <td className="tiny dim">{nameText(mother) ?? "—"}</td>
-      <td className="tiny family-pot">
-        {STATS.map((s) => (
-          <span key={s} className="family-band">
-            {t(`stat.${s}`)} {bandText(view.seedBand[s])}
+    <>
+      <tr>
+        <td>
+          <Crest />
+        </td>
+        <td className="gold">{nameText(c.name)}</td>
+        <td className="num">{c.age}</td>
+        <td className="tiny dim">{nameText(mother) ?? "—"}</td>
+        <td className="tiny family-pot">
+          {STATS.map((s) => (
+            <span key={s} className="family-band">
+              {t(`stat.${s}`)} {bandText(view.seedBand[s])}
+            </span>
+          ))}
+          <span className="family-band">
+            {t("ui.roster.col.lead")} {bandText(view.seedBand.lead)}
           </span>
-        ))}
-        <span className="family-band">
-          {t("ui.roster.col.lead")} {bandText(view.seedBand.lead)}
-        </span>
-      </td>
-      <td className="num">{t("ui.family.eduYears", { n: view.eduYears })}</td>
-      <td>
-        {view.aptitude === undefined ? <span className="faint">—</span> : t(`row.${view.aptitude}`)}
-      </td>
-      <td>
-        {school ? (
-          <select
-            value={c.eduPolicy ?? ""}
-            aria-label={t("ui.family.eduPolicy")}
-            onChange={(e) => {
-              const v = e.target.value;
-              setEdu(c.id, v === "" ? null : (v as EduPolicy));
-            }}
-          >
-            <option value="">{t("ui.family.edu.none")}</option>
-            {EDU.map((p) => (
-              <option key={p} value={p}>
-                {t(`ui.family.edu.${p}`)}
-              </option>
-            ))}
-          </select>
-        ) : (
-          <span className="tiny dim">
-            {c.age < content.campaign.education.ages[0]
-              ? t("ui.family.tooYoung")
-              : t("ui.family.schoolDone")}
-          </span>
-        )}
-      </td>
-    </tr>
+        </td>
+        <td className="num">{t("ui.family.eduYears", { n: view.eduYears })}</td>
+        <td>
+          {view.aptitude === undefined ? (
+            <span className="faint">—</span>
+          ) : (
+            t(`row.${view.aptitude}`)
+          )}
+        </td>
+        <td>
+          {school ? (
+            <select
+              value={c.eduPolicy ?? ""}
+              aria-label={t("ui.family.eduPolicy")}
+              onChange={(e) => {
+                const v = e.target.value;
+                setEdu(c.id, v === "" ? null : (v as EduPolicy));
+              }}
+            >
+              <option value="">{t("ui.family.edu.none")}</option>
+              {EDU.map((p) => (
+                <option key={p} value={p}>
+                  {t(`ui.family.edu.${p}`)}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <span className="tiny dim">
+              {c.age < content.campaign.education.ages[0]
+                ? t("ui.family.tooYoung")
+                : t("ui.family.schoolDone")}
+            </span>
+          )}
+        </td>
+      </tr>
+      <tr className="growth-row">
+        <td />
+        <td colSpan={7}>
+          <details>
+            <summary className="tiny">{t("ui.growth.title")}</summary>
+            <GrowthHistory growth={childGrowth(game, c, content)} />
+          </details>
+        </td>
+      </tr>
+    </>
   );
 }
 

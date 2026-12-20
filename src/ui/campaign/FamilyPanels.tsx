@@ -2,12 +2,14 @@ import { useEffect } from "react";
 import { nameText, t } from "@content/text";
 import type { StatId } from "@engine/battle/types";
 import { courtshipBlock, courtshipTerms } from "@game/courtship";
+import { generalGrowth } from "@game/growth";
 import { hostageMode } from "@game/hostage";
 import type { GameState, PrincessDetail, PrincessSighting } from "@game/types";
 import { Portrait } from "@ui/theme/Portrait";
 import { Win } from "@ui/theme/Win";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 import { money, placeName } from "./format";
+import { GrowthHistory } from "./GrowthHistory";
 
 /**
  * 가문 화면 밖의 가문 조각(4단계 T46): 리포트의 구애 착수, 본부의 구애 진행,
@@ -185,6 +187,7 @@ export function ComingOfAgeCeremony() {
   const g = game.player.generals.find((x) => x.id === now.generalId);
   if (g === undefined) return null;
   const c = now.child;
+  const growth = generalGrowth(g, campaignContent());
   const mother = game.family.find((m) => m.id === c.motherId)?.profile.name;
   return (
     <div className="rankup-veil" role="dialog" aria-modal="true" aria-labelledby="coa-title">
@@ -238,6 +241,7 @@ export function ComingOfAgeCeremony() {
             </tr>
           </tbody>
         </table>
+        {growth !== undefined && <GrowthHistory growth={growth} />}
         <div className="confirm-actions rankup-actions">
           <button
             type="button"

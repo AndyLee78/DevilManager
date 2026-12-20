@@ -5,7 +5,7 @@ import { tutorCount } from "./family";
 import { gainXp } from "./levels";
 import { assignPortraits } from "./portraits";
 import { fail, ok, type Result } from "./result";
-import type { Child, EduPolicy, GameState, GeneralState, NewsItem } from "./types";
+import type { Child, Clock, EduPolicy, GameState, GeneralState, NewsItem } from "./types";
 
 /**
  * 교육, 적성 발현, 성년 의식(4단계 T44, 기획서 8.3절).
@@ -56,7 +56,7 @@ export function setEducation(
 
 /** 방침 보너스: 받은 해마다 그 방침의 능력 + focusBonus. */
 export function focusBonus(
-  child: Child,
+  child: Pick<Child, "education">,
   content: Content,
 ): StatBlock & { lead: number; neg: number } {
   const e = content.campaign.education;
@@ -72,7 +72,7 @@ export function focusBonus(
 }
 
 /** 이행률: 교육받은 해 / 교육기 해 수. */
-export function eduRate(child: Child, content: Content): number {
+export function eduRate(child: Pick<Child, "education">, content: Content): number {
   const [lo, hi] = content.campaign.education.ages;
   return (child.education ?? []).length / (hi - lo + 1);
 }
@@ -142,8 +142,8 @@ function personNews(key: string, child: Child, when: GameState["clock"], extra =
   };
 }
 
-/** 성년 의식: 장군이 된 모습. */
-export function comingOfAge(child: Child, content: Content): GeneralState {
+/** 성년 의식: 장군이 된 모습. 자란 기록은 장군에게 남는다(T68). */
+export function comingOfAge(child: Child, content: Content, now: Clock): GeneralState {
   const e = content.campaign.education;
   const { stats, lead, neg } = adultStats(child, content);
   const apt = child.aptitude ?? "F";
@@ -158,6 +158,12 @@ export function comingOfAge(child: Child, content: Content): GeneralState {
     origin: "family",
     adaptWeeksLeft: 0,
     retired: false,
+    upbringing: {
+      bornAt: { ...child.bornAt },
+      ...(child.education === undefined ? {} : { education: structuredClone(child.education) }),
+      ...(child.aptitude === undefined ? {} : { aptitude: child.aptitude }),
+      grownAt: { ...now },
+    },
   };
 }
 
@@ -187,7 +193,7 @@ export function yearlyEducation(state: GameState, content: Content, rng: Rng): N
   const ids = new Set(grown.map((c) => c.id));
   state.children = (state.children ?? []).filter((c) => !ids.has(c.id));
   for (const child of grown) {
-    state.player.generals.push(comingOfAge(child, content));
+    state.player.generals.push(comingOfAge(child, content, now));
     gainXp(state, e.lordXp);
     news.push(personNews("comingOfAge", child, now));
   }

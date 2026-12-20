@@ -75,6 +75,11 @@ const listing = z.object({
   rare: z.boolean().optional(),
 });
 
+// 교육 방침(T44).
+const eduPolicy = z.enum(["front", "middle", "back", "lead", "neg"]);
+const education = z.array(z.object({ age: z.number().int(), policy: eduPolicy }));
+const childAptitude = z.enum(["F", "M", "B", "flank"]);
+
 const general = z.object({
   id: z.string(),
   name: z.string(),
@@ -88,14 +93,20 @@ const general = z.object({
   adaptWeeksLeft: z.number().int().min(0),
   retired: z.boolean(),
   portraitId: z.string().optional(),
+  // 가문 출신이 자란 기록(T68).
+  upbringing: z
+    .object({
+      bornAt: clock,
+      education: education.optional(),
+      aptitude: childAptitude.optional(),
+      grownAt: clock,
+    })
+    .optional(),
 });
 const formation = z.object({
   cells: z.partialRecord(cellIdSchema, z.string()),
   reserves: z.array(z.string()),
 });
-
-// 교육 방침(T44).
-const eduPolicy = z.enum(["front", "middle", "back", "lead", "neg"]);
 
 // 왕족 명부(T38).
 const royalProfile = z.object({
@@ -315,8 +326,8 @@ const gameStateSchema = z.object({
         personal: z.enum(["positive", "distrust"]).optional(),
         shownRange: z.number(),
         eduPolicy: eduPolicy.optional(),
-        education: z.array(z.object({ age: z.number().int(), policy: eduPolicy })).optional(),
-        aptitude: z.enum(["F", "M", "B", "flank"]).optional(),
+        education: education.optional(),
+        aptitude: childAptitude.optional(),
       }),
     )
     .optional(),

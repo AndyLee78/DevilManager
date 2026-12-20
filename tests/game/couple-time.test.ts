@@ -313,7 +313,7 @@ describe("세이브 12 → 13 (작업 지시서 M2)", () => {
     const r = migrate(raw, content);
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect(r.state.saveVersion).toBe(14);
+    expect(r.state.saveVersion).toBe(15);
     const parsed = parseSave(JSON.stringify(r.state), content);
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
