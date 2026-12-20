@@ -11,6 +11,7 @@ import { CourtshipBox } from "./FamilyPanels";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 import { clockText, money, placeName, signed } from "./format";
 import { GuideToggles } from "./Guide";
+import { StaffAdvicePanel } from "./StaffAdvicePanel";
 import { StaffReport } from "./StaffScreen";
 
 /**
@@ -375,6 +376,7 @@ export function HqScreen({ game }: { game: GameState }) {
       <Lord game={game} />
       <News game={game} />
       <StaffReport game={game} />
+      <StaffAdvicePanel game={game} />
       <Ledger game={game} />
       <Decisions game={game} />
       <Waiting game={game} />
