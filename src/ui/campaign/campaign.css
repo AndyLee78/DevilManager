@@ -1604,6 +1604,45 @@
   white-space: normal;
   width: 100%;
 }
+/* 성장 이력(T68). */
+.growth-row summary,
+.roster summary {
+  cursor: pointer;
+}
+.family-table .growth-row td {
+  white-space: normal;
+}
+.growth {
+  max-width: 520px;
+  text-align: left;
+  white-space: normal;
+}
+/* 좁은 화면: 가문 창은 한 줄로, 넓은 표는 창 안에서 옆으로 민다. */
+@media (max-width: 900px) {
+  .family {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .family > .win {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .family-table,
+  .roster-table {
+    display: block;
+    overflow-x: auto;
+  }
+  .family-table td.family-pot {
+    min-width: 180px;
+  }
+  .growth {
+    width: 245px;
+  }
+}
+.growth-steps {
+  margin: 4px 0;
+  padding-left: 20px;
+  line-height: 1.6;
+}
 .court-panel {
   margin-top: 10px;
 }

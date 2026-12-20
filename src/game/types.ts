@@ -35,6 +35,8 @@ export interface GeneralState {
   retired: boolean;
   /** 초상 id(portraits.json). 한 번 붙으면 바뀌지 않는다. 기획서 24.3절. */
   portraitId?: string;
+  /** 가문 출신만. 세이브 14까지 성년이 된 장군은 없다(T68). */
+  upbringing?: Upbringing;
 }
 
 export interface UnitState {
@@ -182,6 +184,15 @@ export interface Child {
 
 /** 교육 방침(기획서 8.3절): 전열, 중열, 후열, 통솔, 교섭. */
 export type EduPolicy = "front" | "middle" | "back" | "lead" | "neg";
+
+/** 가문 출신 장군이 자란 기록(T68). 성년 의식 때 아이에게서 그대로 옮긴다. 시드는 옮기지 않는다. */
+export interface Upbringing {
+  bornAt: Clock;
+  education?: Child["education"];
+  aptitude?: Child["aptitude"];
+  /** 성년 의식을 치른 때. */
+  grownAt: Clock;
+}
 
 /** 한 사람의 계절 방침(기획서 15.4절, Q-026). 둘 다 꺼져 있으면 머무름이다. */
 export interface FamilyPolicy {
@@ -511,7 +522,7 @@ export type CouncilPerk = "blueprint" | "rareListing";
 export type CouncilMark = "fieldWin" | "dungeonClear" | "cleanWin" | "middleWin";
 
 export interface GameState {
-  saveVersion: 14;
+  saveVersion: 15;
   seed: number;
   rngState: number[];
   clock: Clock;

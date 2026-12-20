@@ -1,11 +1,13 @@
 import { nameText, t } from "@content/text";
 import type { StatId } from "@engine/battle/types";
 import { activeGenerals } from "@game/generals";
+import { generalGrowth } from "@game/growth";
 import { generalSlots } from "@game/levels";
 import type { GameState, GeneralState } from "@game/types";
 import { Portrait } from "@ui/theme/Portrait";
 import { Win } from "@ui/theme/Win";
 import { campaignContent } from "./campaignStore";
+import { GrowthHistory } from "./GrowthHistory";
 
 /**
  * 장군 명부(3단계 T34): 나이, 8능력, 통솔, 적응 남은 주, 출신(가신/투항/각성/가문), 은퇴 목록.
@@ -34,6 +36,18 @@ function Origin({ g, game }: { g: GeneralState; game: GameState }) {
         <span className="tiny dim"> · {t("ui.roster.loyalty", { n: g.loyalty })}</span>
       )}
     </span>
+  );
+}
+
+/** 가문 출신이 자란 기록(T68). 기록이 없는 장군에게는 아무것도 보이지 않는다. */
+function Raised({ g }: { g: GeneralState }) {
+  const growth = generalGrowth(g, campaignContent());
+  if (growth === undefined) return null;
+  return (
+    <details>
+      <summary className="tiny">{t("ui.growth.title")}</summary>
+      <GrowthHistory growth={growth} />
+    </details>
   );
 }
 
@@ -93,6 +107,7 @@ export function RosterScreen({ game }: { game: GameState }) {
                   </td>
                   <td>
                     <Origin g={g} game={game} />
+                    <Raised g={g} />
                   </td>
                   <td>{unitOf.get(g.id) ?? <span className="faint">—</span>}</td>
                 </tr>
@@ -112,6 +127,7 @@ export function RosterScreen({ game }: { game: GameState }) {
                 <span className="dim">
                   {t("ui.roster.col.age")} {g.age} · <Origin g={g} game={game} />
                 </span>
+                <Raised g={g} />
               </li>
             ))}
           </ul>
