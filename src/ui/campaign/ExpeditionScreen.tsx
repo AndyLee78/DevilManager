@@ -3,6 +3,7 @@ import { nameText, t } from "@content/text";
 import { battleExpedition, siegePending } from "@game/expedition";
 import { detectChance } from "@game/intel";
 import { canSiege } from "@game/levels";
+import type { Trip } from "@game/nextDecision";
 import type { Expedition, GameState } from "@game/types";
 import { unitAbility } from "@game/units";
 import { Win } from "@ui/theme/Win";
@@ -195,8 +196,35 @@ function SiegeActions({ exp, game }: { exp: Expedition; game: GameState }) {
  * 점령 선택(3단계 T32). 두 선택의 위협도와 영지 계절 수입을 나란히 보이고, 한 번 더 눌러 확정한다.
  * 카드 모양의 선택 화면은 T34.
  */
+/** 「다음 결정까지」가 멈춘 까닭(T62). 그 뒤 판이 바뀌었으면 보이지 않는다. */
+export function TripNotice({ trip, game }: { trip: Trip | null; game: GameState }) {
+  if (trip === null || trip.state !== game || trip.stop.reason === "refused") return null;
+  const stop = trip.stop;
+  return (
+    <div className="exp-trip small" role="status">
+      {trip.weeks > 0 && <div className="dim">{t("ui.trip.weeks", { n: trip.weeks })}</div>}
+      {stop.reason === "events" &&
+        stop.events.map((e) => (
+          <div key={`${e.kind}-${e.targetId}`} className="gold">
+            {t(`ui.trip.${e.kind}`, { target: placeName(e.targetId) })}
+            {e.kind === "scout" && e.detected && (
+              <span className="red"> {t("ui.trip.detected")}</span>
+            )}
+          </div>
+        ))}
+      {stop.reason === "seasonEdge" && (
+        <div className="gold">{t("ui.trip.seasonEdge", { n: stop.fronts })}</div>
+      )}
+      {stop.reason === "waiting" && (
+        <div className="gold">{t("ui.trip.waiting", { target: placeName(stop.targetId) })}</div>
+      )}
+    </div>
+  );
+}
+
 function Actions({ exp, game }: { exp: Expedition; game: GameState }) {
   const advance = useCampaignStore((s) => s.advance);
+  const toDecision = useCampaignStore((s) => s.advanceToDecision);
   const setScreen = useCampaignStore((s) => s.setScreen);
   const [confirming, setConfirming] = useState(false);
   const content = campaignContent();
@@ -273,15 +301,19 @@ function Actions({ exp, game }: { exp: Expedition; game: GameState }) {
   return (
     <div className="exp-actions">
       {!arrived && (
-        <button
-          type="button"
-          autoFocus
-          onClick={() => {
-            advance("continue", exp.targetId);
-          }}
-        >
-          {t("ui.exp.continue")}
-        </button>
+        <>
+          <button type="button" autoFocus className="active" onClick={toDecision}>
+            {t("ui.exp.toDecision")}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              advance("continue", exp.targetId);
+            }}
+          >
+            {t("ui.exp.continue")}
+          </button>
+        </>
       )}
       {arrived && (
         <button
@@ -320,6 +352,7 @@ function Actions({ exp, game }: { exp: Expedition; game: GameState }) {
 
 export function ExpeditionScreen({ game }: { game: GameState }) {
   const [picked, setPicked] = useState<string | null>(null);
+  const trip = useCampaignStore((s) => s.trip);
   const content = campaignContent();
   // 원정이 둘이면(5단계 T52) 고른 원정, 없으면 전투를 기다리는 원정, 그다음 선포 순서의 첫째를 본다.
   const exp =
@@ -368,6 +401,7 @@ export function ExpeditionScreen({ game }: { game: GameState }) {
         <Timeline exp={exp} siege={exp.siege !== undefined || canSiege(game, content)} />
         <h3 className="win-sub-title">{t("ui.exp.info")}</h3>
         <Info game={game} exp={exp} />
+        <TripNotice trip={trip} game={game} />
         <Actions key={`${exp.phase}-${exp.weeksOut}`} exp={exp} game={game} />
         {exp.targetKind === "kingdom" && <HostageOffer game={game} kingdomId={exp.targetId} />}
       </Win>
