@@ -359,6 +359,7 @@ const gameStateSchema = z.object({
     .nullable(),
   // 본거지 탈환전 대기(T49). 없던 세이브는 탈환이 끝난 판이다.
   prologue: z.object({ attempts: z.number().int().min(0) }).optional(),
+  vanguard: z.object({ attempts: z.number().int().min(0) }).optional(),
   // 가문의 아이(T43). 없던 세이브는 아이가 없다.
   children: z
     .array(
@@ -498,6 +499,10 @@ export function shouldAutosave(prev: GameState, next: GameState): boolean {
   }
   // 탈환전에 이긴 때(4단계 T49).
   if (prev.prologue !== undefined && next.prologue === undefined) {
+    return true;
+  }
+  // 선발대를 물리친 때(T75).
+  if (prev.vanguard !== undefined && next.vanguard === undefined) {
     return true;
   }
   // 원정마다(5단계 T52 「2개 전선」) 대상으로 짝을 짓는다. 같은 대상의 원정은 동시에 하나다.

@@ -3,6 +3,7 @@ import { battleExpedition, openExpeditions } from "./expeditionRoster";
 import { rankAtLeast, rankDef } from "./levels";
 import { KEEP_ID, prologuePending } from "./prologue";
 import type { GameState, GeneralState, GuideState } from "./types";
+import { vanguardPending } from "./vanguard";
 
 /**
  * 진행 안내(캠페인 도입 4절). 처음 일어나는 일에만 시작 가신이 한두 줄로 말한다.
@@ -13,6 +14,7 @@ import type { GameState, GeneralState, GuideState } from "./types";
 export const GUIDE_IDS = [
   "hqFirst",
   "rebellionFirst",
+  "vanguardFirst",
   "conquestChoice",
   "siegeFirst",
   "demonUp",
@@ -46,6 +48,7 @@ export type GuideSpeaker = "front" | "back";
 const SPEAKER: Record<GuideId, GuideSpeaker> = {
   hqFirst: "back",
   rebellionFirst: "front",
+  vanguardFirst: "front",
   conquestChoice: "back",
   siegeFirst: "front",
   demonUp: "back",
@@ -103,6 +106,8 @@ function triggered(
       return view === "hq";
     case "rebellionFirst":
       return state.rebellions.length > 0;
+    case "vanguardFirst":
+      return vanguardPending(state) && view === "hq";
     case "conquestChoice":
       return exp?.phase === "conquest";
     case "siegeFirst":
@@ -234,7 +239,8 @@ export type GoalKey =
   | "goal.demonFirst"
   | "goal.demonMore"
   | "goal.demonDone"
-  | "goal.rebellion";
+  | "goal.rebellion"
+  | "goal.vanguard";
 
 /** 지금 목표 한 줄(캠페인 도입 4절 「지금 목표 줄」). 문자열 키와 인자. */
 export function currentGoal(
@@ -242,6 +248,7 @@ export function currentGoal(
   content: Content,
 ): { key: GoalKey; params: Record<string, number> } {
   if (state.rebellions.length > 0) return { key: "goal.rebellion", params: {} };
+  if (vanguardPending(state)) return { key: "goal.vanguard", params: {} };
   const level = state.lord.level;
   if (!rankAtLeast(state.lord.rank, "fiend", content)) {
     return { key: "goal.ember", params: { level, need: rankDef("fiend", content).level } };

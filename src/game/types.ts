@@ -363,6 +363,7 @@ export type LedgerKind =
   | "expedition.upkeep"
   | "reward.kingdom"
   | "reward.dungeon"
+  | "reward.vanguard"
   | "build.facility"
   | "found.unit"
   | "income.territory"
@@ -627,6 +628,8 @@ export interface GameState {
    * 탈환 프롤로그 전에 시작한 판이다(탈환 공주를 주지 않는다). attempts는 진 횟수.
    */
   prologue?: { attempts: number };
+  /** 이웃 왕국의 선발대(T75)가 변경에 와 있다. 첫해 여름에만 있고, 이기거나 계절이 끝나면 지운다. */
+  vanguard?: { attempts: number };
   /** 가문의 아이(T43). 없으면 없다. */
   children?: Child[];
   /** 가문 축제(T41). 켜 두면 계절 끝마다 연다. 없으면 꺼짐. */

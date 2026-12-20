@@ -11,7 +11,7 @@ import {
   setExpeditionFormation,
   startExpeditionBattle,
 } from "@game/expedition";
-import { TACTIC_IDS } from "@game/formation";
+import { assignFormation, TACTIC_IDS } from "@game/formation";
 import { currentLevel } from "@game/intel";
 import { bestAgainstSnapshot, counterTactic, tacticFormation } from "@game/intelPolicy";
 import { activeGenerals } from "@game/generals";
@@ -21,10 +21,12 @@ import type { Result } from "@game/result";
 import { applyDecision, drillLimit, endSeason, setDrill } from "@game/season";
 import type { GameState, TacticId } from "@game/types";
 import { unitAbility } from "@game/units";
+import { resolveVanguard, startVanguardBattle, vanguardError } from "@game/vanguard";
 
 /**
  * 첫 30분 측정(개선 기획서 4절, T74). 캠페인 도입 3절이 권하는 대로 첫해를 진행한다.
  * 탈환전(이길 때까지) → 계절마다 변방 던전 두 곳과 에델 정찰 한 번 → 흉마귀가 되면 멈춘다.
+ * 2계절에는 던전 뒤 선발대(T75)와 리포트가 가리키는 대응 전술로 이길 때까지(최대 3번) 싸운다.
  * 탈환 뒤 장군 둘을 배속하고, 배치는 자동 편성 그대로다(사람의 배치 실력은 재지 않는다).
  *
  *   pnpm opening-lab [--n 300] [--seed 1]
@@ -80,6 +82,8 @@ interface Row {
   kingdom: Record<string, Rate[]>;
   /** 전술 → 계절 첫머리에 들개 굴을 쳤을 때의 승률. */
   den: Record<string, Rate[]>;
+  /** 전술 → 선발대전의 첫 도전 승률. first는 리포트대로 맞선 실제 첫 도전. */
+  vanguard: Record<string, Rate[]>;
 }
 
 function must<T>(r: Result<T>): T {
@@ -179,6 +183,13 @@ function tryKingdom(state: GameState, id: string, plan: Plan, content: Content):
   return run(startExpeditionBattle(s, content, { recordEvents: false })).winner === "a";
 }
 
+/** 그 전술(home은 본거지 편성 그대로)로 선발대전을 연다. */
+function vanguardWith(state: GameState, tactic: TacticId | "home", content: Content) {
+  const s = structuredClone(state);
+  if (tactic !== "home") s.player.formation = assignFormation(s.player.units, tactic, content);
+  return startVanguardBattle(s, content, { recordEvents: false });
+}
+
 function play(seed: number, content: Content, row: Row, rates: boolean): void {
   let s = newGame(seed, content);
   let seconds = SCREEN.newGame + SCREEN.hostage;
@@ -238,6 +249,19 @@ function play(seed: number, content: Content, row: Row, rates: boolean): void {
         if (scout.ok) s = scout.state;
       }
     }
+    for (let i = 0; i < 3 && vanguardError(s) === undefined; i += 1) {
+      for (const t of ["home", ...TACTIC_IDS] as const) {
+        if (i === 0 && rates)
+          add((row.vanguard[t] ??= []), 0, run(vanguardWith(s, t, content)).winner === "a");
+      }
+      const t = counterTactic(s, SCOUT_TARGET) ?? "home";
+      if (i === 0) add((row.vanguard.first ??= []), 0, false);
+      const session = vanguardWith(s, t, content);
+      const result = run(session);
+      if (i === 0 && result.winner === "a") row.vanguard.first![0]!.won += 1;
+      s = must(resolveVanguard(s, result, content));
+      seconds += result.endRound * ROUND_SEC + SCREEN.perBattle;
+    }
     if (s.clock.season === year) s = endSeason(s, content);
     seconds += SCREEN.perSeason;
   }
@@ -282,6 +306,11 @@ function print(label: string, row: Row, n: number): void {
   for (const [id, list] of Object.entries(row.dungeon)) {
     console.log(`  ${id.padEnd(12)}${[0, 1, 2, 3].map((i) => pct(list[i])).join("")}`);
   }
+  console.log(
+    `선발대전 첫 도전 승률: ${Object.entries(row.vanguard)
+      .map(([t, r]) => `${t} ${pct(r[0]).trim()}`)
+      .join(" · ")}`,
+  );
   if (Object.keys(row.den).length === 0) return;
   console.log("그 계절 첫머리에 들개 굴을 전술을 골라 친다면(승률, 1~5계절)");
   for (const t of TACTIC_IDS) {
@@ -318,6 +347,7 @@ for (const level of [now, now - 1, now - 2]) {
     dungeon: {},
     kingdom: {},
     den: {},
+    vanguard: {},
   };
   for (let i = 0; i < n; i += 1) play(first + i, content, row, level === now);
   print(level === now ? `지금 (흉마귀 레벨 ${level})` : `가정: 흉마귀 레벨 ${level}`, row, n);

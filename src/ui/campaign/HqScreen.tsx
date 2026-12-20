@@ -1,6 +1,7 @@
 import { t } from "@content/text";
 import { seasonForecast } from "@game/forecast";
 import { frontLimit, xpProgress } from "@game/levels";
+import { vanguardError, vanguardPending } from "@game/vanguard";
 import { vassalTaxRate } from "@game/vassal";
 import { lineageDef } from "@game/lineage";
 import { territoryIncome } from "@game/territory";
@@ -312,6 +313,33 @@ function RebellionBox({ game }: { game: GameState }) {
   );
 }
 
+/** 이웃 왕국의 선발대(T75). 싸우지 않고 계절을 넘겨도 된다. */
+function VanguardBox({ game }: { game: GameState }) {
+  const setScreen = useCampaignStore((s) => s.setScreen);
+  if (!vanguardPending(game)) return null;
+  const error = vanguardError(game);
+  return (
+    <div className="vanguard-box">
+      <span className="pill gold">{t("ui.pill.vanguard")}</span>{" "}
+      <span>
+        {t("ui.hq.vanguard", {
+          kingdom: placeName(campaignContent().campaign.vanguard.kingdom),
+        })}
+      </span>
+      <button
+        type="button"
+        disabled={error !== undefined}
+        onClick={() => {
+          setScreen("deploy");
+        }}
+      >
+        {t("ui.hq.vanguardFight")}
+      </button>
+      {error !== undefined && <div className="tiny dim">{t(`error.${error}`)}</div>}
+    </div>
+  );
+}
+
 /** 계절 끝내기. 본부와 거점(6단계 K1)이 같이 쓴다. 열린 원정이나 반란이 있으면 막힌다. */
 export function EndSeason({ game }: { game: GameState }) {
   const endSeason = useCampaignStore((s) => s.endSeason);
@@ -323,6 +351,9 @@ export function EndSeason({ game }: { game: GameState }) {
         <div className="tiny dim">
           {t(rebellion ? "ui.hq.endSeasonRebellion" : "ui.hq.endSeasonBlocked")}
         </div>
+      )}
+      {!open && vanguardPending(game) && (
+        <div className="tiny gold">{t("ui.hq.endSeasonVanguard")}</div>
       )}
       <div className="menu">
         <MenuItem disabled={open} onClick={endSeason}>
@@ -340,12 +371,14 @@ function Waiting({ game }: { game: GameState }) {
     game.expeditions.length === 0 &&
     game.construction === null &&
     game.courtship === null &&
+    !vanguardPending(game) &&
     !rebellion;
   return (
     <Win title={t("ui.hq.waiting")} className="hq-waiting">
       <div className="small waiting-list">
         {empty && <div className="dim">{t("ui.hq.nothingWaiting")}</div>}
         <RebellionBox game={game} />
+        <VanguardBox game={game} />
         {game.pendingScouts.map((p) => (
           <div key={p.kingdomId}>
             <span className="pill">{t("ui.pill.scout")}</span>{" "}

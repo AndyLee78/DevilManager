@@ -664,6 +664,12 @@ export const campaignSchema = z.strictObject({
     reward: z.strictObject({ tribute: z.number() }),
     princessAge: intRange,
   }),
+  /** 이웃 왕국의 선발대(T75, Q-042). 던전과 같은 고정 편성이고 우두머리는 없다. */
+  vanguard: z.strictObject({
+    kingdom: z.string().min(1),
+    army: dungeonArmySchema.pick({ units: true }),
+    reward: z.strictObject({ tribute: z.number() }),
+  }),
   remnant: z.strictObject({
     army: dungeonArmySchema,
     reward: z.strictObject({ tribute: z.number() }),

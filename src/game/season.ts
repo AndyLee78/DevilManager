@@ -25,6 +25,7 @@ import { yearlyEducation } from "./education";
 import { isRuined, territoryIncome } from "./territory";
 import { mercenaryUpkeep, rollMarket, settleMercenaries, yearlyKingdomExiles } from "./market";
 import { garrisonedUnits, garrisonOf, refillFormation, rollRemnants, settleUnrest } from "./vassal";
+import { turnVanguard } from "./vanguard";
 import { fail, ok, type Result } from "./result";
 import type {
   Clock,
@@ -462,6 +463,8 @@ export function endSeason(state: GameState, content: Content): GameState {
 
   // 은퇴한 지휘관과 떠난 용병을 연대기의 재임에 맞춘다(T70).
   syncChronicle(next);
+  // 이웃 왕국의 선발대(T75): 첫해 여름에 나타나고 계절이 끝나면 물러간다. rng를 쓰지 않는다.
+  turnVanguard(next, content);
   // 막 맞춘 이력에서 나오는 사건(T71). 이야기만 있고 rng를 쓰지 않는다.
   addNews(next, historyStories(next, content), next.clock);
 

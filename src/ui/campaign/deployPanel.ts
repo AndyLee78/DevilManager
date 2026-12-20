@@ -4,6 +4,7 @@ import type { DeployView } from "@game/deployView";
 import { BEATS } from "@game/kingdomAi";
 import type { TacticId } from "@game/types";
 import { campaignContent } from "./campaignStore";
+import { placeName } from "./format";
 
 /** 배치 화면(T22)의 순수한 도움 함수. 화면은 deployView가 만든 값만 읽고 다시 계산하지 않는다. */
 
@@ -48,6 +49,8 @@ export function enemySummary(view: DeployView): string {
     parts.push(
       t("ui.deploy.sum.prologue", { cell: campaignContent().campaign.prologue.army.bossCell }),
     );
+  } else if (view.targetKind === "vanguard") {
+    parts.push(t("ui.deploy.sum.vanguard", { kingdom: placeName(view.targetId) }));
   } else if (view.targetKind === "rebellion") {
     parts.push(
       view.rebels === undefined

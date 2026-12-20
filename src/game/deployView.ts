@@ -6,6 +6,7 @@ import { defaultRebellionFormation, rebelFormation } from "./vassal";
 import { activeGenerals } from "./generals";
 import { BAND_WIDE, band } from "./intel";
 import { KEEP_ID, prologueFieldSize } from "./prologue";
+import { vanguardError } from "./vanguard";
 import { generalAbility, unitAbility } from "./units";
 
 /**
@@ -41,8 +42,9 @@ export interface DeployView {
   /**
    * rebellion: 반란 주둔 전투(3단계 T33). targetId는 그 속국.
    * prologue: 본거지 탈환전(4단계 T49). targetId는 KEEP_ID.
+   * vanguard: 이웃 왕국의 선발대(T75). targetId는 그 왕국.
    */
-  targetKind: "kingdom" | "dungeon" | "rebellion" | "prologue";
+  targetKind: "kingdom" | "dungeon" | "rebellion" | "prologue" | "vanguard";
   targetId: string;
   /** 칸에 세울 부대 수. 야전은 11, 공성은 남은 부대가 적으면 그만큼(3단계 T31). */
   fieldSize: number;
@@ -113,7 +115,8 @@ export function deployView(state: GameState, content: Content): DeployView | und
   const exp = battleExpedition(state);
   if (exp === undefined) {
     // 탈환전(T49)은 원정 없이 기다린다. 새 게임에는 원정도 반란도 없다.
-    return state.prologue === undefined ? undefined : prologueView(state, content);
+    if (state.prologue !== undefined) return prologueView(state, content);
+    return vanguardError(state) === undefined ? vanguardView(state, content) : undefined;
   }
   const siege = exp!.phase === "siege";
   const pool = new Set([...exp!.units, ...exp!.reserves]);
@@ -181,6 +184,71 @@ function rebellionView(state: GameState, kingdomId: string, content: Content): D
  * 한 번 지면 그 전투에서 본 칸 배치(등급 3 실루엣)로 보인다(캠페인 도입 3절 「지면 적 배치를 보여 주고」).
  */
 function prologueView(state: GameState, content: Content): DeployView {
+  const army = content.campaign.prologue.army.units;
+  const seen = (state.prologue?.attempts ?? 0) > 0;
+  return homeBattleView(state, content, {
+    targetKind: "prologue",
+    targetId: KEEP_ID,
+    fieldSize: prologueFieldSize(state),
+    enemy: seen ? fixedSilhouette(army) : { kind: "fog", level: LIST_LEVEL, list: fixedList(army) },
+  });
+}
+
+/**
+ * 선발대전 배치(T75): 그 왕국의 리포트를 지금 믿을 등급만큼 쓴다. 다만 서는 군대는 고정 편성이라
+ * 왕국 본군의 부대 목록이나 칸은 보이지 않는다.
+ * - 등급 0~1: 안개. 등급 2: 부대 목록과 자주 쓰는 전술. 등급 3 이상이거나 한 번 졌으면: 칸 배치.
+ */
+function vanguardView(state: GameState, content: Content): DeployView {
+  const v = content.campaign.vanguard;
+  const army = v.army.units;
+  const known = enemyView(state, v.kingdom);
+  const seen = (state.vanguard?.attempts ?? 0) > 0 || known.level >= SILHOUETTE_LEVEL;
+  return homeBattleView(state, content, {
+    targetKind: "vanguard",
+    targetId: v.kingdom,
+    fieldSize: SORTIE,
+    enemy: seen
+      ? fixedSilhouette(army)
+      : known.kind === "fog" && known.usualTactic !== undefined
+        ? {
+            kind: "fog",
+            level: known.level,
+            list: fixedList(army),
+            usualTactic: known.usualTactic,
+          }
+        : { kind: "fog", level: known.level },
+  });
+}
+
+type FixedUnits = Content["campaign"]["vanguard"]["army"]["units"];
+
+function fixedSilhouette(army: FixedUnits): EnemyView {
+  return {
+    kind: "silhouette",
+    level: SILHOUETTE_LEVEL,
+    cells: Object.fromEntries(
+      army.map((u) => [u.cell, { troop: u.troop, hasGeneral: false }]),
+    ) as Partial<Record<CellId, { troop: TroopId; hasGeneral: boolean }>>,
+    reserveCount: 0,
+    stale: false,
+  };
+}
+
+function fixedList(army: FixedUnits): ReportL2["units"] {
+  return army.map((u) => ({
+    name: "",
+    troop: u.troop,
+    cohesionBand: band(u.cohesion, BAND_WIDE),
+  }));
+}
+
+/** 원정 없이 본거지 편성으로 싸우는 전투의 배치. 가진 부대 전부가 후보다. */
+function homeBattleView(
+  state: GameState,
+  content: Content,
+  about: Pick<DeployView, "targetKind" | "targetId" | "fieldSize" | "enemy">,
+): DeployView {
   const units = state.player.units;
   const owned = new Set(units.map((u) => u.id));
   const f = state.player.formation;
@@ -188,31 +256,8 @@ function prologueView(state: GameState, content: Content): DeployView {
   for (const [cell, id] of Object.entries(f.cells) as [CellId, string][]) {
     if (owned.has(id)) cells[cell] = id;
   }
-  const army = content.campaign.prologue.army.units;
-  const seen = (state.prologue?.attempts ?? 0) > 0;
-  const enemy: EnemyView = seen
-    ? {
-        kind: "silhouette",
-        level: SILHOUETTE_LEVEL,
-        cells: Object.fromEntries(
-          army.map((u) => [u.cell, { troop: u.troop, hasGeneral: false }]),
-        ) as Partial<Record<CellId, { troop: TroopId; hasGeneral: boolean }>>,
-        reserveCount: 0,
-        stale: false,
-      }
-    : {
-        kind: "fog",
-        level: LIST_LEVEL,
-        list: army.map((u) => ({
-          name: "",
-          troop: u.troop,
-          cohesionBand: band(u.cohesion, BAND_WIDE),
-        })),
-      };
   return {
-    targetKind: "prologue",
-    targetId: KEEP_ID,
-    fieldSize: prologueFieldSize(state),
+    ...about,
     maxReserves: content.balance.substitution.maxReserves,
     pool: units.map((u) => deployUnit(u, unitAbility(u, content))),
     formation: { cells, reserves: f.reserves.filter((id) => owned.has(id)) },
@@ -221,6 +266,5 @@ function prologueView(state: GameState, content: Content): DeployView {
       name: g.name,
       ability: generalAbility(g, content),
     })),
-    enemy,
   };
 }

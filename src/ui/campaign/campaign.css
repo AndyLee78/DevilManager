@@ -1071,6 +1071,7 @@
   max-height: 160px;
   overflow-y: auto;
 }
+.vanguard-box,
 .rebellion-box {
   display: flex;
   align-items: center;

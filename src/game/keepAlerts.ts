@@ -6,6 +6,7 @@ import { openExpeditions } from "./expeditionRoster";
 import { marriageBlock } from "./marriage";
 import type { GameState } from "./types";
 import { unitNeeds } from "./unitNeeds";
+import { vanguardPending } from "./vanguard";
 
 /**
  * 거점 장소의 할 일(6단계 K3). 화면은 이것만 읽고 표지 옆에 홍색 표시를 단다.
@@ -18,6 +19,8 @@ export type KeepAlertReason =
   | "decisions"
   /** 왕좌의 방: 반란을 진압해야 한다. */
   | "rebellion"
+  /** 왕좌의 방: 이웃 왕국의 선발대가 와 있다(T75). */
+  | "vanguard"
   /** 왕좌의 방: 이번 계절의 새 소식. */
   | "news"
   /** 병영: 장군이 없는 출전 부대가 있고, 맡길 장군도 있다. */
@@ -56,6 +59,7 @@ export function keepAlerts(state: GameState, content: Content): KeepAlert[] {
 
   // 왕좌의 방(본부·영지)
   add("throne", "rebellion", state.rebellions.length);
+  add("throne", "vanguard", vanguardPending(state) ? 1 : 0);
   add("throne", "decisions", state.rebellions.length > 0 ? 0 : state.decisionsLeft);
   add(
     "throne",
