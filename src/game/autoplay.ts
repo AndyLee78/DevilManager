@@ -449,7 +449,7 @@ function drillFor(unit: UnitState, content: Content): DrillPolicy {
  * - 훈련 시설은 지을 수 있고, 지은 뒤 공물이 다음 계절 정산 적자를 버틸 만하면 짓는다.
  * 원정 중이 아닐 때만 부른다.
  */
-function trainArmy(state: GameState, content: Content): GameState {
+export function trainArmy(state: GameState, content: Content): GameState {
   let next = state;
   const cost = buildCost(next, "training", content);
   const deficit = Math.max(0, -seasonSettleTotal(next, content));

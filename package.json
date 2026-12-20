@@ -25,6 +25,7 @@
     "tactic-search": "vite-node tools/tactic-search.ts",
     "world-lab": "vite-node tools/world-lab.ts",
     "opening-lab": "vite-node tools/opening-lab.ts",
+    "gap-lab": "vite-node tools/gap-lab.ts",
     "portraits": "vite-node tools/portraits.ts"
   },
   "dependencies": {

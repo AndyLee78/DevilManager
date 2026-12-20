@@ -11,13 +11,16 @@ import { generalSlots, rankAtLeast } from "@game/levels";
 import { newGame } from "@game/newGame";
 import { autoPrologue } from "@game/prologue";
 import type { GameState, GeneralState } from "@game/types";
+import { gapContent } from "./gap-variants";
 
 /**
  * 월드 측정(5단계 T60). 같은 시드의 새 게임을 월드 방침마다 25년(100계절)씩 돌린다.
  * 군사 방침은 모두 「속국 위주」(conquestVassal), 가문 방침은 교육 집중이다. 월드 방침은
  * src/game/autoWorld.ts다(성장: 병영 위주/시장 위주, 평의회: 따름/무시, 망명 장군 영입).
  *
- *   pnpm world-lab [--n 300] [--years 25] [--seed 1] [--jobs 6]
+ *   pnpm world-lab [--n 300] [--years 25] [--seed 1] [--jobs 6] [--gap weak1]
+ *
+ * --gap은 흉마귀 뒤 공백의 가정(gap-variants.ts, T76)으로 바꾼 콘텐츠를 쓴다.
  *
  * 구성마다 시드를 나눠 자식 프로세스(--worker)로 돌리고, 부모가 합쳐 표를 찍는다.
  *
@@ -44,6 +47,8 @@ interface Options {
   worker?: string;
   /** 돌릴 구성 key(쉼표). 없으면 전부. */
   only?: string[];
+  /** 공백 가정의 id(gap-variants.ts). */
+  gap: string;
 }
 
 function parseArgs(argv: string[]): Options {
@@ -52,6 +57,7 @@ function parseArgs(argv: string[]): Options {
     years: 25,
     seed: 1,
     jobs: Math.max(1, Math.min(8, cpus().length - 2)),
+    gap: "base",
   };
   for (let i = 0; i < argv.length; i += 1) {
     const next = argv[i + 1];
@@ -61,6 +67,7 @@ function parseArgs(argv: string[]): Options {
     else if (argv[i] === "--seed") options.seed = Number(next);
     else if (argv[i] === "--jobs") options.jobs = Number(next);
     else if (argv[i] === "--worker") options.worker = next;
+    else if (argv[i] === "--gap") options.gap = next;
     else if (argv[i] === "--only") options.only = next.split(",");
     else continue;
     i += 1;
@@ -300,7 +307,7 @@ function worker(spec: string, o: Options): void {
   const [key, from, count] = spec.split(":");
   const cfg = CONFIGS.find((c) => c.key === key);
   if (cfg === undefined) throw new Error(`unknown config ${key}`);
-  const content = loadContent();
+  const content = gapContent(loadContent(), o.gap);
   const row = emptyRow();
   const t0 = performance.now();
   for (let i = 0; i < Number(count); i += 1) runOne(row, Number(from) + i, o.years, cfg, content);
@@ -321,6 +328,8 @@ function runWorker(spec: string, o: Options): Promise<Row> {
         spec,
         "--years",
         String(o.years),
+        "--gap",
+        o.gap,
       ],
       { shell: true, stdio: ["ignore", "pipe", "inherit"] },
     );
