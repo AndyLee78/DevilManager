@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect } from "react";
 import { nameText, t } from "@content/text";
 import { seasonForecast } from "@game/forecast";
 import { prologuePending } from "@game/prologue";
+import { vanguardError } from "@game/vanguard";
 import type { GameState } from "@game/types";
 import { BattleScreen } from "@ui/battle/BattleScreen";
 import { useBattleStore } from "@ui/battle/battleStore";
@@ -167,7 +168,9 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
             ? "ui.result.applyPrologue"
             : game.rebellions.length > 0
               ? "ui.result.applyRebellion"
-              : "ui.result.applyReturn",
+              : vanguardError(game) === undefined
+                ? "ui.result.applyVanguard"
+                : "ui.result.applyReturn",
         )}
         generalName={(id) =>
           nameText(game.player.generals.find((g) => g.id === id)?.name) ??

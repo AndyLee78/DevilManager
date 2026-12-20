@@ -46,6 +46,12 @@ import {
   setPrologueFormation,
   startPrologueBattle,
 } from "@game/prologue";
+import {
+  resolveVanguard,
+  setVanguardFormation,
+  startVanguardBattle,
+  vanguardError,
+} from "@game/vanguard";
 import type { Result } from "@game/result";
 import { AUTO_SLOT, shouldAutosave } from "@game/save";
 import { applyDecision, endSeason, setDrill } from "@game/season";
@@ -372,6 +378,15 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
         set({ screen: "battle" });
         return true;
       }
+      // 이웃 왕국의 선발대(T75): 원정 없이 본거지 편성으로.
+      if (pending !== null && vanguardError(pending) === undefined) {
+        if (!apply((g) => setVanguardFormation(g, cells, reserves, content))) return false;
+        const game = get().game!;
+        setPortraitFiles(portraitFiles(game));
+        useBattleStore.getState().beginFromSession(startVanguardBattle(game, content), "a");
+        set({ screen: "battle" });
+        return true;
+      }
       const done = apply((g) => setExpeditionFormation(g, cells, reserves, content));
       if (!done) return false;
       const game = get().game!;
@@ -443,6 +458,13 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
         useBattleStore.getState().reset();
         // 다음 반란이 남아 있으면 그 배치로, 아니면 거점으로.
         set({ screen: get().game!.rebellions.length > 0 ? "deploy" : "keep" });
+        return;
+      }
+      if (pending !== null && vanguardError(pending) === undefined) {
+        apply((g) => resolveVanguard(g, result, content));
+        useBattleStore.getState().reset();
+        // 지면 다시 배치로(그만두고 돌아갈 수 있다), 이기면 거점으로.
+        set({ screen: get().game!.vanguard === undefined ? "keep" : "deploy" });
         return;
       }
       apply((g) => resolveExpeditionBattle(g, result, content));

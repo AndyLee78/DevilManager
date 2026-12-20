@@ -380,6 +380,25 @@
     "reward": { "tribute": 20 },
     "princessAge": [18, 22]
   },
+  "vanguard": {
+    "kingdom": "edel",
+    "army": {
+      "units": [
+        { "cell": "F1", "troop": "cavalry", "ability": 45, "cohesion": 25 },
+        { "cell": "F2", "troop": "cavalry", "ability": 45, "cohesion": 25 },
+        { "cell": "F4", "troop": "shield", "ability": 37, "cohesion": 25 },
+        { "cell": "F6", "troop": "cavalry", "ability": 45, "cohesion": 25 },
+        { "cell": "F7", "troop": "cavalry", "ability": 45, "cohesion": 25 },
+        { "cell": "M3", "troop": "priest", "ability": 37, "cohesion": 25 },
+        { "cell": "M4", "troop": "priest", "ability": 37, "cohesion": 25 },
+        { "cell": "M5", "troop": "priest", "ability": 37, "cohesion": 25 },
+        { "cell": "B2", "troop": "archer", "ability": 45, "cohesion": 25 },
+        { "cell": "B4", "troop": "archer", "ability": 37, "cohesion": 25 },
+        { "cell": "B6", "troop": "archer", "ability": 45, "cohesion": 25 }
+      ]
+    },
+    "reward": { "tribute": 20 }
+  },
   "remnant": {
     "army": {
       "bossCell": "M4",

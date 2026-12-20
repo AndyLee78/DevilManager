@@ -47,6 +47,10 @@ function EnemyInfo({ view }: { view: DeployView }) {
           })}
         </div>
       </div>
+    ) : view.targetKind === "vanguard" ? (
+      <div className="small gold">
+        {t("ui.deploy.vanguard", { kingdom: placeName(view.targetId) })}
+      </div>
     ) : view.targetKind === "rebellion" ? (
       <div className="small red">
         {t("ui.deploy.rebellion")}
@@ -111,6 +115,8 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
   const backdrop = useSettings((s) => s.backdrop);
   const content = campaignContent();
   const maxReserves = view.maxReserves;
+  // 원정 없이 싸우는 전투는 원정 화면이 아니라 거점으로 돌아간다.
+  const atHome = view.targetKind === "rebellion" || view.targetKind === "vanguard";
   // 편성의 이력. 마지막이 지금 편성이고 첫째가 화면을 연 때의 편성이다(되돌리기, T63).
   const [history, setHistory] = useState<Draft[]>([
     { cells: view.formation.cells, reserves: view.formation.reserves },
@@ -365,10 +371,10 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
             <button
               type="button"
               onClick={() => {
-                setScreen(view.targetKind === "rebellion" ? "keep" : "expedition");
+                setScreen(atHome ? "keep" : "expedition");
               }}
             >
-              {t(view.targetKind === "rebellion" ? "ui.deploy.backHq" : "ui.deploy.back")}
+              {t(atHome ? "ui.deploy.backHq" : "ui.deploy.back")}
             </button>
           )}
           <button
