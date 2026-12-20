@@ -18,8 +18,10 @@ import {
   usualTacticOf,
   type Cells,
   type DeployTab,
+  type Draft,
 } from "./deployPanel";
 import { placeName } from "./format";
+import { FormationKeep } from "./FormationKeep";
 import { TacticPanel } from "./TacticPanel";
 
 /**
@@ -109,8 +111,17 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
   const backdrop = useSettings((s) => s.backdrop);
   const content = campaignContent();
   const maxReserves = view.maxReserves;
-  const [cells, setCells] = useState<Cells>(view.formation.cells);
-  const [reserves, setReserves] = useState<string[]>(view.formation.reserves);
+  // 편성의 이력. 마지막이 지금 편성이고 첫째가 화면을 연 때의 편성이다(되돌리기, T63).
+  const [history, setHistory] = useState<Draft[]>([
+    { cells: view.formation.cells, reserves: view.formation.reserves },
+  ]);
+  const { cells, reserves } = history[history.length - 1]!;
+  const change = (next: Draft) => {
+    setHistory((h) => [...h, { cells: next.cells, reserves: next.reserves }]);
+    setSelected(null);
+  };
+  const kept = useCampaignStore((s) => s.keptFormation);
+  const keep = useCampaignStore((s) => s.keepFormation);
   const [selected, setSelected] = useState<string | null>(null);
   const [hover, setHover] = useState<{ side: Side; cell: CellId } | null>(null);
   const [focus, setFocus] = useState<{ side: Side; cell: CellId }>({ side: "a", cell: "F4" });
@@ -153,10 +164,7 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
       if (occupant !== undefined) setSelected(occupant);
       return;
     }
-    const r = place(cells, reserves, selected, cell);
-    setCells(r.cells);
-    setReserves(r.reserves);
-    setSelected(null);
+    change(place(cells, reserves, selected, cell));
   };
 
   const toReserve = () => {
@@ -165,9 +173,7 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
     const next: Cells = { ...cells };
     const from = cellOf(next, selected);
     if (from !== undefined) delete next[from];
-    setCells(next);
-    setReserves([...reserves, selected]);
-    setSelected(null);
+    change({ cells: next, reserves: [...reserves, selected] });
   };
 
   const usual = usualTacticOf(view);
@@ -175,10 +181,7 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
   const applyTactic = (tactic: TacticId) => {
     const units = game.player.units.filter((u) => byId.has(u.id));
     if (units.length < view.fieldSize) return;
-    const f = assignFormation(units, tactic, content, { allowShort: true });
-    setCells(f.cells);
-    setReserves(f.reserves);
-    setSelected(null);
+    change(assignFormation(units, tactic, content, { allowShort: true }));
   };
 
   const where = (id: string): string => {
@@ -245,10 +248,7 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
           onPlace={placeAt}
           onDragDrop={(id, side, cell) => {
             if (id.startsWith(ENEMY_PREFIX) || side !== "a") return;
-            const r = place(cells, reserves, id, cell);
-            setCells(r.cells);
-            setReserves(r.reserves);
-            setSelected(null);
+            change(place(cells, reserves, id, cell));
             setFocus({ side, cell });
           }}
         />
@@ -295,7 +295,24 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
             )}
             {tab === "enemy" && <EnemyInfo view={view} />}
             {tab === "tactic" && (
-              <TacticPanel {...(usual === undefined ? {} : { usual })} onApply={applyTactic} />
+              <>
+                <FormationKeep
+                  view={view}
+                  draft={{ cells, reserves }}
+                  kept={kept}
+                  canUndo={history.length > 1}
+                  onKeep={keep}
+                  onLoad={change}
+                  onUndo={() => {
+                    setHistory((h) => (h.length > 1 ? h.slice(0, -1) : h));
+                    setSelected(null);
+                  }}
+                  onReset={() => {
+                    change(history[0]!);
+                  }}
+                />
+                <TacticPanel {...(usual === undefined ? {} : { usual })} onApply={applyTactic} />
+              </>
             )}
           </Win>
         )}
