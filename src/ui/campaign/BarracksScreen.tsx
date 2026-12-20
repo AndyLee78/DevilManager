@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { nameText, t } from "@content/text";
 import type { StatId } from "@engine/battle/types";
 import { awayOnExpedition } from "@game/expeditionRoster";
@@ -13,6 +13,7 @@ import {
 import { drillLimit, jointActive } from "@game/season";
 import type { DrillPolicy, GameState, UnitState } from "@game/types";
 import { activeGenerals } from "@game/generals";
+import { unitNeeds } from "@game/unitNeeds";
 import { generalAbility, unitAbility } from "@game/units";
 import { Portrait } from "@ui/theme/Portrait";
 import { MenuItem, Win } from "@ui/theme/Win";
@@ -312,34 +313,67 @@ function FoundPanel({ game }: { game: GameState }) {
   );
 }
 
-export function BarracksScreen({ game }: { game: GameState }) {
+/** 부대 목록(T65): 이름, 병종, 연대, 장군, 상태. 능력과 한계, 훈련 효과는 상세 창에 있다. */
+function UnitList({
+  game,
+  selected,
+  onSelect,
+}: {
+  game: GameState;
+  selected: string;
+  onSelect: (id: string) => void;
+}) {
   const content = campaignContent();
-  const [selected, setSelected] = useState<string>(game.player.units[0]?.id ?? "");
-  const unit = game.player.units.find((u) => u.id === selected);
+  const [needOnly, setNeedOnly] = useState(false);
+  const needs = unitNeeds(game, content);
+  const needy = game.player.units.filter(
+    (u) => needs.noGeneral.has(u.id) || needs.idleDrill.has(u.id),
+  );
+  const shown = needOnly ? needy : game.player.units;
   const used = game.player.units.filter((u) => u.drill !== null).length;
   const generalName = (id: string | undefined) =>
     id === undefined ? undefined : nameText(game.player.generals.find((g) => g.id === id)?.name);
   return (
-    <div className="barracks">
-      <Win
-        title={t("ui.barracks.units")}
-        sub={t("ui.barracks.slots", { used, max: drillLimit(game, content) })}
-        className="barracks-list"
-      >
+    <Win
+      title={t("ui.barracks.units")}
+      sub={t("ui.barracks.slots", { used, max: drillLimit(game, content) })}
+      className="barracks-list"
+    >
+      <div className="barracks-filter small">
+        <button
+          type="button"
+          className={needOnly ? "active" : ""}
+          aria-pressed={needOnly}
+          onClick={() => {
+            setNeedOnly(!needOnly);
+          }}
+        >
+          {t("ui.barracks.needOnly", { n: needy.length })}
+        </button>
+        {needy.length > 0 && (
+          <span className="tiny dim">
+            {t("ui.barracks.needNote", {
+              g: Math.min(needs.noGeneral.size, needs.freeGenerals),
+              d: Math.min(needs.idleDrill.size, needs.freeDrills),
+            })}
+          </span>
+        )}
+      </div>
+      {shown.length === 0 ? (
+        <div className="small dim">{t("ui.barracks.needNone")}</div>
+      ) : (
         <table className="table">
           <thead>
             <tr>
               <th>{t("ui.barracks.col.unit")}</th>
               <th>{t("ui.barracks.col.troop")}</th>
-              <th>{t("ui.barracks.col.ability")}</th>
-              <th>{t("ui.barracks.col.cap")}</th>
               <th>{t("ui.barracks.col.cohesion")}</th>
-              <th>{t("ui.barracks.col.drill")}</th>
               <th>{t("ui.barracks.col.general")}</th>
+              <th>{t("ui.barracks.col.state")}</th>
             </tr>
           </thead>
           <tbody>
-            {game.player.units.map((u) => (
+            {shown.map((u) => (
               <tr key={u.id} className={u.id === selected ? "sel" : ""}>
                 <td>
                   <button
@@ -347,14 +381,11 @@ export function BarracksScreen({ game }: { game: GameState }) {
                     className="link-button"
                     aria-pressed={u.id === selected}
                     onClick={() => {
-                      setSelected(u.id);
+                      onSelect(u.id);
                     }}
                   >
                     {nameText(u.name)}
                   </button>
-                  {isAway(game, u.id) && (
-                    <span className="tiny red"> · {t("ui.barracks.away")}</span>
-                  )}
                 </td>
                 <td>
                   <span
@@ -363,14 +394,7 @@ export function BarracksScreen({ game }: { game: GameState }) {
                   />
                   {t(`troop.${u.troop}`)}
                 </td>
-                <td>{Math.round(unitAbility(u, content))}</td>
-                <td className="dim">
-                  {Math.round(u.foundStat + content.campaign.growth.capOverFound)}
-                </td>
                 <td>{Math.round(u.cohesion)}</td>
-                <td className={u.drill === null ? "faint" : "gold"}>
-                  {u.drill === null ? "—" : t(`drill.${u.drill}`)}
-                </td>
                 <td>
                   {generalName(u.generalId) === undefined ? (
                     <span className="faint">—</span>
@@ -378,18 +402,50 @@ export function BarracksScreen({ game }: { game: GameState }) {
                     <span className="gold">{generalName(u.generalId)}</span>
                   )}
                 </td>
+                <td className="tiny barracks-state">
+                  {isAway(game, u.id) && <div className="red">{t("ui.barracks.away")}</div>}
+                  {u.drill !== null && <div className="gold">{t(`drill.${u.drill}`)}</div>}
+                  {needs.noGeneral.has(u.id) && (
+                    <div className="dim">{t("ui.barracks.need.noGeneral")}</div>
+                  )}
+                  {needs.idleDrill.has(u.id) && (
+                    <div className="dim">{t("ui.barracks.need.idleDrill")}</div>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
-        <FoundPanel game={game} />
-        <FacilityPanel game={game} />
-      </Win>
+      )}
+    </Win>
+  );
+}
+
+export function BarracksScreen({ game }: { game: GameState }) {
+  const [selected, setSelected] = useState<string>(game.player.units[0]?.id ?? "");
+  const root = useRef<HTMLDivElement>(null);
+  const unit = game.player.units.find((u) => u.id === selected);
+  const select = (id: string) => {
+    setSelected(id);
+    // 좁은 화면에서는 상세가 목록 아래에 있으므로 그리로 옮긴다.
+    const list = root.current?.querySelector<HTMLElement>(".barracks-list");
+    const detail = root.current?.querySelector<HTMLElement>(".barracks-detail");
+    if (list && detail && detail.offsetTop > list.offsetTop) {
+      detail.scrollIntoView({ block: "start" });
+    }
+  };
+  return (
+    <div className="barracks" ref={root}>
+      <UnitList game={game} selected={selected} onSelect={select} />
       {unit === undefined ? (
         <Win className="barracks-detail">{t("ui.barracks.select")}</Win>
       ) : (
         <UnitDetail game={game} unit={unit} />
       )}
+      <Win title={t("ui.barracks.buildTitle")} className="barracks-build">
+        <FoundPanel game={game} />
+        <FacilityPanel game={game} />
+      </Win>
     </div>
   );
 }

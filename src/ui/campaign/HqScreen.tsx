@@ -160,31 +160,32 @@ function Ledger({ game }: { game: GameState }) {
   const f = seasonForecast(game, campaignContent());
   return (
     <Win title={t("ui.hq.ledger")} sub={t("ui.hq.ledgerSub")} className="hq-ledger">
-      <table className="table">
-        <tbody>
-          {f.lines.map((l) => (
-            <tr key={`${l.kind}-${l.booked}`}>
-              <td>{t(`ledger.${l.kind}`)}</td>
-              <td className="num">{signed(l.amount)}</td>
-              <td className="tiny dim">
-                {l.count !== undefined && l.count > 0 && !l.booked
-                  ? `${t("ui.hq.count", { n: l.count })} `
-                  : ""}
-                {l.booked ? t("ui.hq.booked") : t("ui.hq.atSeasonEnd")}
-              </td>
-            </tr>
-          ))}
-          <tr>
-            <td>{t("ui.hq.total")}</td>
-            <td className="num gold">{signed(f.total)}</td>
-            <td />
-          </tr>
-        </tbody>
-      </table>
+      <div className="hq-ledger-total">
+        {t("ui.hq.total")} <b className="gold">{signed(f.total)}</b>
+      </div>
       <div className="small dim hq-ledger-foot">
         {t("ui.hq.endBalance")} <span className="gold">{money(f.endBalance)}</span> ·{" "}
         {t("ui.hq.expeditionNote")}
       </div>
+      <details className="small">
+        <summary>{t("ui.hq.ledgerLines")}</summary>
+        <table className="table">
+          <tbody>
+            {f.lines.map((l) => (
+              <tr key={`${l.kind}-${l.booked}`}>
+                <td>{t(`ledger.${l.kind}`)}</td>
+                <td className="num">{signed(l.amount)}</td>
+                <td className="tiny dim">
+                  {l.count !== undefined && l.count > 0 && !l.booked
+                    ? `${t("ui.hq.count", { n: l.count })} `
+                    : ""}
+                  {l.booked ? t("ui.hq.booked") : t("ui.hq.atSeasonEnd")}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
     </Win>
   );
 }
