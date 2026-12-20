@@ -261,7 +261,7 @@ export function rollMarket(state: GameState, content: Content): void {
   // 평의회 특전 희귀 매물(T58): 플레이어 상한 + rareListingOverCap 능력의 부대 하나. 용병이 아니다.
   // 플레이어가 시장에 참가하는 등급이 되어야 쓴다. 매물 칸 수와 다른 매물의 rng는 바뀌지 않는다.
   const own = marketAbilityCap(state, content);
-  if (own !== undefined && perkReady(state, "rareListing", content)) {
+  if (own !== undefined && perkReady(state, "rareListing")) {
     const r = createRng(state.rngState).fork(`councilRare:${c.year}.${c.season}`);
     const l = generatedListing(state, `r-${c.year}-${c.season}`, own, 0, r, book, content);
     if (l !== undefined) {

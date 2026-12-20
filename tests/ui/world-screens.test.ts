@@ -128,26 +128,12 @@ describe("참모 화면 (작업 지시서 T59)", () => {
 });
 
 describe("평의회 화면 (작업 지시서 T59)", () => {
-  it("신임, 이번 계절 과제, 연간 과제 셋과 고르기, 특전", () => {
+  it("연간 과제 셋과 고르기, 특전", () => {
     const s = fiendGame();
     s.council.perks = ["blueprint"];
     const out = html(CouncilScreen, s);
-    expect(out).toContain(t("ui.council.trust"));
-    expect(out).toContain(`${s.council.trust} / 100`);
-    expect(s.council.season).not.toBeNull();
-    expect(out).toContain(t("ui.council.season"));
     expect(out.split(t("ui.council.choose")).length - 1).toBe(3);
     expect(out).toContain(t("council.perk.blueprint"));
-    expect(out).not.toContain(t("ui.council.perksBlocked"));
-  });
-
-  it("신임 30 아래면 감찰관과 막힌 특전을 알린다", () => {
-    const s = fiendGame();
-    s.council.trust = 29;
-    s.council.perks = ["rareListing"];
-    const out = html(CouncilScreen, s);
-    expect(out).toContain(t("ui.council.perksBlocked"));
-    expect(out).toContain("감찰관이 와 있다");
   });
 
   it("연간 과제를 고르면 맡음으로 바뀌고, 더 고르지 못한다", () => {

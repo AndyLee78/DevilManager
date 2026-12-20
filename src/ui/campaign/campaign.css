@@ -1769,11 +1769,6 @@
   margin-top: 6px;
 }
 
-.council-task {
-  margin: 6px 0 10px;
-  color: var(--gold);
-}
-
 .map-node-front {
   color: var(--blood);
 }

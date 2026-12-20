@@ -3,7 +3,6 @@ import { loadContent } from "@content/load";
 import { NO_FAMILY } from "@game/autoFamily";
 import { autoRun } from "@game/autoplay";
 import {
-  councilTarget,
   effectiveAbility,
   NO_WORLD,
   sortiePower,
@@ -70,24 +69,15 @@ describe("worldDecide (작업 지시서 T60)", () => {
     expect(next.player.generals.length).toBeGreaterThan(s.player.generals.length);
   });
 
-  it("평의회 따름: 계절 과제가 「부대 사기」면 산다. 무시하면 사지 않는다", () => {
+  it("평의회 따름: 해낼 만한 연간 과제 하나를 고른다. 무시하면 고르지 않는다", () => {
     const s = fiendGame();
-    s.council.season = { ...s.council.season!, id: "buyUnit" };
+    s.clock.season = 0;
+    s.council.offer = ["vassalSea", "treasury", "fullSlots"];
+    s.tribute = content.campaign.council.goals.treasury;
     const follow = worldDecide(s, ONLY({ council: "follow" }), content);
-    expect(follow.player.units).toHaveLength(s.player.units.length + 1);
+    expect(follow.council.annual.map((a) => a.id)).toEqual(["treasury"]);
     const ignore = worldDecide(s, ONLY({ council: "ignore" }), content);
-    expect(ignore.player.units).toHaveLength(s.player.units.length);
-  });
-
-  it("평의회 따름: 계절 과제가 던전이면 칠 곳이 던전으로 바뀐다", () => {
-    // 변경 던전이 열린 첫 등급(보급로 던전은 「보급로 끊기」 과제의 몫이다).
-    const s = newGame(3, content);
-    delete s.prologue;
-    s.council.season = { ...s.council.season!, id: "dungeonClear" };
-    expect(councilTarget(s, ONLY({ council: "follow" }), content)?.kind).toBe("dungeon");
-    expect(councilTarget(s, NO_WORLD, content)).toBeUndefined();
-    s.council.season = { ...s.council.season, id: "fieldWin" };
-    expect(councilTarget(s, ONLY({ council: "follow" }), content)).toBeUndefined();
+    expect(ignore.council.annual).toEqual([]);
   });
 });
 

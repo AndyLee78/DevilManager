@@ -1,5 +1,5 @@
 import type { Content } from "@content/schema";
-import { annualPicks } from "./council";
+import { ANNUAL_PICKS } from "./council";
 import { coupleTimeReady } from "./coupleTime";
 import { eduSlots, inSchoolAge } from "./education";
 import { openExpeditions } from "./expeditionRoster";
@@ -87,7 +87,7 @@ export function keepAlerts(state: GameState, content: Content): KeepAlert[] {
   const co = state.council;
   if (c.season === FIRST_SEASON) {
     const left = Math.min(
-      annualPicks(state, content) - co.annual.length,
+      ANNUAL_PICKS - co.annual.length,
       co.offer.filter((id) => !co.annual.some((a) => a.id === id)).length,
     );
     add("altar", "annualPick", left);

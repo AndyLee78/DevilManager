@@ -1,32 +1,24 @@
 import { describe, expect, it } from "vitest";
 import { loadContent } from "@content/load";
-import type { AnnualTaskId, SeasonTaskId } from "@content/schema";
+import type { AnnualTaskId } from "@content/schema";
 import type { BattleResult, Side } from "@engine/battle/types";
 import { createRng } from "@engine/rng";
-import {
-  annualPicks,
-  annualTaskDone,
-  chooseAnnual,
-  drawAnnual,
-  inspectorActive,
-  judgeCouncil,
-  seasonTaskDone,
-} from "@game/council";
+import { annualTaskDone, chooseAnnual, drawAnnual, judgeCouncil } from "@game/council";
 import { advanceWeek, declareExpedition, resolveExpeditionBattle } from "@game/expedition";
 import { buildCost } from "@game/facilities";
-import { seasonForecast } from "@game/forecast";
 import { atRank, generalSlots } from "@game/levels";
 import { buyUnit, marketAbilityCap, rollMarket } from "@game/market";
 import { migrateV10toV11 } from "@game/migrations/v10to11";
+import { migrateV16toV17 } from "@game/migrations/v16to17";
 import { newGame } from "@game/newGame";
 import type { Result } from "@game/result";
 import { parseSave, serializeGame } from "@game/save";
 import { applyDecision, endSeason } from "@game/season";
-import type { CouncilBase, FamilyMember, GameState, IntelReport } from "@game/types";
+import type { CouncilBase, FamilyMember, GameState } from "@game/types";
 import { unitAbility } from "@game/units";
 import { kingdomMarket } from "@game/world";
 
-/** 5단계 T58: 마계 평의회. 기획서 5.3절, 작업 지시서 5단계 부록 A. 데이터 명세 11.9절. */
+/** 5단계 T58: 마계 평의회. 계절 과제와 신임은 T73에서 없앴다(Q-041). 기획서 5.3절, 작업 지시서 5단계 부록 A. 데이터 명세 11.9절. */
 
 const content = loadContent();
 const cc = content.campaign.council;
@@ -49,17 +41,6 @@ function fake(winner: Side, out: Record<Side, string[]> = { a: [], b: [] }): Bat
   };
 }
 
-function report(s: GameState, kingdomId: string, takenLevel: 1 | 2 | 3 | 4): IntelReport {
-  return {
-    kingdomId,
-    level: takenLevel,
-    takenAt: { ...s.clock },
-    takenLevel,
-    detected: false,
-    snapshot: { level: 0, powerGauge: 5 },
-  };
-}
-
 function vassal(s: GameState, id: string, unrest: number): void {
   s.territories[id] = {
     kingdomId: id,
@@ -69,18 +50,6 @@ function vassal(s: GameState, id: string, unrest: number): void {
     unrest,
     tax: 0.5,
   };
-}
-
-/** 계절 과제 판정. before를 고쳐 after를 만든다. */
-function season(
-  id: SeasonTaskId,
-  edit: (after: GameState, before: GameState) => void,
-  base: CouncilBase = {},
-): boolean {
-  const before = newGame(3, content);
-  const after = structuredClone(before);
-  edit(after, before);
-  return seasonTaskDone(id, base, before, after, content);
 }
 
 /** 연간 과제 판정(그해 겨울 끝). */
@@ -95,106 +64,6 @@ function annual(
   edit(after);
   return annualTaskDone(id, base, failed, after, content);
 }
-
-describe("계절 과제 판정 (작업 지시서 T58 부록 A)", () => {
-  it("scout3: 이번 계절에 찍은 등급 3 이상 리포트", () => {
-    expect(season("scout3", (a) => (a.intel.bern = report(a, "bern", 3)))).toBe(true);
-    expect(season("scout3", (a) => (a.intel.bern = report(a, "bern", 2)))).toBe(false);
-    expect(
-      season("scout3", (a) => {
-        a.intel.bern = report(a, "bern", 3);
-        a.intel.bern.takenAt = { year: a.clock.year - 1, season: 3, week: 0 };
-      }),
-    ).toBe(false);
-  });
-
-  it("scoutTwo: 이번 계절에 서로 다른 왕국 둘", () => {
-    expect(
-      season("scoutTwo", (a) => {
-        a.intel.bern = report(a, "bern", 1);
-        a.intel.edel = report(a, "edel", 1);
-      }),
-    ).toBe(true);
-    expect(season("scoutTwo", (a) => (a.intel.bern = report(a, "bern", 3)))).toBe(false);
-  });
-
-  for (const mark of ["dungeonClear", "fieldWin", "cleanWin"] as const) {
-    it(`${mark}: 이번 계절의 전투 표시`, () => {
-      expect(season(mark, (a) => a.council.marks.push({ mark, when: { ...a.clock } }))).toBe(true);
-      expect(season(mark, () => undefined)).toBe(false);
-      expect(
-        season(mark, (a) =>
-          a.council.marks.push({ mark, when: { ...a.clock, season: 1 as const } }),
-        ),
-      ).toBe(false);
-    });
-  }
-
-  it("cohesion60: 계절 첫머리에 60 아래였던 부대가 60에 닿는다", () => {
-    const s = newGame(3, content);
-    const id = s.player.units[0]!.id;
-    const base = { below60: [id] };
-    expect(season("cohesion60", (a) => (a.player.units[0]!.cohesion = 60), base)).toBe(true);
-    expect(season("cohesion60", (a) => (a.player.units[0]!.cohesion = 59), base)).toBe(false);
-    // 처음부터 60 이상이던 부대는 세지 않는다.
-    expect(season("cohesion60", (a) => (a.player.units[0]!.cohesion = 90), {})).toBe(false);
-  });
-
-  for (const [id, kind] of [
-    ["foundUnit", "found.unit"],
-    ["buyUnit", "market.buy"],
-    ["sellUnit", "market.sell"],
-  ] as const) {
-    it(`${id}: 이번 계절 공물 내역의 ${kind}`, () => {
-      expect(season(id, (a) => a.log.push({ when: { ...a.clock }, kind, amount: -100 }))).toBe(
-        true,
-      );
-      expect(
-        season(id, (a) =>
-          a.log.push({ when: { year: a.clock.year - 1, season: 3, week: 0 }, kind, amount: -1 }),
-        ),
-      ).toBe(false);
-    });
-  }
-
-  it("cutSupply: 이번 계절에 보급로가 끊긴 왕국", () => {
-    expect(season("cutSupply", (a) => (a.kingdoms.sael!.supplyCutUntil = { ...a.clock }))).toBe(
-      true,
-    );
-    expect(season("cutSupply", () => undefined)).toBe(false);
-  });
-
-  it("calmVassal: 속국 하나의 불만이 계절 첫머리보다 10 낮다", () => {
-    const base = { unrest: { bern: 30 } };
-    expect(season("calmVassal", (a) => vassal(a, "bern", 20), base)).toBe(true);
-    expect(season("calmVassal", (a) => vassal(a, "bern", 21), base)).toBe(false);
-  });
-
-  it("trainAll: 출전 11칸 부대 모두 훈련 방침(계절 끝 처리 전 기준)", () => {
-    const yes = (b: GameState) => {
-      for (const id of Object.values(b.player.formation.cells)) {
-        b.player.units.find((u) => u.id === id)!.drill = "front";
-      }
-    };
-    const before = newGame(3, content);
-    yes(before);
-    expect(seasonTaskDone("trainAll", {}, before, before, content)).toBe(true);
-    const id = Object.values(before.player.formation.cells)[0]!;
-    before.player.units.find((u) => u.id === id)!.drill = null;
-    expect(seasonTaskDone("trainAll", {}, before, before, content)).toBe(false);
-  });
-
-  it("calmVassal은 속국이 없으면 나오지 않고, 나머지 과제는 모두 나온다", () => {
-    const seen = new Set<string>();
-    let s = newGame(3, content);
-    for (let i = 0; i < 80; i += 1) {
-      seen.add(s.council.season!.id);
-      s = endSeason(s, content);
-    }
-    expect(seen.has("calmVassal")).toBe(false);
-    expect(seen.size).toBe(cc.season.tasks.length - 1);
-  });
-});
 
 describe("연간 과제 판정 (작업 지시서 T58 부록 A)", () => {
   it("vassalSea: 올해 새로 속국이 된 해상 왕국", () => {
@@ -266,7 +135,10 @@ describe("연간 과제 판정 (작업 지시서 T58 부록 A)", () => {
     ).toBe(true);
     expect(
       annual("middleWin", (a) =>
-        a.council.marks.push({ mark: "fieldWin", when: { ...a.clock, season: 1 } }),
+        a.council.marks.push({
+          mark: "middleWin",
+          when: { ...a.clock, year: a.clock.year - 1, season: 1 },
+        }),
       ),
     ).toBe(false);
   });
@@ -323,7 +195,6 @@ describe("과제 뽑기 (작업 지시서 T58)", () => {
     const b = newGame(9, content);
     expect(a.council).toEqual(b.council);
     expect(a.council.offer).toHaveLength(3);
-    expect(a.council.season).not.toBeNull();
     let x = a;
     let y = b;
     for (let i = 0; i < 6; i += 1) {
@@ -333,123 +204,68 @@ describe("과제 뽑기 (작업 지시서 T58)", () => {
     }
     // 평의회는 게임 rng를 쓰지 않는다.
     const plain = structuredClone(a);
-    plain.council.season = null;
+    plain.council.offer = [];
     expect(endSeason(plain, content).rngState).toEqual(endSeason(a, content).rngState);
   });
 
-  it("연간 과제는 봄에만, 제시된 것만, 하나(신임 80 이상이면 둘) 고른다", () => {
+  it("연간 과제는 봄에만, 제시된 것만, 하나만 고른다", () => {
     const s = newGame(3, content);
     const [t1, t2, t3] = s.council.offer as [AnnualTaskId, AnnualTaskId, AnnualTaskId];
     const other = cc.annual.tasks.find((t) => !s.council.offer.includes(t))!;
-    expect(chooseAnnual(s, other, content)).toEqual({ ok: false, error: "councilNotOffered" });
-    const one = must(chooseAnnual(s, t1, content));
+    expect(chooseAnnual(s, other)).toEqual({ ok: false, error: "councilNotOffered" });
+    const one = must(chooseAnnual(s, t1));
     expect(one.decisionsLeft).toBe(s.decisionsLeft);
-    expect(chooseAnnual(one, t1, content)).toEqual({ ok: false, error: "councilChosen" });
-    expect(chooseAnnual(one, t2, content)).toEqual({ ok: false, error: "councilChoiceDone" });
+    expect(chooseAnnual(one, t1)).toEqual({ ok: false, error: "councilChosen" });
+    expect(chooseAnnual(one, t2)).toEqual({ ok: false, error: "councilChoiceDone" });
     const summer = structuredClone(s);
     summer.clock.season = 1;
-    expect(chooseAnnual(summer, t1, content)).toEqual({ ok: false, error: "councilNotSpring" });
+    expect(chooseAnnual(summer, t1)).toEqual({ ok: false, error: "councilNotSpring" });
     // 기준값은 고를 때 적는다.
     vassal(s, "bern", 0);
-    expect(must(chooseAnnual(s, t3, content)).council.annual[0]!.base.territories).toBe(1);
+    expect(must(chooseAnnual(s, t3)).council.annual[0]!.base.territories).toBe(1);
   });
 });
 
-describe("보상과 신임 (작업 지시서 T58)", () => {
-  /** 계절 과제를 이룬 판과 못 이룬 판. */
-  function seasonPair() {
-    const s = newGame(3, content);
-    s.council.season = { id: "foundUnit", base: {} };
-    const won = structuredClone(s);
-    won.log.push({ when: { ...s.clock }, kind: "found.unit", amount: 0 });
-    return { lost: endSeason(s, content), won: endSeason(won, content), s };
-  }
-
-  it("계절 과제를 이루면 경험 30, 공물 40, 신임 +3. 못 이뤄도 벌은 없다", () => {
-    const { lost, won, s } = seasonPair();
-    expect(won.lord.xp - lost.lord.xp).toBe(cc.season.xp);
-    expect(won.tribute - lost.tribute).toBe(cc.season.tribute);
-    expect(won.log.filter((l) => l.kind === "council.reward")).toHaveLength(1);
-    expect(won.council.trust).toBe(s.council.trust + 3);
-    expect(lost.council.trust).toBe(s.council.trust);
-    expect(won.council.last).toEqual([{ kind: "season", id: "foundUnit", done: true }]);
-    expect(lost.council.last).toEqual([{ kind: "season", id: "foundUnit", done: false }]);
-  });
-
+describe("보상 (작업 지시서 T58, T73)", () => {
   /** 겨울 끝에 treasury를 이룬(또는 못 이룬) 판. */
-  function winter(trust: number, tribute: number) {
+  function winter(tribute: number) {
     const s = newGame(3, content);
     s.clock.season = 3;
-    s.council.season = null;
-    s.council.trust = trust;
     s.council.annual = [{ id: "treasury", base: {} }];
     s.tribute = tribute;
     return { s, next: endSeason(s, content) };
   }
 
-  it("연간 과제를 이루면 경험 200, 특전 하나, 신임 +10. 못 이루면 신임 −10", () => {
-    const won = winter(50, 5000);
+  it("연간 과제를 이루면 경험과 특전 하나, 새 봄에 새 과제 셋이 나온다", () => {
+    const won = winter(5000);
     const control = structuredClone(won.s);
     control.council.annual = [];
-    expect(won.next.lord.xp - endSeason(control, content).lord.xp).toBe(cc.annual.xp);
-    expect(won.next.council.trust).toBe(60);
+    const plain = endSeason(control, content);
+    expect(won.next.lord.xp - plain.lord.xp).toBe(cc.annual.xp);
+    expect(won.next.tribute).toBe(plain.tribute);
     expect(won.next.council.perks).toHaveLength(1);
     expect(cc.perks).toContain(won.next.council.perks[0]);
-    // 새 봄: 고른 과제는 비고 새 과제 셋이 나온다.
+    expect(won.next.council.last).toEqual([{ id: "treasury", done: true }]);
     expect(won.next.clock.season).toBe(0);
     expect(won.next.council.annual).toEqual([]);
     expect(won.next.council.offer).toHaveLength(3);
-    const lost = winter(50, 0);
-    expect(lost.next.council.trust).toBe(40);
+  });
+
+  it("못 이뤄도 벌이 없다: 과제를 고르지 않은 판과 경험, 공물, 특전이 같다", () => {
+    const lost = winter(0);
+    const control = structuredClone(lost.s);
+    control.council.annual = [];
+    const plain = endSeason(control, content);
+    expect(lost.next.council.last).toEqual([{ id: "treasury", done: false }]);
+    expect({ ...lost.next, council: plain.council }).toEqual(plain);
     expect(lost.next.council.perks).toEqual([]);
-    // 신임은 0~100에 머문다.
-    expect(winter(5, 0).next.council.trust).toBe(0);
-    expect(winter(95, 5000).next.council.trust).toBe(100);
   });
 
-  it("신임 30 경계: 29면 감찰관이 수입의 10%를 걷고 특전이 막힌다. 30이면 없다", () => {
+  it("연간 과제는 봄에만 새로 나오고 다른 계절에는 그대로다", () => {
     const s = newGame(3, content);
-    s.council.trust = 29;
-    expect(inspectorActive(s, content)).toBe(true);
-    const f = seasonForecast(s, content);
-    const income = f.lines
-      .filter((l) => l.kind === "income.home" || l.kind === "income.territory")
-      .reduce((a, l) => a + l.amount, 0);
-    const cut = -Math.floor(income * cc.inspectorCut);
-    expect(cut).toBeLessThan(0);
-    expect(f.lines.find((l) => l.kind === "council.inspector")!.amount).toBe(cut);
-    const next = endSeason(s, content);
-    expect(next.log.find((l) => l.kind === "council.inspector")!.amount).toBe(cut);
-
-    const ok30 = structuredClone(s);
-    ok30.council.trust = 30;
-    expect(inspectorActive(ok30, content)).toBe(false);
-    expect(endSeason(ok30, content).log.some((l) => l.kind === "council.inspector")).toBe(false);
-
-    // 특전: 29에서는 설계도가 듣지 않고, 연간 과제를 이뤄도 받지 못한다.
-    s.council.perks = ["blueprint"];
-    ok30.council.perks = ["blueprint"];
-    const plain = buildCost(newGame(3, content), "training", content);
-    expect(buildCost(s, "training", content)).toBe(plain);
-    expect(buildCost(ok30, "training", content)).toBe(Math.floor(plain * 0.7));
-    expect(winter(15, 5000).next.council.perks).toEqual([]);
-    // 이뤄서 30에 닿으면 받는다(신임을 먼저 올린다).
-    expect(winter(20, 5000).next.council.perks).toHaveLength(1);
-  });
-
-  it("신임 80 경계: 79면 연간 과제 하나, 80이면 둘", () => {
-    const s = newGame(3, content);
-    const [t1, t2] = s.council.offer as [AnnualTaskId, AnnualTaskId];
-    s.council.trust = 79;
-    expect(annualPicks(s, content)).toBe(1);
-    expect(chooseAnnual(must(chooseAnnual(s, t1, content)), t2, content)).toEqual({
-      ok: false,
-      error: "councilChoiceDone",
-    });
-    s.council.trust = 80;
-    expect(annualPicks(s, content)).toBe(2);
-    const two = must(chooseAnnual(must(chooseAnnual(s, t1, content)), t2, content));
-    expect(two.council.annual.map((a) => a.id)).toEqual([t1, t2]);
+    const summer = endSeason(s, content);
+    expect(summer.council.offer).toEqual(s.council.offer);
+    expect(summer.council.last).toEqual([]);
   });
 });
 
@@ -496,7 +312,7 @@ describe("특전 (작업 지시서 T58)", () => {
   it("세이브에 남는다", () => {
     const s = newGame(3, content);
     s.council.perks = ["blueprint"];
-    s.council.marks = [{ mark: "fieldWin", when: { ...s.clock } }];
+    s.council.marks = [{ mark: "middleWin", when: { ...s.clock } }];
     s.council.annual = [{ id: "lowThreat", base: { territories: 0 }, failed: true }];
     expect(must(parseSave(serializeGame(s), content)).council).toEqual(s.council);
   });
@@ -520,48 +336,20 @@ describe("전투 표시 (작업 지시서 T58)", () => {
   }
   const marks = (s: GameState) => s.council.marks.map((m) => m.mark).sort();
 
-  it("야전 승리, 패주 없으면 cleanWin, 중견국이면 middleWin. 지면 없다", () => {
-    const { s, cells } = atBattle();
-    expect(marks(must(resolveExpeditionBattle(s, fake("a"), content)))).toEqual([
-      "cleanWin",
-      "fieldWin",
-    ]);
-    expect(
-      marks(must(resolveExpeditionBattle(s, fake("a", { a: [cells[0]!], b: [] }), content))),
-    ).toEqual(["fieldWin"]);
-    expect(marks(must(resolveExpeditionBattle(s, fake("b"), content)))).toEqual([]);
+  it("중견국 야전 승리만 middleWin. 약소국이거나 지면 없다", () => {
+    const { s } = atBattle();
+    expect(marks(must(resolveExpeditionBattle(s, fake("a"), content)))).toEqual([]);
     const middle = structuredClone(s);
     middle.expeditions[0]!.targetId = "harmat";
-    expect(marks(must(resolveExpeditionBattle(middle, fake("a"), content)))).toContain("middleWin");
-  });
-
-  it("던전 클리어와 보급로 끊기가 그 계절 과제로 판정된다", () => {
-    let s = atRank(newGame(4, content), "fiend", content);
-    vassal(s, "bern", 0);
-    const cells = Object.values(s.player.formation.cells) as string[];
-    s = must(
-      declareExpedition(
-        s,
-        { kind: "dungeon", id: "saelSeaRoad" },
-        cells,
-        s.player.formation.reserves,
-        content,
-      ),
-    );
-    for (let i = 0; i < 20 && s.expeditions[0]!.phase !== "battle"; i += 1) {
-      s = must(advanceWeek(s, "continue", content));
-    }
-    s = must(resolveExpeditionBattle(s, fake("a"), content));
-    expect(marks(s)).toEqual(["cleanWin", "dungeonClear"]);
-    expect(seasonTaskDone("dungeonClear", {}, s, s, content)).toBe(true);
-    expect(seasonTaskDone("cutSupply", {}, s, s, content)).toBe(true);
+    expect(marks(must(resolveExpeditionBattle(middle, fake("a"), content)))).toEqual(["middleWin"]);
+    expect(marks(must(resolveExpeditionBattle(middle, fake("b"), content)))).toEqual([]);
   });
 });
 
 describe("세이브 10 → 11 (작업 지시서 T58)", () => {
   it("평의회 시작값을 넣고, 두 번 적용해도 같다", () => {
     const raw = { saveVersion: 10 };
-    const once = migrateV10toV11(raw, content);
+    const once = migrateV10toV11(raw);
     expect(raw).toEqual({ saveVersion: 10 });
     expect(once.council).toEqual({
       trust: 50,
@@ -572,6 +360,75 @@ describe("세이브 10 → 11 (작업 지시서 T58)", () => {
       marks: [],
       last: [],
     });
-    expect(migrateV10toV11(once, content)).toEqual(once);
+    expect(migrateV10toV11(once)).toEqual(once);
+  });
+});
+
+describe("세이브 16 → 17: 계절 과제와 신임을 없앤다 (T73)", () => {
+  /** 세이브 16의 평의회를 가진 판. 신임 80으로 연간 과제 둘을 골랐다. */
+  function old(): Record<string, unknown> {
+    const s = newGame(3, content);
+    const when = { ...s.clock };
+    return {
+      ...JSON.parse(serializeGame(s)),
+      saveVersion: 16,
+      council: {
+        trust: 85,
+        season: { id: "cohesion60", base: { below60: ["p-u1"], unrest: { bern: 30 } } },
+        offer: ["treasury", "marriage", "fullSlots"],
+        annual: [
+          { id: "treasury", base: { territories: 1, unrest: {}, below60: [] } },
+          { id: "fullSlots", base: {}, failed: true },
+        ],
+        perks: ["blueprint"],
+        marks: [
+          { mark: "fieldWin", when },
+          { mark: "middleWin", when },
+          { mark: "cleanWin", when },
+        ],
+        last: [
+          { kind: "season", id: "foundUnit", done: true },
+          { kind: "annual", id: "marriage", done: false },
+        ],
+      },
+    };
+  }
+
+  it("연간 과제 둘과 특전은 남고, 계절 과제·신임·그 표시는 사라진다", () => {
+    const raw = old();
+    const text = JSON.stringify(raw);
+    const s = must(parseSave(text, content));
+    expect(s.council).toEqual({
+      offer: ["treasury", "marriage", "fullSlots"],
+      annual: [
+        { id: "treasury", base: { territories: 1 } },
+        { id: "fullSlots", base: {}, failed: true },
+      ],
+      perks: ["blueprint"],
+      marks: [{ mark: "middleWin", when: s.clock }],
+      last: [{ id: "marriage", done: false }],
+    });
+    const once = migrateV16toV17(raw);
+    expect(JSON.stringify(raw)).toBe(text);
+    expect(migrateV16toV17(once)).toEqual(once);
+  });
+
+  it("낮은 신임으로 저장한 판도 불러온 뒤에는 수입을 떼이지 않고 특전을 쓴다", () => {
+    const raw = old();
+    (raw.council as Record<string, unknown>).trust = 10;
+    const s = must(parseSave(JSON.stringify(raw), content));
+    const plain = buildCost(newGame(3, content), "training", content);
+    expect(buildCost(s, "training", content)).toBe(Math.floor(plain * (1 - cc.blueprintDiscount)));
+    expect(endSeason(s, content).log.some((l) => l.kind.startsWith("council"))).toBe(false);
+  });
+
+  it("골라 둔 과제 둘은 겨울 끝에 모두 판정한다", () => {
+    const s = must(parseSave(JSON.stringify(old()), content));
+    s.clock.season = 3;
+    s.tribute = 5000;
+    expect(endSeason(s, content).council.last).toEqual([
+      { id: "treasury", done: true },
+      { id: "fullSlots", done: false },
+    ]);
   });
 });
