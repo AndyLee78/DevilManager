@@ -127,6 +127,16 @@ const endReason = z.enum([
   "defenderTie",
 ]);
 
+const intelReport = z.object({
+  kingdomId: z.string(),
+  level: intelLevel,
+  takenAt: clock,
+  takenLevel: intelLevel,
+  detected: z.boolean(),
+  snapshot: reportBase,
+  sighting: z.literal(true).optional(),
+});
+
 const gameStateSchema = z.object({
   saveVersion: z.literal(CURRENT_SAVE_VERSION),
   seed: z.number(),
@@ -164,17 +174,9 @@ const gameStateSchema = z.object({
     }),
   ),
   dungeons: z.record(z.string(), z.object({ id: z.string(), lastRewardAt: clock.nullable() })),
-  intel: z.record(
-    z.string(),
-    z.object({
-      kingdomId: z.string(),
-      level: intelLevel,
-      takenAt: clock,
-      takenLevel: intelLevel,
-      detected: z.boolean(),
-      snapshot: reportBase,
-    }),
-  ),
+  intel: z.record(z.string(), intelReport),
+  // T64: 왕국마다 바로 앞 리포트 한 장.
+  prevIntel: z.record(z.string(), intelReport),
   pendingScouts: z.array(
     z.object({
       kingdomId: z.string(),

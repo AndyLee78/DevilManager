@@ -269,6 +269,13 @@ function takenLevelFor(state: GameState, kingdomId: string, mode: ScoutMode, con
   return Math.min(cur + i.scout.levelGain, i.scout.maxLevel) as IntelLevel;
 }
 
+/** 새로 찍은 리포트를 넣고, 있던 것은 지난 리포트로 남긴다(T64). state를 직접 바꾼다. */
+function recordReport(state: GameState, report: IntelReport): void {
+  const old = state.intel[report.kingdomId];
+  if (old !== undefined) state.prevIntel[report.kingdomId] = old;
+  state.intel[report.kingdomId] = report;
+}
+
 /** 사진을 찍는다. 발각이면 왕국이 즉시 편성을 다시 짜고 표시 등급은 2를 넘지 않는다. */
 function takeSnapshot(
   state: GameState,
@@ -287,7 +294,7 @@ function takeSnapshot(
     detected,
     snapshot: projectReport(kingdom, takenLevel, content, rng),
   };
-  state.intel[kingdomId] = report;
+  recordReport(state, report);
   if (detected) {
     state.kingdoms[kingdomId] = onDetected(
       kingdom,
@@ -385,7 +392,7 @@ export function fieldSighting(
   if (kingdom === undefined) return;
   const ids = new Set(seen);
   const view = { ...kingdom, units: kingdom.units.filter((u) => ids.has(u.id)) };
-  state.intel[kingdomId] = {
+  recordReport(state, {
     kingdomId,
     level: FIELD_SIGHTING_LEVEL,
     takenAt: { ...state.clock },
@@ -397,5 +404,6 @@ export function fieldSighting(
       content,
       createRng(state.rngState).fork(`sighting:${kingdomId}`),
     ),
-  };
+    sighting: true,
+  });
 }

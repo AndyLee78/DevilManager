@@ -143,6 +143,8 @@ function runStep(
       };
       if (choice === "ruin") {
         // 영지가 되므로 내부 등급 4로 고정한다(기획서 18장 표 「정보」).
+        // 내 영지는 늘 보이므로 지난 리포트와 견줄 것이 없다(T64).
+        delete state.prevIntel[kingdomId];
         state.intel[kingdomId] = {
           kingdomId,
           level: 4,

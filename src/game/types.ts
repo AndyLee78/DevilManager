@@ -276,6 +276,8 @@ export interface IntelReport {
   takenLevel: IntelLevel;
   detected: boolean;
   snapshot: ReportView;
+  /** 야전에서 본 부대만 담은 기록이다(T31 fieldSighting). 왕국 전체의 목록이 아니다. */
+  sighting?: true;
 }
 
 export interface PendingScout {
@@ -509,7 +511,7 @@ export type CouncilPerk = "blueprint" | "rareListing";
 export type CouncilMark = "fieldWin" | "dungeonClear" | "cleanWin" | "middleWin";
 
 export interface GameState {
-  saveVersion: 13;
+  saveVersion: 14;
   seed: number;
   rngState: number[];
   clock: Clock;
@@ -519,6 +521,8 @@ export interface GameState {
   kingdoms: Record<string, KingdomState>;
   dungeons: Record<string, DungeonState>;
   intel: Record<string, IntelReport>;
+  /** 왕국마다 바로 앞에 찍은 리포트 한 장(T64). 새로 찍을 때만 밀려 들어온다. */
+  prevIntel: Record<string, IntelReport>;
   pendingScouts: PendingScout[];
   news: NewsItem[];
   /**

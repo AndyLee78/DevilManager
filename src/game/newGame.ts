@@ -104,7 +104,7 @@ export function newGame(
   }
 
   const state: GameState = {
-    saveVersion: 13,
+    saveVersion: 14,
     seed,
     rngState: rng.getState(),
     clock: { year: start.year, season: 0, week: 0 },
@@ -119,6 +119,7 @@ export function newGame(
     kingdoms,
     dungeons,
     intel: {},
+    prevIntel: {},
     pendingScouts: [],
     news: [],
     expeditions: [],
