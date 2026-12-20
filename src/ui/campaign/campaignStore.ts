@@ -95,7 +95,7 @@ export type CampaignScreen =
   | "market"
   /** 참모(5단계 T59): 자리 넷, 위임, 효율, 예외 보고. */
   | "staff"
-  /** 마계 평의회(5단계 T59): 과제, 신임, 감찰관, 특전. */
+  /** 마계 평의회(5단계 T59): 연간 과제, 특전. */
   | "council"
   /** 탈환 프롤로그 장면(4단계 T49): 도입 두 장, 또는 승리와 볼모 공주. */
   | "prologue"
@@ -427,7 +427,7 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
     extendMercenary: (id) => apply((g) => extendMercenary(g, id)),
     appointStaff: (role, generalId) => apply((g) => appointStaff(g, role, generalId)),
     setDelegate: (role, on) => apply((g) => setDelegate(g, role, on)),
-    chooseAnnual: (id) => apply((g) => chooseAnnual(g, id, content)),
+    chooseAnnual: (id) => apply((g) => chooseAnnual(g, id)),
     resolveBattle: (result) => {
       const pending = get().game;
       if (pending !== null && prologuePending(pending)) {

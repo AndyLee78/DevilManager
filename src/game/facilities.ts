@@ -76,7 +76,7 @@ export function foundCost(state: GameState, content: Content): number {
 export function buildCost(state: GameState, kind: ConstructionKind, content: Content): number {
   const base = baseBuildCost(state, kind, content);
   // 평의회 특전 시설 설계도(T58): 다음 건설 한 번 −blueprintDiscount(내림).
-  if (!perkReady(state, "blueprint", content)) return base;
+  if (!perkReady(state, "blueprint")) return base;
   return Math.floor(base * (1 - content.campaign.council.blueprintDiscount));
 }
 
@@ -142,7 +142,7 @@ export function startConstruction(
   const cost = buildCost(state, kind, content);
   state.tribute -= cost;
   state.log.push({ when: { ...state.clock }, kind: "build.facility", amount: -cost });
-  if (perkReady(state, "blueprint", content)) consumePerk(state, "blueprint");
+  if (perkReady(state, "blueprint")) consumePerk(state, "blueprint");
   state.construction = {
     kind,
     doneAt: addSeasons(state.clock, content.campaign.facilities.buildSeasons),

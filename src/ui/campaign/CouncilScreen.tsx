@@ -1,24 +1,19 @@
-import type { AnnualTaskId, SeasonTaskId } from "@content/schema";
+import type { AnnualTaskId } from "@content/schema";
 import { t } from "@content/text";
-import { annualPicks, inspectorActive, inspectorCut } from "@game/council";
+import { ANNUAL_PICKS } from "@game/council";
 import type { GameState } from "@game/types";
-import { Bar, Win } from "@ui/theme/Win";
+import { Win } from "@ui/theme/Win";
 import { campaignContent, useCampaignStore } from "./campaignStore";
-import { signed } from "./format";
 
 /**
  * 마계 평의회(5단계 T59). 기획서 5.3절, 데이터 명세 11.9절.
- * 계절 과제, 연간 과제 고르기(봄), 신임과 감찰관, 특전, 지난 계절 판정.
+ * 연간 과제 고르기(봄), 특전, 지난 겨울의 판정.
  */
 
 /** 과제 문장의 인자. 수치는 데이터에서 읽는다. */
 function taskParams(): Record<string, string | number> {
   const g = campaignContent().campaign.council.goals;
   return {
-    scout3: g.scout3,
-    cohesion: g.cohesion60,
-    calm: g.calmVassal,
-    two: g.scoutTwo,
     vet: g.veteranCohesion,
     vets: g.veterans,
     threat: g.lowThreat,
@@ -27,58 +22,8 @@ function taskParams(): Record<string, string | number> {
   };
 }
 
-function seasonTaskText(id: SeasonTaskId): string {
-  return t(`council.season.${id}`, taskParams());
-}
-
 function annualTaskText(id: AnnualTaskId): string {
   return t(`council.annual.${id}`, taskParams());
-}
-
-function Trust({ game }: { game: GameState }) {
-  const content = campaignContent();
-  const tr = content.campaign.council.trust;
-  const trust = game.council.trust;
-  const inspector = inspectorActive(game, content);
-  return (
-    <Win
-      title={t("ui.council.trust")}
-      sub={`${Math.round(trust)} / ${tr.max}`}
-      className="council-trust"
-    >
-      <Bar ratio={trust / tr.max} />
-      <div className="small">
-        {inspector ? (
-          <span className="red">
-            {t("ui.council.inspector", {
-              pct: Math.round(content.campaign.council.inspectorCut * 100),
-              n: signed(inspectorCut(game, content)),
-            })}
-          </span>
-        ) : (
-          <span className="dim">{t("ui.council.noInspector", { n: tr.inspectorBelow })}</span>
-        )}
-      </div>
-      <div className="tiny dim">{t("ui.council.extraPick", { n: tr.extraPickAt })}</div>
-    </Win>
-  );
-}
-
-function SeasonTask({ game }: { game: GameState }) {
-  const s = campaignContent().campaign.council.season;
-  const task = game.council.season;
-  return (
-    <Win title={t("ui.council.season")} className="council-season">
-      {task === null ? (
-        <div className="small dim">{t("ui.council.noSeason")}</div>
-      ) : (
-        <div className="council-task">{seasonTaskText(task.id)}</div>
-      )}
-      <div className="tiny dim">
-        {t("ui.council.seasonReward", { xp: s.xp, tribute: s.tribute, trust: s.trust })}
-      </div>
-    </Win>
-  );
 }
 
 function AnnualTasks({ game }: { game: GameState }) {
@@ -87,9 +32,10 @@ function AnnualTasks({ game }: { game: GameState }) {
   const choose = useCampaignStore((s) => s.chooseAnnual);
   const co = game.council;
   const spring = game.clock.season === 0;
-  const picks = annualPicks(game, content);
+  // 세이브 16까지 신임 80으로 둘을 고른 해는 둘을 그대로 보인다.
+  const picks = Math.max(ANNUAL_PICKS, co.annual.length);
   const chosen = new Set(co.annual.map((x) => x.id));
-  const full = co.annual.length >= picks;
+  const full = co.annual.length >= ANNUAL_PICKS;
   return (
     <Win
       title={t("ui.council.annual")}
@@ -123,7 +69,7 @@ function AnnualTasks({ game }: { game: GameState }) {
       ))}
       <div className="tiny dim">
         {t(spring ? "ui.council.springNote" : "ui.council.notSpring")}{" "}
-        {t("ui.council.annualReward", { xp: a.xp, trust: a.trust, fail: signed(a.failTrust) })}
+        {t("ui.council.annualReward", { xp: a.xp })}
       </div>
     </Win>
   );
@@ -132,7 +78,6 @@ function AnnualTasks({ game }: { game: GameState }) {
 function Perks({ game }: { game: GameState }) {
   const content = campaignContent();
   const c = content.campaign.council;
-  const blocked = inspectorActive(game, content);
   return (
     <Win title={t("ui.council.perks")} className="council-perks">
       {game.council.perks.length === 0 && (
@@ -149,9 +94,6 @@ function Perks({ game }: { game: GameState }) {
           </span>
         </div>
       ))}
-      {blocked && game.council.perks.length > 0 && (
-        <div className="small red">{t("ui.council.perksBlocked")}</div>
-      )}
     </Win>
   );
 }
@@ -166,9 +108,7 @@ function LastResults({ game }: { game: GameState }) {
           <span className={r.done ? "pill ok" : "pill rumor"}>
             {t(r.done ? "ui.council.done" : "ui.council.notDone")}
           </span>{" "}
-          {r.kind === "season"
-            ? seasonTaskText(r.id as SeasonTaskId)
-            : annualTaskText(r.id as AnnualTaskId)}
+          {annualTaskText(r.id)}
         </div>
       ))}
     </Win>
@@ -178,8 +118,6 @@ function LastResults({ game }: { game: GameState }) {
 export function CouncilScreen({ game }: { game: GameState }) {
   return (
     <div className="council">
-      <Trust game={game} />
-      <SeasonTask game={game} />
       <AnnualTasks game={game} />
       <Perks game={game} />
       <LastResults game={game} />

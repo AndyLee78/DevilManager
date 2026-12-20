@@ -16,7 +16,7 @@ import {
   type ExpeditionTarget,
 } from "./expedition";
 import { assignGeneral } from "./barracks";
-import { councilTarget, NO_WORLD, worldDecide, type AutoWorldOptions } from "./autoWorld";
+import { NO_WORLD, worldDecide, type AutoWorldOptions } from "./autoWorld";
 import {
   familyAfterBattle,
   familyChange,
@@ -518,8 +518,7 @@ function decide(
     if (policy === "conquestVassal") next = fillSortie(next, content);
     next = trainArmy(next, content);
     next = scoutStale(next, content);
-    // 월드 방침(T60): 평의회 과제가 던전이면 그 던전을 친다.
-    const target = councilTarget(next, world, content) ?? conquestTarget(next, content);
+    const target = conquestTarget(next, content);
     return target === undefined ? next : declare(next, target, content);
   }
   if (policy === "blind" || policy === "grade2" || policy === "grade3") {

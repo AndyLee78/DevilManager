@@ -457,30 +457,8 @@
     "report": { "cohesionDrop": 10, "affinityDrop": 5, "unrest": 70 }
   },
   "council": {
-    "trust": { "start": 50, "max": 100, "inspectorBelow": 30, "extraPickAt": 80 },
-    "season": {
-      "xp": 40,
-      "tribute": 40,
-      "trust": 3,
-      "tasks": [
-        "scout3",
-        "dungeonClear",
-        "cohesion60",
-        "fieldWin",
-        "foundUnit",
-        "buyUnit",
-        "sellUnit",
-        "cutSupply",
-        "calmVassal",
-        "scoutTwo",
-        "cleanWin",
-        "trainAll"
-      ]
-    },
     "annual": {
       "xp": 300,
-      "trust": 10,
-      "failTrust": -10,
       "offer": 3,
       "pair": ["lowThreat", "newTerritory"],
       "tasks": [
@@ -495,15 +473,10 @@
         "treasury"
       ]
     },
-    "inspectorCut": 0.1,
     "perks": ["blueprint", "rareListing"],
     "blueprintDiscount": 0.3,
     "rareListingOverCap": 5,
     "goals": {
-      "cohesion60": 60,
-      "calmVassal": 10,
-      "scoutTwo": 2,
-      "scout3": 3,
       "veteranCohesion": 80,
       "veterans": 2,
       "lowThreat": 50,

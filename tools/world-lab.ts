@@ -104,11 +104,6 @@ interface Config {
   family: AutoFamily;
   /** 속국마다 주둔 부대 수를 상한(conquest.maxGarrison)까지 채운다. 없으면 자동 방침 기본. */
   fullGarrison?: boolean;
-  /**
-   * 평의회를 줄인 가정(C-4). seasonTasks: 계절 과제와 신임만 없다(연간 과제와 특전은 남는다). all: 평의회가 없다.
-   * 게임 규칙이 아니라 측정용이다. 과제를 비우고 신임을 시작값에 묶는다.
-   */
-  councilCut?: "seasonTasks" | "all";
   keep: boolean;
 }
 
@@ -149,22 +144,6 @@ const BASE: readonly Omit<Config, "keep">[] = [
     family: "courtship85",
     fullGarrison: true,
   },
-  {
-    key: "annual",
-    label: "병영·연간 과제만·구애85",
-    growth: "barracks",
-    council: "follow",
-    family: "courtship85",
-    councilCut: "seasonTasks",
-  },
-  {
-    key: "none",
-    label: "병영·평의회 없음·구애85",
-    growth: "barracks",
-    council: "ignore",
-    family: "courtship85",
-    councilCut: "all",
-  },
 ];
 
 const CONFIGS: readonly Config[] = [false, true].flatMap((keep) =>
@@ -192,8 +171,8 @@ interface Row {
   arch: number[];
   /** 등급 → 도달 시점(흐른 햇수). 못 닿은 판은 없다. */
   ranks: Record<string, number[]>;
-  /** 이룬 과제 수 합과 고른 연간 과제 수 합. */
-  council: { season: number; annual: number; annualTried: number };
+  /** 이룬 연간 과제 수 합과 고른 연간 과제 수 합. */
+  council: { annual: number; annualTried: number };
   ms: number;
 }
 
@@ -211,7 +190,7 @@ function emptyRow(): Row {
     grown: [],
     arch: [],
     ranks: {},
-    council: { season: 0, annual: 0, annualTried: 0 },
+    council: { annual: 0, annualTried: 0 },
     ms: 0,
   };
 }
@@ -232,7 +211,6 @@ function merge(a: Row, b: Row): Row {
   return {
     ranks,
     council: {
-      season: a.council.season + b.council.season,
       annual: a.council.annual + b.council.annual,
       annualTried: a.council.annualTried + b.council.annualTried,
     },
@@ -269,26 +247,7 @@ function noTarget(state: GameState, content: Content): boolean {
   });
 }
 
-/** councilCut의 과제를 비운다. 계절마다 새 과제가 뽑히므로 계절 첫머리마다 부른다. */
-function cutCouncil(state: GameState, cfg: Config): GameState {
-  if (cfg.councilCut === undefined) return state;
-  const next = structuredClone(state);
-  next.council.season = null;
-  if (cfg.councilCut === "all") next.council.offer = [];
-  return next;
-}
-
-/** councilCut이면 연간 과제가 신임을 움직이지 않는다(감찰관도, 신임 80의 추가 선택도 없다). */
-function cutTrust(cfg: Config, content: Content): Content {
-  if (cfg.councilCut === undefined) return content;
-  const next = structuredClone(content);
-  next.campaign.council.annual.trust = 0;
-  next.campaign.council.annual.failTrust = 0;
-  return next;
-}
-
-function runOne(row: Row, seed: number, years: number, cfg: Config, base: Content): void {
-  const content = cutTrust(cfg, base);
+function runOne(row: Row, seed: number, years: number, cfg: Config, content: Content): void {
   const fam = { family: cfg.family, education: "focus" } as const;
   const world = {
     growth: cfg.growth,
@@ -302,14 +261,13 @@ function runOne(row: Row, seed: number, years: number, cfg: Config, base: Conten
   const total = years * SEASONS_PER_YEAR;
   row.games += 1;
   for (let i = 0; i < total; i += 1) {
-    state = cutCouncil(state, cfg);
     if (noTarget(state, content)) row.noTargetSeasons += 1;
     const r = autoSeason(state, MILITARY, content, fam, world);
     state = r.state;
     row.seasons += 1;
     for (const l of state.council.last) {
-      if (l.kind === "annual") row.council.annualTried += 1;
-      if (l.done) row.council[l.kind] += 1;
+      row.council.annualTried += 1;
+      if (l.done) row.council.annual += 1;
     }
     if (state.lord.rank !== rank) {
       rank = state.lord.rank;
@@ -462,7 +420,7 @@ function report(o: Options, rows: Map<string, Row>, keep: boolean): Verdict {
 
   out.write("\n시장 대 병영: 출전 전력(출전 11개 평균 유효 능력)\n");
   out.write(`${"방침".padEnd(22)}${POWER_YEARS.map((y) => `${y}년`.padStart(8)).join("")}\n`);
-  for (const key of ["base", "market", "ignore", "annual", "none"]) {
+  for (const key of ["base", "market", "ignore"]) {
     out.write(
       `${label(key).padEnd(22)}${POWER_YEARS.map((y) => num(mean(row(key).power[y])).padStart(9)).join("")}\n`,
     );
@@ -489,7 +447,7 @@ function report(o: Options, rows: Map<string, Row>, keep: boolean): Verdict {
 
   out.write("\n평의회: 연차별 레벨(판 평균)\n");
   out.write(`${"방침".padEnd(22)}${REPORT_YEARS.map((y) => `${y}년`.padStart(7)).join("")}\n`);
-  for (const key of ["base", "ignore", "annual", "none"]) {
+  for (const key of ["base", "ignore"]) {
     out.write(
       `${label(key).padEnd(22)}${REPORT_YEARS.map((y) => num(mean(row(key).level[y])).padStart(8)).join("")}\n`,
     );
@@ -500,11 +458,11 @@ function report(o: Options, rows: Map<string, Row>, keep: boolean): Verdict {
   );
   out.write(`${COUNCIL_YEAR}년 차 레벨 차(따름 − 무시): ${num(councilGap)}\n`);
 
-  out.write("\n평의회: 판마다 이룬 과제(계절 · 연간 이룸/고름)\n");
+  out.write("\n평의회: 판마다 이룬 연간 과제 / 고른 과제\n");
   for (const key of keys) {
     const { games, council: c } = row(key);
     out.write(
-      `${label(key).padEnd(22)}${num(c.season / games).padStart(7)}${num(c.annual / games).padStart(8)} / ${num(c.annualTried / games)}\n`,
+      `${label(key).padEnd(22)}${num(c.annual / games).padStart(7)} / ${num(c.annualTried / games)}\n`,
     );
   }
   out.write("\n등급 도달 연차(중앙값, 괄호는 도달한 판)\n");

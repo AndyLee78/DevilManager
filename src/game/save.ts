@@ -3,7 +3,6 @@ import type { Content } from "@content/schema";
 import {
   ANNUAL_TASKS,
   cellIdSchema,
-  SEASON_TASKS,
   cultureIdSchema,
   rowSchema,
   statIdSchema,
@@ -58,8 +57,6 @@ const unit = z.object({
 const staffRole = z.enum(["drill", "steward", "spy", "governor"]);
 
 const councilBase = z.object({
-  below60: z.array(z.string()).optional(),
-  unrest: z.record(z.string(), z.number()).optional(),
   territories: z.number().int().optional(),
   vassals: z.array(z.string()).optional(),
   familyGenerals: z.array(z.string()).optional(),
@@ -412,8 +409,6 @@ const gameStateSchema = z.object({
   }),
   // 마계 평의회(T58).
   council: z.object({
-    trust: z.number().min(0),
-    season: z.object({ id: z.enum(SEASON_TASKS), base: councilBase }).nullable(),
     offer: z.array(z.enum(ANNUAL_TASKS)),
     annual: z.array(
       z.object({ id: z.enum(ANNUAL_TASKS), base: councilBase, failed: z.boolean().optional() }),
@@ -421,14 +416,13 @@ const gameStateSchema = z.object({
     perks: z.array(z.enum(["blueprint", "rareListing"])),
     marks: z.array(
       z.object({
-        mark: z.enum(["fieldWin", "dungeonClear", "cleanWin", "middleWin"]),
+        mark: z.enum(["middleWin"]),
         when: clock,
       }),
     ),
     last: z.array(
       z.object({
-        kind: z.enum(["season", "annual"]),
-        id: z.enum([...SEASON_TASKS, ...ANNUAL_TASKS]),
+        id: z.enum(ANNUAL_TASKS),
         done: z.boolean(),
       }),
     ),
