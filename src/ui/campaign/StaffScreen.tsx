@@ -5,6 +5,7 @@ import { Portrait } from "@ui/theme/Portrait";
 import { Win } from "@ui/theme/Win";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 import { placeName } from "./format";
+import { StaffAdvicePanel } from "./StaffAdvicePanel";
 
 /**
  * 참모(5단계 T59). 기획서 4.2절, 데이터 명세 11.8절.
@@ -132,6 +133,7 @@ export function StaffScreen({ game }: { game: GameState }) {
           <Seat key={role} game={game} role={role} />
         ))}
       </div>
+      <StaffAdvicePanel game={game} />
       <StaffReport game={game} />
     </div>
   );
