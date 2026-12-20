@@ -1,3 +1,4 @@
+import { chronicleBattle, chronicleFirstWins, syncChronicle } from "./chronicle";
 import type { Content, DungeonDef } from "@content/schema";
 import { startBattle } from "@engine/battle/simulate";
 import type {
@@ -921,6 +922,16 @@ export function resolveExpeditionBattle(
     if (def.kind === "remnant") suppressRemnant(next, exp.targetId);
   }
 
+  // 연대기(T70): 왕국과의 전투와 부대의 첫 승리. 던전 전투는 첫 승리만.
+  {
+    const sortie = new Set(exp.units);
+    if (exp.targetKind === "kingdom") {
+      const kind = siege ? (won ? "siegeWon" : "siegeLost") : won ? "fieldWon" : "fieldLost";
+      chronicleBattle(next, state, kind, exp.targetId, sortie);
+    }
+    if (won) chronicleFirstWins(next, sortie, exp.targetId);
+  }
+
   // 장군 사망(3단계 T29): 엔진이 굴린 diedRoll대로. 그 부대 연대 −30.
   applyGeneralDeaths(
     next,
@@ -942,6 +953,7 @@ export function resolveExpeditionBattle(
     );
     assignPortraits(next, content);
   }
+  syncChronicle(next);
 
   if (!siege) {
     const troopOf = new Map(next.player.units.map((u) => [u.id, u.troop]));

@@ -820,6 +820,7 @@ export const keepScreenIds = [
   "barracks",
   "roster",
   "family",
+  "chronicle",
   "market",
   "staff",
   "council",

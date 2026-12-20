@@ -1,3 +1,4 @@
+import { chronicle } from "./chronicle";
 import type { Content } from "@content/schema";
 import type { StatBlock, StatId } from "@engine/battle/types";
 import type { Rng } from "@engine/rng";
@@ -190,6 +191,9 @@ export function rollBirth(
   const now = state.clock;
   const child = bear(state, spouse, content, rng);
   state.children = [...(state.children ?? []), child];
+  chronicle(state, "born", {
+    people: [child, { id: spouse.id, name: spouse.profile.name }],
+  });
   return {
     child,
     news: {

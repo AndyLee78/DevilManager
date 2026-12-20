@@ -8,6 +8,11 @@ export function clockText(c: Clock): string {
   return t("ui.clock", { year: c.year, season: t(`season.${c.season}`), week: c.week + 1 });
 }
 
+/** 「2년 차 봄」. 주까지 적지 않는 연대기에 쓴다(T70). */
+export function seasonText(c: Clock): string {
+  return t("ui.chronicle.when", { year: c.year, season: t(`season.${c.season}`) });
+}
+
 /** 왕국·던전·본거지 이름. */
 export function placeName(id: string): string {
   const remnant = remnantKingdom(id);

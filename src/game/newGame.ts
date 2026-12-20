@@ -1,3 +1,4 @@
+import { emptyChronicle } from "./chronicle";
 import type { Content } from "@content/schema";
 import type { TroopId } from "@engine/battle/types";
 import { createRng } from "@engine/rng";
@@ -104,7 +105,7 @@ export function newGame(
   }
 
   const state: GameState = {
-    saveVersion: 15,
+    saveVersion: 16,
     seed,
     rngState: rng.getState(),
     clock: { year: start.year, season: 0, week: 0 },
@@ -125,6 +126,7 @@ export function newGame(
     expeditions: [],
     battleHistory: [],
     log: [],
+    chronicle: emptyChronicle(),
     awayWeeks: {},
     lord: { ...INITIAL_LORD, lineage, freeScout: bonus.freeFirstScout === true },
     construction: null,

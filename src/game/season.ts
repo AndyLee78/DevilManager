@@ -1,3 +1,4 @@
+import { syncChronicle } from "./chronicle";
 import type { Content } from "@content/schema";
 import type { StatId } from "@engine/battle/types";
 import { createRng } from "@engine/rng";
@@ -460,6 +461,9 @@ export function endSeason(state: GameState, content: Content): GameState {
   // 참모(5단계 T57): 지난 계절의 예외 보고를 모으고, 위임한 일을 새 계절 첫머리에 실행한다.
   next.staff.report = staffReport(state, next, content);
   runDelegation(next, content);
+
+  // 은퇴한 지휘관과 떠난 용병을 연대기의 재임에 맞춘다(T70).
+  syncChronicle(next);
 
   // 공물 내역은 최근 4계절분만 둔다(데이터 명세 8.4).
   const now = seasonIndex(next.clock);

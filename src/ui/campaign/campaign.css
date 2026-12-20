@@ -2030,3 +2030,48 @@
   border: 2px solid var(--edge-hi);
   background: var(--ink);
 }
+
+/* 연대기(T70). */
+.chronicle {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.chronicle summary,
+.barracks-detail summary {
+  cursor: pointer;
+}
+.chron-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.chron-filter .active {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+.chron-year {
+  margin: 10px 0 4px;
+  font-weight: normal;
+}
+.chron-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.chron-list li {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  padding: 3px 0;
+}
+.chron-season {
+  flex: none;
+  width: 4em;
+}
+.unit-history ol,
+.unit-history ul {
+  margin: 2px 0 6px;
+  padding-left: 20px;
+}

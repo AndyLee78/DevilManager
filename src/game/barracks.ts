@@ -1,3 +1,4 @@
+import { syncChronicle } from "./chronicle";
 import type { Content } from "@content/schema";
 import { fail, ok, type Result } from "./result";
 import { awayOnExpedition } from "./expeditionRoster";
@@ -72,6 +73,7 @@ export function assignGeneral(
       Math.max(0, u.cohesion + content.campaign.roster.assignGeneralCoh),
     );
   }
+  syncChronicle(next);
   return ok(next);
 }
 

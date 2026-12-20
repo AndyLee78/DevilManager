@@ -1,3 +1,4 @@
+import { chronicle } from "./chronicle";
 import type { Content } from "@content/schema";
 import type { Row, StatBlock, StatId } from "@engine/battle/types";
 import type { Rng } from "@engine/rng";
@@ -196,6 +197,7 @@ export function yearlyEducation(state: GameState, content: Content, rng: Rng): N
     state.player.generals.push(comingOfAge(child, content, now));
     gainXp(state, e.lordXp);
     news.push(personNews("comingOfAge", child, now));
+    chronicle(state, "grown", { people: [child] });
   }
   assignPortraits(state, content);
   return news;

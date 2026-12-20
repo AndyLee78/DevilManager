@@ -1,3 +1,4 @@
+import { chronicle } from "./chronicle";
 import type { Content } from "@content/schema";
 import { createRng, type Rng } from "@engine/rng";
 import { conquestExpedition, expeditionTag, pathWeeks, startReturn } from "./expedition";
@@ -200,6 +201,7 @@ export function conquer(
     observe?.(step, next);
   }
 
+  chronicle(next, choice === "ruin" ? "ruined" : "vassal", { place: kingdomId });
   const def = content.kingdoms.find((d) => d.id === kingdomId)!;
   gainXp(next, content.campaign.xp.conquest[def.size]);
   const exp = conquestExpedition(next)!;

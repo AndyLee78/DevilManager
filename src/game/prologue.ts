@@ -1,3 +1,4 @@
+import { chronicle, chronicleFirstWins } from "./chronicle";
 import type { Content } from "@content/schema";
 import { finishBattle, isFinished, startBattle, stepRound } from "@engine/battle/simulate";
 import type {
@@ -199,6 +200,8 @@ export function resolvePrologue(
   next.log.push({ when: { ...next.clock }, kind: "reward.dungeon", amount: reward });
   gainXp(next, content.campaign.xp.frontierDungeon);
   const princess = keepPrincess(next, content, createRng(next.rngState).fork("prologue:princess"));
+  chronicle(next, "reclaimed");
+  chronicleFirstWins(next, sortie);
   next.family.push(princess);
   assignPortraits(next, content);
   delete next.prologue;

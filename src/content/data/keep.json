@@ -28,7 +28,7 @@
       "id": "inner",
       "x": 62.8,
       "y": 65.8,
-      "screens": ["family"]
+      "screens": ["family", "chronicle"]
     },
     {
       "id": "market",
