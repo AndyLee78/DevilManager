@@ -8,6 +8,7 @@ import { Portrait } from "@ui/theme/Portrait";
 import { Win } from "@ui/theme/Win";
 import { campaignContent } from "./campaignStore";
 import { GrowthHistory } from "./GrowthHistory";
+import { CommandRecord, SuccessionPanel } from "./SuccessionPanel";
 
 /**
  * 장군 명부(3단계 T34): 나이, 8능력, 통솔, 적응 남은 주, 출신(가신/투항/각성/가문), 은퇴 목록.
@@ -108,6 +109,7 @@ export function RosterScreen({ game }: { game: GameState }) {
                   <td>
                     <Origin g={g} game={game} />
                     <Raised g={g} />
+                    <CommandRecord g={g} game={game} />
                   </td>
                   <td>{unitOf.get(g.id) ?? <span className="faint">—</span>}</td>
                 </tr>
@@ -116,6 +118,7 @@ export function RosterScreen({ game }: { game: GameState }) {
           </table>
         )}
       </Win>
+      <SuccessionPanel game={game} />
       <Win title={t("ui.roster.retired")} sub={String(retired.length)} className="roster-retired">
         {retired.length === 0 ? (
           <div className="small dim">{t("ui.roster.noRetired")}</div>
@@ -128,6 +131,7 @@ export function RosterScreen({ game }: { game: GameState }) {
                   {t("ui.roster.col.age")} {g.age} · <Origin g={g} game={game} />
                 </span>
                 <Raised g={g} />
+                <CommandRecord g={g} game={game} />
               </li>
             ))}
           </ul>

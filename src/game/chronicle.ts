@@ -23,7 +23,8 @@ export function emptyChronicle(): ChronicleState {
   return { events: [], names: [], tenures: [] };
 }
 
-const BATTLES: ReadonlySet<ChronicleKind> = new Set<ChronicleKind>([
+/** 왕국과의 전투. */
+export const BATTLE_KINDS: ReadonlySet<ChronicleKind> = new Set<ChronicleKind>([
   "fieldWon",
   "fieldLost",
   "siegeWon",
@@ -150,7 +151,8 @@ export function syncChronicle(state: GameState): void {
             : "moved";
     // 같은 주에 붙였다 뗀 것은 싸우지 않았으면 남기지 않는다.
     const fought = c.events.some(
-      (e) => BATTLES.has(e.kind) && sameClock(e.when, now) && e.units?.includes(x.unit) === true,
+      (e) =>
+        BATTLE_KINDS.has(e.kind) && sameClock(e.when, now) && e.units?.includes(x.unit) === true,
     );
     return !sameClock(x.from, now) || x.end !== "moved" || fought;
   });
@@ -184,9 +186,17 @@ export function chronicleName(c: ChronicleState, no: number): string {
   return c.names.find((n) => n.no === no)?.name ?? "";
 }
 
-/** 지금 부대의 연대기 번호. 아직 아무 일도 없었으면 undefined. */
+/** 지금 부대나 사람의 연대기 번호. 아직 아무 일도 없었으면 undefined. */
+export function chronicleNo(
+  c: ChronicleState,
+  kind: ChronicleName["kind"],
+  who: Named,
+): number | undefined {
+  return findName(c, kind, who)?.no;
+}
+
 export function chronicleUnitNo(c: ChronicleState, unit: Named): number | undefined {
-  return findName(c, "unit", unit)?.no;
+  return chronicleNo(c, "unit", unit);
 }
 
 /** 부대 역사: 첫 승리, 역대 지휘관, 왕국과의 전투. 차례는 일어난 차례다. */
@@ -202,7 +212,7 @@ export function unitHistory(c: ChronicleState, no: number): UnitHistory {
   return {
     ...(firstWin === undefined ? {} : { firstWin }),
     commanders: c.tenures.filter((x) => x.unit === no),
-    battles: own.filter((e) => BATTLES.has(e.kind)),
+    battles: own.filter((e) => BATTLE_KINDS.has(e.kind)),
   };
 }
 
