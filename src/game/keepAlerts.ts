@@ -2,10 +2,10 @@ import type { Content } from "@content/schema";
 import { annualPicks } from "./council";
 import { coupleTimeReady } from "./coupleTime";
 import { eduSlots, inSchoolAge } from "./education";
-import { awayOnExpedition, openExpeditions } from "./expeditionRoster";
+import { openExpeditions } from "./expeditionRoster";
 import { marriageBlock } from "./marriage";
-import { drillLimit } from "./season";
 import type { GameState } from "./types";
+import { unitNeeds } from "./unitNeeds";
 
 /**
  * 거점 장소의 할 일(6단계 K3). 화면은 이것만 읽고 표지 옆에 홍색 표시를 단다.
@@ -64,16 +64,10 @@ export function keepAlerts(state: GameState, content: Content): KeepAlert[] {
   );
 
   // 병영(병영·명부)
-  const units = state.player.units;
-  const sortie = new Set(Object.values(state.player.formation.cells));
-  const assigned = new Set(units.flatMap((u) => (u.generalId === undefined ? [] : [u.generalId])));
-  const freeGenerals = state.player.generals.filter((g) => !g.retired && !assigned.has(g.id));
-  const noGeneral = units.filter((u) => sortie.has(u.id) && u.generalId === undefined).length;
+  const needs = unitNeeds(state, content);
   // 맡길 수 있는 만큼만 센다(장군이 둘이면 빈 부대가 열이어도 2).
-  add("barracks", "noGeneral", Math.min(noGeneral, freeGenerals.length));
-  const drilling = units.filter((u) => u.drill !== null).length;
-  const idle = units.filter((u) => u.drill === null && !awayOnExpedition(state, u.id)).length;
-  add("barracks", "idleDrill", Math.min(idle, Math.max(0, drillLimit(state, content) - drilling)));
+  add("barracks", "noGeneral", Math.min(needs.noGeneral.size, needs.freeGenerals));
+  add("barracks", "idleDrill", Math.min(needs.idleDrill.size, needs.freeDrills));
 
   // 내궁(가문)
   add(
