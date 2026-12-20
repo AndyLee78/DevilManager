@@ -63,6 +63,7 @@ import type {
 import { setPortraitFiles } from "@render/art/portrait";
 import { useBattleStore } from "@ui/battle/battleStore";
 import { portraitUrl } from "@ui/theme/portraitUrl";
+import type { KeptFormation } from "./deployPanel";
 import { useSaveStore } from "@ui/save/saveStore";
 
 /**
@@ -153,6 +154,9 @@ interface CampaignStore {
   setVassalTax: (kingdomId: string, rate: number) => boolean;
   setDrill: (unitId: string, policy: DrillPolicy | null) => void;
   assignGeneral: (unitId: string, generalId: string | null) => void;
+  /** 보관한 편성(T63). 실행 중에만 있고 세이브에 넣지 않는다. 다른 판을 열면 지운다. */
+  keptFormation: KeptFormation | null;
+  keepFormation: (kept: KeptFormation) => void;
   /** 배치를 확정하고 야전을 연다. 전투 화면으로 간다. */
   fight: (cells: Partial<Record<CellId, string>>, reserves: string[]) => boolean;
   /** 끝난 전투의 결과를 반영하고 원정 화면(회군)으로 돌아간다. */
@@ -245,6 +249,7 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
       // 새 게임은 본거지 탈환으로 시작한다(T49): 도입 장면 → 탈환전 배치.
       set({
         game: newGame(seed, content, lineage),
+        keptFormation: null,
         screen: "prologue",
         prologueScene: "intro",
         selected: null,
@@ -254,7 +259,7 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
       });
     },
     replaceGame: (game) => {
-      set({ game, error: null, rankUp: null });
+      set({ game, keptFormation: null, error: null, rankUp: null });
     },
     continueAuto: async () => {
       const loaded = await useSaveStore.getState().load(AUTO_SLOT, content);
@@ -268,6 +273,7 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
       }
       set({
         game: loaded.state,
+        keptFormation: null,
         // 탈환전 전에 저장된 판은 탈환전 배치로 돌아간다(T49).
         screen: prologuePending(loaded.state) ? "deploy" : "keep",
         selected: null,
@@ -311,6 +317,10 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
       apply((g) => advanceWeek(g, choice, content, targetId));
     },
     trip: null,
+    keptFormation: null,
+    keepFormation: (kept) => {
+      set({ keptFormation: kept });
+    },
     advanceToDecision: () => {
       const game = get().game;
       if (game === null) return;
