@@ -1,5 +1,8 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { loadContent } from "@content/load";
+import { t } from "@content/text";
 import type { BattleResult, Side } from "@engine/battle/types";
 import { createRng } from "@engine/rng";
 import { autoRun } from "@game/autoplay";
@@ -12,6 +15,7 @@ import {
   generalFate,
   type ConquestStep,
 } from "@game/conquest";
+import { conquestOutlook } from "@game/conquestOutlook";
 import { advanceWeek, declareExpedition, resolveExpeditionBattle } from "@game/expedition";
 import { mapView, seasonForecast } from "@game/forecast";
 import { sendScout } from "@game/intel";
@@ -22,6 +26,7 @@ import { parseSave, serializeGame } from "@game/save";
 import { endSeason } from "@game/season";
 import { isAdjacent, territoryIncome } from "@game/territory";
 import type { GameState } from "@game/types";
+import { ConquestCards } from "@ui/campaign/ConquestCards";
 
 /** 3단계 T32: 점령 처리. 기획서 18.1절. */
 
@@ -427,5 +432,68 @@ describe("점령 선택의 계절 순수입 예상 (작업 지시서 T34)", () =
     });
     expect(conquestNetIncome(base, "vassal", content)).toBeUndefined();
     expect(conquestNetIncome(base, "ruin", content)).toBeDefined();
+  });
+});
+
+/** T66(개선 기획서 I-06): 장기 결과의 안내가 실제 처리와 같다. */
+describe("점령 선택의 장기 결과", () => {
+  it("속국을 주둔 없이 두면 안내한 계절 안에 불만이 문턱에 닿는다", () => {
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const base = atConquest(seed);
+      const r = conquestOutlook(base, TARGET, "vassal", content).revolt!;
+      let s = must(conquer(base, "vassal", content));
+      expect(s.territories[TARGET]!.unrest).toBe(r.start);
+      while (s.expeditions.some((e) => e.phase !== "done")) {
+        s = must(advanceWeek(s, "continue", content));
+      }
+      let seasons = 0;
+      while ((s.territories[TARGET]?.unrest ?? 100) < r.threshold) {
+        s = endSeason(s, content);
+        seasons += 1;
+      }
+      expect(seasons).toBeGreaterThanOrEqual(r.soonest);
+      expect(seasons).toBeLessThanOrEqual(r.latest);
+    }
+  });
+
+  it("멸망하면 왕족 명부가 비고 해가 지나도 태어나지 않는다. 속국은 이어진다", () => {
+    const base = atConquest();
+    const alive = base.kingdoms[TARGET]!.royals.length;
+    expect(alive).toBeGreaterThan(0);
+    expect(must(conquer(base, "vassal", content)).kingdoms[TARGET]!.royals).toHaveLength(alive);
+    let s = must(conquer(base, "ruin", content));
+    for (let i = 0; i < 80; i += 1) s = endSeason(s, content);
+    expect(s.kingdoms[TARGET]!.royals).toEqual([]);
+  });
+
+  it("리포트에 적힌 왕족 수만 보이고, 숨은 명부와 연대가 달라도 안내가 같다", () => {
+    const base = atConquest();
+    const snap = base.intel[TARGET]!.snapshot;
+    const before = (["ruin", "vassal"] as const).map((x) =>
+      conquestOutlook(base, TARGET, x, content),
+    );
+    if (snap.level < 2 || !("adultPrincesses" in snap)) throw new Error("level 2 report expected");
+    expect(before[0]!.royals.seen).toEqual({
+      adults: snap.adultPrincesses.length,
+      minors: snap.minorRoyals.length,
+    });
+    const other = structuredClone(base);
+    other.kingdoms[TARGET]!.royals = [];
+    for (const u of other.kingdoms[TARGET]!.units) u.cohesion = 99;
+    expect(
+      (["ruin", "vassal"] as const).map((x) => conquestOutlook(other, TARGET, x, content)),
+    ).toEqual(before);
+    delete other.intel[TARGET];
+    expect(conquestOutlook(other, TARGET, "ruin", content).royals.seen).toBeUndefined();
+  });
+
+  it("카드 두 장에 왕족과 장기 위험이 나란히 있다", () => {
+    const base = atConquest();
+    const html = renderToStaticMarkup(
+      createElement(ConquestCards, { exp: base.expeditions[0]!, game: base }),
+    );
+    expect(html.split(t("ui.conquest.long")).length - 1).toBeGreaterThanOrEqual(2);
+    expect(html).toContain(t("ui.conquest.royals.ruin"));
+    expect(html).toContain(t("ui.conquest.long.lost"));
   });
 });
