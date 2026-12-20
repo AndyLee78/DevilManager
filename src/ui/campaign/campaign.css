@@ -2075,3 +2075,33 @@
   margin: 2px 0 6px;
   padding-left: 20px;
 }
+
+/* 계승(T69). */
+.succession-list {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+}
+.succession-list > li {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--edge-lo);
+}
+.command-record {
+  margin: 2px 0 6px;
+  padding-left: 18px;
+}
+.command-record ul {
+  margin: 0;
+  padding-left: 16px;
+}
+/* 은퇴 목록은 한 줄 배치라, 펼치는 기록은 아래 줄을 통째로 쓴다. */
+.roster-retired-list li {
+  flex-wrap: wrap;
+}
+.roster-retired-list li > details {
+  flex-basis: 100%;
+}
+.roster-retired-list .command-record li {
+  display: list-item;
+  opacity: 1;
+}
