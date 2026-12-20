@@ -12,6 +12,7 @@ import { inspectorCut, judgeCouncil, openCouncilSeason } from "./council";
 import { addNews, generateNews } from "./news";
 import { borderBattles, kingdomMarket } from "./world";
 import { runDelegation, staffReport } from "./staff";
+import { historyStories } from "./story";
 import { delegationMult } from "./staffCore";
 import { assignPortraits } from "./portraits";
 import { yearlyRoyals } from "./royals";
@@ -464,6 +465,8 @@ export function endSeason(state: GameState, content: Content): GameState {
 
   // 은퇴한 지휘관과 떠난 용병을 연대기의 재임에 맞춘다(T70).
   syncChronicle(next);
+  // 막 맞춘 이력에서 나오는 사건(T71). 이야기만 있고 rng를 쓰지 않는다.
+  addNews(next, historyStories(next, content), next.clock);
 
   // 공물 내역은 최근 4계절분만 둔다(데이터 명세 8.4).
   const now = seasonIndex(next.clock);
