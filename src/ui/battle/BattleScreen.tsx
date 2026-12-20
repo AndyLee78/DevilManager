@@ -5,6 +5,8 @@ import type { CellId, EndReason, MiddleDirective, Side } from "@engine/battle/ty
 import { BattleCanvas } from "@render/battle/BattleCanvas";
 import { useSettings } from "@ui/theme/settings";
 import { Win } from "@ui/theme/Win";
+import { battleReview } from "./battleReview";
+import { BattleReviewPanel } from "./BattleReviewPanel";
 import { useBattleStore, type PlaybackSpeed, type WatchMode } from "./battleStore";
 
 const content = loadContent();
@@ -19,12 +21,6 @@ function sideKey(side: Side, playerSide: Side): string {
   return side === playerSide ? "ui.formation.side.a" : "ui.formation.side.b";
 }
 
-/** 결투 결과를 플레이어 쪽에서 본 결과로. */
-function duelView(result: "aWin" | "bWin" | "draw", playerSide: Side): "aWin" | "bWin" | "draw" {
-  if (playerSide === "a" || result === "draw") return result;
-  return result === "aWin" ? "bWin" : "aWin";
-}
-
 function parseCellRow(cell: CellId): string {
   return cell[0] ?? "";
 }
@@ -34,6 +30,7 @@ export function BattleScreen({
   onTitle,
   backLabel,
   generalName,
+  unitName,
 }: {
   onBack: () => void;
   onTitle?: () => void;
@@ -41,6 +38,8 @@ export function BattleScreen({
   backLabel?: string;
   /** 쓰러진 장군의 표시 이름. 없으면 id를 그대로 쓴다. */
   generalName?: (id: string) => string;
+  /** 아군 부대의 표시 이름(전투 복기). 없으면 병종으로 부른다. */
+  unitName?: (id: string) => string | undefined;
 }) {
   const phase = useBattleStore((s) => s.phase);
   const session = useBattleStore((s) => s.session);
@@ -93,6 +92,11 @@ export function BattleScreen({
 
   const finished = phase === "finished";
   const battleResult = result();
+  // 세션은 라운드마다 제자리에서 바뀌므로 끝난 뒤에만 읽는다.
+  const review = useMemo(
+    () => (finished && session !== null ? battleReview(session, playerSide) : null),
+    [finished, session, playerSide],
+  );
   const middleUnits =
     session?.units.filter(
       (u) => u.side === playerSide && u.alive && parseCellRow(u.cell) === "M",
@@ -285,25 +289,8 @@ export function BattleScreen({
               </tr>
             </tbody>
           </table>
-          <h3 className="win-sub-title">{t("ui.result.duels")}</h3>
-          {battleResult.duels.length === 0 ? (
-            <p className="dim">{t("ui.result.none")}</p>
-          ) : (
-            <table className="table">
-              <tbody>
-                {battleResult.duels.map((d) => {
-                  const r = duelView(d.result, playerSide);
-                  return (
-                    <tr key={d.cell}>
-                      <th>{d.cell}</th>
-                      <td className={r === "aWin" ? "gold" : r === "bWin" ? "red" : "dim"}>
-                        {t(`ui.battle.duel.${r}`)}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+          {review !== null && (
+            <BattleReviewPanel review={review} {...(unitName === undefined ? {} : { unitName })} />
           )}
           <h3 className="win-sub-title">{t("ui.result.fallen")}</h3>
           {battleResult.fallenGenerals.length === 0 ? (

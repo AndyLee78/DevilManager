@@ -166,6 +166,7 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
           nameText(game.player.generals.find((g) => g.id === id)?.name) ??
           t("ui.result.enemyGeneral")
         }
+        unitName={(id) => nameText(game.player.units.find((u) => u.id === id)?.name)}
         onBack={() => {
           const result = useBattleStore.getState().result();
           if (result !== undefined) resolveBattle(result);
