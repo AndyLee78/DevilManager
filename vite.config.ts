@@ -8,7 +8,8 @@ export default defineConfig({
   plugins: [react()],
   resolve: { alias },
   // 코드 작업 워크트리는 본 폴더 아래 .claude/worktrees/에 있다. 본 폴더의 개발 서버가 그 파일을 지켜보지 않게 한다.
-  server: { watch: { ignored: ["**/.claude/**"] } },
+  // 워크트리 자신의 경로에도 .claude가 들어 있으므로, 이 설정 파일이 있는 폴더 바로 아래의 것만 뺀다.
+  server: { watch: { ignored: [`${import.meta.dirname.replaceAll("\\", "/")}/.claude/**`] } },
   test: {
     include: ["tests/**/*.test.ts"],
     exclude: ["**/node_modules/**", "**/dist/**", "tests/**/*.stats.test.ts"],
