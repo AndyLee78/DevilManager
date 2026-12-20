@@ -521,8 +521,68 @@ export interface CouncilState {
 export type CouncilPerk = "blueprint" | "rareListing";
 export type CouncilMark = "fieldWin" | "dungeonClear" | "cleanWin" | "middleWin";
 
+/** 연대기에 남는 사건(T70). 던전 반복, 정찰, 공물, 소문은 남기지 않는다. */
+export type ChronicleKind =
+  | "reclaimed"
+  | "fieldWon"
+  | "fieldLost"
+  | "siegeWon"
+  | "siegeLost"
+  | "ruined"
+  | "vassal"
+  | "rebellionWon"
+  | "rebellionLost"
+  | "independence"
+  | "married"
+  | "born"
+  | "grown"
+  | "retired"
+  | "firstWin"
+  | "unitSold"
+  | "unitLeft";
+
+export interface ChronicleEvent {
+  id: string;
+  when: Clock;
+  kind: ChronicleKind;
+  /** 왕국이나 던전 id. */
+  place?: string;
+  /** 연대기 번호(ChronicleName.no). 전투는 출전 부대와 그 지휘관, 출생은 아이와 어머니 차례다. */
+  units?: number[];
+  people?: number[];
+}
+
+/** 사건에 나온 부대와 사람. 떠난 뒤에도 이름을 남긴다. id는 다시 쓰일 수 있어 no로 구분한다. */
+export interface ChronicleName {
+  no: number;
+  kind: "unit" | "person";
+  id: string;
+  name: string;
+  gone?: true;
+  /** 부대만. 우리 군에서 첫 승리를 이미 거뒀다(옛 세이브의 부대는 알 수 없어 참). */
+  firstWinDone?: true;
+}
+
+export interface ChronicleTenure {
+  unit: number;
+  general: number;
+  /** 없으면 기록을 시작하기 전부터다. */
+  from?: Clock;
+  /** 없으면 지금도 지휘한다. */
+  to?: Clock;
+  end?: "fell" | "retired" | "moved" | "unitGone";
+}
+
+export interface ChronicleState {
+  /** 옛 세이브를 이어 온 판만: 기록을 시작한 때. */
+  since?: Clock;
+  events: ChronicleEvent[];
+  names: ChronicleName[];
+  tenures: ChronicleTenure[];
+}
+
 export interface GameState {
-  saveVersion: 15;
+  saveVersion: 16;
   seed: number;
   rngState: number[];
   clock: Clock;
@@ -556,6 +616,8 @@ export interface GameState {
     shape?: Partial<Record<CellId, TroopId>>;
   }[];
   log: LedgerEntry[];
+  /** 연대기(T70). 지우지 않는다. */
+  chronicle: ChronicleState;
   /** 이번 계절에 원정으로 나가 있던 주 수(부대 id → 주). 훈련에서 뺀다. 계절이 바뀌면 비운다(T15). */
   awayWeeks: Record<string, number>;
   lord: LordState;

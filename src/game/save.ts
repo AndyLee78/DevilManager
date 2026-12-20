@@ -252,6 +252,57 @@ const gameStateSchema = z.object({
     }),
   ),
   log: z.array(z.object({ when: clock, kind: z.string(), amount: z.number() })),
+  // 연대기(T70).
+  chronicle: z.object({
+    since: clock.optional(),
+    events: z.array(
+      z.object({
+        id: z.string(),
+        when: clock,
+        kind: z.enum([
+          "reclaimed",
+          "fieldWon",
+          "fieldLost",
+          "siegeWon",
+          "siegeLost",
+          "ruined",
+          "vassal",
+          "rebellionWon",
+          "rebellionLost",
+          "independence",
+          "married",
+          "born",
+          "grown",
+          "retired",
+          "firstWin",
+          "unitSold",
+          "unitLeft",
+        ]),
+        place: z.string().optional(),
+        units: z.array(z.number().int()).optional(),
+        people: z.array(z.number().int()).optional(),
+      }),
+    ),
+    names: z.array(
+      z.object({
+        no: z.number().int(),
+        kind: z.enum(["unit", "person"]),
+        id: z.string(),
+        name: z.string(),
+        gone: z.literal(true).optional(),
+        firstWinDone: z.literal(true).optional(),
+      }),
+    ),
+    tenures: z.array(
+      z.object({
+        unit: z.number().int(),
+        general: z.number().int(),
+        from: clock.optional(),
+        to: clock.optional(),
+        end: z.enum(["fell", "retired", "moved", "unitGone"]).optional(),
+      }),
+    ),
+  }),
   awayWeeks: z.record(z.string(), z.number()),
   lord: z.object({
     level: z.number().int().min(1),

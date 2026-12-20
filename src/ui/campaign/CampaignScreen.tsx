@@ -8,6 +8,7 @@ import { useBattleStore } from "@ui/battle/battleStore";
 import { campaignContent, useCampaignStore, type CampaignScreen as Screen } from "./campaignStore";
 import { clockText, money, placeName, signed } from "./format";
 import { BarracksScreen } from "./BarracksScreen";
+import { ChronicleScreen } from "./ChronicleScreen";
 import { DeployScreen } from "./DeployScreen";
 import { ExpeditionScreen } from "./ExpeditionScreen";
 import { ComingOfAgeCeremony, CourtshipPanel } from "./FamilyPanels";
@@ -43,6 +44,7 @@ const NAV: Screen[] = [
   "barracks",
   "roster",
   "family",
+  "chronicle",
   "market",
   "staff",
   "council",
@@ -111,6 +113,7 @@ const ESC_BACK: ReadonlySet<Screen> = new Set<Screen>([
   "report",
   "roster",
   "family",
+  "chronicle",
   "market",
   "staff",
   "council",
@@ -215,6 +218,7 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
         {shown === "report" && <ReportScreen game={game} />}
         {shown === "roster" && <RosterScreen game={game} />}
         {shown === "family" && <FamilyScreen game={game} />}
+        {shown === "chronicle" && <ChronicleScreen game={game} />}
         {shown === "market" && <MarketScreen game={game} />}
         {shown === "staff" && <StaffScreen game={game} />}
         {shown === "council" && <CouncilScreen game={game} />}

@@ -1,3 +1,4 @@
+import { chronicle } from "./chronicle";
 import type { Content } from "@content/schema";
 import type { FallenGeneral, Row, Side } from "@engine/battle/types";
 import type { Rng } from "@engine/rng";
@@ -59,7 +60,9 @@ export function ageGeneralList(
 
 /** 플레이어와 모든 왕국의 장군을 한 해 늙힌다. 왕국마다 rng를 갈라 쓴다. */
 export function ageAllGenerals(state: GameState, content: Content, rng: Rng): void {
+  const serving = activeGenerals(state.player.generals);
   ageGeneralList(state.player.generals, state.player.units, content, rng.fork("player"));
+  for (const g of serving) if (g.retired) chronicle(state, "retired", { people: [g] });
   for (const id of Object.keys(state.kingdoms).sort()) {
     const k = state.kingdoms[id]!;
     ageGeneralList(k.generals, k.units, content, rng.fork(`kingdom:${id}`));

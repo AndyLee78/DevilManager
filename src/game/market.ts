@@ -1,3 +1,4 @@
+import { chronicle, syncChronicle } from "./chronicle";
 import type { Content, CultureId } from "@content/schema";
 import type { Row, TroopId } from "@engine/battle/types";
 import { createRng, type Rng } from "@engine/rng";
@@ -396,6 +397,8 @@ export function sellUnit(state: GameState, unitId: string, content: Content): Re
   f.reserves = f.reserves.filter((id) => id !== unitId);
   refillFormation(next, content);
   addLedger(next, "market.sell", sellPrice(unit, content));
+  chronicle(next, "unitSold", { units: [unit] });
+  syncChronicle(next);
   return ok(next);
 }
 
@@ -599,7 +602,9 @@ export function settleMercenaries(state: GameState, content: Content, arrives: C
       wrong: false,
     });
   }
+  for (const u of mercs) if (leaving.has(u.id)) chronicle(state, "unitLeft", { units: [u] });
   dismissUnits(state, leaving, content);
+  syncChronicle(state);
   return news;
 }
 

@@ -17,6 +17,8 @@ import { unitNeeds } from "@game/unitNeeds";
 import { generalAbility, unitAbility } from "@game/units";
 import { Portrait } from "@ui/theme/Portrait";
 import { MenuItem, Win } from "@ui/theme/Win";
+import { UnitHistoryView } from "./UnitHistoryView";
+import { chronicleUnitNo } from "@game/chronicle";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 
 /**
@@ -171,6 +173,10 @@ function UnitDetail({ game, unit }: { game: GameState; unit: UnitState }) {
         {t("ui.barracks.generalWarn", { n: content.campaign.roster.assignGeneralCoh })}
       </div>
       <SortieSwap game={game} unit={unit} />
+      <details>
+        <summary className="win-sub-title">{t("ui.history.title")}</summary>
+        <UnitHistoryView chronicle={game.chronicle} no={chronicleUnitNo(game.chronicle, unit)} />
+      </details>
     </Win>
   );
 }

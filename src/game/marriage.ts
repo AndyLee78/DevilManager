@@ -1,3 +1,4 @@
+import { chronicle } from "./chronicle";
 import type { Content } from "@content/schema";
 import { manorLevel } from "./family";
 import { addNews } from "./news";
@@ -41,6 +42,7 @@ export function marry(state: GameState, memberId: string, content: Content): str
   const m = state.family.find((x) => x.id === memberId)!;
   const c = state.clock;
   m.marriedAt = { ...c };
+  chronicle(state, "married", { people: [{ id: m.id, name: m.profile.name }] });
   addNews(
     state,
     [

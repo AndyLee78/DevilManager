@@ -1,3 +1,4 @@
+import { chronicle, chronicleBattle, chronicleFirstWins, syncChronicle } from "./chronicle";
 import type { Content } from "@content/schema";
 import { startBattle } from "@engine/battle/simulate";
 import type { BattleResult, BattleSession, CellId } from "@engine/battle/types";
@@ -311,6 +312,7 @@ export function independence(state: GameState, kingdomId: string, content: Conte
     }
   }
   delete state.territories[kingdomId];
+  chronicle(state, "independence", { place: kingdomId });
   state.kingdoms[kingdomId]!.betrayed = true;
   const report = state.intel[kingdomId];
   if (report !== undefined) report.level = Math.min(report.level, 2) as typeof report.level;
@@ -456,6 +458,8 @@ export function resolveRebellion(
     familyAuras(state, content).command,
   );
   if (won) loyaltyFromWin(next, garrison, content);
+  chronicleBattle(next, state, won ? "rebellionWon" : "rebellionLost", r.kingdomId, garrison);
+  if (won) chronicleFirstWins(next, garrison, r.kingdomId);
   const rebels = rebelFormation(state, r.kingdomId, content);
   applyAftermath(
     next.kingdoms[r.kingdomId]!.units,
@@ -475,6 +479,7 @@ export function resolveRebellion(
   } else {
     independence(next, r.kingdomId, content);
   }
+  syncChronicle(next);
   return ok(next);
 }
 
