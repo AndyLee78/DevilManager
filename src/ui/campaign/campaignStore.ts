@@ -38,6 +38,7 @@ import {
   startRebellionBattle,
 } from "@game/vassal";
 import type { ScoutMode } from "@game/intel";
+import { advanceToDecision, type Trip } from "@game/nextDecision";
 import { newGame } from "@game/newGame";
 import {
   prologuePending,
@@ -140,6 +141,10 @@ interface CampaignStore {
   declare: (kind: "kingdom" | "dungeon", id: string) => boolean;
   /** targetId가 없으면 끝나지 않은 원정 중 첫째(5단계 T52). */
   advance: (choice: WeekChoice, targetId?: string) => void;
+  /** 원정을 다음 결정까지 진행한다(T62). 멈춘 까닭은 trip에 남는다. */
+  advanceToDecision: () => void;
+  /** 마지막 「다음 결정까지」의 결과. trip.state가 지금 판일 때만 유효하다(판이 바뀌면 옛 알림이다). */
+  trip: Trip | null;
   /** 점령 선택(3단계 T32). 고르면 회군이 시작된다. */
   conquer: (choice: ConquestChoice) => void;
   endSeason: () => void;
@@ -304,6 +309,14 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
     },
     advance: (choice, targetId) => {
       apply((g) => advanceWeek(g, choice, content, targetId));
+    },
+    trip: null,
+    advanceToDecision: () => {
+      const game = get().game;
+      if (game === null) return;
+      const trip = advanceToDecision(game, content);
+      if (trip.state !== game) commit(trip.state);
+      set({ trip, error: trip.stop.reason === "refused" ? trip.stop.error : null });
     },
     conquer: (choice) => {
       apply((g) => conquer(g, choice, content));
