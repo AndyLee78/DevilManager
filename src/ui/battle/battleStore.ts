@@ -46,6 +46,8 @@ interface BattleState {
    */
   playerSide: Side;
   displayUnits: UnitSnapshot[];
+  /** 지금 장면이 시작될 때의 성문. 세션의 값은 이미 라운드 끝이라 화면이 그대로 쓰지 않는다. */
+  gateHp: number | undefined;
   timeline: BattleTimeline | null;
   scene: SceneKind | null;
   timeMs: number;
@@ -241,6 +243,7 @@ export const useBattleStore = create<BattleState>((set, get) => ({
   session: null,
   playerSide: "a",
   displayUnits: [],
+  gateHp: undefined,
   timeline: null,
   scene: null,
   timeMs: 0,
@@ -276,6 +279,7 @@ export const useBattleStore = create<BattleState>((set, get) => ({
         session,
         playerSide,
         displayUnits: viewUnits(snapshotUnits(session.units), mirror),
+        gateHp: session.siege?.gateHp,
         timeline: null,
         scene: null,
         timeMs: 0,
@@ -298,6 +302,7 @@ export const useBattleStore = create<BattleState>((set, get) => ({
       session,
       playerSide,
       displayUnits: viewUnits(units, mirror),
+      gateHp: session.siege?.gateHp,
       timeline,
       scene: "duels",
       timeMs: 0,
@@ -437,7 +442,10 @@ export const useBattleStore = create<BattleState>((set, get) => ({
 
     const mirror = state.playerSide === "b";
     // Snap bars to session after the scene (matches 4× end-state requirement).
-    set({ displayUnits: viewUnits(snapshotUnits(session.units), mirror) });
+    set({
+      displayUnits: viewUnits(snapshotUnits(session.units), mirror),
+      gateHp: session.siege?.gateHp,
+    });
 
     if (state.scene === "duels") {
       const before = snapshotUnits(session.units);
@@ -519,6 +527,7 @@ export const useBattleStore = create<BattleState>((set, get) => ({
       session: null,
       playerSide: "a",
       displayUnits: [],
+      gateHp: undefined,
       timeline: null,
       scene: null,
       timeMs: 0,

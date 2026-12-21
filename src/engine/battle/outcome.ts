@@ -1,5 +1,8 @@
 import type { Balance, BattleUnit, EndReason, SiegeState, Side } from "./types";
 
+/** 승패를 가르는 데 쓰는 부대의 값. 전황판(T90)은 재생 중인 부대로 같은 판정을 부른다. */
+export type OutcomeUnit = Pick<BattleUnit, "id" | "side" | "cell" | "hp" | "alive">;
+
 export interface OutcomeDecision {
   winner: Side;
   reason: EndReason;
@@ -11,7 +14,7 @@ export interface OutcomeDecision {
  * 교체로 빠진 우두머리도 alive가 아니므로 진다. 양쪽 우두머리가 함께 쓰러지면 늦은 판정으로 넘긴다(Q-004).
  */
 export function bossWinner(
-  units: readonly BattleUnit[],
+  units: readonly OutcomeUnit[],
   bossIds: Partial<Record<Side, string>>,
 ): OutcomeDecision | undefined {
   const down = (side: Side): boolean => {
@@ -32,7 +35,7 @@ export function bossWinner(
 
 /** 데이터 명세 9.2: 라운드 끝에 성문이 0 이하이면 공격 측(b)이 이긴다. 패주 판정보다 먼저다. */
 export function gateWinner(
-  units: readonly BattleUnit[],
+  units: readonly OutcomeUnit[],
   siege: SiegeState | undefined,
 ): OutcomeDecision | undefined {
   if (siege === undefined || siege.gateHp > 0) {
@@ -42,13 +45,13 @@ export function gateWinner(
 }
 
 /** 데이터 명세 9.2: 공성에서 성문도 패주도 없이 끝나면 다른 판정 없이 수비 측(a)이 이긴다. */
-export function siegeHeld(units: readonly BattleUnit[]): OutcomeDecision {
+export function siegeHeld(units: readonly OutcomeUnit[]): OutcomeDecision {
   return { winner: "a", reason: "siegeHeld", survivors: countAlive(units) };
 }
 
 /** 패주 인원 차로 즉시 끝나는 경우. 동수이거나 임계 밖이면 undefined. */
 export function routWinner(
-  units: readonly BattleUnit[],
+  units: readonly OutcomeUnit[],
   balance: Balance,
 ): OutcomeDecision | undefined {
   const survivors = countAlive(units);
@@ -67,7 +70,7 @@ export function routWinner(
 }
 
 /** 전열 레인 수 → 체력 합 → 수비 측 동률. */
-export function lateOutcome(units: readonly BattleUnit[]): OutcomeDecision {
+export function lateOutcome(units: readonly OutcomeUnit[]): OutcomeDecision {
   const survivors = countAlive(units);
   const aFront = frontLanes(units, "a");
   const bFront = frontLanes(units, "b");
@@ -94,13 +97,13 @@ export function lateOutcome(units: readonly BattleUnit[]): OutcomeDecision {
   };
 }
 
-export function shouldStopForEqualRout(units: readonly BattleUnit[], balance: Balance): boolean {
+export function shouldStopForEqualRout(units: readonly OutcomeUnit[], balance: Balance): boolean {
   const survivors = countAlive(units);
   const threshold = balance.outcome.routAtOrBelow;
   return (survivors.a <= threshold || survivors.b <= threshold) && survivors.a === survivors.b;
 }
 
-export function countAlive(units: readonly BattleUnit[]): Record<Side, number> {
+export function countAlive(units: readonly OutcomeUnit[]): Record<Side, number> {
   let a = 0;
   let b = 0;
   for (const unit of units) {
@@ -116,7 +119,8 @@ export function countAlive(units: readonly BattleUnit[]): Record<Side, number> {
   return { a, b };
 }
 
-function frontLanes(units: readonly BattleUnit[], side: Side): number {
+/** 전열에 살아 있는 부대가 선 레인 수. */
+export function frontLanes(units: readonly OutcomeUnit[], side: Side): number {
   const lanes = new Set<number>();
   for (const unit of units) {
     if (!unit.alive || unit.side !== side || unit.cell[0] !== "F") {
@@ -127,7 +131,8 @@ function frontLanes(units: readonly BattleUnit[], side: Side): number {
   return lanes.size;
 }
 
-function hpSum(units: readonly BattleUnit[], side: Side): number {
+/** 살아 있는 부대의 남은 체력 합. */
+export function hpSum(units: readonly OutcomeUnit[], side: Side): number {
   let sum = 0;
   for (const unit of units) {
     if (!unit.alive || unit.side !== side) {
@@ -136,4 +141,22 @@ function hpSum(units: readonly BattleUnit[], side: Side): number {
     sum += Math.max(unit.hp, 0);
   }
   return sum;
+}
+
+/**
+ * 지금 전투를 끝내고 판정하면 나올 결과. 라운드 끝 판정과 같은 순서이고, 마지막 라운드가 끝난 것으로 본다.
+ * 앞으로의 예측이 아니다. 전투 진행은 부르지 않고 화면(T90)이 읽는다.
+ */
+export function standingOutcome(
+  units: readonly OutcomeUnit[],
+  balance: Balance,
+  bossIds: Partial<Record<Side, string>>,
+  siege: SiegeState | undefined,
+): OutcomeDecision {
+  return (
+    bossWinner(units, bossIds) ??
+    gateWinner(units, siege) ??
+    routWinner(units, balance) ??
+    (siege === undefined ? lateOutcome(units) : siegeHeld(units))
+  );
 }

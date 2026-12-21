@@ -23,7 +23,7 @@ import { BUST_H, BUST_W } from "@render/art/bust";
 import { DUEL_BAR } from "@engine/battle/duel";
 import { setBackdropTexture, type BackdropId } from "@render/art/backdrop";
 import { destroyOwnedTextures, textureFromCanvas } from "@render/textureFromCanvas";
-import { projectileAt, showsMoraleBar, trailSteps } from "./effects";
+import { amountLabel, projectileAt, showsMoraleBar, trailSteps } from "./effects";
 import { duelStageX, type BattleTimeline, type TimelineCue, type UnitSnapshot } from "./timeline";
 
 export interface BattleCanvasProps {
@@ -438,7 +438,7 @@ function paint(ctx: PaintContext, p: BattleCanvasProps, now: number) {
         const tok = ctx.toks.get(c.unitId);
         if (!tok) continue;
         const u = Math.min(1, local / 500);
-        const label = c.kind === "healNum" ? `+${c.amount}` : String(c.amount);
+        const label = amountLabel(c.kind, c.amount);
         const color = c.kind === "healNum" ? FX.heal : c.crit ? DUEL_MARK : FX.shot;
         drawDigits(
           fx,

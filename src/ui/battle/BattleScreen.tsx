@@ -7,6 +7,9 @@ import type { Coat } from "@render/art/flag";
 import { BattleCanvas } from "@render/battle/BattleCanvas";
 import { useSettings } from "@ui/theme/settings";
 import { Win } from "@ui/theme/Win";
+import { gateAt, unitsAt } from "@render/battle/timeline";
+import { BattleBoardPanel, JudgeRows } from "./BattleBoardPanel";
+import { battleBoard } from "./battleBoard";
 import { battleReview } from "./battleReview";
 import { BattleReviewPanel } from "./BattleReviewPanel";
 import { useBattleStore, type PlaybackSpeed, type WatchMode } from "./battleStore";
@@ -54,6 +57,7 @@ export function BattleScreen({
   const playerSide = useBattleStore((s) => s.playerSide);
   const enemySide: Side = playerSide === "a" ? "b" : "a";
   const displayUnits = useBattleStore((s) => s.displayUnits);
+  const gateHp = useBattleStore((s) => s.gateHp);
   const timeline = useBattleStore((s) => s.timeline);
   const timeMs = useBattleStore((s) => s.timeMs);
   const watchMode = useBattleStore((s) => s.watchMode);
@@ -106,6 +110,16 @@ export function BattleScreen({
     () => (finished && session !== null ? battleReview(session, playerSide) : null),
     [finished, session, playerSide],
   );
+  // 재생된 순간까지만 센다. 세션은 이미 이 라운드의 끝이다.
+  const board =
+    session === null
+      ? null
+      : battleBoard({
+          units: unitsAt(displayUnits, timeline, timeMs),
+          gateHp: gateAt(gateHp, timeline, timeMs),
+          session,
+          playerSide,
+        });
   const middleUnits =
     session?.units.filter(
       (u) => u.side === playerSide && u.alive && parseCellRow(u.cell) === "M",
@@ -179,20 +193,15 @@ export function BattleScreen({
             />
             {t("ui.settings.shake")}
           </label>
+          <span className="battle-subs">
+            {t("ui.battle.subsLeft", {
+              a: subsRemaining(playerSide),
+              b: subsRemaining(enemySide),
+            })}
+          </span>
         </div>
         {(pendingSubs.length > 0 || Object.keys(pendingMiddle).length > 0) && (
           <p className="battle-pending">{t("ui.battle.pendingNext")}</p>
-        )}
-        <p className="battle-subs">
-          {t("ui.battle.subsLeft", {
-            a: subsRemaining(playerSide),
-            b: subsRemaining(enemySide),
-          })}
-        </p>
-        {session?.siege !== undefined && (
-          <p className="battle-subs">
-            {t("ui.battle.gate", { hp: Math.max(0, Math.round(session.siege.gateHp)) })}
-          </p>
         )}
         {lastSubFailures.length > 0 && (
           <ul className="battle-sub-failures">
@@ -202,6 +211,8 @@ export function BattleScreen({
           </ul>
         )}
       </div>
+
+      {board !== null && !finished && <BattleBoardPanel board={board} />}
 
       <BattleCanvas
         units={displayUnits}
@@ -299,6 +310,7 @@ export function BattleScreen({
               </tr>
             </tbody>
           </table>
+          {board !== null && <JudgeRows board={board} reason={battleResult.reason} />}
           {review !== null && (
             <BattleReviewPanel review={review} {...(unitName === undefined ? {} : { unitName })} />
           )}
