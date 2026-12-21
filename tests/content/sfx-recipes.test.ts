@@ -8,14 +8,14 @@ import { measure } from "../../tools/sfx/synth";
 /** T87: 코드로 합성하는 효과음. 파일이 된 뒤의 규격은 `pnpm sfx check`가 잰다. */
 
 describe("효과음 레시피", () => {
-  it("목록의 효과음마다 후보가 셋 있다", () => {
+  it("목록의 효과음마다 후보가 셋 이상 있다", () => {
     const listed = Object.keys(loadAudio().sounds).filter((id) => id.startsWith("sfx."));
     expect([...SFX_IDS].sort()).toEqual(listed.sort());
-    for (const id of SFX_IDS) expect(RECIPES[id].takes, id).toHaveLength(3);
+    for (const id of SFX_IDS) expect(RECIPES[id].takes.length, id).toBeGreaterThanOrEqual(3);
   });
 
   it.each(SFX_IDS)("%s: 후보가 모두 규격(길이, 앞 무음, 최대 음량)에 맞고 소리가 난다", (id) => {
-    for (const take of [0, 1, 2]) {
+    for (const take of RECIPES[id].takes.keys()) {
       const data = render(id, take);
       const m = measure(data);
       expect(specError(id, m), `${id} ${take}`).toBeUndefined();
@@ -33,7 +33,7 @@ describe("효과음 레시피", () => {
     const chosen = picks as Partial<Record<SfxId, number>>;
     const { sounds } = loadAudio();
     for (const id of SFX_IDS) {
-      if (chosen[id] !== undefined) expect([0, 1, 2], id).toContain(chosen[id]);
+      if (chosen[id] !== undefined) expect(RECIPES[id].takes[chosen[id]], id).toBeDefined();
       expect(sounds[id].ready, id).toBe(chosen[id] !== undefined);
     }
   });

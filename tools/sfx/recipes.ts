@@ -2,7 +2,7 @@ import type { SoundId } from "@content/audio";
 import { finish, hashText, Sound, type Level } from "./synth";
 
 /**
- * 효과음 레시피(6단계 T87, 소리 지침 2.2절). 소리마다 후보 셋(가·나·다)을 만들고 사람이 듣고 고른다.
+ * 효과음 레시피(6단계 T87, 소리 지침 2.2절). 소리마다 후보를 셋 이상 만들고 사람이 듣고 고른다.
  * 비명, 신음, 살을 베는 소리는 만들지 않는다(기획서 24.5절). 쇳소리와 둔탁한 충격뿐이다.
  */
 
@@ -20,7 +20,8 @@ export interface Recipe {
   /** 종이의 길이(초). 남는 꼬리는 잘린다. */
   seconds: number;
   level: Level;
-  takes: [Take, Take, Take];
+  /** 셋 이상. */
+  takes: Take[];
 }
 
 /** 크기. 전투음은 크게, 자주 겹치는 소리와 단추 소리는 작게. */
@@ -65,97 +66,111 @@ function whoosh(s: Sound, at: number, from: number, to: number, seconds: number,
 }
 
 export const RECIPES: Record<SfxId, Recipe> = {
+  // 첫 후보 셋은 FM 쇳소리였고 사람이 모두 물렸다. 쇠막대의 배음으로 다시 만들었다.
   "sfx.duel.start": {
     where: "결투 시작. 칼을 뽑는다",
     seconds: 1.2,
     level: BIG,
     takes: [
       {
-        note: "스르릉 뽑고 맑게 울린다",
+        note: "스르릉. 길게 뽑고 여운이 남는다",
+        make: (s) =>
+          void s.rub(0, 900, 1500, 0.32).blade(0.27, 1500, 0.3, 0.35, 0.6).room(0.25, 0.3),
+      },
+      {
+        note: "챙. 짧고 빠르게 뽑는다",
+        make: (s) =>
+          void s.rub(0, 1300, 2300, 0.13).blade(0.1, 2100, 0.16, 0.45, 0.5).room(0.2, 0.2),
+      },
+      {
+        note: "두 사람이 잇달아 뽑는다",
         make: (s) => {
-          s.noise(0, {
-            kind: "band",
-            f: 1800,
-            to: 6500,
-            glide: 0.12,
-            damp: 0.2,
-            attack: 0.03,
-            hold: 0.1,
-            decay: 0.05,
-            gain: 0.9,
-          });
-          s.clang(0.15, 1180, 0.3, 0.8).room(0.35, 0.3);
+          s.rub(0, 1000, 1700, 0.17, 0.9).blade(0.14, 1650, 0.18, 0.3);
+          s.rub(0.26, 750, 1250, 0.2).blade(0.42, 1220, 0.24, 0.35).room(0.25, 0.25);
         },
       },
       {
-        note: "뽑는 소리에 낮은 브라스가 깔린다",
+        note: "칼을 뽑고 낮은 북이 받친다",
         make: (s) => {
-          s.noise(0, {
-            kind: "band",
-            f: 1500,
-            to: 5200,
-            glide: 0.1,
-            damp: 0.25,
-            attack: 0.02,
-            hold: 0.08,
-            decay: 0.05,
-            gain: 0.7,
-          });
-          s.clang(0.12, 940, 0.25, 0.6);
-          s.brass(0.12, 110, 0.32, 0.8).brass(0.12, 165, 0.32, 0.5).room(0.3, 0.3);
+          s.rub(0, 850, 1450, 0.24, 0.8).blade(0.2, 1450, 0.2, 0.25);
+          s.thump(0.26, 115, 45, 0.22, 1.3).room(0.3, 0.3);
         },
       },
       {
-        note: "두 자루를 잇달아 뽑는다",
+        note: "바람을 가르고 칼을 겨눈다",
         make: (s) => {
-          for (const [t, f] of [
-            [0, 1050],
-            [0.17, 1420],
-          ] as const) {
-            s.noise(t, {
-              kind: "band",
-              f: 2200,
-              to: 7000,
-              glide: 0.06,
-              damp: 0.25,
-              attack: 0.02,
-              hold: 0.04,
-              decay: 0.03,
-              gain: 0.8,
-            });
-            s.clang(t + 0.08, f, 0.22, 0.7);
-          }
-          s.room(0.3, 0.25);
+          whoosh(s, 0, 600, 3000, 0.24, 1.3);
+          s.blade(0.2, 1150, 0.24, 0.35, 0.45).room(0.25, 0.25);
+        },
+      },
+      {
+        note: "쇳소리 없이 북과 브라스만",
+        make: (s) => {
+          s.thump(0, 130, 50, 0.14, 1.1).thump(0.2, 120, 46, 0.22, 1.3);
+          s.brass(0.2, 110, 0.36, 0.7).brass(0.2, 165, 0.36, 0.45).room(0.3, 0.3);
         },
       },
     ],
   },
   "sfx.duel.clash": {
     where: "결투에서 한 번씩 주고받을 때",
-    seconds: 0.6,
+    seconds: 0.7,
     level: BIG,
     takes: [
       {
-        note: "챙. 중간 높이의 칼",
+        note: "챙. 맑게 울리는 칼",
         make: (s) => {
-          s.noise(0, { kind: "high", f: 3500, decay: 0.012, gain: 0.8 });
-          s.clang(0, 880, 0.16).thump(0, 210, 120, 0.04, 0.5).room(0.25, 0.18);
+          s.noise(0, { kind: "high", f: 5000, decay: 0.004, gain: 0.8 });
+          s.blade(0, 1250, 0.16, 0.8, 0.75).blade(0.002, 1610, 0.12, 0.5, 0.7).room(0.2, 0.18);
         },
       },
       {
-        note: "캉. 무거운 대검",
+        note: "착. 짧고 마른 칼",
         make: (s) => {
-          s.noise(0, { kind: "high", f: 2400, decay: 0.016, gain: 0.7 });
-          s.clang(0, 560, 0.2).thump(0, 170, 80, 0.07, 0.9).room(0.25, 0.2);
+          s.noise(0, { kind: "high", f: 4200, decay: 0.008, gain: 1 });
+          s.blade(0, 1700, 0.05, 0.7, 0.8)
+            .blade(0, 1130, 0.045, 0.6, 0.8)
+            .thump(0, 260, 160, 0.025, 0.6);
         },
       },
       {
-        note: "챙그랑. 칼날이 미끄러진다",
+        note: "캉. 무거운 칼 두 자루",
         make: (s) => {
-          s.noise(0, { kind: "high", f: 4200, decay: 0.01, gain: 0.7 });
-          s.clang(0, 1240, 0.13, 0.9).clang(0.045, 1490, 0.12, 0.5);
-          whoosh(s, 0.02, 6500, 3200, 0.16, 0.35);
-          s.room(0.25, 0.18);
+          s.noise(0, { kind: "high", f: 3000, decay: 0.008, gain: 0.7 });
+          s.blade(0, 610, 0.17, 0.8, 0.8).blade(0.003, 790, 0.14, 0.6, 0.75);
+          s.thump(0, 180, 80, 0.06, 1).room(0.2, 0.18);
+        },
+      },
+      {
+        note: "부딪히고 날을 긁으며 떨어진다",
+        make: (s) => {
+          s.noise(0, { kind: "high", f: 4200, decay: 0.006, gain: 0.8 });
+          s.blade(0, 1050, 0.09, 0.8, 0.75).rub(0.03, 1500, 900, 0.22, 0.7, 110).room(0.2, 0.16);
+        },
+      },
+      {
+        note: "텅. 둔탁한 충격에 쇠가 살짝",
+        make: (s) => {
+          s.thump(0, 200, 75, 0.08, 1.3).noise(0, {
+            kind: "low",
+            f: 1700,
+            decay: 0.025,
+            gain: 0.8,
+          });
+          s.blade(0, 860, 0.08, 0.4, 0.6);
+        },
+      },
+      {
+        note: "채챙. 빠르게 두 번",
+        make: (s) => {
+          for (const [t, f, g] of [
+            [0, 1400, 0.6],
+            [0.085, 1080, 0.9],
+          ] as const) {
+            s.noise(t, { kind: "high", f: 4600, decay: 0.005, gain: g });
+            s.blade(t, f, 0.1, g, 0.75).thump(t, 230, 130, 0.03, g * 0.5);
+          }
+          s.room(0.2, 0.16);
         },
       },
     ],
@@ -1126,7 +1141,7 @@ export const RECIPES: Record<SfxId, Recipe> = {
 
 export const SFX_IDS = Object.keys(RECIPES) as SfxId[];
 
-/** 후보 하나를 만든다. take는 0..2. */
+/** 후보 하나를 만든다. take는 0부터. */
 export function render(id: SfxId, take: number): Float32Array {
   const recipe = RECIPES[id];
   const sound = new Sound(recipe.seconds, hashText(`${id}:${take}`));

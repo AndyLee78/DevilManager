@@ -70,6 +70,9 @@ function envelope(t: number, attack: number, hold: number, decay: number): numbe
   return after <= 0 ? 1 : Math.exp(-after / decay);
 }
 
+/** 양끝이 자유로운 막대의 배음 비율. 칼날이 이렇게 울린다. */
+const BAR = [1, 2.756, 5.404, 8.933, 13.344, 18.638];
+
 /** 소리 하나를 쌓는 종이. */
 export class Sound {
   readonly data: Float64Array;
@@ -152,6 +155,66 @@ export class Sound {
       gain: gain * 0.35,
     });
     this.fm(at, { f: f * 5.4, ratio: 0.71, index: 0.8, decay: decay * 0.3, gain: gain * 0.2 });
+    return this;
+  }
+
+  /**
+   * 부딪힌 칼날. 양끝이 자유로운 쇠막대의 배음을 사인으로 쌓는다. 배음마다 조금 어긋난 짝이 있어 떨린다.
+   * bright가 클수록 높은 배음이 많다(0..1).
+   */
+  blade(at: number, f: number, decay: number, gain = 1, bright = 0.6): this {
+    const start = Math.round(at * RATE);
+    BAR.forEach((ratio, n) => {
+      const base = f * ratio;
+      if (base > 15_000) return;
+      const fall = decay / (1 + n * 0.55);
+      const amp = (gain * bright ** n) / (n === 0 ? 1.6 : 1);
+      for (const off of [1, 1.0035 + this.random() * 0.004]) {
+        const w = (TAU * base * off) / RATE;
+        const turn = this.random() * TAU;
+        for (let i = start; i < this.data.length; i++) {
+          const t = (i - start) / RATE;
+          const env = Math.min(1, t / 0.0006) * Math.exp(-t / fall);
+          if (t > 0.001 && env < 1e-4) break;
+          this.data[i]! += 0.5 * amp * env * Math.sin(w * (i - start) + turn);
+        }
+      }
+    });
+    return this;
+  }
+
+  /**
+   * 칼날을 긁는 소리. 거친 잡음으로 쇠막대의 배음을 울린다. 높이가 f에서 to로 옮겨 간다.
+   * grain은 1초에 걸리는 횟수.
+   */
+  rub(at: number, f: number, to: number, seconds: number, gain = 1, grain = 70): this {
+    const start = Math.round(at * RATE);
+    const n = Math.round(seconds * RATE);
+    const tail = Math.round(0.08 * RATE);
+    const states = BAR.map(() => [0, 0] as [number, number]);
+    let catchAt = 0;
+    let push = 1;
+    for (let i = 0; i < n + tail && start + i < this.data.length; i++) {
+      const u = Math.min(1, i / n);
+      if (i >= catchAt) {
+        push = 0.35 + this.random() * 0.65;
+        catchAt = i + (RATE / grain) * (0.5 + this.random());
+      }
+      const press = i < n ? Math.sin(Math.PI * u ** 0.7) * push : 0;
+      const x = (this.random() * 2 - 1) * press;
+      let y = 0.12 * x;
+      BAR.forEach((ratio, k) => {
+        const hz = f * (to / f) ** u * ratio;
+        if (hz > 15_000) return;
+        const r = Math.exp((-Math.PI * hz * 0.02) / RATE);
+        const s = states[k]!;
+        const v = (1 - r) * x * 6 + 2 * r * Math.cos((TAU * hz) / RATE) * s[0] - r * r * s[1];
+        s[1] = s[0];
+        s[0] = v;
+        y += v * 0.7 ** k;
+      });
+      this.data[start + i]! += gain * y;
+    }
     return this;
   }
 

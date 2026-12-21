@@ -76,127 +76,127 @@
     },
     "sfx.duel.win": {
       "channel": "sfx",
-      "ready": false
+      "ready": true
     },
     "sfx.duel.draw": {
       "channel": "sfx",
-      "ready": false
+      "ready": true
     },
     "sfx.round": {
       "channel": "sfx",
-      "ready": false
+      "ready": true
     },
     "sfx.hit.melee": {
       "channel": "sfx",
-      "ready": false
+      "ready": true
     },
     "sfx.hit.arrow": {
       "channel": "sfx",
-      "ready": false
+      "ready": true
     },
     "sfx.hit.bypass": {
       "channel": "sfx",
-      "ready": false
+      "ready": true
     },
     "sfx.hit.charge": {
       "channel": "sfx",
-      "ready": false
+      "ready": true
     },
     "sfx.hit.spell": {
       "channel": "sfx",
-      "ready": false
+      "ready": true
     },
     "sfx.hit.crit": {
       "channel": "sfx",
-      "ready": false
+      "ready": true
     },
     "sfx.cover": {
       "channel": "sfx",
-      "ready": false
+      "ready": true
     },
     "sfx.heal": {
       "channel": "sfx",
-      "ready": false
+      "ready": true
     },
     "sfx.morale.shock": {
       "channel": "sfx",
-      "ready": false
+      "ready": true
     },
     "sfx.unit.fall": {
       "channel": "sfx",
-      "ready": false
+      "ready": true
     },
     "sfx.unit.rout": {
       "channel": "sfx",
-      "ready": false
+      "ready": true
     },
     "sfx.sub": {
       "channel": "sfx",
-      "ready": false
+      "ready": true
     },
     "sfx.deploy.pick": {
       "channel": "sfx",
-      "ready": false
+      "ready": true
     },
     "sfx.deploy.drop": {
       "channel": "sfx",
-      "ready": false
+      "ready": true
     },
     "sfx.deploy.overlap": {
       "channel": "sfx",
-      "ready": false
+      "ready": true
     },
     "sfx.decision": {
       "channel": "sfx",
-      "ready": false
+      "ready": true
     },
     "sfx.scout.depart": {
       "channel": "sfx",
-      "ready": false
+      "ready": true
     },
     "sfx.report.arrive": {
       "channel": "sfx",
-      "ready": false
+      "ready": true
     },
     "sfx.news": {
       "channel": "sfx",
-      "ready": false
+      "ready": true
     },
     "sfx.coin": {
       "channel": "sfx",
-      "ready": false
+      "ready": true
     },
     "sfx.march": {
       "channel": "sfx",
-      "ready": false
+      "ready": true
     },
     "sfx.ui.click": {
       "channel": "ui",
-      "ready": false
+      "ready": true
     },
     "sfx.ui.confirm": {
       "channel": "ui",
-      "ready": false
+      "ready": true
     },
     "sfx.ui.cancel": {
       "channel": "ui",
-      "ready": false
+      "ready": true
     },
     "sfx.ui.error": {
       "channel": "ui",
-      "ready": false
+      "ready": true
     },
     "sfx.ui.open": {
       "channel": "ui",
-      "ready": false
+      "ready": true
     },
     "sfx.ui.close": {
       "channel": "ui",
-      "ready": false
+      "ready": true
     },
     "sfx.ui.tab": {
       "channel": "ui",
-      "ready": false
+      "ready": true
     }
   }
 }
