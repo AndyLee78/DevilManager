@@ -1,27 +1,23 @@
 import { loadContent } from "@content/load";
 import type { Content } from "@content/schema";
-import { finishBattle, isFinished, stepRound } from "@engine/battle/simulate";
-import type { BattleResult, BattleSession } from "@engine/battle/types";
-import { assignGeneral } from "@game/barracks";
-import {
-  advanceWeek,
-  battleExpedition,
-  declareExpedition,
-  resolveExpeditionBattle,
-  setExpeditionFormation,
-  startExpeditionBattle,
-} from "@game/expedition";
-import { assignFormation, TACTIC_IDS } from "@game/formation";
-import { currentLevel } from "@game/intel";
-import { bestAgainstSnapshot, counterTactic, tacticFormation } from "@game/intelPolicy";
-import { activeGenerals } from "@game/generals";
+import { declareExpedition, setExpeditionFormation, startExpeditionBattle } from "@game/expedition";
+import { TACTIC_IDS } from "@game/formation";
+import { counterTactic, tacticFormation } from "@game/intelPolicy";
 import { newGame } from "@game/newGame";
 import { resolvePrologue, startPrologueBattle } from "@game/prologue";
-import type { Result } from "@game/result";
 import { applyDecision, drillLimit, endSeason, setDrill } from "@game/season";
 import type { GameState, TacticId } from "@game/types";
-import { unitAbility } from "@game/units";
-import { resolveVanguard, startVanguardBattle, vanguardError } from "@game/vanguard";
+import { resolveVanguard, vanguardError } from "@game/vanguard";
+import {
+  assignGenerals,
+  dungeon,
+  must,
+  run,
+  toBattle,
+  tryKingdom,
+  vanguardWith,
+  type Plan,
+} from "./opening-play";
 
 /**
  * 첫 30분 측정(개선 기획서 4절, T74). 캠페인 도입 3절이 권하는 대로 첫해를 진행한다.
@@ -43,8 +39,6 @@ const SCOUT_TARGET = "edel";
 /** 본거지와 길로 이어진 약소국. 흉마귀가 되면 처음 칠 수 있는 곳이다. */
 const NEIGHBOURS = ["edel", "bern", "sael"] as const;
 const HARD_DUNGEON = "jackalDen";
-/** 자동 진행의 기본 전술(autoplay.ts)과 같다. */
-const DEFAULT_TACTIC = "bulwark";
 const MAX_SEASONS = 8;
 const ROUND_SEC = 9;
 /** 화면에서 쓰는 시간(초)의 가정. 캠페인 도입 2절의 예산을 나눈 값이다. */
@@ -57,9 +51,8 @@ const SCREEN = {
   perSeason: 120,
 } as const;
 
-type Plan = "fixed" | "counter" | "photo";
-const PLANS: readonly Plan[] = ["fixed", "counter", "photo"];
-const PLAN_LABEL: Record<Plan, string> = {
+const PLANS = ["fixed", "counter", "photo"] as const satisfies readonly Plan[];
+const PLAN_LABEL: Record<(typeof PLANS)[number], string> = {
   fixed: "기본 배치",
   counter: "등급 2 대응 전술",
   photo: "등급 3 사진 배치",
@@ -86,59 +79,10 @@ interface Row {
   vanguard: Record<string, Rate[]>;
 }
 
-function must<T>(r: Result<T>): T {
-  if (!r.ok) throw new Error(r.error);
-  return r.state;
-}
-
-function run(session: BattleSession): BattleResult {
-  while (!isFinished(session)) stepRound(session);
-  return finishBattle(session);
-}
-
 function add(list: Rate[], i: number, won: boolean): void {
   const r = (list[i] ??= { won: 0, n: 0 });
   r.n += 1;
   if (won) r.won += 1;
-}
-
-function toBattle(state: GameState, content: Content): GameState {
-  let next = state;
-  for (let i = 0; i < 30 && battleExpedition(next) === undefined; i += 1) {
-    next = must(advanceWeek(next, "continue", content));
-  }
-  return next;
-}
-
-/** 본거지 편성 그대로 던전을 친다. 이기고 지고와 관계없이 돌아올 때까지. */
-function dungeon(state: GameState, id: string, content: Content) {
-  const f = state.player.formation;
-  const cells = Object.values(f.cells) as string[];
-  let next = must(declareExpedition(state, { kind: "dungeon", id }, cells, f.reserves, content));
-  next = toBattle(next, content);
-  const result = run(startExpeditionBattle(next, content, { recordEvents: false }));
-  next = must(resolveExpeditionBattle(next, result, content));
-  for (let i = 0; i < 30 && next.expeditions.some((e) => e.phase !== "done"); i += 1) {
-    next = must(advanceWeek(next, "continue", content));
-  }
-  return { state: next, result };
-}
-
-/** 놀고 있는 장군을 출전 부대 중 능력이 높은 부대에 배속한다. */
-function assignGenerals(state: GameState, content: Content): GameState {
-  let next = state;
-  const fielded = new Set(Object.values(state.player.formation.cells));
-  const free = state.player.units
-    .filter((u) => fielded.has(u.id) && u.generalId === undefined)
-    .sort((a, b) => unitAbility(b, content) - unitAbility(a, content) || a.id.localeCompare(b.id));
-  for (const g of activeGenerals(state.player.generals)) {
-    if (state.player.units.some((u) => u.generalId === g.id)) continue;
-    const u = free.shift();
-    if (u === undefined) break;
-    const r = assignGeneral(next, u.id, g.id, content);
-    if (r.ok) next = r.state;
-  }
-  return next;
 }
 
 /** 들개 굴을 그 전술로 친다고 가정한다(사본). */
@@ -152,42 +96,6 @@ function tryDen(state: GameState, tactic: TacticId, content: Content): boolean {
   const t = tacticFormation(s, tactic, content);
   s = must(setExpeditionFormation(s, t.cells, t.reserves, content));
   return run(startExpeditionBattle(s, content, { recordEvents: false })).winner === "a";
-}
-
-/** 지금 군대로 이웃 왕국을 친다고 가정한다. 사본에서 등급만 흉마귀로 둔다. 실제 판은 그대로다. */
-function tryKingdom(state: GameState, id: string, plan: Plan, content: Content): boolean {
-  let s = structuredClone(state);
-  s.lord.rank = "fiend";
-  s.decisionsLeft = 3;
-  const f = s.player.formation;
-  const cells = Object.values(f.cells) as string[];
-  if (plan === "counter" && currentLevel(s, id) < 2) {
-    s = must(applyDecision(s, { kind: "scout", kingdomId: id, mode: "scout" }, content));
-  }
-  s = must(declareExpedition(s, { kind: "kingdom", id }, cells, f.reserves, content));
-  s = toBattle(s, content);
-  let tactic = tacticFormation(s, DEFAULT_TACTIC, content);
-  if (plan === "counter") {
-    const t = counterTactic(s, id);
-    if (t !== undefined) tactic = tacticFormation(s, t, content);
-  }
-  if (plan === "photo") {
-    const c = advanceWeek(s, "confirmScout", content);
-    if (c.ok) s = c.state;
-    const r = s.intel[id];
-    if (r !== undefined && r.takenLevel >= 3 && r.snapshot.level === 3) {
-      tactic = bestAgainstSnapshot(s, r.snapshot, content).formation;
-    }
-  }
-  s = must(setExpeditionFormation(s, tactic.cells, tactic.reserves, content));
-  return run(startExpeditionBattle(s, content, { recordEvents: false })).winner === "a";
-}
-
-/** 그 전술(home은 본거지 편성 그대로)로 선발대전을 연다. */
-function vanguardWith(state: GameState, tactic: TacticId | "home", content: Content) {
-  const s = structuredClone(state);
-  if (tactic !== "home") s.player.formation = assignFormation(s.player.units, tactic, content);
-  return startVanguardBattle(s, content, { recordEvents: false });
 }
 
 function play(seed: number, content: Content, row: Row, rates: boolean): void {
