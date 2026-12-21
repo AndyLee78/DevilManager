@@ -262,6 +262,40 @@ main.app-shell {
   min-height: 0;
 }
 
+/* 참모의 교체 제안(T93). 전장의 자리를 밀지 않게 아래쪽 땅 위에 얹는다. 자리는 .battle-screen을 기준으로 잡는다. */
+.battle-advice {
+  position: absolute;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: center;
+  justify-content: center;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  box-sizing: border-box;
+  padding: 6px 12px;
+  background: var(--night);
+  border: 2px solid var(--edge-hi);
+  font-size: 13px;
+}
+
+.battle-advice p {
+  margin: 0;
+}
+
+.battle-advice-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.battle-advice button {
+  min-height: 44px;
+}
+
 .battle-intervene {
   position: absolute;
   right: 16px;
@@ -370,6 +404,13 @@ main.app-shell {
     bottom: 4px;
     z-index: 2;
     padding: 2px 8px 4px;
+    font-size: 12px;
+  }
+
+  /* 전황판이 아래에 떠 있으므로 그 바로 위에 붙인다. */
+  .battle-advice {
+    bottom: calc(100% + 2px);
+    padding: 1px 8px;
     font-size: 12px;
   }
 

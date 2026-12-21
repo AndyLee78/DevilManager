@@ -384,6 +384,7 @@
     "reward": { "tribute": 20 },
     "princessAge": [18, 22]
   },
+  "substitutionAdvice": { "nearRout": 1 },
   "tacticMatchups": [
     {
       "minCohesion": 0,

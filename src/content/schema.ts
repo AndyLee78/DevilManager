@@ -670,6 +670,8 @@ export const campaignSchema = z.strictObject({
     reward: z.strictObject({ tribute: z.number() }),
     princessAge: intRange,
   }),
+  /** 참모의 교체 제안(T93). nearRout: 패주까지 남은 수가 이 값 이하면 전열이 아닌 빈 칸도 메우자고 한다. */
+  substitutionAdvice: z.strictObject({ nearRout: z.number().int().min(0) }),
   /**
    * 연대 구간마다 전술을 이기는 전술(T92, 기획서 13.7절). 배치 화면의 조언만 읽는다. 전투는 읽지 않는다.
    * 두 군대 중 높은 쪽의 연대로 구간을 고른다. 뚜렷이 이기는 전술이 없으면 비워 둔다.
