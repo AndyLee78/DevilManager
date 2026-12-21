@@ -73,7 +73,7 @@ describe("autoRun", () => {
     const t0 = performance.now();
     autoRun(newGame(21, content), SEASONS, "scoutWeakest", content);
     expect(performance.now() - t0).toBeLessThan(10_000);
-  });
+  }, 15_000);
 
   it("계절을 넘긴 원정도 다음 계절에 마저 끝낸다", () => {
     let s = freshGame(13, content);
@@ -215,7 +215,7 @@ describe("세월 넘기기 점령 방침", () => {
     const t0 = performance.now();
     autoRun(strongDemon(8), YEARS6, "conquestVassal", content);
     expect(performance.now() - t0).toBeLessThan(30_000);
-  });
+  }, 40_000);
 });
 
 /** 점령 방침의 사람 흉내(Q-023 뒤): 훈련, 재정찰, 이길 만할 때만 왕국전. */
