@@ -1,5 +1,4 @@
 import type { Content } from "@content/schema";
-import { withOrder, type Order } from "./tactic-candidates.ts";
 
 /**
  * 흉마귀 뒤 공백을 줄이는 가정들(개선 기획서 4절, T76). 콘텐츠 사본의 수치만 바꾼다.
@@ -52,11 +51,10 @@ function drill(mult: number) {
   };
 }
 
-/** 왕국이 플레이어 배치에 맞서 고를 확률(Q-037)과 부대 배정 순서(Q-039)의 가정. T78. */
-function counter(evalChance: number, order: Order) {
+/** 왕국이 플레이어 배치에 맞서 고를 확률의 가정(Q-037). 지금은 0.7이다(T79). */
+function counter(evalChance: number) {
   return (c: Content) => {
     c.campaign.kingdomAi.evalChance = evalChance;
-    c.tactics = withOrder(c, order).tactics;
   };
 }
 
@@ -108,11 +106,8 @@ export const GAP_VARIANTS: readonly GapVariant[] = [
     label: "약소국 1 + 가까운 보급로 −8, 공물 없음, 경험 60",
     change: both(minor([46, 61], [20, 50]), nearSupply(-8, 1, 60)),
   },
-  { id: "eval70", label: "왕국의 맞대응 70%", change: counter(0.7, "now") },
-  { id: "eval100", label: "왕국의 맞대응 100%", change: counter(1, "now") },
-  { id: "order", label: "배정을 가운데부터 좌우 번갈아", change: counter(0.5, "balanced") },
-  { id: "order70", label: "배정 순서 + 맞대응 70%", change: counter(0.7, "balanced") },
-  { id: "order100", label: "배정 순서 + 맞대응 100%", change: counter(1, "balanced") },
+  { id: "eval50", label: "왕국의 맞대응 50%", change: counter(0.5) },
+  { id: "eval100", label: "왕국의 맞대응 100%", change: counter(1) },
 ];
 
 export function gapContent(base: Content, id: string): Content {

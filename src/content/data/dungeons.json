@@ -26,17 +26,17 @@
     "army": {
       "bossCell": "B4",
       "units": [
-        { "cell": "F2", "troop": "shield", "ability": 33, "cohesion": 58 },
-        { "cell": "F3", "troop": "shield", "ability": 34, "cohesion": 62 },
-        { "cell": "F5", "troop": "shield", "ability": 33, "cohesion": 60 },
-        { "cell": "F6", "troop": "shield", "ability": 33, "cohesion": 56 },
-        { "cell": "M3", "troop": "priest", "ability": 33, "cohesion": 59 },
-        { "cell": "M4", "troop": "priest", "ability": 34, "cohesion": 61 },
-        { "cell": "M5", "troop": "priest", "ability": 33, "cohesion": 57 },
-        { "cell": "B2", "troop": "archer", "ability": 33, "cohesion": 55 },
-        { "cell": "B4", "troop": "archer", "ability": 34, "cohesion": 65 },
-        { "cell": "B5", "troop": "archer", "ability": 33, "cohesion": 58 },
-        { "cell": "B6", "troop": "archer", "ability": 33, "cohesion": 63 }
+        { "cell": "F2", "troop": "shield", "ability": 34, "cohesion": 58 },
+        { "cell": "F3", "troop": "shield", "ability": 35, "cohesion": 62 },
+        { "cell": "F5", "troop": "shield", "ability": 34, "cohesion": 60 },
+        { "cell": "F6", "troop": "shield", "ability": 34, "cohesion": 56 },
+        { "cell": "M3", "troop": "priest", "ability": 34, "cohesion": 59 },
+        { "cell": "M4", "troop": "priest", "ability": 35, "cohesion": 61 },
+        { "cell": "M5", "troop": "priest", "ability": 34, "cohesion": 57 },
+        { "cell": "B2", "troop": "archer", "ability": 34, "cohesion": 55 },
+        { "cell": "B4", "troop": "archer", "ability": 35, "cohesion": 65 },
+        { "cell": "B5", "troop": "archer", "ability": 34, "cohesion": 58 },
+        { "cell": "B6", "troop": "archer", "ability": 34, "cohesion": 63 }
       ]
     },
     "reward": { "tribute": 20 }

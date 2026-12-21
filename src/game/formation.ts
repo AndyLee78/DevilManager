@@ -93,11 +93,27 @@ function frontCenterOrder(a: CellId, b: CellId): number {
 }
 
 /**
+ * 좋은 부대부터 넣을 칸의 차례(기획서 10.2절, Q-039). 전열·중열·후열 순이고, 열마다 가운데 레인부터 바깥으로 간다.
+ * 거리가 같은 좌우 짝은 짝마다 먼저 채우는 쪽을 바꿔, 나은 부대가 한쪽에 몰리지 않게 한다.
+ */
+export function fillOrder(cells: readonly CellId[]): CellId[] {
+  const out = [...cells].sort((a, b) => frontCenterOrder(a, b) || cellLane(a) - cellLane(b));
+  let leftFirst = true;
+  for (let i = 0; i + 1 < out.length; i += 1) {
+    if (frontCenterOrder(out[i]!, out[i + 1]!) !== 0) continue;
+    if (!leftFirst) [out[i], out[i + 1]] = [out[i + 1]!, out[i]!];
+    leftFirst = !leftFirst;
+    i += 1;
+  }
+  return out;
+}
+
+/**
  * 전술의 11칸에 부대를 넣는다.
  * 1. 장군이 붙은 부대를 먼저, 그 부대의 적성이 가장 높은 칸들 중 전열 중앙에 가까운 칸에 둔다.
- * 2. 남은 칸은 전술 순서대로, 그 칸 적성이 가장 높은 부대. 같으면 연대 높은 부대.
+ * 2. 남은 칸은 fillOrder 순서대로, 그 칸 적성이 가장 높은 부대. 같으면 연대 높은 부대.
  * 3. 남은 부대 중 연대 높은 순으로 예비대(최대 maxReserves). 나머지는 주둔.
- * allowShort면 부대가 칸보다 적어도 된다(공성, 3단계 T31). 전술 순서의 앞 칸부터 채운다.
+ * allowShort면 부대가 칸보다 적어도 된다(공성, 3단계 T31). 전술 순서의 앞 칸만 쓴다.
  */
 export function assignFormation(
   units: readonly UnitState[],
@@ -110,7 +126,7 @@ export function assignFormation(
     throw new Error(`need ${all.length} units, got ${units.length}`);
   }
   // 공성(3단계 T31): 부대가 11개가 안 되면 전술 순서의 뒤쪽 칸을 비운다(기획서 13.4.1).
-  const cells = all.slice(0, units.length);
+  const cells = fillOrder(all.slice(0, units.length));
   const free = new Set<CellId>(cells);
   const left = [...units];
   const placed: Partial<Record<CellId, string>> = {};
