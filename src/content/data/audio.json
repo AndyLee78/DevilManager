@@ -1,0 +1,202 @@
+{
+  "rules": {
+    "sameGapMs": 60,
+    "maxVoices": 8,
+    "crossfadeMs": 1000,
+    "groupSpeed": 4
+  },
+  "sounds": {
+    "bgm.title": {
+      "channel": "music",
+      "ready": false
+    },
+    "bgm.hq": {
+      "channel": "music",
+      "ready": false
+    },
+    "bgm.world": {
+      "channel": "music",
+      "ready": false
+    },
+    "bgm.deploy": {
+      "channel": "music",
+      "ready": false
+    },
+    "bgm.battle.field": {
+      "channel": "music",
+      "ready": false
+    },
+    "bgm.battle.dungeon": {
+      "channel": "music",
+      "ready": false
+    },
+    "bgm.battle.siege": {
+      "channel": "music",
+      "ready": false
+    },
+    "bgm.family": {
+      "channel": "music",
+      "ready": false
+    },
+    "bgm.council": {
+      "channel": "music",
+      "ready": false
+    },
+    "jingle.victory": {
+      "channel": "music",
+      "ready": false
+    },
+    "jingle.defeat": {
+      "channel": "music",
+      "ready": false
+    },
+    "jingle.rankUp": {
+      "channel": "music",
+      "ready": false
+    },
+    "jingle.season": {
+      "channel": "music",
+      "ready": false
+    },
+    "jingle.birth": {
+      "channel": "music",
+      "ready": false
+    },
+    "jingle.comingOfAge": {
+      "channel": "music",
+      "ready": false
+    },
+    "sfx.duel.start": {
+      "channel": "sfx",
+      "ready": false
+    },
+    "sfx.duel.clash": {
+      "channel": "sfx",
+      "ready": false
+    },
+    "sfx.duel.win": {
+      "channel": "sfx",
+      "ready": false
+    },
+    "sfx.duel.draw": {
+      "channel": "sfx",
+      "ready": false
+    },
+    "sfx.round": {
+      "channel": "sfx",
+      "ready": false
+    },
+    "sfx.hit.melee": {
+      "channel": "sfx",
+      "ready": false
+    },
+    "sfx.hit.arrow": {
+      "channel": "sfx",
+      "ready": false
+    },
+    "sfx.hit.bypass": {
+      "channel": "sfx",
+      "ready": false
+    },
+    "sfx.hit.charge": {
+      "channel": "sfx",
+      "ready": false
+    },
+    "sfx.hit.spell": {
+      "channel": "sfx",
+      "ready": false
+    },
+    "sfx.hit.crit": {
+      "channel": "sfx",
+      "ready": false
+    },
+    "sfx.cover": {
+      "channel": "sfx",
+      "ready": false
+    },
+    "sfx.heal": {
+      "channel": "sfx",
+      "ready": false
+    },
+    "sfx.morale.shock": {
+      "channel": "sfx",
+      "ready": false
+    },
+    "sfx.unit.fall": {
+      "channel": "sfx",
+      "ready": false
+    },
+    "sfx.unit.rout": {
+      "channel": "sfx",
+      "ready": false
+    },
+    "sfx.sub": {
+      "channel": "sfx",
+      "ready": false
+    },
+    "sfx.deploy.pick": {
+      "channel": "sfx",
+      "ready": false
+    },
+    "sfx.deploy.drop": {
+      "channel": "sfx",
+      "ready": false
+    },
+    "sfx.deploy.overlap": {
+      "channel": "sfx",
+      "ready": false
+    },
+    "sfx.decision": {
+      "channel": "sfx",
+      "ready": false
+    },
+    "sfx.scout.depart": {
+      "channel": "sfx",
+      "ready": false
+    },
+    "sfx.report.arrive": {
+      "channel": "sfx",
+      "ready": false
+    },
+    "sfx.news": {
+      "channel": "sfx",
+      "ready": false
+    },
+    "sfx.coin": {
+      "channel": "sfx",
+      "ready": false
+    },
+    "sfx.march": {
+      "channel": "sfx",
+      "ready": false
+    },
+    "sfx.ui.click": {
+      "channel": "ui",
+      "ready": false
+    },
+    "sfx.ui.confirm": {
+      "channel": "ui",
+      "ready": false
+    },
+    "sfx.ui.cancel": {
+      "channel": "ui",
+      "ready": false
+    },
+    "sfx.ui.error": {
+      "channel": "ui",
+      "ready": false
+    },
+    "sfx.ui.open": {
+      "channel": "ui",
+      "ready": false
+    },
+    "sfx.ui.close": {
+      "channel": "ui",
+      "ready": false
+    },
+    "sfx.ui.tab": {
+      "channel": "ui",
+      "ready": false
+    }
+  }
+}

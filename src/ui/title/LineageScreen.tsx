@@ -166,13 +166,14 @@ export function LineageScreen({
         <button
           type="button"
           autoFocus
+          data-sfx="sfx.ui.confirm"
           onClick={() => {
             onPick(chosen.id, face);
           }}
         >
           {t("ui.lineage.confirm", { name: t(`lineage.${chosen.id}`) })}
         </button>
-        <button type="button" onClick={onBack}>
+        <button type="button" data-sfx="sfx.ui.cancel" onClick={onBack}>
           {t("ui.lineage.back")}
         </button>
       </div>

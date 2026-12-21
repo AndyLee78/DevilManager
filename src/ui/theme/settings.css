@@ -22,9 +22,24 @@
   min-height: 44px;
 }
 
-.settings-row input {
+.settings-row input[type="checkbox"] {
   width: 20px;
   height: 20px;
+}
+
+.settings-row input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--gold);
+}
+
+.settings-row:has(input[type="range"]) > span {
+  flex: 0 0 96px;
+}
+
+.settings-row output {
+  flex: 0 0 48px;
+  text-align: right;
 }
 
 .settings-lang {

@@ -1,5 +1,7 @@
 import { Suspense, lazy, useEffect, useState } from "react";
 import { t } from "@content/text";
+import { useBgm } from "@ui/audio/audio";
+import type { AudioScene } from "@ui/audio/scene";
 import { BattleScreen } from "@ui/battle/BattleScreen";
 import { useBattleStore } from "@ui/battle/battleStore";
 import { FormationScreen } from "@ui/formation/FormationScreen";
@@ -12,6 +14,7 @@ import { LineageScreen } from "@ui/title/LineageScreen";
 import { TitleScreen, type TitleMenuEntry } from "@ui/title/TitleScreen";
 import { SettingsDialog } from "@ui/theme/SettingsDialog";
 import { useLocale } from "@ui/theme/locale";
+import { useSettings } from "@ui/theme/settings";
 
 /** 개발 빌드 전용. 프로덕션에서는 import.meta.env.DEV가 false라 청크째 빠진다. */
 const LabScreen = import.meta.env.DEV
@@ -34,12 +37,29 @@ function initialView(): View {
   return import.meta.env.DEV && window.location.hash === "#lab" ? "lab" : "title";
 }
 
+/** 지금 보이는 화면을 배경 곡의 장면으로 바꾼다(T86). */
+function useAudioScene(view: View): AudioScene {
+  const formation = useFormationStore((s) => s.phase);
+  const finished = useBattleStore((s) => s.phase === "finished");
+  const practice = useSettings((s) => s.backdrop);
+  const screen = useCampaignStore((s) => s.screen);
+  const place = useCampaignStore((s) => s.backdrop);
+  if (view === "campaign") {
+    return screen === "battle" ? { kind: "battle", place, finished } : { kind: "campaign", screen };
+  }
+  if (view === "labBattle" || (view === "game" && formation === "battle")) {
+    return { kind: "battle", place: practice, finished };
+  }
+  return view === "game" ? { kind: "deploy" } : { kind: "title" };
+}
+
 export function App() {
   const phase = useFormationStore((s) => s.phase);
   const backToFormation = useFormationStore((s) => s.backToFormation);
   const resetBattle = useBattleStore((s) => s.reset);
   const [view, setView] = useState<View>(initialView);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  useBgm(useAudioScene(view));
   const saveStatus = useSaveStore((s) => s.status);
   const initSave = useSaveStore((s) => s.init);
   const hasAuto = useSaveStore((s) => s.slots.some((m) => m.slot === "auto"));

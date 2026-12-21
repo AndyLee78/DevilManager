@@ -1,8 +1,9 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { t } from "@content/text";
 import type { CellId } from "@engine/battle/types";
 import { FormationCanvas } from "@render/formation/FormationCanvas";
 import { moveFocus } from "@render/layout";
+import { playSound } from "@ui/audio/audio";
 import { useBattleStore } from "@ui/battle/battleStore";
 import { useSettings } from "@ui/theme/settings";
 import { FormationPanel } from "./FormationPanel";
@@ -55,6 +56,18 @@ export function FormationScreen() {
     }
     return set;
   }, [aField, bField]);
+
+  // 놓기와 겹침 칸(T86). 겹침 칸이 늘었으면 겹침 소리가 놓는 소리를 대신한다.
+  const heard = useRef({ aField, bField, duels: duelCells.size });
+  useEffect(() => {
+    const prev = heard.current;
+    heard.current = { aField, bField, duels: duelCells.size };
+    if (prev.aField === aField && prev.bField === bField) return;
+    playSound(duelCells.size > prev.duels ? "sfx.deploy.overlap" : "sfx.deploy.drop");
+  }, [aField, bField, duelCells]);
+  useEffect(() => {
+    if (selectedId !== null) playSound("sfx.deploy.pick");
+  }, [selectedId]);
 
   return (
     <div
