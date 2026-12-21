@@ -1,0 +1,93 @@
+/* 손가락으로 쓰는 화면(6단계 T89): 휴대폰 가로(낮은 화면)와 터치 기기에서 누를 곳을 44px 이상으로 한다.
+   화면마다 따로 줄인 단추를 한곳에서 덮으므로 main.tsx에서 맨 나중에 읽고, :root로 우선순위를 한 단계 올린다. */
+
+.camp-band-settings {
+  display: none;
+}
+
+@media (max-height: 520px), (pointer: coarse) {
+  :root button:not(.keep-sign),
+  :root select,
+  :root input[type="number"],
+  :root input[type="search"],
+  :root input[type="range"] {
+    min-height: 44px;
+  }
+
+  :root button {
+    min-width: 44px;
+  }
+
+  :root summary {
+    padding-block: 14px;
+  }
+
+  /* 체크 상자는 감싼 이름표 전체가 누를 곳이다. */
+  :root label:has(> input[type="checkbox"]) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+  }
+
+  /* 설정 창은 이름과 상자를 양 끝에 둔다. */
+  :root label.settings-row:has(> input[type="checkbox"]) {
+    display: flex;
+  }
+
+  /* 이름표 없이 놓인 글자 단추도 손가락 자리를 갖는다. */
+  :root .link-button {
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
+@media (max-height: 520px) {
+  .camp-band {
+    flex: none;
+    gap: 2px 14px;
+    padding: 2px 12px;
+  }
+
+  .campaign:has(.keep) .camp-band-settings {
+    display: block;
+  }
+
+  /* 휴대폰의 탭 줄은 손가락으로 민다. 막대가 차지하는 줄을 없앤다. */
+  .camp-nav {
+    scrollbar-width: none;
+  }
+
+  /* 가신의 안내가 화면 절반을 가리지 않게 떠 있지 않고 탭 줄 아래에 한 줄로 선다. */
+  .campaign:not(:has(.deploy-screen)) .advisor {
+    position: static;
+    order: 1;
+    flex: none;
+    margin: 6px 18px 0;
+    max-width: none;
+    padding: 2px 8px;
+  }
+
+  .campaign > .camp-body {
+    order: 2;
+  }
+
+  .advisor-actions {
+    display: flex;
+    align-items: center;
+  }
+
+  /* 등급 상승 창: 초상을 줄여 받드는 단추가 되도록 한 화면에 든다. */
+  .rankup-lord {
+    width: 72px;
+    margin-top: 0;
+  }
+
+  .rankup-sigil {
+    margin: 4px 0 2px;
+  }
+
+  .rankup-actions {
+    margin-top: 6px;
+  }
+}

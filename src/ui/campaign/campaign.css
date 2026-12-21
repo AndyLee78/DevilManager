@@ -38,6 +38,8 @@
 
 .camp-nav {
   display: flex;
+  /* 줄어들 수 있게 두면 긴 화면에서 높이가 눌려 탭이 사라진다(T89). */
+  flex: none;
   gap: 6px;
   padding: 8px 18px 0;
 }
@@ -64,7 +66,7 @@
 }
 
 .campaign .tiny {
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .campaign .faint {
@@ -87,7 +89,7 @@
   display: inline-block;
   padding: 0 6px;
   border: 1px solid var(--edge-mid);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--bone);
 }
 
@@ -293,7 +295,7 @@
   right: 4px;
   top: 2px;
   color: var(--gold);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .map-detail {
@@ -319,6 +321,7 @@
 /* 리포트 */
 .report-pick {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   margin-bottom: 12px;
 }
@@ -466,13 +469,13 @@
 
 .silo-head {
   color: var(--dim);
-  font-size: 11px;
+  font-size: 12px;
   text-align: center;
 }
 
 .silo-lane-no {
   color: var(--edge-lo);
-  font-size: 11px;
+  font-size: 12px;
   align-self: center;
 }
 
@@ -770,7 +773,7 @@
 }
 
 .tactic-node .tactic-node-tag {
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .tactic-node.enemy .tactic-node-tag {
@@ -845,6 +848,13 @@
   box-sizing: border-box;
 }
 
+/* 서랍이 열려 있으면 그 왼쪽에만 선다. 서랍의 단추를 가리지 않는다(T89). */
+.campaign:has(.deploy-drawer) .advisor {
+  left: 12px;
+  transform: none;
+  width: min(760px, calc(54% - 32px));
+}
+
 .deploy-bar-enemy {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -906,7 +916,6 @@
   .deploy-bar-selected button,
   .deploy-bar-tabs button,
   .deploy-bar-actions button {
-    min-height: 36px;
     padding: 0 8px;
   }
 
@@ -914,8 +923,12 @@
     width: min(360px, 52%);
   }
 
+  .campaign:has(.deploy-drawer) .advisor {
+    width: calc(100% - min(360px, 52%) - 32px);
+  }
+
   .campaign:has(.deploy-screen) .advisor {
-    bottom: 48px;
+    bottom: 56px;
     padding: 4px 8px;
   }
 
@@ -986,7 +999,7 @@
   width: 100%;
   min-height: 120px;
   font-family: monospace;
-  font-size: 11px;
+  font-size: 12px;
   background: rgb(0 0 0 / 30%);
   color: inherit;
   border: 1px solid rgb(255 255 255 / 15%);
@@ -1137,6 +1150,9 @@
 }
 .rankup {
   width: min(460px, 92vw);
+  /* 낮은 화면에서 아래 단추가 창 밖으로 나가지 않게 안에서 스크롤한다(T89). */
+  max-height: 100vh;
+  overflow-y: auto;
   text-align: center;
 }
 .rankup-lord {
@@ -1268,7 +1284,7 @@
   padding: 0 3px;
   background: #2a1d14;
   color: #e8d8a8;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 14px;
   pointer-events: none;
 }
@@ -1395,6 +1411,10 @@
   display: flex;
   flex-direction: column;
   gap: 18px;
+}
+/* 영어에서는 열 이름이 길어 표가 창보다 넓어진다. 화면 전체가 아니라 창 안에서 민다(T89). */
+.roster > .win {
+  overflow-x: auto;
 }
 .roster-table td,
 .roster-table th {
@@ -1842,7 +1862,7 @@
 .keep-num {
   grid-row: span 2;
   color: var(--dim);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .keep-name {
@@ -1887,7 +1907,7 @@
 }
 
 .camp-nav button {
-  font-size: 11px;
+  font-size: 12px;
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -1911,11 +1931,21 @@
     display: none;
   }
 
-  /* 그림이 작아 표지가 겹치지 않게 줄인다(손가락 자리 32px). */
-  .keep-sign {
+  /* 그림이 작아 표지가 겹치지 않게 줄인다. 누르는 범위는 ::after로 44px까지 넓힌다(T89). */
+  :root .keep-sign {
     min-width: 0;
-    min-height: 32px;
+    min-height: 36px;
     padding: 2px 6px;
+  }
+
+  .keep-sign::after {
+    content: "";
+    position: absolute;
+    inset: -6px -2px;
+  }
+
+  .keep-num {
+    grid-row: auto;
   }
 
   .keep-name {
@@ -2078,7 +2108,7 @@
 }
 .chron-season {
   flex: none;
-  width: 4em;
+  min-width: 4em;
 }
 .unit-history ol,
 .unit-history ul {

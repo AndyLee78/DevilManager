@@ -54,7 +54,7 @@ const NAV: Screen[] = [
   ...(DevScreen === null ? [] : (["dev"] as Screen[])),
 ];
 
-function Band({ game }: { game: GameState }) {
+function Band({ game, onSettings }: { game: GameState; onSettings: () => void }) {
   const f = seasonForecast(game, campaignContent());
   return (
     <header className="camp-band">
@@ -70,6 +70,15 @@ function Band({ game }: { game: GameState }) {
       <span className="camp-band-right">
         {t("ui.camp.decisions")} <b>{game.decisionsLeft}</b> /{" "}
         {campaignContent().campaign.season.decisions}
+        {/* 낮은 화면의 거점은 탭 줄을 숨긴다. 그때만 보이는 설정 단추다(T89). */}
+        <button
+          type="button"
+          className="camp-band-settings"
+          data-sfx="sfx.ui.open"
+          onClick={onSettings}
+        >
+          {t("ui.settings.title")}
+        </button>
       </span>
     </header>
   );
@@ -194,7 +203,12 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
   const nav = prologue ? NAV.filter((s) => s === "dev") : NAV;
   return (
     <div className="campaign">
-      <Band game={game} />
+      <Band
+        game={game}
+        onSettings={() => {
+          setSettingsOpen(true);
+        }}
+      />
       {!prologue && <GoalLine game={game} />}
       <nav className="camp-nav">
         {nav.map((s) => (

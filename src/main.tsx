@@ -6,6 +6,7 @@ import { initAudio } from "@ui/audio/audio";
 import { initLocale } from "@ui/theme/locale";
 import "@ui/theme/theme.css";
 import "./index.css";
+import "@ui/theme/touch.css";
 
 loadContent();
 initLocale();

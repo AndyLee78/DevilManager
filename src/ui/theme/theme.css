@@ -2,6 +2,8 @@
 @import "galmuri/dist/galmuri.css";
 
 :root {
+  color-scheme: dark;
+  scrollbar-color: var(--edge-lo) var(--ink);
   --ink: #08070c;
   --night: #120f1c;
   --panel: #1b1628;
