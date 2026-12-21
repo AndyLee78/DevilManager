@@ -193,7 +193,7 @@ export function ComingOfAgeCeremony() {
     <div className="rankup-veil" role="dialog" aria-modal="true" aria-labelledby="coa-title">
       <Win className="rankup coa" title={<span id="coa-title">{t("ui.coa.title")}</span>}>
         <div className="coa-body">
-          <span className="portrait portrait-md portrait-empty coa-frame" aria-hidden="true" />
+          <Portrait id={g.portraitId} size="md" />
           <div>
             <div className="rankup-lead">
               <b className="gold">{nameText(g.name)}</b> · {t("ui.family.age", { n: g.age })}

@@ -302,10 +302,16 @@ main.app-shell {
     position: absolute;
     top: 4px;
     left: 4px;
-    right: 56px;
+    right: 72px;
     z-index: 3;
     padding: 4px 8px;
     font-size: 12px;
+  }
+
+  /* 펼친 진행 줄이 교체·지시 창의 제목을 가리지 않게 아래로 내린다. */
+  .battle-screen.drawer-open .battle-intervene {
+    top: 92px;
+    max-height: calc(100% - 100px);
   }
 
   .battle-screen:not(.drawer-open) .battle-hud {
