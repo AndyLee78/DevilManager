@@ -321,6 +321,7 @@
 /* 리포트 */
 .report-pick {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   margin-bottom: 12px;
 }
@@ -1411,6 +1412,10 @@
   flex-direction: column;
   gap: 18px;
 }
+/* 영어에서는 열 이름이 길어 표가 창보다 넓어진다. 화면 전체가 아니라 창 안에서 민다(T89). */
+.roster > .win {
+  overflow-x: auto;
+}
 .roster-table td,
 .roster-table th {
   padding: 3px 6px;
@@ -2103,7 +2108,7 @@
 }
 .chron-season {
   flex: none;
-  width: 4em;
+  min-width: 4em;
 }
 .unit-history ol,
 .unit-history ul {

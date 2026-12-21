@@ -24,7 +24,15 @@
 
   /* 체크 상자는 감싼 이름표 전체가 누를 곳이다. */
   :root label:has(> input[type="checkbox"]) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     min-height: 44px;
+  }
+
+  /* 설정 창은 이름과 상자를 양 끝에 둔다. */
+  :root label.settings-row:has(> input[type="checkbox"]) {
+    display: flex;
   }
 
   /* 이름표 없이 놓인 글자 단추도 손가락 자리를 갖는다. */
