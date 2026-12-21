@@ -215,32 +215,26 @@ function shiftOne(formation: FormationState, rng: Rng): FormationState {
   return { cells, reserves: [...formation.reserves] };
 }
 
-/** 전술을 뽑고, 부대를 배정하고, 1~2개 부대를 같은 열 빈 칸으로 옮긴 변형을 만든다. */
+/**
+ * 왕국의 편성. 플레이어의 지난 배치 모양을 알면 evalChance 확률로 후보를 평가해 가장 잘 이기는 것을
+ * 그대로 쓴다(같으면 앞선 후보). 아니면 문화 성향으로 전술을 뽑고, 부대 몇을 같은 열 빈 칸으로 옮긴
+ * 변형을 만든다. 맞서려고 고른 편성을 옮기면 스스로 약해진다(기획서 10.2절, Q-037·Q-045).
+ */
 export function chooseFormation(
   kingdom: KingdomState,
   ctx: KingdomCtx,
   content: Content,
   rng: Rng,
 ): { tactic: TacticId; formation: FormationState } {
-  // 플레이어의 지난 배치 모양을 알면 evalChance 확률로 후보를 평가해 가장 잘 이기는 것을 고른다.
-  // 같으면 앞선 후보. 아니면 문화 성향으로 뽑는다(기획서 10.2절, Q-037).
-  let tactic: TacticId;
-  let formation: FormationState;
   const ai = content.campaign.kingdomAi;
   if (ctx.shape !== undefined && ai.evalChance > 0 && rng.next() < ai.evalChance) {
     const scored = evaluateCandidates(kingdom, ctx.shape, content, rng.fork(`eval:${kingdom.id}`));
-    const best = scored.reduce((p, q) => (betterCandidate(q, p) ? q : p));
-    tactic = best.candidate.tactic;
-    formation = best.candidate.formation;
-  } else {
-    tactic = pickTactic(tacticWeights(kingdom, ctx, content), rng);
-    formation = assignFormation(kingdom.units, tactic, content);
+    return scored.reduce((p, q) => (betterCandidate(q, p) ? q : p)).candidate;
   }
-  const [lo, hi] = content.campaign.kingdomAi.variantMoves;
-  const moves = rng.int(lo, hi);
-  for (let i = 0; i < moves; i += 1) {
-    formation = shiftOne(formation, rng);
-  }
+  const tactic = pickTactic(tacticWeights(kingdom, ctx, content), rng);
+  let formation = assignFormation(kingdom.units, tactic, content);
+  const moves = rng.int(...ai.variantMoves);
+  for (let i = 0; i < moves; i += 1) formation = shiftOne(formation, rng);
   return { tactic, formation };
 }
 

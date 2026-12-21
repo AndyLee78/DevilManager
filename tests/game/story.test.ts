@@ -238,7 +238,7 @@ describe("이야기만 있다", () => {
   it("문장이 두 언어에 모두 있고, 30년을 자동으로 이어도 소식 id가 겹치지 않는다", () => {
     for (const key of KEYS) expect(t(`news.person.${key}`)).not.toBe(`news.person.${key}`);
     // 이 시드는 은퇴와 후임 추천이 나온다.
-    let s = start(30);
+    let s = start(13);
     const seen: string[] = [];
     for (let i = 0; i < 120; i += 1) {
       s = autoRun(s, 1, "conquestVassal", content).state;

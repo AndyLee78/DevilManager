@@ -133,6 +133,17 @@ describe("편성 규칙 (기획서 10.2절)", () => {
     }
   });
 
+  it("평가로 고른 편성은 부대를 옮기지 않고 그대로 선다. 문화 성향으로 뽑은 편성은 옮긴다(Q-045 답 A)", () => {
+    const k = kingdom("bern");
+    const plain = new Set(kingdomCandidates(k, content).map((c) => JSON.stringify(c.formation)));
+    for (let seed = 1; seed <= 10; seed += 1) {
+      const countered = chooseFormation(k, shaped(), withEval(1), createRng(seed)).formation;
+      expect(plain.has(JSON.stringify(countered))).toBe(true);
+      const byCulture = chooseFormation(k, shaped(), withEval(0), createRng(seed)).formation;
+      expect(plain.has(JSON.stringify(byCulture))).toBe(false);
+    }
+  });
+
   it("승수가 같으면 여유(남은 부대 수 차)가 큰 후보를, 그것도 같으면 앞 후보를 둔다(Q-037 동점 처리 A)", () => {
     expect(betterCandidate({ wins: 3, margin: -20 }, { wins: 2, margin: 30 })).toBe(true);
     expect(betterCandidate({ wins: 0, margin: -10 }, { wins: 0, margin: -40 })).toBe(true);
