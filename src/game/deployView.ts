@@ -28,7 +28,14 @@ export interface DeployUnit {
 }
 
 export type EnemyView =
-  | { kind: "fog"; level: IntelLevel; list?: ReportL2["units"]; usualTactic?: TacticId }
+  | {
+      kind: "fog";
+      level: IntelLevel;
+      list?: ReportL2["units"];
+      usualTactic?: TacticId;
+      /** 연대 구간들의 가운데를 평균한 값. 연대 구간을 아는 등급 2부터 있다. */
+      cohesion?: number;
+    }
   | {
       kind: "silhouette";
       level: IntelLevel;
@@ -36,6 +43,7 @@ export type EnemyView =
       reserveCount: number;
       /** 사진이 지금보다 높은 등급이거나 발각되어, 지금 배치와 다를 수 있다. */
       stale: boolean;
+      cohesion?: number;
     };
 
 export interface DeployView {
@@ -77,6 +85,12 @@ function deployUnit(u: UnitState, ability: number): DeployUnit {
   };
 }
 
+function bandMean(list: ReportL2["units"]): { cohesion?: number } {
+  if (list.length === 0) return {};
+  const sum = list.reduce((s, u) => s + (u.cohesionBand[0] + u.cohesionBand[1]) / 2, 0);
+  return { cohesion: sum / list.length };
+}
+
 function enemyView(state: GameState, kingdomId: string | undefined): EnemyView {
   if (kingdomId === undefined) return { kind: "fog", level: 0 };
   const report = state.intel[kingdomId];
@@ -96,10 +110,17 @@ function enemyView(state: GameState, kingdomId: string | undefined): EnemyView {
       cells,
       reserveCount: snap.reserveCount,
       stale: report.level < report.takenLevel || report.detected,
+      ...bandMean(snap.units),
     };
   }
   if (report.level >= LIST_LEVEL && snap.level >= LIST_LEVEL && "units" in snap) {
-    return { kind: "fog", level: report.level, list: snap.units, usualTactic: snap.usualTactic };
+    return {
+      kind: "fog",
+      level: report.level,
+      list: snap.units,
+      usualTactic: snap.usualTactic,
+      ...bandMean(snap.units),
+    };
   }
   return { kind: "fog", level: report.level };
 }
@@ -190,7 +211,9 @@ function prologueView(state: GameState, content: Content): DeployView {
     targetKind: "prologue",
     targetId: KEEP_ID,
     fieldSize: prologueFieldSize(state),
-    enemy: seen ? fixedSilhouette(army) : { kind: "fog", level: LIST_LEVEL, list: fixedList(army) },
+    enemy: seen
+      ? { ...fixedSilhouette(army), ...bandMean(fixedList(army)) }
+      : { kind: "fog", level: LIST_LEVEL, list: fixedList(army), ...bandMean(fixedList(army)) },
   });
 }
 
@@ -209,13 +232,18 @@ function vanguardView(state: GameState, content: Content): DeployView {
     targetId: v.kingdom,
     fieldSize: SORTIE,
     enemy: seen
-      ? fixedSilhouette(army)
+      ? {
+          ...fixedSilhouette(army),
+          // 등급 2 미만에서 져서 본 칸에는 연대가 없다.
+          ...(known.level >= LIST_LEVEL ? bandMean(fixedList(army)) : {}),
+        }
       : known.kind === "fog" && known.usualTactic !== undefined
         ? {
             kind: "fog",
             level: known.level,
             list: fixedList(army),
             usualTactic: known.usualTactic,
+            ...bandMean(fixedList(army)),
           }
         : { kind: "fog", level: known.level },
   });

@@ -670,6 +670,25 @@ export const campaignSchema = z.strictObject({
     reward: z.strictObject({ tribute: z.number() }),
     princessAge: intRange,
   }),
+  /**
+   * 연대 구간마다 전술을 이기는 전술(T92, 기획서 13.7절). 배치 화면의 조언만 읽는다. 전투는 읽지 않는다.
+   * 두 군대 중 높은 쪽의 연대로 구간을 고른다. 뚜렷이 이기는 전술이 없으면 비워 둔다.
+   */
+  tacticMatchups: z
+    .array(
+      z.strictObject({
+        minCohesion: z.number().min(0),
+        counters: z.partialRecord(tacticIdSchema, tacticIdSchema),
+      }),
+    )
+    .min(1)
+    .refine(
+      (rows) =>
+        rows.every((r, i) =>
+          i === 0 ? r.minCohesion === 0 : r.minCohesion > rows[i - 1]!.minCohesion,
+        ),
+      { message: "minCohesion must start at 0 and increase" },
+    ),
   /** 이웃 왕국의 선발대(T75, Q-042). 던전과 같은 고정 편성이고 우두머리는 없다. */
   vanguard: z.strictObject({
     kingdom: z.string().min(1),
