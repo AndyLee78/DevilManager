@@ -5,24 +5,23 @@ import { loadContent } from "@content/load";
 import { t } from "@content/text";
 import { deployView, type DeployView } from "@game/deployView";
 import { setPrologueFormation } from "@game/prologue";
+import { TACTIC_IDS } from "@game/formation";
 import { newGame } from "@game/newGame";
 import { FitPreview } from "@ui/campaign/FormationKeep";
 import { useCampaignStore } from "@ui/campaign/campaignStore";
 import { DeployScreen } from "@ui/campaign/DeployScreen";
 import {
-  counterOf,
   DEPLOY_TABS,
   enemySummary,
   fitFormation,
   keepFormation,
   place,
-  TACTIC_BEATS,
-  type CycleTacticId,
+  sameShape,
   TACTIC_ORDER,
-  usualTacticOf,
   type Cells,
 } from "@ui/campaign/deployPanel";
-import { TacticPanel } from "@ui/campaign/TacticPanel";
+import { countersAt, type TacticAdvice } from "@game/tacticAdvice";
+import { PlanStep, TacticPanel, type TacticOption } from "@ui/campaign/TacticPanel";
 
 /** 배치 화면 개편: 전장 + 아래 띠, 정보는 탭을 누를 때만 겹쳐 연다. */
 
@@ -106,61 +105,98 @@ describe("칸에 두기 (place)", () => {
   });
 });
 
-describe("전술 탭의 상성 순환", () => {
-  it("순환은 기본 전술 셋을 한 번씩 돌고 방벽 > 쐐기 > 날개 > 방벽이다(기획서 13장)", () => {
-    expect([...TACTIC_ORDER].sort()).toEqual(["bulwark", "wedge", "wings"]);
-    expect(TACTIC_BEATS).toEqual({ bulwark: "wedge", wedge: "wings", wings: "bulwark" });
-    for (const tac of TACTIC_ORDER) {
-      expect(TACTIC_BEATS[counterOf(tac) as CycleTacticId]).toBe(tac);
-    }
+describe("작전 고르기와 전술 탭", () => {
+  const advice = (cohesion: number, enemy?: TacticAdvice["enemy"]): TacticAdvice => {
+    const counters = countersAt(cohesion, content);
+    const good = enemy === undefined ? undefined : counters[enemy.tactic];
+    return {
+      ours: cohesion,
+      counters,
+      ...(enemy === undefined ? {} : { enemy, theirs: cohesion }),
+      ...(good === undefined ? {} : { good }),
+    };
+  };
+  const options: TacticOption[] = TACTIC_IDS.map((tactic) => ({
+    tactic,
+    cells: Object.fromEntries(content.tactics[tactic].map((s, i) => [s.cell, `u${i}`])),
+    current: tactic === "wedge",
+  }));
+  const panel = (a: TacticAdvice) =>
+    renderToStaticMarkup(
+      createElement(TacticPanel, { advice: a, options, onApply: () => undefined }),
+    );
+  const arrows = (html: string) => html.split("<line").length - 1;
+
+  it("배치 화면은 작전 고르기로 열린다. 탈환전은 바로 배치한다", () => {
+    const base = newGame(1, content);
+    const after = { ...base };
+    delete after.prologue;
+    const vanguard = renderToStaticMarkup(
+      createElement(DeployScreen, {
+        game: { ...after, vanguard: { attempts: 0 } } as unknown as typeof base,
+      }),
+    );
+    expect(vanguard).toContain(t("ui.deploy.planSkip"));
+    for (const id of TACTIC_IDS) expect(vanguard).toContain(t(`ui.deploy.tacticDesc.${id}`));
+    expect(renderToStaticMarkup(createElement(DeployScreen, { game: base }))).not.toContain(
+      t("ui.deploy.planSkip"),
+    );
   });
 
-  it("적 전술을 모르면 그림과 설명만 있고 표시는 없다", () => {
-    const html = renderToStaticMarkup(createElement(TacticPanel, { onApply: () => {} }));
-    expect(html).toContain("tactic-cycle");
-    for (const tac of Object.keys(content.tactics)) {
-      expect(html).toContain(t(`tactic.${tac}`));
-      expect(html).toContain(t(`ui.deploy.tacticDesc.${tac}`));
-    }
+  it("작전 고르기는 다섯 전술과 지금 편성 표시, 건너뛰기를 보인다", () => {
+    const html = renderToStaticMarkup(
+      createElement(PlanStep, {
+        advice: advice(50),
+        options,
+        onApply: () => undefined,
+        onSkip: () => undefined,
+      }),
+    );
+    expect(html).toContain(t("ui.deploy.planSkip"));
+    expect(html.split(`${t("ui.deploy.tacticNow")}</span>`).length - 1).toBe(1);
+    expect(html.split("mini-board").length - 1).toBe(TACTIC_IDS.length);
+    expect(html).toContain(t("ui.deploy.tacticBasisOurs", { ours: 50 }));
+    expect(html).not.toContain(t("ui.duel.count", { n: 0 }));
+  });
+
+  it("적 전술을 모르면 상성과 설명만 있고 표시는 없다", () => {
+    const html = panel(advice(50));
+    expect(arrows(html)).toBe(TACTIC_ORDER.length);
+    for (const tac of TACTIC_IDS) expect(html).toContain(t(`ui.deploy.tacticDesc.${tac}`));
     expect(html).not.toContain("tactic-node enemy");
     expect(html).not.toContain("tactic-node good");
   });
 
-  it("적이 자주 쓰는 전술을 알면 그것과 이기는 전술을 표시한다", () => {
-    const html = renderToStaticMarkup(
-      createElement(TacticPanel, { usual: "wedge", onApply: () => {} }),
-    );
+  it("적의 전술을 알면 그것과 이기는 전술을 표시한다", () => {
+    const html = panel(advice(50, { tactic: "wedge", seen: false }));
     expect(html).toContain("tactic-node enemy");
     expect(html).toContain("tactic-node good");
     expect(html).toContain("tactic-cycle-arrow hot");
-    expect(html).toContain(
-      t("ui.deploy.tacticAdvice", { tactic: t("tactic.wedge"), counter: t("tactic.bulwark") }),
-    );
+    expect(html).toContain(t("ui.deploy.usualCounter", { counter: t("tactic.bulwark") }));
+    expect(html).toContain(t("ui.deploy.tacticObliqueToo"));
   });
 
-  it("사선은 순환 그림 밖이고, 적이 사선을 쓰면 반대쪽 사선을 권한다(Q-037 답 C)", () => {
-    expect(counterOf("obliqueLeft")).toBe("obliqueRight");
-    expect(counterOf("obliqueRight")).toBe("obliqueLeft");
-    const html = renderToStaticMarkup(
-      createElement(TacticPanel, { usual: "obliqueLeft", onApply: () => {} }),
-    );
+  it("이 연대에서 뚜렷한 상대가 없으면 없다고 하고 화살표도 없다(T92)", () => {
+    const html = panel(advice(25, { tactic: "wedge", seen: true }));
+    expect(html).toContain(t("ui.deploy.tacticSeen", { tactic: t("tactic.wedge") }));
+    expect(html).toContain(t("ui.deploy.tacticNoCounter"));
+    expect(html).not.toContain("tactic-node good");
+    expect(arrows(html)).toBe(1);
+  });
+
+  it("사선은 그림 밖이고, 적이 사선을 쓰면 반대쪽 사선을 권한다(Q-037 답 C)", () => {
+    const html = panel(advice(50, { tactic: "obliqueLeft", seen: false }));
     expect(html).toContain(t("ui.deploy.tacticOblique"));
     expect(html).not.toContain("tactic-node enemy");
     expect(html).not.toContain("tactic-cycle-arrow hot");
-    expect(html).toContain(
-      t("ui.deploy.tacticAdvice", {
-        tactic: t("tactic.obliqueLeft"),
-        counter: t("tactic.obliqueRight"),
-      }),
-    );
-    expect(html).toContain('<li class="good"><button type="button">' + t("tactic.obliqueRight"));
+    expect(html).toContain(t("ui.deploy.usualCounter", { counter: t("tactic.obliqueRight") }));
+    expect(html).not.toContain(t("ui.deploy.tacticObliqueToo"));
   });
 
-  it("안개 리포트의 자주 쓰는 전술만 읽는다", () => {
-    const view = deployView(newGame(1, content), content)!;
-    const fog: DeployView = { ...view, enemy: { kind: "fog", level: 2, usualTactic: "wings" } };
-    expect(usualTacticOf(fog)).toBe("wings");
-    expect(usualTacticOf({ ...view, enemy: { kind: "fog", level: 1 } })).toBeUndefined();
+  it("칸 모양이 같은지는 부대와 상관없이 본다", () => {
+    expect(sameShape({ F1: "a", B2: "b" }, { B2: "x", F1: "y" })).toBe(true);
+    expect(sameShape({ F1: "a" }, { F1: "a", B2: "b" })).toBe(false);
+    expect(sameShape({ F1: "a" }, { F2: "a" })).toBe(false);
   });
 });
 

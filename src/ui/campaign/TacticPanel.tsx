@@ -1,14 +1,20 @@
 import { t } from "@content/text";
-import { TACTIC_IDS } from "@game/formation";
+import type { CellId } from "@engine/battle/types";
+import type { DuelForecast } from "@game/duelForecast";
+import type { TacticAdvice } from "@game/tacticAdvice";
 import type { TacticId } from "@game/types";
-import { counterOf, type CycleTacticId, TACTIC_BEATS, TACTIC_ORDER } from "./deployPanel";
+import { type Cells, type CycleTacticId, TACTIC_ORDER } from "./deployPanel";
 
 /**
- * 배치 화면의 전술 탭. 기본 전술 셋의 상성 순환을 그림으로 보이고, 전술마다 한 줄 설명과 다시 배치 단추를 둔다.
+ * 배치 화면의 전술 탭. 기본 전술 셋의 상성을 그림으로 보이고(연대에 따라 화살표가 다르다, T92), 전술마다 한 줄 설명과 다시 배치 단추를 둔다.
  * 사선 좌·우는 순환 밖이라 그림에 없고 설명 한 줄과 단추만 둔다(Q-037 답 C).
- * 적이 자주 쓰는 전술을 알면(정찰 리포트) 그 전술과 그것을 이기는 전술을 그림과 단추에 표시한다.
+ * 적의 전술을 알면(정찰 리포트) 그 전술과 그것을 이기는 전술을 그림과 단추에 표시한다.
  * 전술에는 따로 붙는 효과가 없다. 차이는 배치 모양에서 나온다(기획서 13장).
  */
+
+const OBLIQUE: ReadonlySet<TacticId> = new Set(["obliqueLeft", "obliqueRight"]);
+const MINI_ROWS = ["B", "M", "F"] as const;
+const MINI_LANES = [1, 2, 3, 4, 5, 6, 7] as const;
 
 const W = 240;
 const H = 190;
@@ -46,14 +52,24 @@ function arrow(
   };
 }
 
-export function TacticCycle({ usual }: { usual?: TacticId }) {
-  const good = usual === undefined ? undefined : counterOf(usual);
+export function TacticCycle({ advice }: { advice: TacticAdvice }) {
+  const usual = advice.enemy?.tactic;
+  const good = advice.good;
+  /** [이기는 전술, 지는 전술]. 이 연대에서 뚜렷한 상성만 그린다. */
+  const beats = TACTIC_ORDER.flatMap((to) => {
+    const from = TACTIC_ORDER.find((x) => x === advice.counters[to]);
+    return from === undefined ? [] : [{ from, to }];
+  });
   return (
     <svg
       className="tactic-cycle"
       viewBox={`0 0 ${W} ${H}`}
       role="img"
-      aria-label={t("ui.deploy.tacticCycleTitle")}
+      aria-label={beats
+        .map(({ from, to }) =>
+          t("ui.deploy.tacticBeats", { a: t(`tactic.${from}`), b: t(`tactic.${to}`) }),
+        )
+        .join(" ")}
     >
       <defs>
         <marker
@@ -68,8 +84,7 @@ export function TacticCycle({ usual }: { usual?: TacticId }) {
           <path d="M0 0 L10 5 L0 10 z" className="tactic-cycle-head" />
         </marker>
       </defs>
-      {TACTIC_ORDER.map((from) => {
-        const to = TACTIC_BEATS[from];
+      {beats.map(({ from, to }) => {
         const l = arrow(from, to);
         const hot = from === good && to === usual;
         return (
@@ -102,46 +117,153 @@ export function TacticCycle({ usual }: { usual?: TacticId }) {
   );
 }
 
-export function TacticPanel({
-  usual,
-  onApply,
-}: {
-  usual?: TacticId;
-  onApply: (tactic: TacticId) => void;
-}) {
-  const good = usual === undefined ? undefined : counterOf(usual);
+/** 전술의 칸 모양. 왼쪽이 후열, 오른쪽이 전열이다(전장의 우리 쪽과 같다). 적과 겹치는 칸은 금색이다. */
+function MiniBoard({ cells, shared }: { cells: readonly CellId[]; shared: ReadonlySet<CellId> }) {
+  const filled = new Set(cells);
   return (
-    <div className="tactic-panel">
-      <TacticCycle {...(usual === undefined ? {} : { usual })} />
-      <div className="tiny dim">{t("ui.deploy.tacticCycle")}</div>
-      <div className="tiny dim">{t("ui.deploy.tacticOblique")}</div>
-      {usual !== undefined && good !== undefined && (
+    <svg className="mini-board" viewBox="0 0 30 58" aria-hidden="true">
+      {MINI_ROWS.flatMap((row, x) =>
+        MINI_LANES.map((lane) => {
+          const cell = `${row}${lane}` as CellId;
+          const kind = !filled.has(cell) ? "empty" : shared.has(cell) ? "duel" : "unit";
+          return (
+            <rect
+              key={cell}
+              className={`mini-${kind}`}
+              x={1 + x * 10}
+              y={1 + (lane - 1) * 8}
+              width={8}
+              height={6}
+            />
+          );
+        }),
+      )}
+    </svg>
+  );
+}
+
+/** 조언 줄들. 적의 전술을 모르면 상성의 근거(연대)만 적는다. */
+export function TacticAdviceLines({ advice }: { advice: TacticAdvice }) {
+  const { enemy, good, ours, theirs } = advice;
+  return (
+    <>
+      {enemy !== undefined && (
         <div className="small gold">
-          {t("ui.deploy.tacticAdvice", {
-            tactic: t(`tactic.${usual}`),
-            counter: t(`tactic.${good}`),
+          {t(enemy.seen ? "ui.deploy.tacticSeen" : "ui.deploy.tacticUsual", {
+            tactic: t(`tactic.${enemy.tactic}`),
           })}
+          {" → "}
+          {good === undefined
+            ? t("ui.deploy.tacticNoCounter")
+            : t("ui.deploy.usualCounter", { counter: t(`tactic.${good}`) })}
         </div>
       )}
-      <div className="tiny dim">{t("ui.deploy.tactic")}</div>
-      <ul className="deploy-tactics">
-        {TACTIC_IDS.map((tac) => (
-          <li key={tac} className={tac === good ? "good" : undefined}>
+      {enemy !== undefined && !OBLIQUE.has(enemy.tactic) && (
+        <div className="tiny">{t("ui.deploy.tacticObliqueToo")}</div>
+      )}
+      <div className="tiny dim">
+        {theirs === undefined
+          ? t("ui.deploy.tacticBasisOurs", { ours: Math.round(ours) })
+          : t("ui.deploy.tacticBasis", { ours: Math.round(ours), theirs: Math.round(theirs) })}
+      </div>
+    </>
+  );
+}
+
+/** 고를 수 있는 전술 하나. 지금 부대로 세웠을 때의 칸과, 적의 칸을 알면 결투 예상까지 담는다. */
+export interface TacticOption {
+  tactic: TacticId;
+  cells: Cells;
+  duels?: readonly DuelForecast[];
+  /** 지금 편성과 칸 모양이 같다. */
+  current: boolean;
+}
+
+export function TacticChoices({
+  options,
+  good,
+  onApply,
+}: {
+  options: readonly TacticOption[];
+  good?: TacticId | undefined;
+  onApply: (tactic: TacticId) => void;
+}) {
+  return (
+    <ul className="deploy-tactics">
+      {options.map(({ tactic, cells, duels, current }) => {
+        const wins = duels?.filter((d) => d.mark === "good").length;
+        const losses = duels?.filter((d) => d.mark === "bad").length;
+        return (
+          <li key={tactic} className={tactic === good ? "good" : undefined}>
             <button
               type="button"
               onClick={() => {
-                onApply(tac);
+                onApply(tactic);
               }}
             >
-              {t(`tactic.${tac}`)}
+              <MiniBoard
+                cells={Object.keys(cells) as CellId[]}
+                shared={new Set(duels?.map((d) => d.cell))}
+              />
+              <span>{t(`tactic.${tactic}`)}</span>
             </button>
             <span className="tiny">
-              {tac === good && <span className="gold">{t("ui.deploy.tacticGood")} · </span>}
-              {t(`ui.deploy.tacticDesc.${tac}`)}
+              {tactic === good && <span className="gold">{t("ui.deploy.tacticGood")} </span>}
+              {current && <span className="green">{t("ui.deploy.tacticNow")}</span>}
+              <span className="tactic-desc">{t(`ui.deploy.tacticDesc.${tactic}`)}</span>
+              {duels !== undefined && (
+                <span className="tactic-duels">
+                  {t("ui.duel.count", { n: duels.length })}
+                  {duels.length > 0 && (
+                    <>
+                      {" · "}
+                      {t("ui.deploy.tacticDuels", { good: wins ?? 0, bad: losses ?? 0 })}
+                    </>
+                  )}
+                </span>
+              )}
             </span>
           </li>
-        ))}
-      </ul>
+        );
+      })}
+    </ul>
+  );
+}
+
+interface PanelProps {
+  advice: TacticAdvice;
+  options: readonly TacticOption[];
+  onApply: (tactic: TacticId) => void;
+}
+
+/** 배치의 첫 단계(T92). 고르지 않고 지금 편성 그대로 시작할 수도 있다. */
+export function PlanStep({
+  advice,
+  options,
+  onApply,
+  onSkip,
+}: PanelProps & { onSkip: () => void }) {
+  return (
+    <div className="tactic-panel plan-step">
+      <div className="small plan-intro">{t("ui.deploy.planIntro")}</div>
+      <TacticAdviceLines advice={advice} />
+      <button type="button" onClick={onSkip}>
+        {t("ui.deploy.planSkip")}
+      </button>
+      <TacticChoices options={options} good={advice.good} onApply={onApply} />
+    </div>
+  );
+}
+
+export function TacticPanel({ advice, options, onApply }: PanelProps) {
+  return (
+    <div className="tactic-panel">
+      <TacticCycle advice={advice} />
+      <TacticAdviceLines advice={advice} />
+      <div className="tiny dim">{t("ui.deploy.tacticCycle")}</div>
+      <div className="tiny dim">{t("ui.deploy.tacticOblique")}</div>
+      <div className="tiny dim">{t("ui.deploy.tactic")}</div>
+      <TacticChoices options={options} good={advice.good} onApply={onApply} />
     </div>
   );
 }

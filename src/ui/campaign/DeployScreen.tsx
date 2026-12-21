@@ -3,7 +3,8 @@ import { nameText, t } from "@content/text";
 import type { CellId, Side } from "@engine/battle/types";
 import { deployView, type DeployView } from "@game/deployView";
 import { duelForecast } from "@game/duelForecast";
-import { assignFormation } from "@game/formation";
+import { assignFormation, TACTIC_IDS } from "@game/formation";
+import { tacticAdvice, type TacticAdvice } from "@game/tacticAdvice";
 import type { GameState, TacticId } from "@game/types";
 import { FormationCanvas, type CanvasUnit } from "@render/formation/FormationCanvas";
 import { moveFocus } from "@render/layout";
@@ -15,11 +16,10 @@ import {
   cellOf,
   DEPLOY_TABS,
   ENEMY_PREFIX,
-  counterOf,
   enemySummary,
   enemyUnits,
   place,
-  usualTacticOf,
+  sameShape,
   type Cells,
   type DeployTab,
   type Draft,
@@ -27,7 +27,7 @@ import {
 import { placeName } from "./format";
 import { DuelStrip } from "./DuelStrip";
 import { FormationKeep } from "./FormationKeep";
-import { TacticPanel } from "./TacticPanel";
+import { PlanStep, TacticAdviceLines, TacticPanel, type TacticOption } from "./TacticPanel";
 
 /**
  * 원정 배치(2단계 T22). 우리 편 21칸만 고친다. 적 쪽은 deployView가 리포트에서 만든 것만 그린다:
@@ -36,7 +36,7 @@ import { TacticPanel } from "./TacticPanel";
  * 누를 때만 전장 오른쪽 적 진영 위에 겹쳐 연다. 우리 편 칸은 가리지 않는다.
  */
 
-function EnemyInfo({ view }: { view: DeployView }) {
+function EnemyInfo({ view, advice }: { view: DeployView; advice: TacticAdvice }) {
   const e = view.enemy;
   if (view.targetKind === "dungeon") {
     return <div className="tiny dim">{t("ui.exp.dungeonNote")}</div>;
@@ -87,15 +87,7 @@ function EnemyInfo({ view }: { view: DeployView }) {
     <div className="small">
       {siege}
       <div className="dim">{t("ui.deploy.fog", { n: e.level })}</div>
-      {e.usualTactic !== undefined && (
-        <div>
-          {t("ui.deploy.usual", { tactic: t(`tactic.${e.usualTactic}`) })}
-          <span className="gold">
-            {" · "}
-            {t("ui.deploy.usualCounter", { counter: t(`tactic.${counterOf(e.usualTactic)}`) })}
-          </span>
-        </div>
-      )}
+      {e.usualTactic !== undefined && <TacticAdviceLines advice={advice} />}
       {e.list !== undefined && (
         <>
           <div className="tiny dim">{t("ui.deploy.list")}</div>
@@ -138,7 +130,10 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
   /** 결투 줄이 설명하는 칸: 마지막으로 가리키거나 누르거나 방향키로 간 칸. */
   const [look, setLook] = useState<CellId | undefined>(undefined);
   const [focus, setFocus] = useState<{ side: Side; cell: CellId }>({ side: "a", cell: "F4" });
-  const [tab, setTab] = useState<DeployTab | null>(null);
+  const [tab, setTab] = useState<DeployTab | "plan" | null>(
+    // 작전부터 고른다(T92). 탈환전은 가진 부대가 적고 배치를 처음 배우는 싸움이라 건너뛴다.
+    view.targetKind === "prologue" ? null : "plan",
+  );
 
   const byId = useMemo(() => new Map(view.pool.map((u) => [u.id, u])), [view.pool]);
   const fielded = Object.keys(cells).length;
@@ -197,7 +192,22 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
     change({ cells: next, reserves: [...reserves, selected] });
   };
 
-  const usual = usualTacticOf(view);
+  const advice = useMemo(() => tacticAdvice(view, content), [view, content]);
+  const options = useMemo((): TacticOption[] => {
+    // 전술을 보여 주는 서랍이 열렸을 때만 셈한다.
+    if (tab !== "plan" && tab !== "tactic") return [];
+    const units = game.player.units.filter((u) => byId.has(u.id));
+    if (units.length < view.fieldSize) return [];
+    return TACTIC_IDS.map((tactic) => {
+      const f = assignFormation(units, tactic, content, { allowShort: true });
+      return {
+        tactic,
+        cells: f.cells,
+        current: sameShape(f.cells, cells),
+        ...(seesCells ? { duels: duelForecast(game, view, f.cells, content) } : {}),
+      };
+    });
+  }, [tab, game, view, content, byId, cells, seesCells]);
 
   const applyTactic = (tactic: TacticId) => {
     const units = game.player.units.filter((u) => byId.has(u.id));
@@ -307,6 +317,19 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
             >
               {t("ui.drawer.close")}
             </button>
+            {tab === "plan" && (
+              <PlanStep
+                advice={advice}
+                options={options}
+                onApply={(tactic) => {
+                  applyTactic(tactic);
+                  setTab(null);
+                }}
+                onSkip={() => {
+                  setTab(null);
+                }}
+              />
+            )}
             {tab === "units" && (
               <>
                 <div className="tiny dim">{t("ui.deploy.hint")}</div>
@@ -337,7 +360,7 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
                 </button>
               </>
             )}
-            {tab === "enemy" && <EnemyInfo view={view} />}
+            {tab === "enemy" && <EnemyInfo view={view} advice={advice} />}
             {tab === "tactic" && (
               <>
                 <FormationKeep
@@ -355,7 +378,7 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
                     change(history[0]!);
                   }}
                 />
-                <TacticPanel {...(usual === undefined ? {} : { usual })} onApply={applyTactic} />
+                <TacticPanel advice={advice} options={options} onApply={applyTactic} />
               </>
             )}
           </Win>

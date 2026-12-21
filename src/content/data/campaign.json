@@ -384,6 +384,44 @@
     "reward": { "tribute": 20 },
     "princessAge": [18, 22]
   },
+  "tacticMatchups": [
+    {
+      "minCohesion": 0,
+      "counters": {
+        "bulwark": "wedge",
+        "wings": "bulwark",
+        "obliqueLeft": "obliqueRight",
+        "obliqueRight": "obliqueLeft"
+      }
+    },
+    {
+      "minCohesion": 20,
+      "counters": {
+        "bulwark": "wedge",
+        "obliqueLeft": "obliqueRight",
+        "obliqueRight": "obliqueLeft"
+      }
+    },
+    {
+      "minCohesion": 30,
+      "counters": {
+        "bulwark": "wings",
+        "wings": "wedge",
+        "obliqueLeft": "obliqueRight",
+        "obliqueRight": "obliqueLeft"
+      }
+    },
+    {
+      "minCohesion": 50,
+      "counters": {
+        "bulwark": "wings",
+        "wedge": "bulwark",
+        "wings": "wedge",
+        "obliqueLeft": "obliqueRight",
+        "obliqueRight": "obliqueLeft"
+      }
+    }
+  ],
   "vanguard": {
     "kingdom": "edel",
     "army": {

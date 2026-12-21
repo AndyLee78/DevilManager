@@ -830,6 +830,43 @@
   min-width: 72px;
 }
 
+.deploy-tactics button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 112px;
+  padding: 4px 8px;
+}
+
+.mini-board {
+  flex: none;
+  width: 24px;
+  height: 46px;
+}
+
+.mini-empty {
+  fill: var(--edge-mid);
+  opacity: 0.35;
+}
+
+.mini-unit {
+  fill: var(--edge-hi);
+}
+
+.mini-duel {
+  fill: var(--gold);
+}
+
+.deploy-tactics li > .tiny {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+
+.tactic-duels {
+  flex-basis: 100%;
+}
+
 .deploy-tactics li.good button {
   border-color: var(--gold);
 }
@@ -946,6 +983,39 @@
 
   .deploy-drawer {
     width: min(360px, 52%);
+  }
+
+  /* 작전 고르기: 다섯 전술을 한눈에 놓는다. 긴 설명은 전술 탭에 있다. */
+  .plan-step .plan-intro,
+  .plan-step .tactic-desc {
+    display: none;
+  }
+
+  .plan-step .deploy-tactics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    order: 1;
+  }
+
+  .plan-step .deploy-tactics li {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .plan-step .deploy-tactics button {
+    width: 100%;
+    min-width: 0;
+    gap: 4px;
+    padding: 2px 4px;
+  }
+
+  .plan-step .mini-board {
+    width: 16px;
+    height: 31px;
+  }
+
+  .plan-step > button {
+    order: 2;
   }
 
   .campaign:has(.deploy-drawer) .advisor {
