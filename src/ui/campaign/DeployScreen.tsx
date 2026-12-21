@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { nameText, t } from "@content/text";
 import type { CellId, Side } from "@engine/battle/types";
 import { deployView, type DeployView } from "@game/deployView";
+import { duelForecast } from "@game/duelForecast";
 import { assignFormation } from "@game/formation";
 import type { GameState, TacticId } from "@game/types";
 import { FormationCanvas, type CanvasUnit } from "@render/formation/FormationCanvas";
@@ -24,6 +25,7 @@ import {
   type Draft,
 } from "./deployPanel";
 import { placeName } from "./format";
+import { DuelStrip } from "./DuelStrip";
 import { FormationKeep } from "./FormationKeep";
 import { TacticPanel } from "./TacticPanel";
 
@@ -133,6 +135,8 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
   const keep = useCampaignStore((s) => s.keepFormation);
   const [selected, setSelected] = useState<string | null>(null);
   const [hover, setHover] = useState<{ side: Side; cell: CellId } | null>(null);
+  /** 결투 줄이 설명하는 칸: 마지막으로 가리키거나 누르거나 방향키로 간 칸. */
+  const [look, setLook] = useState<CellId | undefined>(undefined);
   const [focus, setFocus] = useState<{ side: Side; cell: CellId }>({ side: "a", cell: "F4" });
   const [tab, setTab] = useState<DeployTab | null>(null);
 
@@ -154,8 +158,24 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
     return [...mine, ...enemyUnits(view.enemy)];
   }, [cells, byId, view.enemy]);
 
+  const duels = useMemo(
+    () => duelForecast(game, view, cells, content),
+    [game, view, cells, content],
+  );
+  const duelCells = useMemo(() => new Map(duels.map((d) => [d.cell, d.mark])), [duels]);
+  const seesCells = view.enemy.kind === "silhouette";
+  const pointed = look ?? (selected === null ? undefined : cellOf(cells, selected));
+  /** 부대를 옮긴다. 겹침 칸이 늘면 겹침 소리가 놓는 소리를 대신한다(T86). */
+  const move = (id: string, cell: CellId) => {
+    const next = place(cells, reserves, id, cell);
+    const more = duelForecast(game, view, next.cells, content).length > duels.length;
+    playSound(more ? "sfx.deploy.overlap" : "sfx.deploy.drop");
+    change(next);
+  };
+
   const placeAt = (side: Side, cell: CellId) => {
     setFocus({ side, cell });
+    setLook(cell);
     if (side !== "a") return;
     if (selected === null) {
       const occupant = cells[cell];
@@ -165,8 +185,7 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
       }
       return;
     }
-    playSound("sfx.deploy.drop");
-    change(place(cells, reserves, selected, cell));
+    move(selected, cell);
   };
 
   const toReserve = () => {
@@ -223,7 +242,10 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
         ) {
           e.preventDefault();
           const next = moveFocus(focus.side, focus.cell, e.key);
-          if (next !== null) setFocus({ side: focus.side, cell: next });
+          if (next !== null) {
+            setFocus({ side: focus.side, cell: next });
+            setLook(next);
+          }
           return;
         }
         if (e.key === "Enter" && e.target === e.currentTarget) {
@@ -243,21 +265,37 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
           selectedId={selected}
           hover={hover}
           focus={focus}
-          duelCells={new Set<CellId>()}
-          onHover={setHover}
+          duelCells={duelCells}
+          onHover={(at) => {
+            setHover(at);
+            setLook(at?.cell);
+          }}
           onSelectUnit={(id) => {
-            if (id.startsWith(ENEMY_PREFIX)) return;
+            // 적 부대를 누르면 고르지는 않고 그 칸의 결투만 보인다.
+            if (id.startsWith(ENEMY_PREFIX)) {
+              setLook(id.slice(ENEMY_PREFIX.length) as CellId);
+              return;
+            }
+            setLook(cellOf(cells, id));
             setSelected(id);
             playSound("sfx.deploy.pick");
           }}
           onPlace={placeAt}
           onDragDrop={(id, side, cell) => {
             if (id.startsWith(ENEMY_PREFIX) || side !== "a") return;
-            playSound("sfx.deploy.drop");
-            change(place(cells, reserves, id, cell));
+            move(id, cell);
             setFocus({ side, cell });
+            setLook(cell);
           }}
         />
+        {seesCells && (
+          <DuelStrip
+            duels={duels}
+            cell={pointed}
+            unitName={(id) => byId.get(id)?.name}
+            stale={view.enemy.kind === "silhouette" && view.enemy.stale}
+          />
+        )}
         {tab !== null && (
           <Win as="aside" title={t(`ui.deploy.tab.${tab}`)} className="deploy-drawer">
             <button

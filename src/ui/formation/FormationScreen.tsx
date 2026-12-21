@@ -48,10 +48,10 @@ export function FormationScreen() {
 
   const duelCells = useMemo(() => {
     const aCells = new Set(aField.filter((u) => u.cell !== null).map((u) => u.cell as CellId));
-    const set = new Set<CellId>();
+    const set = new Map<CellId, "plain">();
     for (const u of bField) {
       if (u.cell !== null && aCells.has(u.cell)) {
-        set.add(u.cell);
+        set.set(u.cell, "plain");
       }
     }
     return set;
