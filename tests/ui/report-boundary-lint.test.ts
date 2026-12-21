@@ -20,12 +20,21 @@ describe("ui lint boundary", () => {
       "utf8",
     );
     try {
-      const run = (file: string) =>
-        spawnSync(process.execPath, [eslintBin, file], { cwd: process.cwd(), encoding: "utf8" });
-      const r = run(bad);
-      expect(r.status).not.toBe(0);
-      expect(`${r.stdout}${r.stderr}`).toContain("KingdomState");
-      expect(run(good).status).toBe(0);
+      // ESLint는 켜는 데 오래 걸린다. 두 파일을 한 번에 검사하고 파일마다 결과를 본다.
+      const r = spawnSync(process.execPath, [eslintBin, "--format", "json", bad, good], {
+        cwd: process.cwd(),
+        encoding: "utf8",
+      });
+      expect(r.status).toBe(1);
+      const results = JSON.parse(r.stdout) as {
+        filePath: string;
+        errorCount: number;
+        messages: { message: string }[];
+      }[];
+      const of = (file: string) => results.find((x) => x.filePath === file)!;
+      expect(of(bad).errorCount).toBe(1);
+      expect(of(bad).messages[0]!.message).toContain("KingdomState");
+      expect(of(good).messages).toEqual([]);
     } finally {
       rmSync(bad, { force: true });
       rmSync(good, { force: true });
