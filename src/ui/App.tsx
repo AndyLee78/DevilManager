@@ -10,6 +10,7 @@ import { CampaignScreen } from "@ui/campaign/CampaignScreen";
 import { useSaveStore } from "@ui/save/saveStore";
 import { LineageScreen } from "@ui/title/LineageScreen";
 import { TitleScreen, type TitleMenuEntry } from "@ui/title/TitleScreen";
+import { SettingsDialog } from "@ui/theme/SettingsDialog";
 import { useLocale } from "@ui/theme/locale";
 
 /** 개발 빌드 전용. 프로덕션에서는 import.meta.env.DEV가 false라 청크째 빠진다. */
@@ -38,6 +39,7 @@ export function App() {
   const backToFormation = useFormationStore((s) => s.backToFormation);
   const resetBattle = useBattleStore((s) => s.reset);
   const [view, setView] = useState<View>(initialView);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const saveStatus = useSaveStore((s) => s.status);
   const initSave = useSaveStore((s) => s.init);
   const hasAuto = useSaveStore((s) => s.slots.some((m) => m.slot === "auto"));
@@ -86,6 +88,13 @@ export function App() {
         setView("game");
       },
     });
+    entries.push({
+      id: "settings",
+      label: t("ui.settings.title"),
+      onSelect: () => {
+        setSettingsOpen(true);
+      },
+    });
     if (LabScreen !== null) {
       entries.push({ id: "lab", label: t("ui.title.lab"), onSelect: openLab });
     }
@@ -104,6 +113,13 @@ export function App() {
           entries={entries}
           {...(saveStatus === "unavailable" ? { notice: t("ui.save.unavailable") } : {})}
         />
+        {settingsOpen && (
+          <SettingsDialog
+            onClose={() => {
+              setSettingsOpen(false);
+            }}
+          />
+        )}
       </main>
     );
   }

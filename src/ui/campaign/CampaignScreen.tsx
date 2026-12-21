@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { nameText, t } from "@content/text";
 import { seasonForecast } from "@game/forecast";
 import { prologuePending } from "@game/prologue";
@@ -6,6 +6,7 @@ import { vanguardError } from "@game/vanguard";
 import type { GameState } from "@game/types";
 import { BattleScreen } from "@ui/battle/BattleScreen";
 import { useBattleStore } from "@ui/battle/battleStore";
+import { SettingsDialog } from "@ui/theme/SettingsDialog";
 import { campaignContent, useCampaignStore, type CampaignScreen as Screen } from "./campaignStore";
 import { clockText, money, placeName, signed } from "./format";
 import { BarracksScreen } from "./BarracksScreen";
@@ -143,6 +144,7 @@ function useEscToKeep(screen: Screen, blocked: boolean) {
 }
 
 export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const game = useCampaignStore((s) => s.game);
   const screen = useCampaignStore((s) => s.screen);
   const setScreen = useCampaignStore((s) => s.setScreen);
@@ -208,10 +210,26 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
             {t(`ui.camp.nav.${s}`)}
           </button>
         ))}
-        <button type="button" className="camp-nav-title" onClick={onTitle}>
+        <button
+          type="button"
+          className="camp-nav-title"
+          onClick={() => {
+            setSettingsOpen(true);
+          }}
+        >
+          {t("ui.settings.title")}
+        </button>
+        <button type="button" onClick={onTitle}>
           {t("ui.camp.nav.title")}
         </button>
       </nav>
+      {settingsOpen && (
+        <SettingsDialog
+          onClose={() => {
+            setSettingsOpen(false);
+          }}
+        />
+      )}
       {error !== null && (
         <div className="camp-error" role="alert">
           {t(`error.${error}`)}

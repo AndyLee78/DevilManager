@@ -1,0 +1,38 @@
+.settings-dialog {
+  width: min(400px, 94vw);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+}
+
+.settings-dialog:focus {
+  outline: none;
+}
+
+.settings-dialog::backdrop {
+  background: rgb(8 7 12 / 82%);
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+
+.settings-row input {
+  width: 20px;
+  height: 20px;
+}
+
+.settings-lang {
+  display: flex;
+  gap: 6px;
+}
+
+.settings-lang button.on {
+  border-color: var(--gold);
+  color: var(--gold);
+}

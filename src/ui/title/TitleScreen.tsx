@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { LOCALES, t } from "@content/text";
+import { t } from "@content/text";
 import { LOGICAL_H, LOGICAL_W, fitDisplayScale } from "@render/layout";
 import {
   FLAG_FRAMES,
@@ -9,7 +9,7 @@ import {
   titleFlag,
   titleFog,
 } from "@render/art/title";
-import { useLocale } from "@ui/theme/locale";
+import { LanguagePicker } from "@ui/theme/LanguagePicker";
 import { MenuItem } from "@ui/theme/Win";
 
 /** 깃발 한 프레임 길이(ms). */
@@ -35,8 +35,6 @@ export function TitleScreen({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [scale, setScale] = useState(1);
   const [sel, setSel] = useState(0);
-  const locale = useLocale((s) => s.locale);
-  const setLocale = useLocale((s) => s.setLocale);
 
   useEffect(() => {
     const slot = slotRef.current;
@@ -130,22 +128,7 @@ export function TitleScreen({
               ))}
             </div>
           </nav>
-          <div className="title-lang" role="group" aria-label={t("ui.language.label")}>
-            {LOCALES.map((l) => (
-              <button
-                key={l}
-                type="button"
-                lang={l}
-                aria-pressed={locale === l}
-                className={locale === l ? "on" : undefined}
-                onClick={() => {
-                  setLocale(l);
-                }}
-              >
-                {t(`ui.language.${l}`)}
-              </button>
-            ))}
-          </div>
+          <LanguagePicker className="title-lang" />
           {notice !== undefined && (
             <p className="title-notice" role="alert">
               {notice}
