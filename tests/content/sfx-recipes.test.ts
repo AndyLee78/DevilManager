@@ -14,16 +14,14 @@ describe("효과음 레시피", () => {
     for (const id of SFX_IDS) expect(RECIPES[id].takes, id).toHaveLength(3);
   });
 
-  it("모든 후보가 규격(길이, 앞 무음, 최대 음량)에 맞고 소리가 난다", () => {
-    for (const id of SFX_IDS) {
-      for (const take of [0, 1, 2]) {
-        const data = render(id, take);
-        const m = measure(data);
-        expect(specError(id, m), `${id} ${take}`).toBeUndefined();
-        expect(data.every(Number.isFinite), `${id} ${take}`).toBe(true);
-        // 맞춘 크기에서 크게 벗어나면 잘렸거나 비었다.
-        expect(Math.abs(m.loud - RECIPES[id].level.loud), `${id} ${take}`).toBeLessThan(2.5);
-      }
+  it.each(SFX_IDS)("%s: 후보가 모두 규격(길이, 앞 무음, 최대 음량)에 맞고 소리가 난다", (id) => {
+    for (const take of [0, 1, 2]) {
+      const data = render(id, take);
+      const m = measure(data);
+      expect(specError(id, m), `${id} ${take}`).toBeUndefined();
+      expect(data.every(Number.isFinite), `${id} ${take}`).toBe(true);
+      // 맞춘 크기에서 크게 벗어나면 잘렸거나 비었다.
+      expect(Math.abs(m.loud - RECIPES[id].level.loud), `${id} ${take}`).toBeLessThan(2.5);
     }
   });
 
