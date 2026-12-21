@@ -1,4 +1,5 @@
 import type { Side, TroopId } from "@engine/battle/types";
+import type { Coat } from "./art/flag";
 import { PAL_BASE, SIDE_PALETTE, SILHOUETTE, TROOP_COLORS } from "./palette";
 
 /** Pixel maps from docs/style/battle-sample.html (face right). */
@@ -131,12 +132,14 @@ export function squadStep(troop: TroopId): number {
   return spriteKey(troop) === "cavalry" ? 22 : 15;
 }
 
-export function resolvePalette(troop: TroopId, side: Side): Record<string, string> {
+/** coat가 있으면 그 진영의 군복을 소속색으로 바꾼다(기획서 24.1.2절). 병종 색과 살갗은 그대로다. */
+export function resolvePalette(troop: TroopId, side: Side, coat?: Coat): Record<string, string> {
   const key = spriteKey(troop);
   const colors = TROOP_COLORS[key] ?? TROOP_COLORS.shield!;
   return {
     ...PAL_BASE,
     ...SIDE_PALETTE[side],
+    ...(coat === undefined ? {} : { h: coat[0], H: coat[1] }),
     c: colors[0],
     C: colors[1],
   };
@@ -145,14 +148,14 @@ export function resolvePalette(troop: TroopId, side: Side): Record<string, strin
 export function bakeSpriteCanvas(
   troop: TroopId,
   side: Side,
-  options?: { silhouette?: boolean },
+  options?: { silhouette?: boolean; coat?: Coat },
 ): HTMLCanvasElement {
   const key = spriteKey(troop);
   const rows = SPR[key]!;
   const flip = side === "b";
   const W = rows[0]!.length;
   const H = rows.length;
-  const pal = resolvePalette(troop, side);
+  const pal = resolvePalette(troop, side, options?.coat);
   const cv = document.createElement("canvas");
   cv.width = W;
   cv.height = H;
@@ -181,13 +184,17 @@ export function cachedSpriteCanvas(
   troop: TroopId,
   side: Side,
   silhouette = false,
+  coat?: Coat,
 ): HTMLCanvasElement {
-  const key = `${spriteKey(troop)}:${side}:${silhouette ? "s" : "c"}`;
+  const key = `${spriteKey(troop)}:${side}:${silhouette ? "s" : (coat?.join() ?? "c")}`;
   const hit = textureCache.get(key);
   if (hit !== undefined) {
     return hit;
   }
-  const baked = bakeSpriteCanvas(troop, side, { silhouette });
+  const baked = bakeSpriteCanvas(troop, side, {
+    silhouette,
+    ...(coat === undefined ? {} : { coat }),
+  });
   textureCache.set(key, baked);
   return baked;
 }

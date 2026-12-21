@@ -8,7 +8,6 @@ import { frontLimit, scoutLimit } from "@game/levels";
 import { dungeonDef } from "@game/territory";
 import type { GameState } from "@game/types";
 import {
-  KINGDOM_FLAGS,
   MAP_H,
   MAP_W,
   PLAYER_FLAG,
@@ -93,10 +92,10 @@ function baseTerrain(): Raster {
   return terrain;
 }
 
-/** 노드 그림: 영지는 보라 깃발, 왕국은 지도 순서의 깃발, 정보 등급 0은 안개. */
+/** 노드 그림: 영지는 보라 깃발, 왕국은 소속색 깃발(T83), 정보 등급 0은 안개. */
 function iconsOf(view: MapView): MapIcon[] {
   const content = campaignContent();
-  const kingdomIndex = new Map(content.kingdoms.map((k, i) => [k.id, i]));
+  const colors = new Map(content.kingdoms.map((k) => [k.id, k.colors]));
   const frontier = content.dungeons.filter((d) => d.kind === "frontier").map((d) => d.id);
   return view.nodes.map((n): MapIcon => {
     const at = { id: n.id, x: n.x, y: n.y };
@@ -104,7 +103,7 @@ function iconsOf(view: MapView): MapIcon[] {
     if (n.kind === "kingdom") {
       if (n.territory === "ruined") return { ...at, icon: "ruined", flag: PLAYER_FLAG };
       if (n.territory === "vassal") return { ...at, icon: "castle", flag: PLAYER_FLAG };
-      const flag = KINGDOM_FLAGS[(kingdomIndex.get(n.id) ?? 0) % KINGDOM_FLAGS.length]!;
+      const flag = colors.get(n.id)!;
       return { ...at, icon: "castle", flag, fog: (n.report?.level ?? 0) === 0 };
     }
     if (n.remnantOf !== undefined) return { ...at, icon: "camp" };

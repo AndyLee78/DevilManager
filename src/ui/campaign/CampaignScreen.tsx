@@ -155,6 +155,7 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
   const error = useCampaignStore((s) => s.error);
   const prologueScene = useCampaignStore((s) => s.prologueScene);
   const backdrop = useCampaignStore((s) => s.backdrop);
+  const enemyCoat = useCampaignStore((s) => s.enemyCoat);
   const resolveBattle = useCampaignStore((s) => s.resolveBattle);
   if (game === null) return null;
   // 탈환전(T49)에 이기기 전에는 본부와 다른 화면으로 가지 않는다. 장면, 배치, 전투만(개발 도구는 예외).
@@ -165,6 +166,7 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
     return (
       <BattleScreen
         backdrop={backdrop}
+        {...(enemyCoat === undefined ? {} : { enemyCoat })}
         backLabel={t(
           prologue
             ? "ui.result.applyPrologue"

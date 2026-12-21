@@ -33,14 +33,8 @@ export interface MapIcon {
   fog?: boolean;
 }
 
-/** 깃발 색. 플레이어 영지는 보라, 왕국은 지도 순서대로. 그림 상수다. */
+/** 플레이어 영지의 깃발 색. 왕국의 색은 kingdoms.json의 colors다. */
 export const PLAYER_FLAG = ["#7a3a9a", "#4a2260"] as const;
-export const KINGDOM_FLAGS: readonly (readonly [string, string])[] = [
-  ["#d0a040", "#8a6420"],
-  ["#4fa88a", "#2c6a54"],
-  ["#4f74c8", "#2e4580"],
-  ["#c2583a", "#7a3020"],
-];
 
 /** 손으로 잡은 강줄기(지도 픽셀 좌표). 북쪽 산에서 남동쪽 바다로. */
 const RIVERS: readonly (readonly [number, number])[][] = [
@@ -540,7 +534,7 @@ export function drawMapIcons(base: Raster, icons: readonly MapIcon[]): Raster {
         fortress(r, x, y);
         break;
       case "castle":
-        castle(r, x, y, ic.flag ?? KINGDOM_FLAGS[0]!, false);
+        castle(r, x, y, ic.flag ?? PLAYER_FLAG, false);
         break;
       case "ruined":
         castle(r, x, y, ic.flag ?? PLAYER_FLAG, true);

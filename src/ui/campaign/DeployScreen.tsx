@@ -7,13 +7,15 @@ import type { GameState, TacticId } from "@game/types";
 import { FormationCanvas, type CanvasUnit } from "@render/formation/FormationCanvas";
 import { moveFocus } from "@render/layout";
 import { Win } from "@ui/theme/Win";
-import { battleBackdrop } from "./battleBackdrop";
+import { battleBackdrop, enemyCoat } from "./battleBackdrop";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 import {
   cellOf,
   DEPLOY_TABS,
+  ENEMY_PREFIX,
   counterOf,
   enemySummary,
+  enemyUnits,
   place,
   usualTacticOf,
   type Cells,
@@ -31,7 +33,6 @@ import { TacticPanel } from "./TacticPanel";
  * 누를 때만 전장 오른쪽 적 진영 위에 겹쳐 연다. 우리 편 칸은 가리지 않는다.
  */
 
-const ENEMY_PREFIX = "enemy-";
 function EnemyInfo({ view }: { view: DeployView }) {
   const e = view.enemy;
   if (view.targetKind === "dungeon") {
@@ -114,6 +115,7 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
   const setScreen = useCampaignStore((s) => s.setScreen);
   const backdrop = battleBackdrop(view);
   const content = campaignContent();
+  const coat = enemyCoat(view, content);
   const maxReserves = view.maxReserves;
   // 원정 없이 싸우는 전투는 원정 화면이 아니라 거점으로 돌아간다.
   const atHome = view.targetKind === "rebellion" || view.targetKind === "vanguard";
@@ -148,18 +150,7 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
         hasGeneral: u.generalId !== undefined,
       };
     });
-    const e = view.enemy;
-    const enemy: CanvasUnit[] =
-      e.kind === "silhouette"
-        ? (Object.keys(e.cells) as CellId[]).map((cell) => ({
-            id: `${ENEMY_PREFIX}${cell}`,
-            side: "b",
-            troop: e.cells[cell]!.troop,
-            cell,
-            hasGeneral: false,
-          }))
-        : [];
-    return [...mine, ...enemy];
+    return [...mine, ...enemyUnits(view.enemy)];
   }, [cells, byId, view.enemy]);
 
   const placeAt = (side: Side, cell: CellId) => {
@@ -240,6 +231,7 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
         <FormationCanvas
           units={canvasUnits}
           backdrop={backdrop}
+          enemyCoat={coat}
           hideEnemy
           {...(view.enemy.kind === "fog" ? { fogSide: "b" as Side } : {})}
           interactive

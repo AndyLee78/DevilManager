@@ -1,4 +1,5 @@
 import type { Side, TroopId } from "@engine/battle/types";
+import type { Coat } from "./flag";
 import { SPR, resolvePalette, spriteKey } from "@render/sprites";
 
 /** 기획서 24.1.2절의 동작별 프레임 수. */
@@ -226,12 +227,13 @@ export function frameCanvas(
   side: Side,
   anim: Anim,
   index: number,
+  coat?: Coat,
 ): HTMLCanvasElement {
-  const ck = `${spriteKey(troop)}:${side}:${anim}:${index}`;
+  const ck = `${spriteKey(troop)}:${side}:${anim}:${index}:${coat?.join() ?? ""}`;
   const hit = canvasCache.get(ck);
   if (hit !== undefined) return hit;
   const rows = frameMaps(troop)[anim][index]!;
-  const pal = resolvePalette(troop, side);
+  const pal = resolvePalette(troop, side, coat);
   const cv = document.createElement("canvas");
   cv.width = FRAME_SIZE;
   cv.height = FRAME_SIZE;

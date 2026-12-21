@@ -363,6 +363,10 @@
     "remnantIncomeMult": 0.5,
     "rebelArmy": { "unrest": [70, 100], "share": [0.3, 0.6] }
   },
+  "armyColors": {
+    "dungeon": ["#85b26a", "#506b40"],
+    "church": ["#e8e4dc", "#8b8984"]
+  },
   "prologue": {
     "army": {
       "bossCell": "F4",

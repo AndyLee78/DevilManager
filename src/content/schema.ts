@@ -177,6 +177,10 @@ export const cultureIdSchema = z.enum([
   "merchant",
   "mountain",
 ]);
+/** 소속색 한 쌍 [밝음, 그림자](T83, 기획서 24.1.2절). */
+const hexSchema = z.string().regex(/^#[0-9a-f]{6}$/);
+const colorPairSchema = z.tuple([hexSchema, hexSchema]).readonly();
+
 const kingdomSizeIdSchema = z.enum(["minor", "middle", "major"]);
 /** 평의회 과제 id(T58, 작업 지시서 5단계 부록 A). */
 export const ANNUAL_TASKS = [
@@ -658,6 +662,8 @@ export const campaignSchema = z.strictObject({
     }),
   }),
   /** 잔당 던전의 틀(3단계 T33, 기획서 14장·26장 「잔당 1(틀)」). 멸망 영지마다 이 편성으로 생긴다. */
+  /** 왕국이 아닌 군대의 소속색(T83). church는 본거지를 차지한 교단의 수비대. */
+  armyColors: z.strictObject({ dungeon: colorPairSchema, church: colorPairSchema }),
   /** 본거지 탈환전(4단계 T49, 기획서 15.5절). 성채 수비대의 고정 편성, 보상, 탈환 공주의 나이. */
   prologue: z.strictObject({
     army: dungeonArmySchema,
@@ -822,6 +828,7 @@ export const kingdomsSchema = z.array(
     seed: z.number().int(),
     production: z.number(),
     wall: z.number(),
+    colors: colorPairSchema,
   }),
 );
 

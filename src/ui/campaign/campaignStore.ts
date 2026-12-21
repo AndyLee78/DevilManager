@@ -68,10 +68,11 @@ import type {
   StaffRole,
 } from "@game/types";
 import type { BackdropId } from "@render/art/backdrop";
+import type { Coat } from "@render/art/flag";
 import { setPortraitFiles } from "@render/art/portrait";
 import { useBattleStore } from "@ui/battle/battleStore";
 import { portraitUrl } from "@ui/theme/portraitUrl";
-import { battleBackdrop } from "./battleBackdrop";
+import { battleBackdrop, enemyCoat } from "./battleBackdrop";
 import type { KeptFormation } from "./deployPanel";
 import { useSaveStore } from "@ui/save/saveStore";
 
@@ -137,6 +138,8 @@ interface CampaignStore {
   prologueScene: PrologueScene;
   /** 지금 전투가 벌어지는 곳의 배경(T82). 전투를 열 때 정한다. */
   backdrop: BackdropId;
+  /** 지금 전투의 적 소속색(T83). backdrop과 함께 정한다. */
+  enemyCoat: Coat | undefined;
   /** 장면을 닫는다: intro는 탈환전 배치로, victory는 가문 화면으로. */
   leavePrologueScene: () => void;
   start: (seed: number, lineage?: LineageId) => void;
@@ -256,6 +259,7 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
     },
     prologueScene: "intro",
     backdrop: "field",
+    enemyCoat: undefined,
     leavePrologueScene: () => {
       set({ screen: get().prologueScene === "intro" ? "deploy" : "family", error: null });
     },
@@ -367,7 +371,9 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
       // 탈환전(T49): 원정 없이 가진 부대로.
       const pending = get().game;
       const view = pending === null ? undefined : deployView(pending, content);
-      if (view !== undefined) set({ backdrop: battleBackdrop(view) });
+      if (view !== undefined) {
+        set({ backdrop: battleBackdrop(view), enemyCoat: enemyCoat(view, content) });
+      }
       if (pending !== null && prologuePending(pending)) {
         if (!apply((g) => setPrologueFormation(g, cells, reserves, content))) return false;
         const game = get().game!;
