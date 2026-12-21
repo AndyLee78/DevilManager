@@ -2,14 +2,18 @@ import type { Sprite, Texture } from "pixi.js";
 import { createRng, type Rng } from "@engine/rng";
 import { textureFromCanvas } from "@render/textureFromCanvas";
 import { FIELD_BOTTOM, LANE_H, LOGICAL_H, LOGICAL_W, MID_X, TOP } from "@render/layout";
-import { DUNGEON_PAL, FIELD_PAL } from "@render/palette";
+import { DUNGEON_PAL, FIELD_PAL, SIEGE_PAL } from "@render/palette";
 import { Raster, bayer, dither } from "./raster";
 
-export type BackdropId = "field" | "dungeon";
-export const BACKDROPS: readonly BackdropId[] = ["field", "dungeon"];
+export type BackdropId = "field" | "dungeon" | "siege";
+export const BACKDROPS: readonly BackdropId[] = ["field", "dungeon", "siege"];
 
 /** 흩뿌리는 무늬의 고정 시드. 같은 시드면 같은 그림이 나온다. */
-export const BACKDROP_SEED: Record<BackdropId, number> = { field: 7, dungeon: 11 };
+export const BACKDROP_SEED: Record<BackdropId, number> = {
+  field: 7,
+  dungeon: 11,
+  siege: 13,
+};
 
 const LANES = 7;
 
@@ -220,6 +224,146 @@ function drawDungeon(rng: Rng): Raster {
   return r;
 }
 
+/** 성벽이 서는 오른쪽 띠의 왼쪽 끝. 적 후열 토큰(가운데 x 562, 반너비 40)의 바깥이다. */
+const WALL_X = 604;
+
+/** 엇갈린 돌 쌓기. 왼쪽 위에서 빛을 받는다. */
+function stonework(r: Raster, x0: number, y0: number, w: number, h: number): void {
+  const P = SIEGE_PAL;
+  const bw = 12;
+  const bh = 7;
+  for (let y = y0; y < y0 + h; y++) {
+    const off = Math.floor(y / bh) % 2 === 0 ? 0 : bw / 2;
+    for (let x = x0; x < x0 + w; x++) {
+      const inX = (x + off) % bw;
+      const inY = y % bh;
+      if (inY === 0 || inX === 0) r.set(x, y, P.mortar);
+      else if (inY === 1) r.set(x, y, P.stoneHi);
+      else r.set(x, y, bayer(x, y) < (x - x0) / w / 2 ? P.stoneDark : P.stone);
+    }
+  }
+}
+
+/** 공성: 짓밟힌 흙 위에서 적 뒤의 성벽과 성문을 마주 본다. */
+function drawSiege(rng: Rng): Raster {
+  const P = SIEGE_PAL;
+  const r = new Raster(LOGICAL_W, LOGICAL_H);
+
+  // 연기 낀 하늘
+  for (let y = 0; y < TOP; y++) {
+    const t = y / TOP;
+    for (let x = 0; x < LOGICAL_W; x++) {
+      const c =
+        t < 0.5
+          ? dither(x, y, t * 2, P.sky0, P.sky1)
+          : dither(x, y, (t - 0.5) * 1.6, P.sky1, P.smoke);
+      r.set(x, y, c);
+    }
+  }
+
+  // 왼쪽 뒤의 아군 진지: 천막과 모닥불
+  for (const [tx, h] of [
+    [38, 13],
+    [74, 17],
+    [116, 12],
+    [186, 15],
+    [222, 11],
+  ] as const) {
+    for (let y = 0; y < h; y++) {
+      const half = Math.round(((y + 1) / h) * h * 0.9);
+      r.rect(tx - half, TOP - h + y, half * 2 + 1, 1, P.stone);
+      r.rect(tx, TOP - h + y, half + 1, 1, P.stoneDark);
+    }
+    r.rect(tx, TOP - h - 4, 1, 4, P.iron);
+  }
+  for (const fx of [96, 152, 246]) {
+    r.rect(fx - 1, TOP - 4, 4, 3, P.flame);
+    r.rect(fx, TOP - 5, 2, 3, P.flameHi);
+    r.rect(fx - 2, TOP - 1, 6, 1, P.wood);
+    for (let k = 0; k < 24; k++) {
+      const y = TOP - 7 - k;
+      const x = fx + Math.round(3 * Math.sin(k * 0.35)) + Math.floor(k / 5);
+      for (let d = 0; d <= Math.floor(k / 7) + 1; d++) {
+        if (bayer(x + d, y) > k / 26) r.set(x + d, y, P.stoneDark);
+      }
+    }
+  }
+
+  // 흙바닥: 레인마다 옅은 줄무늬, 수레바퀴 자국과 돌
+  for (let lane = 1; lane <= LANES; lane++) {
+    const y0 = laneTop(lane);
+    r.rect(0, y0, LOGICAL_W, LANE_H, lane % 2 === 1 ? P.mudA : P.mudB);
+    for (let i = 0; i < 260; i++) {
+      const x = Math.floor(rng.next() * LOGICAL_W);
+      r.set(x, y0 + Math.floor(rng.next() * LANE_H), P.mudEdge);
+    }
+    for (let i = 0; i < 5; i++) {
+      const x = Math.floor(rng.next() * (WALL_X - 60));
+      const y = y0 + 6 + Math.floor(rng.next() * (LANE_H - 12));
+      const len = 24 + Math.floor(rng.next() * 40);
+      for (let k = 0; k < len; k += 2) {
+        r.set(x + k, y, P.mudEdge);
+        r.set(x + k + 1, y + 4, P.mudEdge);
+      }
+    }
+    for (let i = 0; i < 6; i++) {
+      const x = Math.floor(rng.next() * (WALL_X - 20));
+      const y = y0 + 3 + Math.floor(rng.next() * (LANE_H - 6));
+      r.rect(x, y, 2, 1, P.stoneDark);
+    }
+  }
+
+  // 뒤쪽 성벽: 하늘 아래 오른쪽 절반. 탑 둘과 총안
+  const back = 372;
+  stonework(r, back, 14, LOGICAL_W - back, TOP - 14);
+  for (let x = back; x < LOGICAL_W; x += 10) r.rect(x, 10, 6, 5, P.stone);
+  for (const tx of [back - 10, 492]) {
+    stonework(r, tx, 5, 30, TOP - 5);
+    for (let x = tx - 2; x < tx + 32; x += 8) r.rect(x, 1, 5, 5, P.stone);
+    r.rect(tx + 13, 14, 3, 7, P.ink);
+  }
+
+  // 오른쪽 성벽: 적 뒤로 전장 끝까지 내려온다. 왼쪽 끝이 총안이다
+  stonework(r, WALL_X, 0, LOGICAL_W - WALL_X, FIELD_BOTTOM);
+  for (let y = 0; y < FIELD_BOTTOM; y += 12) r.rect(WALL_X - 5, y, 6, 7, P.stone);
+  for (let y = TOP; y < FIELD_BOTTOM; y++) {
+    for (let x = WALL_X - 16; x < WALL_X; x++) {
+      if (r.is(x, y, P.stone)) continue;
+      if ((x - WALL_X + 16) / 18 > bayer(x, y)) r.set(x, y, P.mudEdge);
+    }
+  }
+
+  // 성문: 가운데 레인. 나무 문에 쇠띠, 양옆에 횃불
+  const gy = laneTop(4) - 10;
+  const gh = LANE_H + 20;
+  r.rect(WALL_X - 7, gy - 4, 44, gh + 8, P.stoneHi);
+  r.rect(WALL_X - 5, gy - 2, 42, gh + 4, P.ink);
+  for (let x = WALL_X - 3; x < LOGICAL_W; x++) {
+    r.rect(x, gy, 1, gh, (x - WALL_X + 3) % 7 === 0 ? P.ink : P.wood);
+  }
+  for (const y of [gy + 8, gy + gh / 2 - 1, gy + gh - 11]) {
+    r.rect(WALL_X - 3, y, LOGICAL_W, 3, P.iron);
+    for (let x = WALL_X; x < LOGICAL_W; x += 7) r.set(x, y + 1, P.stoneHi);
+  }
+  for (const y of [gy - 14, gy + gh + 14]) {
+    const x = WALL_X + 12;
+    r.rect(x - 1, y, 3, 6, P.iron);
+    r.rect(x - 2, y - 5, 5, 5, P.flame);
+    r.rect(x - 1, y - 7, 3, 5, P.flame);
+    r.rect(x - 1, y - 3, 3, 3, P.flameHi);
+  }
+
+  dashedMidLine(r, P.line);
+  fadeBelowField(r, P.mudEdge, P.ink);
+  return r;
+}
+
+const DRAW: Record<BackdropId, (rng: Rng) => Raster> = {
+  field: drawField,
+  dungeon: drawDungeon,
+  siege: drawSiege,
+};
+
 const rasterCache = new Map<BackdropId, Raster>();
 
 /** 배경 픽셀(순수). 같은 id면 같은 그림이다. */
@@ -227,7 +371,7 @@ export function bakeBackdropRaster(id: BackdropId): Raster {
   const hit = rasterCache.get(id);
   if (hit !== undefined) return hit;
   const rng = createRng(BACKDROP_SEED[id]);
-  const raster = id === "field" ? drawField(rng) : drawDungeon(rng);
+  const raster = DRAW[id](rng);
   rasterCache.set(id, raster);
   return raster;
 }

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { BACKDROPS, bakeBackdropRaster } from "@render/art/backdrop";
-import { DUNGEON_PAL, FIELD_PAL } from "@render/palette";
+import { DUNGEON_PAL, FIELD_PAL, SIEGE_PAL } from "@render/palette";
 import { parseHex } from "@render/art/raster";
 
-const PALETTE = { field: FIELD_PAL, dungeon: DUNGEON_PAL } as const;
+const PALETTE = { field: FIELD_PAL, dungeon: DUNGEON_PAL, siege: SIEGE_PAL } as const;
 
 describe("전투 배경", () => {
   it.each(BACKDROPS)("%s: 색이 16개 이하이고 모두 palette.ts에서 온다", (id) => {
@@ -28,6 +28,6 @@ describe("전투 배경", () => {
   it("같은 시드면 같은 그림이다(픽셀 해시 고정)", () => {
     const hashes = Object.fromEntries(BACKDROPS.map((id) => [id, bakeBackdropRaster(id).hash()]));
     expect(hashes).toMatchSnapshot();
-    expect(hashes.field).not.toBe(hashes.dungeon);
+    expect(new Set(Object.values(hashes)).size).toBe(BACKDROPS.length);
   });
 });
