@@ -6,6 +6,7 @@ import { assignFormation } from "@game/formation";
 import type { GameState, TacticId } from "@game/types";
 import { FormationCanvas, type CanvasUnit } from "@render/formation/FormationCanvas";
 import { moveFocus } from "@render/layout";
+import { playSound } from "@ui/audio/audio";
 import { Win } from "@ui/theme/Win";
 import { battleBackdrop, enemyCoat } from "./battleBackdrop";
 import { campaignContent, useCampaignStore } from "./campaignStore";
@@ -158,9 +159,13 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
     if (side !== "a") return;
     if (selected === null) {
       const occupant = cells[cell];
-      if (occupant !== undefined) setSelected(occupant);
+      if (occupant !== undefined) {
+        setSelected(occupant);
+        playSound("sfx.deploy.pick");
+      }
       return;
     }
+    playSound("sfx.deploy.drop");
     change(place(cells, reserves, selected, cell));
   };
 
@@ -241,11 +246,14 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
           duelCells={new Set<CellId>()}
           onHover={setHover}
           onSelectUnit={(id) => {
-            if (!id.startsWith(ENEMY_PREFIX)) setSelected(id);
+            if (id.startsWith(ENEMY_PREFIX)) return;
+            setSelected(id);
+            playSound("sfx.deploy.pick");
           }}
           onPlace={placeAt}
           onDragDrop={(id, side, cell) => {
             if (id.startsWith(ENEMY_PREFIX) || side !== "a") return;
+            playSound("sfx.deploy.drop");
             change(place(cells, reserves, id, cell));
             setFocus({ side, cell });
           }}
@@ -349,6 +357,7 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
               type="button"
               className={tab === id ? "active" : ""}
               aria-pressed={tab === id}
+              data-sfx="sfx.ui.tab"
               onClick={() => {
                 setTab(tab === id ? null : id);
               }}
@@ -372,6 +381,7 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
           <button
             type="button"
             className="active deploy-fight"
+            data-sfx="sfx.ui.confirm"
             disabled={!ready}
             onClick={() => {
               fight(cells, reserves);

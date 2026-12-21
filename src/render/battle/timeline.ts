@@ -1,5 +1,6 @@
 import type { BattleEvent, BattleUnit, CellId, Phase, Side } from "@engine/battle/types";
 import { MID_X, parseCell } from "@render/layout";
+import { hitGroup, soundsForEvent, type SoundCue } from "./battleSounds";
 
 /** Target length of one round scene at 1× (ms). */
 export const ROUND_MS_MIN = 8000;
@@ -99,6 +100,8 @@ export interface BattleTimeline {
   durationMs: number;
   cues: TimelineCue[];
   highlightSpans: HighlightSpan[];
+  /** 장면에 맞춘 효과음(T86). 승패 징글은 결과 창이 뜰 때 울리므로 들지 않는다. */
+  sounds: SoundCue[];
 }
 
 export interface UnitSnapshot {
@@ -181,6 +184,16 @@ export function buildRoundTimeline(
 ): BattleTimeline {
   const cues: TimelineCue[] = [];
   const highlightSpans: HighlightSpan[] = [];
+  const sounds: SoundCue[] = [];
+  const troopOf = new Map(unitsAtStart.map((u) => [u.id, u]));
+  /** 이벤트의 소리를 시작과 맞는 순간에 놓는다. */
+  const sound = (ev: BattleEvent, at: number, impact = at) => {
+    const src = ev.t === "hit" ? troopOf.get(ev.src) : undefined;
+    const group = ev.t === "hit" ? { group: hitGroup(src?.side, ev.phase) } : {};
+    for (const s of soundsForEvent(ev, src)) {
+      sounds.push({ at: s.when === "start" ? at : impact, id: s.id, ...group });
+    }
+  };
   const live = unitMap(unitsAtStart);
 
   const roundEvents = events.filter((e) => {
@@ -213,11 +226,16 @@ export function buildRoundTimeline(
         dur,
       });
       highlightSpans.push({ start: t, end: t + dur, reason: "duel" });
+      const [start, clash, end] = soundsForEvent(duel);
+      const per = dur / Math.max(1, duel.exchanges.length);
+      sounds.push({ at: t, id: start!.id });
+      duel.exchanges.forEach((_, i) => sounds.push({ at: t + (i + 0.5) * per, id: clash!.id }));
+      sounds.push({ at: t + dur - 1, id: end!.id });
       t += dur + DUEL_GAP_MS;
     }
     const durationMs = Math.max(1200, t + 200);
     cues.sort((a, b) => a.at - b.at || a.kind.localeCompare(b.kind));
-    return { durationMs, cues, highlightSpans };
+    return { durationMs, cues, highlightSpans, sounds };
   }
 
   // Substitutions first (engine applies before phases)
@@ -237,6 +255,7 @@ export function buildRoundTimeline(
       dur: SUB_DUR,
     });
     highlightSpans.push({ start: at, end: at + SUB_DUR, reason: "sub" });
+    sound(ev, at);
     if (ev.outUnit !== undefined) {
       const out = live.get(ev.outUnit);
       if (out !== undefined) {
@@ -251,6 +270,7 @@ export function buildRoundTimeline(
   const timed: Timed[] = [];
   let idx = 0;
   for (const ev of roundEvents) {
+    if (ev.t === "phase") sound(ev, 0);
     if (ev.t === "phase" || ev.t === "sub" || ev.t === "end" || ev.t === "duel") {
       continue;
     }
@@ -325,6 +345,7 @@ export function buildRoundTimeline(
           dur,
         });
         const impact = at + dur;
+        sound(ev, at, impact);
         cues.push({ kind: "flash", at: impact, unitId: ev.dst });
         cues.push({
           kind: "damageNum",
@@ -361,6 +382,7 @@ export function buildRoundTimeline(
           });
         }
         const impact = at + HIT_DUR;
+        sound(ev, at, impact);
         cues.push({ kind: "flash", at: impact, unitId: ev.dst });
         cues.push({
           kind: "damageNum",
@@ -377,6 +399,7 @@ export function buildRoundTimeline(
         lastStrikeAt = Math.max(lastStrikeAt, impact);
       }
     } else if (ev.t === "heal") {
+      sound(ev, at);
       cues.push({ kind: "healFx", at, src: ev.src, dst: ev.dst, dur: HEAL_DUR });
       cues.push({ kind: "healNum", at: at + 80, unitId: ev.dst, amount: ev.amount });
       const hp = hpAtImpact.get(idx);
@@ -385,6 +408,7 @@ export function buildRoundTimeline(
       }
       lastStrikeAt = Math.max(lastStrikeAt, at + HEAL_DUR);
     } else if (ev.t === "morale") {
+      sound(ev, at);
       const m = moraleAt.get(idx);
       if (m !== undefined) {
         cues.push({ kind: "moraleBar", at, unitId: m.id, morale: m.morale });
@@ -399,6 +423,7 @@ export function buildRoundTimeline(
   const frontAliveBefore = countFrontAlive(unitsAtStart);
   for (const ev of outs) {
     const u = live.get(ev.unit);
+    sound(ev, outAt);
     cues.push({ kind: "out", at: outAt, unitId: ev.unit, dur: OUT_DUR });
     if (u?.generalId !== undefined) {
       highlightSpans.push({ start: outAt, end: outAt + OUT_DUR, reason: "generalOut" });
@@ -421,7 +446,8 @@ export function buildRoundTimeline(
   durationMs = Math.max(ROUND_MS_MIN, Math.min(ROUND_MS_MAX, Math.max(durationMs + 400, ROUND_MS)));
 
   cues.sort((a, b) => a.at - b.at || a.kind.localeCompare(b.kind));
-  return { durationMs, cues, highlightSpans };
+  sounds.sort((a, b) => a.at - b.at || a.id.localeCompare(b.id));
+  return { durationMs, cues, highlightSpans, sounds };
 }
 
 function phaseIndexOf(ev: BattleEvent): number {

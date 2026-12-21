@@ -1,18 +1,27 @@
 import { useEffect, useRef } from "react";
+import { loadAudio } from "@content/audio";
 import { t } from "@content/text";
 import { LanguagePicker } from "./LanguagePicker";
-import { useSettings } from "./settings";
+import { useSettings, VOLUME_CHANNELS } from "./settings";
 import { Win } from "./Win";
 import "./settings.css";
 
+/** 만든 소리가 하나라도 있는가. 없으면 음량을 바꿔도 들리지 않는다고 알린다. */
+const HAS_SOUND = Object.values(loadAudio().sounds).some((s) => s.ready);
+
+/** 음량 막대의 한 칸(%). */
+const VOLUME_STEP = 5;
+
 /**
  * 설정 창(6단계 T85). 타이틀과 캠페인에서 연다. 바꾸는 즉시 쓰이고 기기에 남는다.
- * 브라우저의 모달 dialog라 초점이 창 안에 머물고 Esc로 닫힌다. 음량은 소리가 생기는 T86에서 더한다.
+ * 브라우저의 모달 dialog라 초점이 창 안에 머물고 Esc로 닫힌다.
  */
 export function SettingsDialog({ onClose }: { onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const screenShake = useSettings((s) => s.screenShake);
   const setScreenShake = useSettings((s) => s.setScreenShake);
+  const volumes = useSettings((s) => s.volumes);
+  const setVolume = useSettings((s) => s.setVolume);
   useEffect(() => {
     const dialog = ref.current;
     if (dialog !== null && !dialog.open) dialog.showModal();
@@ -44,9 +53,30 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
             }}
           />
         </label>
+        {VOLUME_CHANNELS.map((c) => {
+          const percent = Math.round(volumes[c] * 100);
+          return (
+            <label key={c} className="settings-row">
+              <span>{t(`ui.settings.volume.${c}`)}</span>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                step={VOLUME_STEP}
+                value={percent}
+                aria-valuetext={t("ui.settings.percent", { n: percent })}
+                onChange={(e) => {
+                  setVolume(c, Number(e.target.value) / 100);
+                }}
+              />
+              <output>{t("ui.settings.percent", { n: percent })}</output>
+            </label>
+          );
+        })}
+        {!HAS_SOUND && <div className="tiny gold">{t("ui.settings.noSound")}</div>}
         <div className="tiny dim">{t("ui.settings.note")}</div>
         <div className="confirm-actions">
-          <button type="button" onClick={() => ref.current?.close()}>
+          <button type="button" data-sfx="sfx.ui.close" onClick={() => ref.current?.close()}>
             {t("ui.settings.close")}
           </button>
         </div>

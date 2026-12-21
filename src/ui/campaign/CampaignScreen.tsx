@@ -203,6 +203,7 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
             type="button"
             className={s === shown || (s === "expedition" && shown === "deploy") ? "active" : ""}
             aria-current={s === shown ? "page" : undefined}
+            data-sfx="sfx.ui.tab"
             onClick={() => {
               setScreen(s);
             }}
@@ -213,6 +214,7 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
         <button
           type="button"
           className="camp-nav-title"
+          data-sfx="sfx.ui.open"
           onClick={() => {
             setSettingsOpen(true);
           }}
