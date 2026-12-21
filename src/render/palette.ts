@@ -45,6 +45,7 @@ export const TROOP_COLORS: Record<string, readonly [string, string]> = {
   mage: ["#4fa88a", "#2c6a54"],
 };
 
+/** 소속색이 없는 진영의 깃발. 문장 뒤의 어두운 바탕은 SIDE_PALETTE의 H다. */
 export const FLAG_SIDE = {
   a: "#5a2a6a",
   b: "#3a5a8a",

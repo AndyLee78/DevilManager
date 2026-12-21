@@ -3,10 +3,13 @@ import type { CellId } from "@engine/battle/types";
 import type { DeployView } from "@game/deployView";
 import { BEATS } from "@game/kingdomAi";
 import type { TacticId } from "@game/types";
+import type { CanvasUnit } from "@render/formation/FormationCanvas";
 import { campaignContent } from "./campaignStore";
 import { placeName } from "./format";
 
 /** 배치 화면(T22)의 순수한 도움 함수. 화면은 deployView가 만든 값만 읽고 다시 계산하지 않는다. */
+
+export const ENEMY_PREFIX = "enemy-";
 
 export type Cells = Partial<Record<CellId, string>>;
 
@@ -70,6 +73,17 @@ export function enemySummary(view: DeployView): string {
     parts.push(t("ui.deploy.sum.fog", { n: e.level }));
   }
   return parts.join(" · ");
+}
+
+/** 배치 화면에 세우는 적. 정보 등급 3 이상의 리포트에 있는 것만 세우고, 장군 부대 표시도 거기서만 온다. */
+export function enemyUnits(enemy: DeployView["enemy"]): CanvasUnit[] {
+  if (enemy.kind !== "silhouette") return [];
+  return (Object.keys(enemy.cells) as CellId[]).map((cell) => ({
+    id: `${ENEMY_PREFIX}${cell}`,
+    side: "b",
+    cell,
+    ...enemy.cells[cell]!,
+  }));
 }
 
 /** 상성 순환을 이루는 기본 셋. 사선 좌·우는 순환 밖이다(Q-037 답 C). */

@@ -13,9 +13,10 @@ import {
   hitTestAny,
   parseCell,
 } from "@render/layout";
-import { CELL_SELECTED, DUEL_MARK, FLAG_SIDE, FX, PAL_BASE, TROOP_COLORS } from "@render/palette";
+import { CELL_SELECTED, DUEL_MARK, FX, PAL_BASE } from "@render/palette";
 import { squadCount, squadStep } from "@render/sprites";
 import { FRAME_COUNTS, FRAME_SIZE, frameCanvas, type Anim } from "@render/art/frames";
+import { drawFlag, flagRects, type Coat } from "@render/art/flag";
 import { drawDigits, digitsWidth } from "@render/art/digits";
 import { portraitFor } from "@render/art/portrait";
 import { BUST_H, BUST_W } from "@render/art/bust";
@@ -27,6 +28,8 @@ import { duelStageX, type BattleTimeline, type TimelineCue, type UnitSnapshot } 
 export interface BattleCanvasProps {
   units: UnitSnapshot[];
   backdrop: BackdropId;
+  /** 화면 오른쪽(적)의 소속색. 없으면 기본 파랑이다. */
+  enemyCoat?: Coat;
   /** 장군 부대 이탈·레인 붕괴 때 화면을 짧게 흔든다(설정에서 끌 수 있다). */
   screenShake: boolean;
   timeline: BattleTimeline | null;
@@ -39,21 +42,18 @@ export interface BattleCanvasProps {
   onPickCell?: (side: Side, cell: CellId) => void;
 }
 
-function troopBright(troop: string): string {
-  return TROOP_COLORS[troop]?.[0] ?? TROOP_COLORS.shield![0];
-}
-
 function frameTexture(
   textures: Map<string, Texture>,
   troop: TroopId,
   side: Side,
   anim: Anim,
   index: number,
+  coat: Coat | undefined,
 ): Texture {
-  const key = `frame:${troop}:${side}:${anim}:${index}`;
+  const key = `frame:${troop}:${side}:${anim}:${index}:${coat?.join() ?? ""}`;
   let tex = textures.get(key);
   if (tex === undefined) {
-    tex = textureFromCanvas(frameCanvas(troop, side, anim, index));
+    tex = textureFromCanvas(frameCanvas(troop, side, anim, index, coat));
     textures.set(key, tex);
   }
   return tex;
@@ -63,6 +63,8 @@ function buildToken(
   troop: TroopId,
   side: Side,
   textures: Map<string, Texture>,
+  general: boolean,
+  coat: Coat | undefined,
 ): { root: Container; soldiers: Sprite[] } {
   const root = new Container();
   const n = squadCount(troop);
@@ -71,19 +73,14 @@ function buildToken(
   const soldiers: Sprite[] = [];
   for (const i of [1, 0, 2]) {
     if (i >= n) continue;
-    const sprite = new Sprite(frameTexture(textures, troop, side, "idle", 0));
+    const sprite = new Sprite(frameTexture(textures, troop, side, "idle", 0, coat));
     sprite.x = Math.round(base + i * step - FRAME_SIZE / 2);
     sprite.y = -(i === 1 ? 3 : 0) + (i === 2 ? 1 : 0) - FRAME_SIZE;
     root.addChild(sprite);
     soldiers[i] = sprite;
   }
   const flag = new Graphics();
-  const dir = side === "a" ? 1 : -1;
-  const fx0 = Math.round((-dir * ((n - 1) * step)) / 2 - dir * 10);
-  const fy = -30;
-  flag.rect(fx0, fy, 1, 22).fill(PAL_BASE.B);
-  flag.rect(dir > 0 ? fx0 + 1 : fx0 - 7, fy, 7, 5).fill(FLAG_SIDE[side]);
-  flag.rect(dir > 0 ? fx0 + 1 : fx0 - 7, fy + 4, 7, 1).fill(troopBright(troop));
+  drawFlag(flag, flagRects(side, troop, { general, ...(coat === undefined ? {} : { coat }) }));
   root.addChild(flag);
   return { root, soldiers: soldiers.filter((s) => s !== undefined) };
 }
@@ -92,6 +89,7 @@ interface Tok {
   root: Container;
   soldiers: Sprite[];
   troop: TroopId;
+  coat: Coat | undefined;
   /** 이번 프레임에 정해진 동작. 없으면 대기. */
   anim: { kind: Anim; index: number } | null;
   bars: Graphics;
@@ -270,7 +268,7 @@ export function BattleCanvas(props: BattleCanvasProps) {
   useEffect(() => {
     rebuildTokens(ctxRef.current, props);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- rebuild when unit ids/cells change
-  }, [props.units.map((u) => `${u.id}:${u.cell}:${u.alive ? 1 : 0}`).join("|")]);
+  }, [props.units.map((u) => `${u.id}:${u.cell}:${u.alive ? 1 : 0}`).join("|"), props.enemyCoat]);
 
   return (
     <div ref={slotRef} className="formation-canvas-slot">
@@ -294,7 +292,14 @@ function rebuildTokens(ctx: PaintContext, props: BattleCanvasProps): void {
   for (const u of props.units) {
     if (!u.alive && props.timeline === null) continue;
     const troop = u.troop as TroopId;
-    const { root, soldiers } = buildToken(troop, u.side, ctx.textures);
+    const coat = u.side === "b" ? props.enemyCoat : undefined;
+    const { root, soldiers } = buildToken(
+      troop,
+      u.side,
+      ctx.textures,
+      u.generalId !== undefined,
+      coat,
+    );
     const bars = new Graphics();
     root.addChild(bars);
     const pos = cellAnchor(u.side, u.cell);
@@ -305,6 +310,7 @@ function rebuildTokens(ctx: PaintContext, props: BattleCanvasProps): void {
       root,
       soldiers,
       troop,
+      coat,
       anim: null,
       bars,
       unit: { ...u },
@@ -532,7 +538,14 @@ function paint(ctx: PaintContext, p: BattleCanvasProps, now: number) {
         kind: "idle" as const,
         index: Math.floor((now + i * 173 + tok.unit.cell.charCodeAt(1) * 97) / IDLE_STEP_MS) % 2,
       };
-      s.texture = frameTexture(ctx.textures, tok.troop, tok.unit.side, frame.kind, frame.index);
+      s.texture = frameTexture(
+        ctx.textures,
+        tok.troop,
+        tok.unit.side,
+        frame.kind,
+        frame.index,
+        tok.coat,
+      );
     });
 
     const stats = hpMap.get(tok.unit.id) ?? {

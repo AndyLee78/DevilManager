@@ -39,10 +39,11 @@ export function FormationScreen() {
           side,
           troop: u.troop,
           cell: u.cell,
-          hasGeneral: u.generalId !== undefined,
+          // 적을 가리는 중이면 장군 부대 표시도 넘기지 않는다.
+          hasGeneral: u.generalId !== undefined && !(hideEnemy && side === "b"),
         }));
     return [...from("a", aField), ...from("b", bField)];
-  }, [aField, bField]);
+  }, [aField, bField, hideEnemy]);
 
   const duelCells = useMemo(() => {
     const aCells = new Set(aField.filter((u) => u.cell !== null).map((u) => u.cell as CellId));

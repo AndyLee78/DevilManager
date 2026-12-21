@@ -5,8 +5,9 @@ import { newGame } from "@game/newGame";
 import { autoPrologue } from "@game/prologue";
 import { endSeason } from "@game/season";
 import type { GameState } from "@game/types";
-import { battleBackdrop } from "@ui/campaign/battleBackdrop";
+import { battleBackdrop, enemyCoat } from "@ui/campaign/battleBackdrop";
 import { useCampaignStore } from "@ui/campaign/campaignStore";
+import { enemyUnits } from "@ui/campaign/deployPanel";
 
 /** T82: 배경은 전투의 종류가 정한다. */
 
@@ -38,5 +39,40 @@ describe("전투 배경", () => {
     expect(fought(start)).toBe("siege");
     const summer = endSeason(autoPrologue(newGame(1, content), content, 20), content);
     expect(fought(summer)).toBe("field");
+  });
+});
+
+describe("적의 소속색과 장군 표시(T83)", () => {
+  it("왕국·선발대·반란·잔당은 그 왕국, 던전은 던전, 탈환전은 교단의 색", () => {
+    const bern = content.kingdoms.find((k) => k.id === "bern")!.colors;
+    const { dungeon, church } = content.campaign.armyColors;
+    for (const targetKind of ["kingdom", "vanguard", "rebellion"] as const) {
+      expect(enemyCoat({ targetKind, targetId: "bern" }, content)).toEqual(bern);
+    }
+    expect(enemyCoat({ targetKind: "dungeon", targetId: "remnant-bern" }, content)).toEqual(bern);
+    expect(enemyCoat({ targetKind: "dungeon", targetId: "jackalDen" }, content)).toEqual(dungeon);
+    expect(enemyCoat({ targetKind: "prologue", targetId: "keep" }, content)).toEqual(church);
+  });
+
+  it("전투를 열면 적의 소속색도 정해진다", () => {
+    fought(newGame(1, content));
+    expect(useCampaignStore.getState().enemyCoat).toEqual(content.campaign.armyColors.church);
+  });
+
+  it("정찰 등급이 3보다 낮으면 적도 장군 표시도 화면에 넘어가지 않는다", () => {
+    const cells = {
+      F4: { troop: "shield", hasGeneral: true },
+      B2: { troop: "archer", hasGeneral: false },
+    } as const;
+    for (const level of [0, 1, 2]) {
+      const state = newGame(1, content);
+      const view = deployView(state, content)!;
+      expect(enemyUnits({ ...view.enemy, kind: "fog", level } as never)).toEqual([]);
+    }
+    const seen = enemyUnits({ kind: "silhouette", level: 3, cells, reserveCount: 0, stale: false });
+    expect(seen.map((u) => [u.cell, u.hasGeneral])).toEqual([
+      ["F4", true],
+      ["B2", false],
+    ]);
   });
 });

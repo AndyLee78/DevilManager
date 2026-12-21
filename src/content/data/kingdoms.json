@@ -5,7 +5,8 @@
     "cultures": ["horse"],
     "seed": 1101,
     "production": 60,
-    "wall": 10
+    "wall": 10,
+    "colors": ["#7c6110", "#4a3a0a"]
   },
   {
     "id": "bern",
@@ -13,7 +14,8 @@
     "cultures": ["knight"],
     "seed": 1202,
     "production": 60,
-    "wall": 10
+    "wall": 10,
+    "colors": ["#7c2b19", "#4a1a0f"]
   },
   {
     "id": "kron",
@@ -21,7 +23,8 @@
     "cultures": ["arcane", "merchant"],
     "seed": 1303,
     "production": 60,
-    "wall": 10
+    "wall": 10,
+    "colors": ["#10b2c4", "#0a6b76"]
   },
   {
     "id": "rin",
@@ -29,7 +32,8 @@
     "cultures": ["knight", "mountain"],
     "seed": 1404,
     "production": 60,
-    "wall": 10
+    "wall": 10,
+    "colors": ["#8ea08e", "#556055"]
   },
   {
     "id": "sael",
@@ -37,7 +41,8 @@
     "cultures": ["sea"],
     "seed": 1505,
     "production": 60,
-    "wall": 10
+    "wall": 10,
+    "colors": ["#5897d6", "#355b80"]
   },
   {
     "id": "harmat",
@@ -45,7 +50,8 @@
     "cultures": ["mountain"],
     "seed": 1606,
     "production": 100,
-    "wall": 20
+    "wall": 20,
+    "colors": ["#61463d", "#3a2a25"]
   },
   {
     "id": "meridan",
@@ -53,7 +59,8 @@
     "cultures": ["merchant"],
     "seed": 1707,
     "production": 100,
-    "wall": 20
+    "wall": 20,
+    "colors": ["#106a58", "#0a4035"]
   },
   {
     "id": "ostera",
@@ -61,7 +68,8 @@
     "cultures": ["theocracy"],
     "seed": 1808,
     "production": 100,
-    "wall": 20
+    "wall": 20,
+    "colors": ["#df8e61", "#86553a"]
   },
   {
     "id": "baien",
@@ -69,7 +77,8 @@
     "cultures": ["arcane", "sea"],
     "seed": 1909,
     "production": 100,
-    "wall": 20
+    "wall": 20,
+    "colors": ["#10617c", "#0a3a4a"]
   },
   {
     "id": "arden",
@@ -77,7 +86,8 @@
     "cultures": ["knight", "theocracy"],
     "seed": 2010,
     "production": 160,
-    "wall": 30
+    "wall": 30,
+    "colors": ["#223d7c", "#14254a"]
   },
   {
     "id": "isparen",
@@ -85,7 +95,8 @@
     "cultures": ["merchant", "sea"],
     "seed": 2111,
     "production": 160,
-    "wall": 30
+    "wall": 30,
+    "colors": ["#85224f", "#50142f"]
   },
   {
     "id": "garnos",
@@ -93,6 +104,7 @@
     "cultures": ["horse", "mountain"],
     "seed": 2212,
     "production": 160,
-    "wall": 30
+    "wall": 30,
+    "colors": ["#2b5810", "#1a350a"]
   }
 ]

@@ -15,12 +15,10 @@ import {
   CELL_HOVER,
   CELL_SELECTED,
   DUEL_MARK,
-  FLAG_SIDE,
   FOG_DITHER,
   FOG_FILL,
-  PAL_BASE,
-  TROOP_COLORS,
 } from "@render/palette";
+import { drawFlag, flagRects, type Coat } from "@render/art/flag";
 import { cachedSpriteCanvas, squadCount, squadStep } from "@render/sprites";
 import { destroyOwnedTextures, textureFromCanvas } from "@render/textureFromCanvas";
 import { setBackdropTexture, type BackdropId } from "@render/art/backdrop";
@@ -30,12 +28,15 @@ export interface CanvasUnit {
   side: Side;
   troop: TroopId;
   cell: CellId;
+  /** 장군 부대인가. 보는 사람이 아는 것만 넘긴다(모르면 false). */
   hasGeneral: boolean;
 }
 
 export interface FormationCanvasProps {
   units: CanvasUnit[];
   backdrop: BackdropId;
+  /** 적(b)의 소속색. 없으면 기본 파랑이다. */
+  enemyCoat?: Coat;
   hideEnemy: boolean;
   /** 이 진영의 칸 전체를 안개로 덮는다(2단계 원정 배치: 정보 등급 0~2). */
   fogSide?: Side;
@@ -53,39 +54,20 @@ export interface FormationCanvasProps {
 /** Logical pixels of pointer travel before a press counts as a drag. */
 const DRAG_THRESHOLD = 6;
 
-function troopBright(troop: TroopId): string {
-  return TROOP_COLORS[troop]?.[0] ?? "#4f74c8";
-}
-
-function drawFlag(g: Graphics, side: Side, troop: TroopId, hasGeneral: boolean): void {
-  const dir = side === "a" ? 1 : -1;
-  const n = squadCount(troop);
-  const step = squadStep(troop);
-  const fx0 = Math.round((-dir * ((n - 1) * step)) / 2 - dir * 10);
-  const fy = -30;
-  g.rect(fx0, fy, 1, 22).fill(PAL_BASE.B);
-  g.rect(dir > 0 ? fx0 + 1 : fx0 - 8, fy - 1, 8, 7).fill(PAL_BASE.k);
-  g.rect(dir > 0 ? fx0 + 1 : fx0 - 7, fy, 7, 5).fill(FLAG_SIDE[side]);
-  g.rect(dir > 0 ? fx0 + 1 : fx0 - 7, fy + 4, 7, 1).fill(troopBright(troop));
-  if (hasGeneral) {
-    g.rect(dir > 0 ? fx0 + 3 : fx0 - 5, fy + 1, 3, 2).fill(DUEL_MARK);
-    g.rect(dir > 0 ? fx0 + 4 : fx0 - 4, fy, 1, 4).fill(DUEL_MARK);
-  }
-}
-
 function buildToken(
   unit: CanvasUnit,
   silhouette: boolean,
   textures: Map<string, Texture>,
+  coat: Coat | undefined,
 ): Container {
   const root = new Container();
   root.eventMode = "static";
   root.cursor = "pointer";
 
-  const key = `${unit.troop}:${unit.side}:${silhouette ? "s" : "c"}`;
+  const key = `${unit.troop}:${unit.side}:${silhouette ? "s" : (coat?.join() ?? "c")}`;
   let tex = textures.get(key);
   if (tex === undefined) {
-    tex = textureFromCanvas(cachedSpriteCanvas(unit.troop, unit.side, silhouette));
+    tex = textureFromCanvas(cachedSpriteCanvas(unit.troop, unit.side, silhouette, coat));
     textures.set(key, tex);
   }
 
@@ -104,9 +86,14 @@ function buildToken(
     root.addChild(sprite);
   }
 
-  if (!silhouette) {
+  // 실루엣은 깃발이 없다. 다만 장군 부대임을 아는 적(정보 등급 3 이상)은 깃발과 문장을 보인다.
+  if (!silhouette || unit.hasGeneral) {
     const flag = new Graphics();
-    drawFlag(flag, unit.side, unit.troop, unit.hasGeneral);
+    const rects = flagRects(unit.side, unit.troop, {
+      general: unit.hasGeneral,
+      ...(coat === undefined ? {} : { coat }),
+    });
+    drawFlag(flag, rects);
     root.addChild(flag);
   }
 
@@ -219,7 +206,12 @@ export function FormationCanvas(props: FormationCanvasProps) {
 
     for (const unit of sorted) {
       const silhouette = p.hideEnemy && unit.side === "b";
-      const token = buildToken(unit, silhouette, texturesRef.current);
+      const token = buildToken(
+        unit,
+        silhouette,
+        texturesRef.current,
+        unit.side === "b" ? p.enemyCoat : undefined,
+      );
       const pos = cellAnchor(unit.side, unit.cell);
       token.x = pos.x;
       token.y = pos.y;

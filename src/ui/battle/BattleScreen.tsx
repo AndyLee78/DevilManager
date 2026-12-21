@@ -3,6 +3,7 @@ import { loadContent } from "@content/load";
 import { t } from "@content/text";
 import type { CellId, EndReason, MiddleDirective, Side } from "@engine/battle/types";
 import type { BackdropId } from "@render/art/backdrop";
+import type { Coat } from "@render/art/flag";
 import { BattleCanvas } from "@render/battle/BattleCanvas";
 import { useSettings } from "@ui/theme/settings";
 import { Win } from "@ui/theme/Win";
@@ -33,6 +34,7 @@ export function BattleScreen({
   generalName,
   unitName,
   backdrop: place,
+  enemyCoat,
 }: {
   onBack: () => void;
   onTitle?: () => void;
@@ -44,6 +46,8 @@ export function BattleScreen({
   unitName?: (id: string) => string | undefined;
   /** 싸우는 곳의 배경. 없으면 연습 전투의 설정을 쓴다. */
   backdrop?: BackdropId;
+  /** 적의 소속색. 없으면 기본 파랑. */
+  enemyCoat?: Coat;
 }) {
   const phase = useBattleStore((s) => s.phase);
   const session = useBattleStore((s) => s.session);
@@ -202,6 +206,7 @@ export function BattleScreen({
       <BattleCanvas
         units={displayUnits}
         backdrop={backdrop}
+        {...(enemyCoat === undefined ? {} : { enemyCoat })}
         screenShake={screenShake}
         timeline={timeline}
         timeMs={timeMs}
