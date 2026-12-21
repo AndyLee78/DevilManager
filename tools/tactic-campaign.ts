@@ -1,3 +1,5 @@
+import { spawn } from "node:child_process";
+import { cpus } from "node:os";
 import { loadContent } from "@content/load";
 import { simulateBattle } from "@engine/battle/simulate";
 import type { ArmyInput, CellId, TroopId } from "@engine/battle/types";
@@ -13,7 +15,15 @@ import { currentRank, withRankBonus } from "@game/levels";
 import { newGame } from "@game/newGame";
 import type { FormationState, GameState, TacticId, UnitState } from "@game/types";
 import { garrisonOf } from "@game/vassal";
-import { BASE3, CANDIDATES, label, withCandidates } from "./tactic-candidates.ts";
+import {
+  BASE3,
+  CANDIDATES,
+  label,
+  ORDERS,
+  withCandidates,
+  withOrder,
+  type Order,
+} from "./tactic-candidates.ts";
 
 /**
  * 실제 캠페인 군대로 종심 다시 재기(Q-037 진단 2·5).
@@ -28,6 +38,10 @@ import { BASE3, CANDIDATES, label, withCandidates } from "./tactic-candidates.ts
  *
  *   pnpm tactic-campaign [--seeds 30] [--n 40] [--years 3,6,10,15] [--autopsy obliqueLeft,wings,column]
  *                        [--player column,spread] [--kingdom column,spread]
+ *                        [--order now|center|balanced] [--jobs 10]
+ *
+ * --order는 부대 배정 순서의 가정이다(Q-039, tactic-candidates.ts). 진행, 플레이어, 왕국에 모두 쓴다.
+ * 시드는 나눠서 함께 돌린다(--autopsy가 있으면 하나씩). 결과는 나누는 수와 관계없이 같다.
  */
 
 const args = process.argv.slice(2);
@@ -52,7 +66,14 @@ const SORTIE = 11;
 /** 승부가 갈릴 만한 대진: 기본 셋 평균 승률이 이 범위 안. */
 const CONTESTED = [0.2, 0.8] as const;
 
-const content = withCandidates(loadContent());
+const ORDER = arg("--order", "now") as Order;
+if (!ORDERS.includes(ORDER)) throw new Error(`unknown order ${ORDER}`);
+const JOBS = Math.max(1, Number(arg("--jobs", String(Math.max(1, cpus().length - 2)))));
+/** 자식 프로세스가 맡은 시드(쉼표). 부모가 준다. */
+const WORKER = arg("--worker", "");
+/** 기대 승률을 낼 평가 확률의 가정. 지금 값은 kingdomAi.evalChance다. */
+const EVAL_CHANCES = [0.5, 0.7, 1] as const;
+const content = withOrder(withCandidates(loadContent()), ORDER);
 const WORLD = { growth: "barracks", council: "follow", exiles: true } as const;
 /** 기본 셋, 사선 좌·우(게임 전술), 그리고 --player의 후보 배치. */
 const PLAYER_TACTICS: readonly string[] = [
@@ -96,6 +117,7 @@ interface Case {
   habit?: Record<string, { culture: number; evalBest: number; tactic: string }>;
 }
 interface Snap {
+  seed: number;
   year: number;
   counts: Record<string, number>;
   fit: Record<string, number>;
@@ -280,13 +302,14 @@ function snapshot(state: GameState, year: number, seed: number): Snap | undefine
       ...(habit === undefined ? {} : { habit }),
     });
   }
-  return { year, counts, fit, cases };
+  return { seed, year, counts, fit, cases };
 }
 
 const snaps: Snap[] = [];
 const last = Math.max(...YEARS);
 const t0 = Date.now();
-for (let seed = 1; seed <= SEEDS; seed += 1) {
+
+function playSeed(seed: number): void {
   let state = newGame(seed, content);
   delete state.prologue;
   for (let season = 1; season <= last * SEASONS_PER_YEAR; season += 1) {
@@ -296,8 +319,46 @@ for (let seed = 1; seed <= SEEDS; seed += 1) {
       if (snap !== undefined) snaps.push(snap);
     }
   }
-  process.stderr.write(`  시드 ${seed}/${SEEDS} (${Math.round((Date.now() - t0) / 1000)}s)\n`);
 }
+
+function runWorker(seeds: readonly number[]): Promise<Snap[]> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(
+      "pnpm",
+      ["exec", "vite-node", "tools/tactic-campaign.ts", "--", "--worker", seeds.join(","), ...args],
+      { shell: true, stdio: ["ignore", "pipe", "inherit"] },
+    );
+    let buf = "";
+    child.stdout.on("data", (d: Buffer) => {
+      buf += d.toString("utf8");
+    });
+    child.on("close", (code) => {
+      const line = buf.split("\n").find((l) => l.startsWith("@@ROW"));
+      if (code !== 0 || line === undefined) reject(new Error(`worker ${seeds[0]} (${code})`));
+      else resolve(JSON.parse(line.slice(5)) as Snap[]);
+    });
+  });
+}
+
+const seedList = Array.from({ length: SEEDS }, (_, i) => i + 1);
+if (WORKER !== "") {
+  for (const seed of WORKER.split(",").map(Number)) playSeed(seed);
+  process.stdout.write(`\n@@ROW${JSON.stringify(snaps)}\n`);
+  process.exit(0);
+}
+if (JOBS === 1 || AUTOPSY.length > 0) {
+  for (const seed of seedList) playSeed(seed);
+} else {
+  const parts = Array.from({ length: Math.min(JOBS, SEEDS) }, (_, j) =>
+    seedList.filter((x) => x % Math.min(JOBS, SEEDS) === j),
+  );
+  snaps.push(
+    ...(await Promise.all(parts.map(runWorker)))
+      .flat()
+      .sort((a, b) => a.seed - b.seed || a.year - b.year),
+  );
+}
+process.stderr.write(`  ${SEEDS}판 (${Math.round((Date.now() - t0) / 1000)}s)\n`);
 
 const out = process.stdout;
 const pct = (v: number) => `${Math.round(v * 100)}%`.padStart(6);
@@ -387,8 +448,8 @@ if (DIAG4) {
   }
   const ec = content.campaign.kingdomAi.evalChance;
   out.write(`
-플레이어가 그 배치를 고집할 때(왕국이 그 모양을 소문으로 안다. 평가 확률 ${ec}, 모의 전투 ${content.campaign.kingdomAi.evalSims}번)
-배치      문화 성향에   평가로 고른 배치에   기대 승률   왕국이 평가로 가장 자주 고른 배치
+플레이어가 그 배치를 고집할 때(왕국이 그 모양을 소문으로 안다. 지금 평가 확률 ${ec}, 배정 순서 ${ORDER}, 모의 전투 ${content.campaign.kingdomAi.evalSims}번)
+배치      문화 성향에   평가로 고른 배치에   기대 승률(평가 확률 ${EVAL_CHANCES.join(" / ")})   왕국이 평가로 가장 자주 고른 배치
 `);
   for (const t of PLAYER_TACTICS) {
     const hs = cs.map((c) => c.habit![t]!);
@@ -402,7 +463,7 @@ if (DIAG4) {
       .map(([k, v]) => `${k} ${pct(v / hs.length).trim()}`)
       .join(", ");
     out.write(
-      `${label(t).padEnd(8)}  ${pct(culture)}        ${pct(evalBest)}          ${pct(ec * evalBest + (1 - ec) * culture)}     ${top}
+      `${label(t).padEnd(8)}  ${pct(culture)}        ${pct(evalBest)}          ${EVAL_CHANCES.map((e) => pct(e * evalBest + (1 - e) * culture)).join("")}     ${top}
 `,
     );
   }

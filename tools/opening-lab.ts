@@ -8,6 +8,7 @@ import { resolvePrologue, startPrologueBattle } from "@game/prologue";
 import { applyDecision, drillLimit, endSeason, setDrill } from "@game/season";
 import type { GameState, TacticId } from "@game/types";
 import { resolveVanguard, vanguardError } from "@game/vanguard";
+import { gapContent } from "./gap-variants";
 import {
   assignGenerals,
   dungeon,
@@ -25,7 +26,7 @@ import {
  * 2계절에는 던전 뒤 선발대(T75)와 리포트가 가리키는 대응 전술로 이길 때까지(최대 3번) 싸운다.
  * 탈환 뒤 장군 둘을 배속하고, 배치는 자동 편성 그대로다(사람의 배치 실력은 재지 않는다).
  *
- *   pnpm opening-lab [--n 300] [--seed 1]
+ *   pnpm opening-lab [--n 300] [--seed 1] [--gap order70]   (--gap: gap-variants.ts의 가정)
  *
  * 측정
  * - 흉마귀가 되는 계절, 그때까지의 전투 수와 던전 수, 던전별 승률(계절별), 전투 라운드.
@@ -242,7 +243,8 @@ function arg(name: string, fallback: number): number {
 
 const n = arg("--n", 300);
 const first = arg("--seed", 1);
-const base = loadContent();
+const gapAt = process.argv.indexOf("--gap");
+const base = gapContent(loadContent(), gapAt < 0 ? "base" : process.argv[gapAt + 1]!);
 const now = base.campaign.levels.ranks.find((r) => r.id === "fiend")!.level;
 for (const level of [now, now - 1, now - 2]) {
   const content = level === now ? base : withFiendLevel(base, level);
