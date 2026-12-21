@@ -1,5 +1,5 @@
 /* 화면 껍데기 공통 스타일. 색은 src/render/palette.ts의 UI와 같은 값이다. */
-@import "galmuri/dist/galmuri.css";
+@import "./fonts.css";
 
 :root {
   color-scheme: dark;
