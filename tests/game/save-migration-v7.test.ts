@@ -107,6 +107,15 @@ describe("세이브 6 → 7 (작업 지시서 T52)", () => {
     for (const k of Object.values(got.kingdoms as Record<string, Raw>)) delete k.routed;
     // 전투 기록의 배치 모양(Q-037)도 6의 코드에 없던 칸이다.
     for (const b of got.battleHistory as Raw[]) delete b.shape;
+    // 공성 편성의 배정 차례가 바뀌었다(Q-039). 나온 부대와 채운 칸은 같고, 어느 부대가 어느 칸에 서는지만 다르다.
+    type Placed = { formation: { cells: Record<string, string> } };
+    const gotEdel = (got.kingdoms as Record<string, Placed>).edel!;
+    const wantEdel = (want.kingdoms as Record<string, Placed>).edel!;
+    const sorted = (xs: string[]) => [...xs].sort();
+    const [now, before] = [gotEdel.formation.cells, wantEdel.formation.cells];
+    expect(sorted(Object.keys(now))).toEqual(sorted(Object.keys(before)));
+    expect(sorted(Object.values(now))).toEqual(sorted(Object.values(before)));
+    gotEdel.formation.cells = before;
     const old = want.expedition as Raw;
     expect(old.phase).toBe("done");
     expect(old.siege).toBeDefined();
