@@ -8,6 +8,8 @@ import { BattleCanvas } from "@render/battle/BattleCanvas";
 import { useSettings } from "@ui/theme/settings";
 import { Win } from "@ui/theme/Win";
 import { gateAt, unitsAt } from "@render/battle/timeline";
+import { battleAdvice } from "./battleAdvice";
+import { BattleAdviceBar } from "./BattleAdviceBar";
 import { BattleBoardPanel, JudgeRows } from "./BattleBoardPanel";
 import { battleBoard } from "./battleBoard";
 import { battleReview } from "./battleReview";
@@ -84,7 +86,13 @@ export function BattleScreen({
   const backdrop = place ?? practice;
   const screenShake = useSettings((s) => s.screenShake);
   const setScreenShake = useSettings((s) => s.setScreenShake);
+  const pauseOnAdvice = useSettings((s) => s.pauseOnAdvice);
+  const dismissedAdvice = useBattleStore((s) => s.dismissedAdvice);
+  const acceptAdvice = useBattleStore((s) => s.acceptAdvice);
+  const dismissAdvice = useBattleStore((s) => s.dismissAdvice);
+  const pauseForAdvice = useBattleStore((s) => s.pauseForAdvice);
   const [hudOpen, setHudOpen] = useState(false);
+  const [shownAdvice, setShownAdvice] = useState<string | undefined>(undefined);
 
   const battleBalance = session?.content.balance ?? content.balance;
   const maxRounds = battleBalance.outcome.maxRounds;
@@ -120,6 +128,28 @@ export function BattleScreen({
           session,
           playerSide,
         });
+  const advice =
+    session === null || finished || intervening
+      ? undefined
+      : battleAdvice({
+          session,
+          playerSide,
+          displayUnits,
+          timeline,
+          timeMs,
+          pendingSubs,
+          dismissed: dismissedAdvice,
+          keep: shownAdvice,
+        });
+  const adviceId = advice?.fallenId;
+  if (adviceId !== shownAdvice) {
+    setShownAdvice(adviceId);
+  }
+  useEffect(() => {
+    if (pauseOnAdvice && adviceId !== undefined) {
+      pauseForAdvice(adviceId);
+    }
+  }, [pauseOnAdvice, adviceId, pauseForAdvice]);
   const middleUnits =
     session?.units.filter(
       (u) => u.side === playerSide && u.alive && parseCellRow(u.cell) === "M",
@@ -129,6 +159,13 @@ export function BattleScreen({
     session !== null &&
     session.subsUsed[playerSide] + pendingSubs.filter((s) => s.side === playerSide).length <
       battleBalance.substitution.maxSubs;
+  /** 예비대의 표시 이름. 이름이 있으면 병종을 곁들인다. */
+  const reserveName = (id: string): string => {
+    const troop = reserves.find((r) => r.id === id)?.troop;
+    const troopText = troop === undefined ? id : t(`troop.${troop}`);
+    const name = unitName?.(id);
+    return name === undefined ? troopText : `${name} · ${troopText}`;
+  };
   const won = battleResult?.winner === playerSide;
   const shownSide = (side: Side): Side => (playerSide === "a" ? side : side === "a" ? "b" : "a");
 
@@ -212,7 +249,25 @@ export function BattleScreen({
         )}
       </div>
 
-      {board !== null && !finished && <BattleBoardPanel board={board} />}
+      {board !== null && !finished && (
+        <BattleBoardPanel board={board}>
+          {advice !== undefined && (
+            <BattleAdviceBar
+              advice={advice}
+              reserve={reserveName(advice.inReserveId)}
+              subsLeft={
+                subsRemaining(playerSide) - pendingSubs.filter((s) => s.side === playerSide).length
+              }
+              onAccept={() => {
+                acceptAdvice(advice.cell, advice.inReserveId);
+              }}
+              onDismiss={() => {
+                dismissAdvice(advice.fallenId);
+              }}
+            />
+          )}
+        </BattleBoardPanel>
+      )}
 
       <BattleCanvas
         units={displayUnits}
@@ -224,7 +279,11 @@ export function BattleScreen({
         playing={phase === "playing"}
         pickMode={intervening}
         selectedCell={
-          subTarget === null ? null : { side: shownSide(subTarget.side), cell: subTarget.cell }
+          subTarget !== null
+            ? { side: shownSide(subTarget.side), cell: subTarget.cell }
+            : advice !== undefined
+              ? { side: "a", cell: advice.cell }
+              : null
         }
         onPickCell={(side, cell) => {
           selectSubTarget(side, cell);

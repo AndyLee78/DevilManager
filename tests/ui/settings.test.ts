@@ -6,7 +6,11 @@ import { parseSettings, SETTINGS_KEY } from "@ui/theme/settings";
 
 /** T85: 기기 설정. */
 
-const DEFAULTS = { screenShake: true, volumes: { master: 1, music: 1, sfx: 1, ui: 1 } };
+const DEFAULTS = {
+  screenShake: true,
+  pauseOnAdvice: false,
+  volumes: { master: 1, music: 1, sfx: 1, ui: 1 },
+};
 
 /** 새로고침한 것처럼 설정 모듈을 처음부터 다시 읽는다. */
 async function reload() {
@@ -34,6 +38,7 @@ describe("기기 설정", () => {
     const first = await reload();
     expect(first.getState()).toMatchObject(DEFAULTS);
     first.getState().setScreenShake(false);
+    first.getState().setPauseOnAdvice(true);
     first.getState().setVolume("music", 0.4);
     first.getState().setVolume("ui", 7);
     expect([...rows.keys()]).toEqual([SETTINGS_KEY]);
@@ -41,6 +46,7 @@ describe("기기 설정", () => {
     expect(again).not.toBe(first);
     expect(again.getState()).toMatchObject({
       screenShake: false,
+      pauseOnAdvice: true,
       volumes: { master: 1, music: 0.4, sfx: 1, ui: 1 },
     });
   });
@@ -62,7 +68,11 @@ describe("기기 설정", () => {
     }
     expect(
       parseSettings('{"screenShake":"yes","volumes":{"master":0.5,"music":9,"sfx":0}}'),
-    ).toEqual({ screenShake: true, volumes: { master: 0.5, music: 1, sfx: 0, ui: 1 } });
+    ).toEqual({
+      screenShake: true,
+      pauseOnAdvice: false,
+      volumes: { master: 0.5, music: 1, sfx: 0, ui: 1 },
+    });
   });
 
   it("설정은 세이브에 들어가지 않는다", () => {

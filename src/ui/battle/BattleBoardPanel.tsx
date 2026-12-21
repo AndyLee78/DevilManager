@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { t } from "@content/text";
 import type { EndReason } from "@engine/battle/types";
 import type { BattleBoard, Pair, WingBoard, WingState } from "./battleBoard";
@@ -63,7 +64,14 @@ function routText(left: number): string {
   return left === 0 ? t("ui.board.routed") : t("ui.board.toRout", { n: left });
 }
 
-export function BattleBoardPanel({ board }: { board: BattleBoard }) {
+export function BattleBoardPanel({
+  board,
+  children,
+}: {
+  board: BattleBoard;
+  /** 참모의 제안. 좁은 화면에서는 전황판 바로 위에 붙는다. */
+  children?: ReactNode;
+}) {
   const { verdict, gate, boss } = board;
   return (
     <section className="battle-board" aria-label={t("ui.board.title")}>
@@ -99,6 +107,7 @@ export function BattleBoardPanel({ board }: { board: BattleBoard }) {
           <WingChip key={w.wing} w={w} />
         ))}
       </ul>
+      {children}
     </section>
   );
 }

@@ -58,6 +58,12 @@ interface BattleState {
   intervening: boolean;
   subTarget: SubTarget | null;
   lastSubFailures: SubstitutionFailure[];
+  /** 거절한 참모 제안(T93). 쓰러진 부대의 id. 전투마다 비운다. */
+  dismissedAdvice: string[];
+  /** 제안 때문에 마지막으로 멈춘 제안의 id. 같은 제안으로 두 번 멈추지 않는다. */
+  pausedFor: string | null;
+  /** 지금의 일시정지가 제안 때문인가. 그렇다면 답하면 다시 흐른다. */
+  advicePaused: boolean;
   seed: number;
   beginFromFormation: (args: {
     aField: FormationUnit[];
@@ -76,6 +82,11 @@ interface BattleState {
   selectSubTarget: (side: Side, cell: CellId) => void;
   clearSubTarget: () => void;
   queueReserveIn: (inReserveId: string) => void;
+  /** 참모의 제안을 받아들인다. 플레이어가 그 칸과 예비대를 직접 고른 교체와 같다. */
+  acceptAdvice: (cell: CellId, inReserveId: string) => void;
+  dismissAdvice: (fallenId: string) => void;
+  /** 설정이 켜져 있을 때 새 제안에서 전투를 멈춘다. */
+  pauseForAdvice: (fallenId: string) => void;
   queueMiddle: (cell: CellId, directive: MiddleDirective) => void;
   openIntervene: () => void;
   closeIntervene: () => void;
@@ -178,6 +189,52 @@ function eventsForRound(session: BattleSession, round: number) {
   });
 }
 
+/** 교체를 예약에 더한 목록. 예비대가 없거나 교체를 다 썼으면 undefined. */
+function withSub(
+  session: BattleSession,
+  pending: Substitution[],
+  target: SubTarget,
+  inReserveId: string,
+): Substitution[] | undefined {
+  if (!session.reserves[target.side].some((r) => r.id === inReserveId)) {
+    return undefined;
+  }
+  if (pending.some((s) => s.inReserveId === inReserveId)) {
+    return undefined;
+  }
+  // 같은 칸을 겨냥한 예약은 새 것으로 바꾼다.
+  const others = pending.filter(
+    (s) =>
+      !(
+        s.side === target.side &&
+        ((target.outUnitId !== undefined && s.outUnitId === target.outUnitId) ||
+          (target.emptyCell !== undefined && s.emptyCell === target.emptyCell))
+      ),
+  );
+  const max = session.content.balance.substitution.maxSubs;
+  const pendingForSide = others.filter((s) => s.side === target.side).length;
+  // Cap the queue by applied + already-queued; display remaining uses applied only.
+  if (session.subsUsed[target.side] + pendingForSide >= max) {
+    return undefined;
+  }
+  const sub: Substitution = {
+    side: target.side,
+    inReserveId,
+    ...(target.outUnitId !== undefined
+      ? { outUnitId: target.outUnitId }
+      : { emptyCell: target.emptyCell }),
+  };
+  return [...others, sub];
+}
+
+/** 제안에 답한 뒤의 흐름. 제안 때문에 멈췄으면 다시 흐르고, 플레이어가 멈춘 것은 그대로 둔다. */
+function afterAdvice(state: BattleState): Pick<BattleState, "phase" | "advicePaused"> {
+  return {
+    phase: state.advicePaused && state.phase === "paused" ? "playing" : state.phase,
+    advicePaused: false,
+  };
+}
+
 function drainOrders(state: BattleState): RoundOrders {
   return {
     substitutions: state.pendingSubs.length > 0 ? [...state.pendingSubs] : undefined,
@@ -254,6 +311,9 @@ export const useBattleStore = create<BattleState>((set, get) => ({
   intervening: false,
   subTarget: null,
   lastSubFailures: [],
+  dismissedAdvice: [],
+  pausedFor: null,
+  advicePaused: false,
   seed: content.devPresets.battleSeed,
 
   beginFromFormation(args) {
@@ -289,6 +349,9 @@ export const useBattleStore = create<BattleState>((set, get) => ({
         intervening: false,
         subTarget: null,
         lastSubFailures: [],
+        dismissedAdvice: [],
+        pausedFor: null,
+        advicePaused: false,
       });
       return;
     }
@@ -312,6 +375,9 @@ export const useBattleStore = create<BattleState>((set, get) => ({
       intervening: false,
       subTarget: null,
       lastSubFailures: [],
+      dismissedAdvice: [],
+      pausedFor: null,
+      advicePaused: false,
     });
   },
 
@@ -324,14 +390,14 @@ export const useBattleStore = create<BattleState>((set, get) => ({
   togglePause() {
     const { phase } = get();
     if (phase === "playing") {
-      set({ phase: "paused" });
+      set({ phase: "paused", advicePaused: false });
     } else if (phase === "paused" || phase === "intervening") {
-      set({ phase: "playing", intervening: false, subTarget: null });
+      set({ phase: "playing", intervening: false, subTarget: null, advicePaused: false });
     }
   },
   openIntervene() {
     if (get().phase === "playing" || get().phase === "paused") {
-      set({ phase: "intervening", intervening: true, subTarget: null });
+      set({ phase: "intervening", intervening: true, subTarget: null, advicePaused: false });
     }
   },
   closeIntervene() {
@@ -375,40 +441,37 @@ export const useBattleStore = create<BattleState>((set, get) => ({
     if (target === null || state.session === null) {
       return;
     }
-    if (!state.session.reserves[target.side].some((r) => r.id === inReserveId)) {
+    const pendingSubs = withSub(state.session, state.pendingSubs, target, inReserveId);
+    if (pendingSubs === undefined) {
       return;
     }
-    if (state.pendingSubs.some((s) => s.inReserveId === inReserveId)) {
-      return;
-    }
-    // 같은 칸을 겨냥한 예약은 새 것으로 바꾼다.
-    const others = state.pendingSubs.filter(
-      (s) =>
-        !(
-          s.side === target.side &&
-          ((target.outUnitId !== undefined && s.outUnitId === target.outUnitId) ||
-            (target.emptyCell !== undefined && s.emptyCell === target.emptyCell))
-        ),
-    );
-    const max = state.session.content.balance.substitution.maxSubs;
-    const pendingForSide = others.filter((s) => s.side === target.side).length;
-    // Cap the queue by applied + already-queued; display remaining uses applied only.
-    if (state.session.subsUsed[target.side] + pendingForSide >= max) {
-      return;
-    }
-    const sub: Substitution = {
-      side: target.side,
-      inReserveId,
-      ...(target.outUnitId !== undefined
-        ? { outUnitId: target.outUnitId }
-        : { emptyCell: target.emptyCell }),
-    };
     set({
-      pendingSubs: [...others, sub],
+      pendingSubs,
       intervening: false,
       phase: "paused",
       subTarget: null,
     });
+  },
+  acceptAdvice(cell, inReserveId) {
+    const state = get();
+    if (state.session === null) {
+      return;
+    }
+    const target: SubTarget = { side: state.playerSide, cell, emptyCell: cell };
+    const pendingSubs = withSub(state.session, state.pendingSubs, target, inReserveId);
+    if (pendingSubs !== undefined) {
+      set({ pendingSubs, ...afterAdvice(state) });
+    }
+  },
+  dismissAdvice(fallenId) {
+    const state = get();
+    set({ dismissedAdvice: [...state.dismissedAdvice, fallenId], ...afterAdvice(state) });
+  },
+  pauseForAdvice(fallenId) {
+    const { phase, pausedFor } = get();
+    if (phase === "playing" && pausedFor !== fallenId) {
+      set({ phase: "paused", pausedFor: fallenId, advicePaused: true });
+    }
   },
   queueMiddle(cell, directive) {
     set((s) => ({
@@ -536,6 +599,9 @@ export const useBattleStore = create<BattleState>((set, get) => ({
       intervening: false,
       subTarget: null,
       lastSubFailures: [],
+      dismissedAdvice: [],
+      pausedFor: null,
+      advicePaused: false,
     });
   },
 }));

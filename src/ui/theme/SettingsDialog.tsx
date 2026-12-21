@@ -20,6 +20,8 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const screenShake = useSettings((s) => s.screenShake);
   const setScreenShake = useSettings((s) => s.setScreenShake);
+  const pauseOnAdvice = useSettings((s) => s.pauseOnAdvice);
+  const setPauseOnAdvice = useSettings((s) => s.setPauseOnAdvice);
   const volumes = useSettings((s) => s.volumes);
   const setVolume = useSettings((s) => s.setVolume);
   useEffect(() => {
@@ -50,6 +52,16 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
             checked={screenShake}
             onChange={(e) => {
               setScreenShake(e.target.checked);
+            }}
+          />
+        </label>
+        <label className="settings-row">
+          <span>{t("ui.settings.pauseOnAdvice")}</span>
+          <input
+            type="checkbox"
+            checked={pauseOnAdvice}
+            onChange={(e) => {
+              setPauseOnAdvice(e.target.checked);
             }}
           />
         </label>

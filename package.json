@@ -23,6 +23,7 @@
     "tactic-autopsy": "vite-node tools/tactic-autopsy.ts",
     "tactic-campaign": "vite-node tools/tactic-campaign.ts",
     "oblique-lab": "vite-node tools/oblique-lab.ts",
+    "substitution-lab": "vite-node tools/substitution-lab.ts",
     "tactic-search": "vite-node tools/tactic-search.ts",
     "world-lab": "vite-node tools/world-lab.ts",
     "opening-lab": "vite-node tools/opening-lab.ts",
