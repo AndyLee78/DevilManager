@@ -50,3 +50,9 @@ export function trailSteps(u: number): { u: number; alpha: number; head: boolean
 export function showsMoraleBar(ratio: number): boolean {
   return ratio <= MORALE_BAR_AT;
 }
+
+/** 부대 위에 뜨는 피해와 치유. 엔진의 값은 소수라 반올림해 보인다. */
+export function amountLabel(kind: "damageNum" | "healNum", amount: number): string {
+  const n = String(Math.round(amount));
+  return kind === "healNum" ? `+${n}` : n;
+}

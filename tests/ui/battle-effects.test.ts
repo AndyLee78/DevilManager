@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { projectileAt, showsMoraleBar, TRAIL_DOTS, trailSteps } from "@render/battle/effects";
+import {
+  amountLabel,
+  projectileAt,
+  showsMoraleBar,
+  TRAIL_DOTS,
+  trailSteps,
+} from "@render/battle/effects";
 
 /** 전투 효과의 양과 사기 막대(6단계 T89에서 정한 안). */
 
@@ -39,5 +45,12 @@ describe("사기 막대", () => {
     expect(showsMoraleBar(0.77)).toBe(false);
     expect(showsMoraleBar(0.5)).toBe(true);
     expect(showsMoraleBar(0)).toBe(true);
+  });
+});
+
+describe("피해와 치유 숫자", () => {
+  it("소수점 없이 보인다", () => {
+    expect(amountLabel("damageNum", 59.89238469922634)).toBe("60");
+    expect(amountLabel("healNum", 44.54404860720198)).toBe("+45");
   });
 });

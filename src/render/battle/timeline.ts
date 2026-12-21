@@ -80,6 +80,7 @@ export type TimelineCue =
   | { kind: "hp"; at: number; unitId: string; hp: number; maxHp: number }
   | { kind: "moraleBar"; at: number; unitId: string; morale: number }
   | { kind: "out"; at: number; unitId: string; dur: number }
+  | { kind: "gate"; at: number; gateHp: number }
   | {
       kind: "sub";
       at: number;
@@ -281,6 +282,9 @@ export function buildRoundTimeline(
       phase = "morale";
     } else if (ev.t === "heal") {
       phase = "middle";
+    } else if (ev.t === "gate") {
+      // 성문은 후열 사격이 깎는다.
+      phase = "rangedFire";
     } else if (ev.t === "out") {
       // outs scheduled after last hit below
       idx += 1;
@@ -414,6 +418,8 @@ export function buildRoundTimeline(
         cues.push({ kind: "moraleBar", at, unitId: m.id, morale: m.morale });
       }
       lastStrikeAt = Math.max(lastStrikeAt, at + 120);
+    } else if (ev.t === "gate") {
+      cues.push({ kind: "gate", at: at + PROJECTILE_ARC, gateHp: ev.gateHp });
     }
   }
 
@@ -480,6 +486,48 @@ function frontCollapsed(before: Record<Side, number>, after: Record<Side, number
     }
   }
   return false;
+}
+
+/**
+ * 장면이 timeMs까지 흘렀을 때의 부대(T90 전황판). 엔진은 장면을 틀기 전에 라운드를 끝까지 계산하므로,
+ * 세션을 읽으면 아직 보이지 않은 결과가 새어 나간다.
+ */
+export function unitsAt(
+  units: readonly UnitSnapshot[],
+  timeline: BattleTimeline | null,
+  timeMs: number,
+): UnitSnapshot[] {
+  const live = unitMap(units);
+  for (const c of timeline?.cues ?? []) {
+    const shown = c.at <= timeMs;
+    if (c.kind === "sub") {
+      const into = live.get(c.inUnit);
+      if (into !== undefined && !shown) into.alive = false;
+      const out = c.outUnit === undefined ? undefined : live.get(c.outUnit);
+      if (out !== undefined && shown) out.alive = false;
+    } else if (shown && c.kind === "hp") {
+      const u = live.get(c.unitId);
+      if (u !== undefined) u.hp = c.hp;
+    } else if (shown && c.kind === "out") {
+      const u = live.get(c.unitId);
+      if (u !== undefined) u.alive = false;
+    }
+  }
+  return [...live.values()];
+}
+
+/** 장면이 timeMs까지 흘렀을 때의 성문. 사격이 흩어져 닿으므로 지난 값 가운데 가장 낮은 것이다. */
+export function gateAt(
+  gateHp: number | undefined,
+  timeline: BattleTimeline | null,
+  timeMs: number,
+): number | undefined {
+  if (gateHp === undefined) return undefined;
+  let hp = gateHp;
+  for (const c of timeline?.cues ?? []) {
+    if (c.kind === "gate" && c.at <= timeMs) hp = Math.min(hp, c.gateHp);
+  }
+  return Math.max(0, hp);
 }
 
 /** Effective playback rate at time `t` for highlight mode (1 or 8). */
