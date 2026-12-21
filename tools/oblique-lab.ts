@@ -60,8 +60,7 @@ content.campaign.kingdomAi.variantMoves = [MOVES[0]!, MOVES[1]!];
 
 /**
  * 탐색으로 찾은 「가운데 비우기」. 같은 능력의 예시 군대끼리는 다섯 전술을 모두 이긴다.
- * --split이면 왕국의 평가 후보에 넣는다. --split과 --mirror에서 평가로 고른 편성은 변형하지 않으므로
- * --moves 0,0과 비교한다. 게임 데이터가 아니다.
+ * --split이면 왕국의 평가 후보에 넣는다. 게임 데이터가 아니다.
  */
 const SPLIT = ["F1", "F2", "F3", "F5", "F6", "F7", "M2", "B1", "B2", "B6", "B7"] as const;
 const SPLIT_KINGDOM = args.includes("--split");
