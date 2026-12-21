@@ -11,13 +11,14 @@ import {
   hitTestAny,
 } from "@render/layout";
 import {
+  PAL_BASE,
   CELL_FOCUS,
   CELL_HOVER,
   CELL_SELECTED,
-  DUEL_MARK,
   FOG_DITHER,
   FOG_FILL,
 } from "@render/palette";
+import { glyphDots, type DuelGlyph } from "./duelGlyph";
 import { drawFlag, flagRects, type Coat } from "@render/art/flag";
 import { cachedSpriteCanvas, squadCount, squadStep } from "@render/sprites";
 import { destroyOwnedTextures, textureFromCanvas } from "@render/textureFromCanvas";
@@ -44,7 +45,8 @@ export interface FormationCanvasProps {
   selectedId: string | null;
   hover: { side: Side; cell: CellId } | null;
   focus: { side: Side; cell: CellId };
-  duelCells: ReadonlySet<CellId>;
+  /** 겹침 칸과 그 표시. */
+  duelCells: ReadonlyMap<CellId, DuelGlyph>;
   onHover: (target: { side: Side; cell: CellId } | null) => void;
   onSelectUnit: (id: string) => void;
   onPlace: (side: Side, cell: CellId) => void;
@@ -240,10 +242,13 @@ export function FormationCanvas(props: FormationCanvasProps) {
         }
       }
     }
-    for (const cell of p.duelCells) {
+    for (const [cell, glyph] of p.duelCells) {
+      const dots = glyphDots(glyph);
       for (const side of ["a", "b"] as const) {
         const { x, y } = cellAnchor(side, cell);
-        overlays.circle(x, y - 28, 3).fill(DUEL_MARK);
+        // 부대 그림에 묻히지 않게 검은 테를 먼저 깐다.
+        for (const d of dots) overlays.rect(x + d.x - 1, y - 28 + d.y - 1, 3, 3).fill(PAL_BASE.k);
+        for (const d of dots) overlays.rect(x + d.x, y - 28 + d.y, 1, 1).fill(d.color);
       }
     }
   };

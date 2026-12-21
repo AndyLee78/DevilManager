@@ -34,11 +34,26 @@ export function resolveDuels(
   return duels;
 }
 
+/** 무작위 없이(흔들림의 가운데 값으로) 겨루면 나올 결투. 부대는 바꾸지 않는다. 배치 화면의 예상(T91)이 쓴다. */
+export function expectedDuel(
+  a: BattleUnit,
+  b: BattleUnit,
+  balance: Content["balance"],
+): DuelSummary {
+  return fight(
+    { ...a },
+    { ...b },
+    balance,
+    { uniform: (low, high) => (low + high) / 2 },
+    undefined,
+  );
+}
+
 function fight(
   a: BattleUnit,
   b: BattleUnit,
   balance: Content["balance"],
-  rng: Rng,
+  rng: Pick<Rng, "uniform">,
   events: BattleEvent[] | undefined,
 ): DuelSummary {
   const pair = DUEL_PAIR[rowOf(a.cell)];
