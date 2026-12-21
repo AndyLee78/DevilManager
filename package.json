@@ -27,7 +27,8 @@
     "opening-lab": "vite-node tools/opening-lab.ts",
     "gap-lab": "vite-node tools/gap-lab.ts",
     "portraits": "vite-node tools/portraits.ts",
-    "sfx": "vite-node tools/sfx.ts"
+    "sfx": "vite-node tools/sfx.ts",
+    "music": "vite-node tools/music.ts"
   },
   "dependencies": {
     "galmuri": "2.40.3",

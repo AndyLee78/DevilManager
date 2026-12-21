@@ -1,0 +1,17 @@
+{
+  "bgm.title": {
+    "file": "bgm.title.mp3",
+    "from": 0,
+    "start": 60.833,
+    "end": 180.833,
+    "fade": 0.04
+  },
+  "bgm.hq": { "file": "bgm.hq.mp3", "from": 1.5, "start": 3.6, "end": 149.6, "fade": 2 },
+  "bgm.battle.field": {
+    "file": "bgm.battle.field.mp3",
+    "from": 0,
+    "start": 46.206,
+    "end": 162.7774,
+    "fade": 0.04
+  }
+}

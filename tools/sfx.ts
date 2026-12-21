@@ -7,7 +7,6 @@
  *
  * OGG로 바꾸고 다시 읽는 데 ffmpeg(libvorbis)를 쓴다. 게임과 테스트는 ffmpeg 없이 돈다.
  */
-import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { loadAudio } from "@content/audio";
@@ -16,6 +15,7 @@ import { isFinished, startBattle, stepRound } from "@engine/battle/simulate";
 import { createRng } from "@engine/rng";
 import { thinSounds } from "@render/battle/battleSounds";
 import { buildRoundTimeline, snapshotUnits } from "@render/battle/timeline";
+import { ffmpeg } from "./ffmpeg";
 import { RECIPES, render, SFX_IDS, type SfxId } from "./sfx/recipes";
 import { auditionPage, type SampleRound } from "./sfx/page";
 import { SPEC, specError } from "./sfx/spec";
@@ -29,16 +29,6 @@ const EXTENSIONS = ["ogg", "m4a"] as const;
 const PICKS = "tools/sfx/picks.json";
 /** 결투와 타격, 이탈이 고루 나오는 한 판. */
 const SAMPLE_SEED = 7;
-
-function ffmpeg(args: string[], input: Buffer): Buffer {
-  const r = spawnSync("ffmpeg", ["-hide_banner", "-loglevel", "error", ...args], {
-    input,
-    maxBuffer: 64 * 1024 * 1024,
-  });
-  if (r.error !== undefined) throw new Error("ffmpeg를 찾을 수 없다. 설치한 뒤 다시 돌린다.");
-  if (r.status !== 0) throw new Error(r.stderr.toString());
-  return r.stdout;
-}
 
 /** 소리 지침 5.1절: OGG Vorbis 품질 5, 모노. 같은 소리는 늘 같은 파일이 되게 한다. */
 function ogg(data: Float32Array): Buffer {
