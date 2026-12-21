@@ -8,6 +8,7 @@ import { territoryIncome } from "@game/territory";
 import { openExpeditions } from "@game/expeditionRoster";
 import type { Expedition, GameState } from "@game/types";
 import { Bar, MenuItem, Win } from "@ui/theme/Win";
+import { PortraitZoom } from "./PortraitZoom";
 import { CourtshipBox } from "./FamilyPanels";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 import { clockText, money, placeName, signed } from "./format";
@@ -34,24 +35,36 @@ function Lord({ game }: { game: GameState }) {
   return (
     <Win title={t("ui.hq.lord")} sub={t(`rank.${game.lord.rank}`)} className="hq-lord">
       <div className="hq-lord-grid">
-        <div className="hq-lord-stats small">
-          <div>
-            <span className="gold hq-rank">{t(`rank.${game.lord.rank}`)}</span>{" "}
-            {t("ui.hq.lordLevel", { n: game.lord.level })}
-          </div>
-          <Bar ratio={xp.into / xp.need} color="var(--gold)" />
-          <div className="tiny dim">
-            {t("ui.hq.xp", { into: Math.round(xp.into), need: xp.need })}
-            {xp.into >= xp.need && <span className="gold"> · {t("ui.hq.xpReady")}</span>}
-          </div>
-          <div>
-            {t("ui.hq.threat")} <span className="red hq-threat">{game.lord.threat}</span>
-          </div>
-          <div className="tiny dim">
-            {t("ui.hq.lineage", {
-              lineage: t(`lineage.${game.lord.lineage}`),
-              trait: t(`trait.${lineageDef(game.lord.lineage, content).trait}`),
-            })}
+        <div className="hq-lord-who">
+          <PortraitZoom
+            id={game.lord.portraitId}
+            label={t("ui.hq.lord")}
+            caption={
+              <>
+                <b className="gold">{t(`rank.${game.lord.rank}`)}</b>{" "}
+                <span className="small dim">{t(`lineage.${game.lord.lineage}`)}</span>
+              </>
+            }
+          />
+          <div className="hq-lord-stats small">
+            <div>
+              <span className="gold hq-rank">{t(`rank.${game.lord.rank}`)}</span>{" "}
+              {t("ui.hq.lordLevel", { n: game.lord.level })}
+            </div>
+            <Bar ratio={xp.into / xp.need} color="var(--gold)" />
+            <div className="tiny dim">
+              {t("ui.hq.xp", { into: Math.round(xp.into), need: xp.need })}
+              {xp.into >= xp.need && <span className="gold"> · {t("ui.hq.xpReady")}</span>}
+            </div>
+            <div>
+              {t("ui.hq.threat")} <span className="red hq-threat">{game.lord.threat}</span>
+            </div>
+            <div className="tiny dim">
+              {t("ui.hq.lineage", {
+                lineage: t(`lineage.${game.lord.lineage}`),
+                trait: t(`trait.${lineageDef(game.lord.lineage, content).trait}`),
+              })}
+            </div>
           </div>
         </div>
         <div className="small">

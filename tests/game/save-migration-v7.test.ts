@@ -76,6 +76,8 @@ describe("세이브 6 → 7 (작업 지시서 T52)", () => {
     expect(formation).toEqual(loaded.player.formation);
     // 원정 칸 말고는 그대로다.
     const after = withoutPrincessPortraits(JSON.parse(serializeGame(loaded)) as Raw);
+    // 군주 얼굴은 17 → 18이 더한다(tests/ui/lord-portrait.test.ts).
+    delete (after.lord as Raw).portraitId;
     for (const key of Object.keys(raw)) {
       if (key === "saveVersion" || key === "expedition") continue;
       expect(after[key], key).toEqual(raw[key]);
@@ -105,6 +107,8 @@ describe("세이브 6 → 7 (작업 지시서 T52)", () => {
     const got = withoutPrincessPortraits(JSON.parse(serializeGame(finish(loaded))) as Raw);
     // 야전에서 이탈한 왕국 부대의 충원 대기(5단계 T55)는 6의 코드에 없던 칸이다.
     for (const k of Object.values(got.kingdoms as Record<string, Raw>)) delete k.routed;
+    // 군주 얼굴(T84)도 6의 코드에 없던 칸이다.
+    delete (got.lord as Raw).portraitId;
     // 전투 기록의 배치 모양(Q-037)도 6의 코드에 없던 칸이다.
     for (const b of got.battleHistory as Raw[]) delete b.shape;
     // 공성 편성의 배정 차례가 바뀌었다(Q-039). 나온 부대와 채운 칸은 같고, 어느 부대가 어느 칸에 서는지만 다르다.

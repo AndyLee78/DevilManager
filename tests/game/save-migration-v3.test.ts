@@ -46,7 +46,8 @@ describe("세이브 2 → 3 (작업 지시서 T37)", () => {
     expect(raw.saveVersion).toBe(2);
     const s = must(parseSave(read("v2-demon"), content));
     expect(s.saveVersion).toBe(CURRENT_SAVE_VERSION);
-    expect(s.lord).toEqual({
+    // 군주 얼굴은 17 → 18이 더한다(tests/ui/lord-portrait.test.ts).
+    expect(omit(s.lord, ["portraitId"])).toEqual({
       ...(raw.lord as Raw),
       lineage: content.campaign.lineageLegacy,
       freeScout: false,
@@ -104,7 +105,7 @@ describe("세이브 2 → 3 (작업 지시서 T37)", () => {
     expect(loaded.rebellions.length).toBeGreaterThan(0);
     const n = autoRun(loaded, 2, "conquestVassal", content).state;
     const want = JSON.parse(read("v2-demon.next")) as Raw;
-    const lord = omit(n.lord, ["lineage", "freeScout"]);
+    const lord = omit(n.lord, ["lineage", "freeScout", "portraitId"]);
     expect({
       clock: n.clock,
       tribute: n.tribute,

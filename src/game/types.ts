@@ -398,6 +398,8 @@ export interface LordState {
   lineage: LineageId;
   /** 그림자 혈족의 「첫 정찰 비용 없음」이 남아 있는가(T37). */
   freeScout: boolean;
+  /** 군주의 얼굴(T84). 혈족의 군주 초상 가운데 하나. 화면에만 쓰고 규칙은 읽지 않는다. */
+  portraitId: string;
 }
 
 export type ConstructionKind = "training" | "barracks" | "wall" | "manor" | "tutor";
@@ -573,7 +575,7 @@ export interface ChronicleState {
 }
 
 export interface GameState {
-  saveVersion: 17;
+  saveVersion: 18;
   seed: number;
   rngState: number[];
   clock: Clock;

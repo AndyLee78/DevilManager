@@ -27,3 +27,44 @@
   border-color: var(--gold);
   box-shadow: 0 0 0 1px var(--gold) inset;
 }
+
+.lineage-lord {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.lineage-lord-big {
+  flex: none;
+  width: 126px;
+}
+
+.lineage-lord-big .portrait {
+  border: 2px solid var(--edge-hi);
+}
+
+.lineage-lord-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.lineage-faces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lineage-face {
+  padding: 2px;
+  min-height: 0;
+  line-height: 0;
+  border: 2px solid var(--edge-lo);
+  background: var(--panel-2);
+}
+
+.lineage-face.on {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px var(--gold) inset;
+}

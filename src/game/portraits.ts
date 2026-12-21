@@ -1,5 +1,5 @@
 import type { Content, CultureId, PortraitDef } from "@content/schema";
-import type { GameState, GeneralState, ReportL2, RoyalProfile } from "./types";
+import type { GameState, GeneralState, LineageId, ReportL2, RoyalProfile } from "./types";
 
 /**
  * 초상 배정. 기획서 24.3절, 초상 지침 1.1·7절.
@@ -56,6 +56,19 @@ export function personTraits(
     }
   }
   return best === undefined ? undefined : { culture: best.culture, sex: best.sex };
+}
+
+/** 그 혈족의 군주 초상(T84). 목록의 차례 그대로다. 새 게임의 고르는 화면과 배정이 함께 쓴다. */
+export function lordPortraits(lineage: LineageId, content: Content): string[] {
+  return content.portraits
+    .filter((p) => p.pool === "demon" && p.role === "lord" && p.culture.includes(lineage))
+    .map((p) => p.id);
+}
+
+/** 고르지 않았을 때의 군주 초상. 게임 시드와 혈족만 보므로 언제 불러도 같은 얼굴이다. */
+export function defaultLordPortrait(seed: number, lineage: LineageId, content: Content): string {
+  const list = lordPortraits(lineage, content);
+  return list[hash(`${seed}:lord`) % list.length]!;
 }
 
 /** 플레이어 장군(악마 군단)의 후보 단계. */
