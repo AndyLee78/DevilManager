@@ -137,6 +137,7 @@
   "ui.formation.backdrop": "전장",
   "ui.backdrop.field": "들판",
   "ui.backdrop.dungeon": "던전",
+  "ui.backdrop.siege": "성벽 앞",
   "ui.result.victory": "승리",
   "ui.result.defeat": "패배",
   "ui.result.reason": "승패 이유",

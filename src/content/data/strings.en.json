@@ -137,6 +137,7 @@
   "ui.formation.backdrop": "Battlefield",
   "ui.backdrop.field": "Field",
   "ui.backdrop.dungeon": "Dungeon",
+  "ui.backdrop.siege": "Before the walls",
   "ui.result.victory": "Victory",
   "ui.result.defeat": "Defeat",
   "ui.result.reason": "Why",

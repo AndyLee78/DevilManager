@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { loadContent } from "@content/load";
 import { t } from "@content/text";
 import type { CellId, EndReason, MiddleDirective, Side } from "@engine/battle/types";
+import type { BackdropId } from "@render/art/backdrop";
 import { BattleCanvas } from "@render/battle/BattleCanvas";
 import { useSettings } from "@ui/theme/settings";
 import { Win } from "@ui/theme/Win";
@@ -31,6 +32,7 @@ export function BattleScreen({
   backLabel,
   generalName,
   unitName,
+  backdrop: place,
 }: {
   onBack: () => void;
   onTitle?: () => void;
@@ -40,6 +42,8 @@ export function BattleScreen({
   generalName?: (id: string) => string;
   /** 아군 부대의 표시 이름(전투 복기). 없으면 병종으로 부른다. */
   unitName?: (id: string) => string | undefined;
+  /** 싸우는 곳의 배경. 없으면 연습 전투의 설정을 쓴다. */
+  backdrop?: BackdropId;
 }) {
   const phase = useBattleStore((s) => s.phase);
   const session = useBattleStore((s) => s.session);
@@ -68,7 +72,8 @@ export function BattleScreen({
   const queueMiddle = useBattleStore((s) => s.queueMiddle);
   const subsRemaining = useBattleStore((s) => s.subsRemaining);
   const result = useBattleStore((s) => s.result);
-  const backdrop = useSettings((s) => s.backdrop);
+  const practice = useSettings((s) => s.backdrop);
+  const backdrop = place ?? practice;
   const screenShake = useSettings((s) => s.screenShake);
   const setScreenShake = useSettings((s) => s.setScreenShake);
   const [hudOpen, setHudOpen] = useState(false);

@@ -128,6 +128,26 @@ export const DUNGEON_PAL = {
   line: "#5d4a35",
 } as const;
 
+/** 전투 배경 「siege」 팔레트(16색 이내). 짓밟힌 흙과 성벽, 성문. */
+export const SIEGE_PAL = {
+  ink: "#08070c",
+  sky0: "#0c0a16",
+  sky1: "#1a1222",
+  smoke: "#2a1c26",
+  stoneDark: "#1c1a24",
+  stone: "#34313f",
+  stoneHi: "#4a4656",
+  mortar: "#121018",
+  wood: "#4a3222",
+  iron: "#5c5a70",
+  flame: "#e0703a",
+  flameHi: "#f4d060",
+  mudA: "#241c18",
+  mudB: "#201916",
+  mudEdge: "#15100f",
+  line: "#5d4a35",
+} as const;
+
 /** 전투 화면 효과 색. */
 export const FX = {
   barBack: "#2a1d24",

@@ -6,8 +6,8 @@ import { assignFormation } from "@game/formation";
 import type { GameState, TacticId } from "@game/types";
 import { FormationCanvas, type CanvasUnit } from "@render/formation/FormationCanvas";
 import { moveFocus } from "@render/layout";
-import { useSettings } from "@ui/theme/settings";
 import { Win } from "@ui/theme/Win";
+import { battleBackdrop } from "./battleBackdrop";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 import {
   cellOf,
@@ -112,7 +112,7 @@ function EnemyInfo({ view }: { view: DeployView }) {
 function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
   const fight = useCampaignStore((s) => s.fight);
   const setScreen = useCampaignStore((s) => s.setScreen);
-  const backdrop = useSettings((s) => s.backdrop);
+  const backdrop = battleBackdrop(view);
   const content = campaignContent();
   const maxReserves = view.maxReserves;
   // 원정 없이 싸우는 전투는 원정 화면이 아니라 거점으로 돌아간다.
