@@ -8,7 +8,7 @@ import { generateKingdom } from "./kingdomGen";
 import { createNameBook, demonName, unitName } from "./names";
 import { rollMarket } from "./market";
 import { initialCouncil, openCouncilYear } from "./council";
-import { assignPortraits } from "./portraits";
+import { assignPortraits, defaultLordPortrait, lordPortraits } from "./portraits";
 import { seedRoyals } from "./royals";
 import type {
   DungeonState,
@@ -22,7 +22,7 @@ import type {
 import { generalFromAbility, statsFromAbility } from "./units";
 
 /** 3단계 T27: 군주 시작 상태. 레벨 1, 경험 0, 잔불, 위협도 0. 출신(T37)은 newGame이 붙인다. */
-export const INITIAL_LORD: Readonly<Omit<LordState, "lineage" | "freeScout">> = {
+export const INITIAL_LORD: Readonly<Omit<LordState, "lineage" | "freeScout" | "portraitId">> = {
   level: 1,
   xp: 0,
   rank: "ember",
@@ -32,11 +32,13 @@ export const INITIAL_LORD: Readonly<Omit<LordState, "lineage" | "freeScout">> = 
 /**
  * 새 게임(2단계 T14). 시작 로스터와 가신은 기획서 9장, 왕국은 kingdoms.json의 seed로 만든다.
  * 출신(4단계 T37, 기획서 5.1절)의 시작 보정을 더한다. 같은 seed와 출신이면 JSON까지 같은 상태가 나온다.
+ * portraitId는 고른 군주 얼굴(T84). 없거나 그 혈족의 것이 아니면 시드로 정한다.
  */
 export function newGame(
   seed: number,
   content: Content,
   lineage: LineageId = content.campaign.lineageDefault,
+  portraitId?: string,
 ): GameState {
   const bonus = lineageDef(lineage, content).start;
   const start = content.campaign.start;
@@ -105,7 +107,7 @@ export function newGame(
   }
 
   const state: GameState = {
-    saveVersion: 17,
+    saveVersion: 18,
     seed,
     rngState: rng.getState(),
     clock: { year: start.year, season: 0, week: 0 },
@@ -128,7 +130,15 @@ export function newGame(
     log: [],
     chronicle: emptyChronicle(),
     awayWeeks: {},
-    lord: { ...INITIAL_LORD, lineage, freeScout: bonus.freeFirstScout === true },
+    lord: {
+      ...INITIAL_LORD,
+      lineage,
+      freeScout: bonus.freeFirstScout === true,
+      portraitId:
+        portraitId !== undefined && lordPortraits(lineage, content).includes(portraitId)
+          ? portraitId
+          : defaultLordPortrait(seed, lineage, content),
+    },
     construction: null,
     territories: {},
     rebellions: [],

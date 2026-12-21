@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { t } from "@content/text";
 import { rankUnlocks, type RankUnlock } from "@game/levels";
+import { Portrait } from "@ui/theme/Portrait";
 import { Win } from "@ui/theme/Win";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 
@@ -18,6 +19,7 @@ function unlockText(u: RankUnlock): string {
 export function RankUpCeremony() {
   const rankUp = useCampaignStore((s) => s.rankUp);
   const dismiss = useCampaignStore((s) => s.dismissRankUp);
+  const face = useCampaignStore((s) => s.game?.lord.portraitId);
   useEffect(() => {
     if (rankUp === null) return;
     const onKey = (e: KeyboardEvent) => {
@@ -33,6 +35,9 @@ export function RankUpCeremony() {
   return (
     <div className="rankup-veil" role="dialog" aria-modal="true" aria-labelledby="rankup-title">
       <Win className="rankup" title={<span id="rankup-title">{t("rankup.title")}</span>}>
+        <div className="rankup-lord">
+          <Portrait id={face} size="lg" />
+        </div>
         <div className="rankup-sigil" aria-hidden="true">
           <span>{t(`rank.${rankUp.from}`)}</span>
           <b>▶</b>

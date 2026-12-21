@@ -113,8 +113,8 @@ export function App() {
       <main className="app-shell">
         <LineageScreen
           content={campaignContent()}
-          onPick={(lineage) => {
-            startCampaign(freshSeed(), lineage);
+          onPick={(lineage, portraitId) => {
+            startCampaign(freshSeed(), lineage, portraitId);
             setView("campaign");
           }}
           onBack={() => {

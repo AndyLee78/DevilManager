@@ -6,6 +6,7 @@ import type { CellId } from "@engine/battle/types";
 import { generateKingdom } from "@game/kingdomGen";
 import { createNameBook } from "@game/names";
 import { newGame } from "@game/newGame";
+import { defaultLordPortrait } from "@game/portraits";
 import type { FormationState, UnitState } from "@game/types";
 
 /** 2단계 T14: 캠페인 콘텐츠와 게임 상태. */
@@ -46,7 +47,7 @@ describe("newGame (작업 지시서 T14)", () => {
 
   it("시작 상태: 공물, 시계, 결정 수, 시설 (기획서 9장, 4.1절)", () => {
     const s = newGame(7, content);
-    expect(s.saveVersion).toBe(17);
+    expect(s.saveVersion).toBe(18);
     expect(s.tribute).toBe(campaign.start.tribute);
     expect(s.clock).toEqual({ year: campaign.start.year, season: 0, week: 0 });
     expect(s.decisionsLeft).toBe(campaign.season.decisions);
@@ -61,6 +62,8 @@ describe("newGame (작업 지시서 T14)", () => {
       threat: 0,
       lineage: campaign.lineageDefault,
       freeScout: false,
+      // T84: 고르지 않으면 시드로 정한 그 혈족의 얼굴.
+      portraitId: defaultLordPortrait(s.seed, campaign.lineageDefault, content),
     });
     expect(s.territories).toEqual({});
     expect(s.construction).toBeNull();

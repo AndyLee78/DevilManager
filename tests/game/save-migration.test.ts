@@ -7,6 +7,7 @@ import { finishBattle, isFinished, stepRound } from "@engine/battle/simulate";
 import type { Row } from "@engine/battle/types";
 import { autoRun } from "@game/autoplay";
 import { advanceWeek, resolveExpeditionBattle, startExpeditionBattle } from "@game/expedition";
+import { defaultLordPortrait } from "@game/portraits";
 import { CURRENT_SAVE_VERSION, migrate } from "@game/migrations";
 import { migrateV1toV2 } from "@game/migrations/v1to2";
 import type { Result } from "@game/result";
@@ -63,8 +64,8 @@ function pick(s: GameState) {
 }
 
 describe("세이브 1 → 2 (작업 지시서 T27)", () => {
-  it("현재 버전은 12다(공주 초상). 1에서 올릴 때 2~11을 거친다", () => {
-    expect(CURRENT_SAVE_VERSION).toBe(17);
+  it("현재 버전은 18이다(군주 얼굴). 1에서 올릴 때 2~17을 거친다", () => {
+    expect(CURRENT_SAVE_VERSION).toBe(18);
   });
 
   for (const name of SAVES) {
@@ -81,6 +82,8 @@ describe("세이브 1 → 2 (작업 지시서 T27)", () => {
         threat: 0,
         lineage: "ironhorn",
         freeScout: false,
+        // 군주 얼굴은 17 → 18이 더한다(T84).
+        portraitId: defaultLordPortrait(raw.seed as number, "ironhorn", content),
       });
       expect(s.construction).toBeNull();
       expect(s.territories).toEqual({});

@@ -53,6 +53,8 @@ describe("세이브 5 → 6 (작업 지시서 T50)", () => {
     expect(loaded.saveVersion).toBe(CURRENT_SAVE_VERSION);
     expect(Object.keys(loaded.kingdoms).sort()).toEqual(content.kingdoms.map((k) => k.id).sort());
     const after = withoutPrincessPortraits(JSON.parse(serializeGame(loaded)) as Raw);
+    // 군주 얼굴은 17 → 18이 더한다(tests/ui/lord-portrait.test.ts).
+    delete (after.lord as Raw).portraitId;
     for (const key of Object.keys(raw)) {
       // 원정 칸은 6 → 7이 목록으로 옮긴다(save-migration-v7.test.ts).
       if (["saveVersion", "kingdoms", "dungeons", "expedition"].includes(key)) continue;

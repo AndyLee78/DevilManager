@@ -142,7 +142,7 @@ interface CampaignStore {
   enemyCoat: Coat | undefined;
   /** 장면을 닫는다: intro는 탈환전 배치로, victory는 가문 화면으로. */
   leavePrologueScene: () => void;
-  start: (seed: number, lineage?: LineageId) => void;
+  start: (seed: number, lineage?: LineageId, portraitId?: string) => void;
   /** 개발 도구(T23): 세월 넘기기 결과나 불러온 JSON으로 상태를 바꾼다. 자동 저장하지 않는다. */
   replaceGame: (game: GameState) => void;
   continueAuto: () => Promise<boolean>;
@@ -263,10 +263,10 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
     leavePrologueScene: () => {
       set({ screen: get().prologueScene === "intro" ? "deploy" : "family", error: null });
     },
-    start: (seed, lineage) => {
+    start: (seed, lineage, portraitId) => {
       // 새 게임은 본거지 탈환으로 시작한다(T49): 도입 장면 → 탈환전 배치.
       set({
-        game: newGame(seed, content, lineage),
+        game: newGame(seed, content, lineage, portraitId),
         keptFormation: null,
         screen: "prologue",
         prologueScene: "intro",

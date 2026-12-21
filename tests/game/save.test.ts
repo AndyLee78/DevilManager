@@ -1,6 +1,7 @@
 import { IDBFactory } from "fake-indexeddb";
 import { describe, expect, it } from "vitest";
 import { loadContent } from "@content/load";
+import { CURRENT_SAVE_VERSION } from "@game/migrations";
 import { advanceWeek, declareExpedition } from "@game/expedition";
 import { migrate } from "@game/migrations";
 import { atRank } from "@game/levels";
@@ -88,7 +89,15 @@ describe("세이브 (작업 지시서 T20)", () => {
     const text = serializeGame(newGame(5, content));
     expect(parseSave("{not json", content)).toEqual({ ok: false, error: "saveCorrupt" });
     expect(parseSave("[]", content)).toEqual({ ok: false, error: "saveCorrupt" });
-    expect(parseSave(text.replace('"saveVersion":17', '"saveVersion":18'), content)).toEqual({
+    expect(
+      parseSave(
+        text.replace(
+          `"saveVersion":${CURRENT_SAVE_VERSION}`,
+          `"saveVersion":${CURRENT_SAVE_VERSION + 1}`,
+        ),
+        content,
+      ),
+    ).toEqual({
       ok: false,
       error: "saveTooNew",
     });
