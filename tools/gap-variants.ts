@@ -58,7 +58,8 @@ function both(...list: ((c: Content) => void)[]) {
 }
 
 export const GAP_VARIANTS: readonly GapVariant[] = [
-  { id: "base", label: "지금" },
+  { id: "base", label: "지금(T77부터 weak1과 같다)" },
+  { id: "old", label: "T77 전: 약소국 능력 50~65, 연대 20~60", change: minor([50, 65], [20, 60]) },
   { id: "weak1", label: "약소국 능력 46~61, 연대 20~50", change: minor([46, 61], [20, 50]) },
   { id: "weak2", label: "약소국 능력 43~57, 연대 20~45", change: minor([43, 57], [20, 45]) },
   { id: "weak3", label: "약소국 능력 40~54, 연대 15~40", change: minor([40, 54], [15, 40]) },
