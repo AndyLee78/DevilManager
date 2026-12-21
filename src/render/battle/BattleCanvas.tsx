@@ -23,6 +23,7 @@ import { BUST_H, BUST_W } from "@render/art/bust";
 import { DUEL_BAR } from "@engine/battle/duel";
 import { setBackdropTexture, type BackdropId } from "@render/art/backdrop";
 import { destroyOwnedTextures, textureFromCanvas } from "@render/textureFromCanvas";
+import { projectileAt, showsMoraleBar, trailSteps } from "./effects";
 import { duelStageX, type BattleTimeline, type TimelineCue, type UnitSnapshot } from "./timeline";
 
 export interface BattleCanvasProps {
@@ -409,21 +410,17 @@ function paint(ctx: PaintContext, p: BattleCanvasProps, now: number) {
         const dst = ctx.toks.get(c.dst);
         if (!src || !dst) continue;
         const u = Math.min(1, local / c.dur);
-        const x0 = src.root.x;
-        const y0 = src.root.y - 14;
-        const x1 = dst.root.x;
-        const y1 = dst.root.y - 10;
-        let x = x0 + (x1 - x0) * u;
-        let y = y0 + (y1 - y0) * u;
-        if (c.style === "arc") {
-          y -= Math.sin(u * Math.PI) * 26;
-        } else if (c.style === "bypass") {
-          x += Math.sin(u * Math.PI) * 18 * (src.unit.side === "a" ? 1 : -1);
-          y -= Math.sin(u * Math.PI) * 10;
+        const from = { x: src.root.x, y: src.root.y - 14 };
+        const to = { x: dst.root.x, y: dst.root.y - 10 };
+        const facing = src.unit.side === "a" ? 1 : -1;
+        for (const step of trailSteps(u)) {
+          const at = projectileAt(from, to, c.style, facing, step.u);
+          const size = step.head || c.crit ? 2 : 1;
+          fx.rect(Math.round(at.x), Math.round(at.y), size, size).fill({
+            color: c.crit ? DUEL_MARK : FX.shot,
+            alpha: step.alpha,
+          });
         }
-        fx.rect(Math.round(x), Math.round(y), c.crit ? 2 : 1, c.crit ? 2 : 1).fill(
-          c.crit ? DUEL_MARK : FX.shot,
-        );
       } else if (c.kind === "healFx") {
         const dst = ctx.toks.get(c.dst);
         if (!dst) continue;
@@ -559,13 +556,16 @@ function paint(ctx: PaintContext, p: BattleCanvasProps, now: number) {
     const bw = 34;
     const bx = -bw / 2;
     const by = 2;
-    tok.bars.rect(bx - 1, by - 1, bw + 2, 7).fill(PAL_BASE.k);
+    const moraleBar = showsMoraleBar(mRatio);
+    tok.bars.rect(bx - 1, by - 1, bw + 2, moraleBar ? 7 : 4).fill(PAL_BASE.k);
     tok.bars.rect(bx, by, bw, 2).fill(FX.barBack);
     tok.bars
       .rect(bx, by, Math.round(bw * ratio), 2)
       .fill(ratio > 0.5 ? FX.hpHigh : ratio > 0.25 ? FX.hpMid : FX.hpLow);
-    tok.bars.rect(bx, by + 3, bw, 2).fill(FX.barBack);
-    tok.bars.rect(bx, by + 3, Math.round(bw * mRatio), 2).fill(FX.morale);
+    if (moraleBar) {
+      tok.bars.rect(bx, by + 3, bw, 2).fill(FX.barBack);
+      tok.bars.rect(bx, by + 3, Math.round(bw * mRatio), 2).fill(FX.morale);
+    }
   }
 
   void MID_X;
