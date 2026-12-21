@@ -1,4 +1,6 @@
 {
+  "sfx.duel.start": 5,
+  "sfx.duel.clash": 0,
   "sfx.duel.win": 0,
   "sfx.duel.draw": 1,
   "sfx.round": 0,

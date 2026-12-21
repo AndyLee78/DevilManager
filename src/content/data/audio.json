@@ -68,11 +68,11 @@
     },
     "sfx.duel.start": {
       "channel": "sfx",
-      "ready": false
+      "ready": true
     },
     "sfx.duel.clash": {
       "channel": "sfx",
-      "ready": false
+      "ready": true
     },
     "sfx.duel.win": {
       "channel": "sfx",
