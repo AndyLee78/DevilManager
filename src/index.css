@@ -262,6 +262,46 @@ main.app-shell {
   min-height: 0;
 }
 
+/* 결투 장면(T94)을 전장 캔버스의 금테 안쪽에 맞춰 얹는다. */
+.battle-stage {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.duel-stage {
+  position: absolute;
+  inset: 3px;
+}
+
+.duel-stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.duel-skip {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  gap: 8px;
+}
+
+/* 눕힌 휴대폰에서는 전황판이 전장의 아래쪽을 덮는다. */
+@media (max-height: 520px) {
+  .duel-skip {
+    bottom: 58px;
+  }
+}
+
+/* 세운 휴대폰에서는 전장이 작아 장수를 가리므로 전장 아래 빈 곳에 둔다. */
+@media (orientation: portrait) {
+  .duel-skip {
+    top: calc(100% + 11px);
+    bottom: auto;
+  }
+}
+
 /* 참모의 교체 제안(T93). 전장의 자리를 밀지 않게 아래쪽 땅 위에 얹는다. 자리는 .battle-screen을 기준으로 잡는다. */
 .battle-advice {
   position: absolute;

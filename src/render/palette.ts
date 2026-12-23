@@ -164,7 +164,7 @@ export const FX = {
   border: "#c2383a",
 } as const;
 
-/** 결투 흉상 색(mockup.html bust()와 같은 계열). 악마 군단은 붉은 피부와 뿔, 왕국군은 사람. */
+/** 초상이 없는 장군의 결투 흉상 색(mockup.html bust()와 같은 계열). 악마 군단은 붉은 피부와 뿔, 왕국군은 사람. */
 export const BUST = {
   bg: "#1d1430",
   bg2: "#2a1d44",
@@ -198,6 +198,89 @@ export const BUST = {
     ["#c8a060", "#e0c080"],
     ["#5c5a70", "#a8a8b8"],
   ],
+} as const;
+
+/** 결투 장면(T94)의 색. 장수의 갑옷과 무기, 무기와 불꽃이 내는 빛. */
+export const DUEL_PAL = {
+  ink: "#0a0710",
+  darkSteel: ["#181024", "#33264a", "#584676", "#8670a6", "#c0aae0"],
+  steel: ["#141c2c", "#30405c", "#5e7698", "#9cb2cc", "#eaf2fa"],
+  leather: ["#20140e", "#44301e", "#6e5030", "#9a7648", "#ccaa70"],
+  ourCloth: ["#160818", "#38102e", "#661a40", "#962c4c"],
+  trim: ["#6a4414", "#b87c28", "#f0c458"],
+  horn: ["#6a5438", "#b09868", "#f0e0b0"],
+  wood: ["#241610", "#4a3222", "#7a5434", "#a87c50"],
+  darkBlade: ["#1a1224", "#362644", "#6a5080", "#b498cc"],
+  brightBlade: ["#3a4860", "#7488a8", "#c4d4e4", "#ffffff"],
+  eyeDemon: "#ffe070",
+  eyeHuman: "#1c2030",
+  ourGlow: "#ff5a50",
+  enemyGlow: "#80b8ff",
+  spell: "#9af0c8",
+  spark: "#ffd48a",
+  finish: "#ff7a80",
+  flash: "#fff0d8",
+  ourRim: "#ff4860",
+  enemyRim: "#ffca78",
+  hitRim: "#ffc070",
+} as const;
+
+/** 결투 무대(T94)의 색. 전투 배경 셋과 짝을 이룬다. sky는 위에서 아래로, ground는 어두운 색부터다. */
+export const STAGE_PAL = {
+  field: {
+    sky: ["#080716", "#1c1640", "#4a2a5c", "#8a4660"],
+    ridge: "#2a1a40",
+    keep: "#150e26",
+    window: "#ff7a50",
+    moon: "#e4dcf4",
+    crater: "#c4b6dc",
+    moonGlow: "#8a80e0",
+    cloud: ["#2a1c48", "#5a3868"],
+    haze: "#965a82",
+    ground: ["#120c1a", "#1e1528", "#2e2034", "#42303e", "#5c4448"],
+    pebble: ["#4a3c4a", "#5e4c58"],
+    tuft: ["#2e2c3c", "#403c50"],
+    pool: "#6a60b0",
+    lampA: "#ff3a50",
+    lampB: "#ffc060",
+    front: ["#0a0814", "#3a2a4c"],
+  },
+  dungeon: {
+    sky: ["#0a070c", "#1c141c", "#3a2420", "#5a3424"],
+    ridge: "#120c12",
+    keep: "#0e090e",
+    window: "#ff8a40",
+    moon: "#3a2a28",
+    crater: "#241a1c",
+    moonGlow: "#a04a20",
+    cloud: ["#241a20", "#32242a"],
+    haze: "#7a4830",
+    ground: ["#0e0a10", "#1a141a", "#2a2026", "#3c2e30", "#54403a"],
+    pebble: ["#3c3034", "#50403e"],
+    tuft: ["#1c161c", "#2a2028"],
+    pool: "#a05a30",
+    lampA: "#ff6a30",
+    lampB: "#ffa040",
+    front: ["#080509", "#2e1e1c"],
+  },
+  siege: {
+    sky: ["#0a0810", "#2a141c", "#5e2a24", "#a85030"],
+    ridge: "#24121a",
+    keep: "#1a121c",
+    window: "#ffa050",
+    moon: "#c89a80",
+    crater: "#a87a68",
+    moonGlow: "#a04838",
+    cloud: ["#241620", "#48262a"],
+    haze: "#a0583c",
+    ground: ["#140c0e", "#241816", "#38261e", "#4e382a", "#6a4e38"],
+    pebble: ["#4a3a34", "#5e4a40"],
+    tuft: ["#2a1e1c", "#3a2a24"],
+    pool: "#b06a40",
+    lampA: "#ff5030",
+    lampB: "#ffb050",
+    front: ["#0a0608", "#3a221c"],
+  },
 } as const;
 
 /** 타이틀 화면 팔레트(16색 이내). 밤하늘 아래 무너진 성채, 혈족 깃발, 안개. */

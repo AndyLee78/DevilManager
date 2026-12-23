@@ -1,30 +1,23 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Application, Container, Graphics, Sprite, Texture } from "pixi.js";
 import type { CellId, Side, TroopId } from "@engine/battle/types";
 import {
-  FIELD_BOTTOM,
   LOGICAL_H,
   LOGICAL_W,
-  MID_X,
-  TOP,
   cellAnchor,
   cellBounds,
   fitDisplayScale,
   hitTestAny,
-  parseCell,
 } from "@render/layout";
 import { CELL_SELECTED, DUEL_MARK, FX, PAL_BASE } from "@render/palette";
 import { squadCount, squadStep } from "@render/sprites";
 import { FRAME_COUNTS, FRAME_SIZE, frameCanvas, type Anim } from "@render/art/frames";
 import { drawFlag, flagRects, type Coat } from "@render/art/flag";
 import { drawDigits, digitsWidth } from "@render/art/digits";
-import { portraitFor } from "@render/art/portrait";
-import { BUST_H, BUST_W } from "@render/art/bust";
-import { DUEL_BAR } from "@engine/battle/duel";
 import { setBackdropTexture, type BackdropId } from "@render/art/backdrop";
 import { destroyOwnedTextures, textureFromCanvas } from "@render/textureFromCanvas";
 import { amountLabel, projectileAt, showsMoraleBar, trailSteps } from "./effects";
-import { duelStageX, type BattleTimeline, type TimelineCue, type UnitSnapshot } from "./timeline";
+import { type BattleTimeline, type TimelineCue, type UnitSnapshot } from "./timeline";
 
 export interface BattleCanvasProps {
   units: UnitSnapshot[];
@@ -41,6 +34,8 @@ export interface BattleCanvasProps {
   pickMode?: boolean;
   selectedCell?: { side: Side; cell: CellId } | null;
   onPickCell?: (side: Side, cell: CellId) => void;
+  /** 전장 위에 꼭 맞게 얹는 것(결투 장면). */
+  children?: ReactNode;
 }
 
 function frameTexture(
@@ -106,16 +101,12 @@ interface PaintLayers {
   highlights: Graphics;
   tokens: Container;
   fx: Graphics;
-  hud: Container;
-  /** 흉상 위에 그리는 막대와 테두리. */
-  hudFx: Graphics;
 }
 
 interface PaintContext {
   layers: PaintLayers | null;
   toks: Map<string, Tok>;
   textures: Map<string, Texture>;
-  busts: Map<string, Sprite>;
 }
 
 function createPaintContext(): PaintContext {
@@ -123,7 +114,6 @@ function createPaintContext(): PaintContext {
     layers: null,
     toks: new Map(),
     textures: new Map(),
-    busts: new Map(),
   };
 }
 
@@ -206,10 +196,8 @@ export function BattleCanvas(props: BattleCanvasProps) {
       const highlights = new Graphics();
       const tokens = new Container();
       const fx = new Graphics();
-      const hud = new Container();
-      const hudFx = new Graphics();
-      app.stage.addChild(ground, highlights, tokens, fx, hud, hudFx);
-      ctx.layers = { ground, highlights, tokens, fx, hud, hudFx };
+      app.stage.addChild(ground, highlights, tokens, fx);
+      ctx.layers = { ground, highlights, tokens, fx };
       appRef.current = app;
       app.stage.eventMode = "static";
       app.stage.hitArea = app.screen;
@@ -243,7 +231,6 @@ export function BattleCanvas(props: BattleCanvasProps) {
       destroyed = true;
       cancelAnimationFrame(raf);
       ctx.layers = null;
-      ctx.busts.clear();
       for (const t of ctx.toks.values()) {
         t.root.destroy({ children: true });
       }
@@ -273,11 +260,14 @@ export function BattleCanvas(props: BattleCanvasProps) {
 
   return (
     <div ref={slotRef} className="formation-canvas-slot">
-      <div
-        ref={hostRef}
-        className="formation-canvas"
-        style={{ width: display.width, height: display.height }}
-      />
+      <div className="battle-stage">
+        <div
+          ref={hostRef}
+          className="formation-canvas"
+          style={{ width: display.width, height: display.height }}
+        />
+        {props.children}
+      </div>
     </div>
   );
 }
@@ -453,39 +443,6 @@ function paint(ctx: PaintContext, p: BattleCanvasProps, now: number) {
             FX.cover,
           );
         }
-      } else if (c.kind === "duel") {
-        const a = ctx.toks.get(c.a);
-        const b = ctx.toks.get(c.b);
-        const u = Math.min(1, local / c.dur);
-        const mid = duelStageX();
-        const laneY = a ? a.root.y : TOP + 100;
-        // 가운데로 걸어 나간 뒤 합을 주고받는다.
-        const approach = Math.min(1, u * 3);
-        const duelAnim = (): { kind: Anim; index: number } => {
-          if (approach < 1) return { kind: "walk", index: Math.floor(local / WALK_STEP_MS) % 2 };
-          const per = c.dur / Math.max(1, c.exchanges.length);
-          return { kind: "attack", index: frameAt("attack", (local % per) / per) };
-        };
-        if (a) {
-          const home = cellAnchor(a.unit.side, a.unit.cell);
-          a.root.x = home.x + (mid - 18 - home.x) * approach;
-          a.anim = duelAnim();
-        }
-        if (b) {
-          const home = cellAnchor(b.unit.side, b.unit.cell);
-          b.root.x = home.x + (mid + 18 - home.x) * approach;
-          b.anim = duelAnim();
-        }
-        // exchange ticks
-        const ex = Math.min(
-          c.exchanges.length - 1,
-          Math.floor(local / (c.dur / Math.max(1, c.exchanges.length))),
-        );
-        fx.rect(mid - 20, laneY - 40, 40, 4).fill(FX.duelBack);
-        fx.rect(mid - 20, laneY - 40, Math.round(40 * ((ex + 1) / c.exchanges.length)), 4).fill(
-          DUEL_MARK,
-        );
-        void parseCell;
       } else if (c.kind === "sub") {
         const incoming = ctx.toks.get(c.inUnit);
         if (incoming) {
@@ -510,23 +467,13 @@ function paint(ctx: PaintContext, p: BattleCanvasProps, now: number) {
     }
   }
 
-  const duelCue = p.timeline
-    ? activeCues(p.timeline, p.timeMs).find((c) => c.kind === "duel")
-    : undefined;
-  paintDuelHud(ctx, layers, duelCue, p.timeMs);
   applyShake(layers, p);
 
   const sorted = [...ctx.toks.values()].sort((a, b) => a.root.y - b.root.y);
   for (const tok of sorted) {
     const home = cellAnchor(tok.unit.side, tok.unit.cell);
-    const inDuel =
-      duelCue !== undefined &&
-      duelCue.kind === "duel" &&
-      (duelCue.a === tok.unit.id || duelCue.b === tok.unit.id);
-    if (!inDuel) {
-      tok.root.x = home.x + tok.ox;
-      tok.root.y = home.y + tok.oy;
-    }
+    tok.root.x = home.x + tok.ox;
+    tok.root.y = home.y + tok.oy;
     tok.root.alpha = tok.alpha;
     tok.root.tint = 0xffffff;
     const anim = tok.anim ?? (tok.flash > 0 ? { kind: "hit" as const, index: 0 } : null);
@@ -566,123 +513,6 @@ function paint(ctx: PaintContext, p: BattleCanvasProps, now: number) {
       tok.bars.rect(bx, by + 3, bw, 2).fill(FX.barBack);
       tok.bars.rect(bx, by + 3, Math.round(bw * mRatio), 2).fill(FX.morale);
     }
-  }
-
-  void MID_X;
-  void FIELD_BOTTOM;
-}
-
-/** 흉상 확대 배율(32×36 → 64×72). */
-const BUST_SCALE = 2;
-/** 결투 시작 때 테두리가 번쩍이는 시간(ms). */
-const DUEL_FLASH_MS = 260;
-
-/** 초상 그림을 흉상 틀 비율로 위쪽을 남겨 잘라, 3배 해상도의 부드러운 텍스처로 만든다. */
-async function loadPortraitTexture(url: string): Promise<Texture> {
-  const img = new Image();
-  img.src = url;
-  await img.decode();
-  const k = 3;
-  const w = BUST_W * BUST_SCALE * k;
-  const h = BUST_H * BUST_SCALE * k;
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const g = canvas.getContext("2d");
-  if (g === null) throw new Error("2d context unavailable");
-  const sh = Math.min(img.naturalHeight, (img.naturalWidth * h) / w);
-  g.drawImage(img, 0, 0, img.naturalWidth, sh, 0, 0, w, h);
-  const tex = Texture.from(canvas, true);
-  tex.source.scaleMode = "linear";
-  return tex;
-}
-
-function bustSprite(ctx: PaintContext, layers: PaintLayers, id: string, side: Side): Sprite {
-  const key = `${side}:${id}`;
-  let sprite = ctx.busts.get(key);
-  if (sprite === undefined) {
-    const portrait = portraitFor(id, side);
-    if (portrait.kind === "pixel") {
-      const tk = `bust:${key}`;
-      const tex = ctx.textures.get(tk) ?? textureFromCanvas(portrait.raster.toCanvas());
-      ctx.textures.set(tk, tex);
-      sprite = new Sprite(tex);
-    } else {
-      // 초상 그림(3:4)은 흉상 틀(64×72)을 덮도록 위쪽 기준으로 잘라 보인다. 불러오는 동안은 빈 칸.
-      // 이 화면이 가진 텍스처로 만든다(다른 화면이 앱을 지워도 남도록, textureFromCanvas와 같은 이유).
-      const s = new Sprite(Texture.EMPTY);
-      sprite = s;
-      const tk = `file:${key}`;
-      void loadPortraitTexture(portrait.url).then(
-        (tex) => {
-          if (s.destroyed || ctx.layers === null) {
-            tex.destroy(true);
-            return;
-          }
-          ctx.textures.set(tk, tex);
-          s.texture = tex;
-          s.width = BUST_W * BUST_SCALE;
-          s.height = BUST_H * BUST_SCALE;
-        },
-        () => undefined,
-      );
-    }
-    sprite.width = BUST_W * BUST_SCALE;
-    sprite.height = BUST_H * BUST_SCALE;
-    layers.hud.addChild(sprite);
-    ctx.busts.set(key, sprite);
-  }
-  return sprite;
-}
-
-/** 결투 중 양쪽 흉상과 결투 체력 막대. 결투가 시작될 때 화면 테두리가 홍색으로 번쩍인다. */
-function paintDuelHud(
-  ctx: PaintContext,
-  layers: PaintLayers,
-  cue: TimelineCue | undefined,
-  timeMs: number,
-): void {
-  const g = layers.hudFx;
-  g.clear();
-  for (const s of ctx.busts.values()) s.visible = false;
-  if (cue === undefined || cue.kind !== "duel") return;
-
-  const local = timeMs - cue.at;
-  if (local < DUEL_FLASH_MS) {
-    const w = 3;
-    g.rect(0, 0, LOGICAL_W, w).fill(FX.border);
-    g.rect(0, LOGICAL_H - w, LOGICAL_W, w).fill(FX.border);
-    g.rect(0, 0, w, LOGICAL_H).fill(FX.border);
-    g.rect(LOGICAL_W - w, 0, w, LOGICAL_H).fill(FX.border);
-  }
-
-  const ex = Math.min(
-    cue.exchanges.length - 1,
-    Math.floor(local / (cue.dur / Math.max(1, cue.exchanges.length))),
-  );
-  const cur = cue.exchanges[Math.max(0, ex)];
-  const bw = BUST_W * BUST_SCALE;
-  const bh = BUST_H * BUST_SCALE;
-  const y = TOP + 6;
-  const sides = [
-    { side: "a" as const, unitId: cue.a, x: 10, hp: cur?.aHp ?? DUEL_BAR },
-    { side: "b" as const, unitId: cue.b, x: LOGICAL_W - 10 - bw, hp: cur?.bHp ?? DUEL_BAR },
-  ];
-  for (const s of sides) {
-    const tok = ctx.toks.get(s.unitId);
-    const id = tok?.unit.generalId ?? s.unitId;
-    const sprite = bustSprite(ctx, layers, id, s.side);
-    sprite.visible = true;
-    sprite.x = s.x;
-    sprite.y = y;
-    // 금테와 어두운 안쪽 테
-    g.rect(s.x - 3, y - 3, bw + 6, bh + 6).stroke({ color: PAL_BASE.g, width: 2, alignment: 1 });
-    g.rect(s.x - 1, y - 1, bw + 2, bh + 2).stroke({ color: PAL_BASE.k, width: 1, alignment: 1 });
-    const ratio = Math.max(0, Math.min(1, s.hp / DUEL_BAR));
-    g.rect(s.x, y + bh + 4, bw, 4).fill(FX.duelBack);
-    g.rect(s.x, y + bh + 4, Math.round(bw * ratio), 4).fill(
-      ratio > 0.5 ? FX.hpHigh : ratio > 0.25 ? FX.hpMid : FX.hpLow,
-    );
   }
 }
 

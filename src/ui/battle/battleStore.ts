@@ -18,6 +18,7 @@ import { createRng } from "@engine/rng";
 import type { Content } from "@content/schema";
 import {
   buildRoundTimeline,
+  duelSkipTo,
   snapshotUnits,
   type BattleTimeline,
   type UnitSnapshot,
@@ -51,6 +52,8 @@ interface BattleState {
   timeline: BattleTimeline | null;
   scene: SceneKind | null;
   timeMs: number;
+  /** 결투를 건너뛴 횟수. 바뀐 순간에는 건너뛴 사이의 소리를 울리지 않는다. */
+  skips: number;
   watchMode: WatchMode;
   speed: PlaybackSpeed;
   pendingSubs: Substitution[];
@@ -79,6 +82,8 @@ interface BattleState {
   setWatchMode: (mode: WatchMode) => void;
   setSpeed: (speed: PlaybackSpeed) => void;
   togglePause: () => void;
+  /** 지금 결투의 끝으로, all이면 남은 결투를 모두 넘긴다. 결과는 엔진이 이미 정했다. */
+  skipDuel: (all: boolean) => void;
   selectSubTarget: (side: Side, cell: CellId) => void;
   clearSubTarget: () => void;
   queueReserveIn: (inReserveId: string) => void;
@@ -304,6 +309,7 @@ export const useBattleStore = create<BattleState>((set, get) => ({
   timeline: null,
   scene: null,
   timeMs: 0,
+  skips: 0,
   watchMode: "full",
   speed: 1,
   pendingSubs: [],
@@ -394,6 +400,11 @@ export const useBattleStore = create<BattleState>((set, get) => ({
     } else if (phase === "paused" || phase === "intervening") {
       set({ phase: "playing", intervening: false, subTarget: null, advicePaused: false });
     }
+  },
+  skipDuel(all) {
+    const { timeline, timeMs, skips } = get();
+    const to = duelSkipTo(timeline, timeMs, all);
+    if (to !== undefined) set({ timeMs: to, skips: skips + 1 });
   },
   openIntervene() {
     if (get().phase === "playing" || get().phase === "paused") {

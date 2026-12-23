@@ -8,6 +8,7 @@ import { parseSettings, SETTINGS_KEY } from "@ui/theme/settings";
 
 const DEFAULTS = {
   screenShake: true,
+  reduceFlash: false,
   pauseOnAdvice: false,
   volumes: { master: 1, music: 1, sfx: 1, ui: 1 },
 };
@@ -38,6 +39,7 @@ describe("기기 설정", () => {
     const first = await reload();
     expect(first.getState()).toMatchObject(DEFAULTS);
     first.getState().setScreenShake(false);
+    first.getState().setReduceFlash(true);
     first.getState().setPauseOnAdvice(true);
     first.getState().setVolume("music", 0.4);
     first.getState().setVolume("ui", 7);
@@ -46,6 +48,7 @@ describe("기기 설정", () => {
     expect(again).not.toBe(first);
     expect(again.getState()).toMatchObject({
       screenShake: false,
+      reduceFlash: true,
       pauseOnAdvice: true,
       volumes: { master: 1, music: 0.4, sfx: 1, ui: 1 },
     });
@@ -70,6 +73,7 @@ describe("기기 설정", () => {
       parseSettings('{"screenShake":"yes","volumes":{"master":0.5,"music":9,"sfx":0}}'),
     ).toEqual({
       screenShake: true,
+      reduceFlash: false,
       pauseOnAdvice: false,
       volumes: { master: 0.5, music: 1, sfx: 0, ui: 1 },
     });

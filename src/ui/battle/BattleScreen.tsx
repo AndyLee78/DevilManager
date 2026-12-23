@@ -7,13 +7,15 @@ import type { Coat } from "@render/art/flag";
 import { BattleCanvas } from "@render/battle/BattleCanvas";
 import { useSettings } from "@ui/theme/settings";
 import { Win } from "@ui/theme/Win";
-import { gateAt, unitsAt } from "@render/battle/timeline";
+import { duelAt, gateAt, unitsAt } from "@render/battle/timeline";
+import { DuelStage } from "@render/duel/DuelStage";
 import { battleAdvice } from "./battleAdvice";
 import { BattleAdviceBar } from "./BattleAdviceBar";
 import { BattleBoardPanel, JudgeRows } from "./BattleBoardPanel";
 import { battleBoard } from "./battleBoard";
 import { battleReview } from "./battleReview";
 import { BattleReviewPanel } from "./BattleReviewPanel";
+import { duelText } from "./duelText";
 import { useBattleStore, type PlaybackSpeed, type WatchMode } from "./battleStore";
 
 const content = loadContent();
@@ -85,6 +87,8 @@ export function BattleScreen({
   const practice = useSettings((s) => s.backdrop);
   const backdrop = place ?? practice;
   const screenShake = useSettings((s) => s.screenShake);
+  const reduceFlash = useSettings((s) => s.reduceFlash);
+  const skipDuel = useBattleStore((s) => s.skipDuel);
   const setScreenShake = useSettings((s) => s.setScreenShake);
   const pauseOnAdvice = useSettings((s) => s.pauseOnAdvice);
   const dismissedAdvice = useBattleStore((s) => s.dismissedAdvice);
@@ -166,6 +170,7 @@ export function BattleScreen({
     const name = unitName?.(id);
     return name === undefined ? troopText : `${name} · ${troopText}`;
   };
+  const duel = duelAt(timeline, timeMs);
   const won = battleResult?.winner === playerSide;
   const shownSide = (side: Side): Side => (playerSide === "a" ? side : side === "a" ? "b" : "a");
 
@@ -293,7 +298,43 @@ export function BattleScreen({
             onSceneEnded();
           }
         }}
-      />
+      >
+        <DuelStage
+          timeline={timeline}
+          timeMs={timeMs}
+          units={displayUnits}
+          backdrop={backdrop}
+          {...(enemyCoat === undefined ? {} : { enemyCoat })}
+          screenShake={screenShake}
+          reduceFlash={reduceFlash}
+          hidden={intervening}
+          textFor={(cue) =>
+            duelText(cue, displayUnits, battleBalance.duel, {
+              ...(generalName === undefined ? {} : { general: generalName }),
+              ...(unitName === undefined ? {} : { unit: unitName }),
+            })
+          }
+        >
+          <button
+            type="button"
+            onClick={() => {
+              skipDuel(false);
+            }}
+          >
+            {t("ui.duelStage.skip")}
+          </button>
+          {duel !== undefined && duel.left > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                skipDuel(true);
+              }}
+            >
+              {t("ui.duelStage.skipAll")}
+            </button>
+          )}
+        </DuelStage>
+      </BattleCanvas>
 
       {intervening && session !== null && (
         <Win as="div" className="battle-intervene" title={t("ui.battle.interveneTitle")}>

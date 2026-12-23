@@ -1,5 +1,6 @@
 import type { BattleEvent, BattleUnit, CellId, Phase, Side } from "@engine/battle/types";
-import { MID_X, parseCell } from "@render/layout";
+import { duelTiming, isGeneralDuel } from "@render/duel/plan";
+import { parseCell } from "@render/layout";
 import { hitGroup, soundsForEvent, type SoundCue } from "./battleSounds";
 
 /** Target length of one round scene at 1× (ms). */
@@ -31,8 +32,8 @@ const HEAL_DUR = 480;
 const LUNGE_DUR = 360;
 const OUT_DUR = 700;
 const SUB_DUR = 900;
-const DUEL_EXCHANGE_MS = 380;
-const DUEL_GAP_MS = 220;
+/** 이긴 쪽이 가려지고 결과 소리가 나기까지(ms). */
+const DUEL_VERDICT_MS = 280;
 const SCATTER_MAX = 600;
 
 export type ProjectileStyle = "arc" | "line" | "bypass";
@@ -47,6 +48,8 @@ export type TimelineCue =
       exchanges: { aHp: number; bHp: number }[];
       result: "aWin" | "bWin" | "draw";
       rout: boolean;
+      /** 한쪽이라도 장군이 나선 결투. 얼굴을 보이는 장면이 앞에 붙는다. */
+      general: boolean;
       dur: number;
     }
   | {
@@ -214,7 +217,8 @@ export function buildRoundTimeline(
       (e): e is Extract<BattleEvent, { t: "duel" }> => e.t === "duel",
     );
     for (const duel of duels) {
-      const dur = duel.exchanges.length * DUEL_EXCHANGE_MS + 400;
+      const general = isGeneralDuel(troopOf.get(duel.a), troopOf.get(duel.b));
+      const { hits, dur } = duelTiming(duel.exchanges.length, general);
       cues.push({
         kind: "duel",
         at: t,
@@ -224,15 +228,16 @@ export function buildRoundTimeline(
         exchanges: duel.exchanges,
         result: duel.result,
         rout: duel.rout,
+        general,
         dur,
       });
       highlightSpans.push({ start: t, end: t + dur, reason: "duel" });
       const [start, clash, end] = soundsForEvent(duel);
-      const per = dur / Math.max(1, duel.exchanges.length);
       sounds.push({ at: t, id: start!.id });
-      duel.exchanges.forEach((_, i) => sounds.push({ at: t + (i + 0.5) * per, id: clash!.id }));
-      sounds.push({ at: t + dur - 1, id: end!.id });
-      t += dur + DUEL_GAP_MS;
+      for (const hit of hits) sounds.push({ at: t + hit, id: clash!.id });
+      sounds.push({ at: t + hits.at(-1)! + DUEL_VERDICT_MS, id: end!.id });
+      // 다음 결투로 바로 이어진다. 사이에 전장이 잠깐 비치면 번쩍여 보인다.
+      t += dur;
     }
     const durationMs = Math.max(1200, t + 200);
     cues.sort((a, b) => a.at - b.at || a.kind.localeCompare(b.kind));
@@ -540,7 +545,26 @@ export function highlightRateAt(t: number, spans: readonly HighlightSpan[]): num
   return 8;
 }
 
-/** Mid-field X for duel staging on a lane. */
-export function duelStageX(): number {
-  return MID_X;
+export type DuelCue = Extract<TimelineCue, { kind: "duel" }>;
+
+/** timeMs에 벌어지고 있는 결투와 그 뒤에 남은 결투의 수. */
+export function duelAt(
+  timeline: BattleTimeline | null,
+  timeMs: number,
+): { cue: DuelCue; left: number } | undefined {
+  const duels = (timeline?.cues ?? []).filter((c): c is DuelCue => c.kind === "duel");
+  const i = duels.findIndex((c) => timeMs >= c.at && timeMs < c.at + c.dur);
+  return i < 0 ? undefined : { cue: duels[i]!, left: duels.length - 1 - i };
+}
+
+/** 결투를 건너뛰면 갈 시각. all이면 남은 결투를 모두 넘긴다. 결투 중이 아니면 undefined. */
+export function duelSkipTo(
+  timeline: BattleTimeline | null,
+  timeMs: number,
+  all: boolean,
+): number | undefined {
+  const now = duelAt(timeline, timeMs);
+  if (timeline === null || now === undefined) return undefined;
+  if (!all) return now.cue.at + now.cue.dur;
+  return Math.max(...timeline.cues.map((c) => (c.kind === "duel" ? c.at + c.dur : 0)));
 }

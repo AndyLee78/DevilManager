@@ -20,6 +20,8 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const screenShake = useSettings((s) => s.screenShake);
   const setScreenShake = useSettings((s) => s.setScreenShake);
+  const reduceFlash = useSettings((s) => s.reduceFlash);
+  const setReduceFlash = useSettings((s) => s.setReduceFlash);
   const pauseOnAdvice = useSettings((s) => s.pauseOnAdvice);
   const setPauseOnAdvice = useSettings((s) => s.setPauseOnAdvice);
   const volumes = useSettings((s) => s.volumes);
@@ -52,6 +54,16 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
             checked={screenShake}
             onChange={(e) => {
               setScreenShake(e.target.checked);
+            }}
+          />
+        </label>
+        <label className="settings-row">
+          <span>{t("ui.settings.reduceFlash")}</span>
+          <input
+            type="checkbox"
+            checked={reduceFlash}
+            onChange={(e) => {
+              setReduceFlash(e.target.checked);
             }}
           />
         </label>

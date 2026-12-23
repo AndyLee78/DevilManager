@@ -81,6 +81,8 @@ export function initAudio(): void {
     }
     // 새 장면은 시각 0에서 시작하므로, 같은 시간표 안에서 흐른 만큼만 본다.
     if (s.timeline === null || s.timeline !== prev.timeline || s.timeMs <= prev.timeMs) return;
+    // 건너뛴 결투의 소리가 한꺼번에 울리지 않게 한다.
+    if (s.skips !== prev.skips) return;
     const kept = thinSounds(s.timeline.sounds, {
       speed: s.speed,
       groupSpeed: catalog.rules.groupSpeed,
