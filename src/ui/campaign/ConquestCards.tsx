@@ -93,6 +93,7 @@ export function ConquestCards({ exp, game }: { exp: Expedition; game: GameState 
           {t("ui.conquest.title")} · {placeName(exp.targetId)}
         </span>{" "}
         <span className="tiny dim">{t("ui.conquest.sub")}</span>
+        <div className="tiny dim">{t("ui.conquest.netNote")}</div>
       </div>
       <div className="conquest-cards">
         {CHOICES.map((choice) => {
@@ -115,8 +116,7 @@ export function ConquestCards({ exp, game }: { exp: Expedition; game: GameState 
               </div>
               <div className="tiny dim">
                 {net !== undefined &&
-                  t("ui.conquest.netLine", { now: signed(now), next: signed(net) })}{" "}
-                · {t("ui.conquest.netNote")}
+                  t("ui.conquest.netLine", { now: signed(now), next: signed(net) })}
               </div>
               <ul className="conquest-list small">
                 <li className="red">

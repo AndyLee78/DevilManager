@@ -338,7 +338,7 @@ export function BattleScreen({
       </BattleCanvas>
 
       {intervening && session !== null && (
-        <Win as="div" className="battle-intervene" title={t("ui.battle.interveneTitle")}>
+        <Win as="div" important className="battle-intervene" title={t("ui.battle.interveneTitle")}>
           <p>{t("ui.battle.interveneHint")}</p>
           <p className="battle-intervene-step">
             {subTarget === null
@@ -395,7 +395,11 @@ export function BattleScreen({
       )}
 
       {finished && battleResult !== undefined && (
-        <Win as="aside" className={won ? "battle-result victory" : "battle-result defeat"}>
+        <Win
+          as="aside"
+          important
+          className={won ? "battle-result victory" : "battle-result defeat"}
+        >
           <h2 className="result-head">{won ? t("ui.result.victory") : t("ui.result.defeat")}</h2>
           <table className="table">
             <tbody>

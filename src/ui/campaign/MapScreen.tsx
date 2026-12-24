@@ -420,6 +420,7 @@ export function MapScreen({ game }: { game: GameState }) {
       </Win>
       <Win
         title={node === undefined ? t("ui.map.select") : placeName(node.id)}
+        important
         className="map-side"
       >
         {node !== undefined && <Detail key={node.id} node={node} game={game} />}

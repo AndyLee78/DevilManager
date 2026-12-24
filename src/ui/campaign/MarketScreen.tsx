@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { nameText, t } from "@content/text";
 import { awayOnExpedition } from "@game/expeditionRoster";
 import { barracksCapacity } from "@game/facilities";
@@ -13,6 +14,7 @@ import {
 import type { GameState, MarketListing, UnitState } from "@game/types";
 import { generalAbility, unitAbility } from "@game/units";
 import { garrisonOf } from "@game/vassal";
+import { HelpButton } from "@ui/theme/Help";
 import { Win } from "@ui/theme/Win";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 import { money, placeName } from "./format";
@@ -37,7 +39,7 @@ function sourceLabel(l: MarketListing): string {
   return t(`ui.market.source.${l.source}`);
 }
 
-function ListingRow({ game, l }: { game: GameState; l: MarketListing }) {
+function ListingRow({ game, l, why }: { game: GameState; l: MarketListing; why: boolean }) {
   const content = campaignContent();
   const buy = useCampaignStore((s) => s.buyUnit);
   const soldiers = useCampaignStore((s) => s.buySoldiers);
@@ -64,13 +66,15 @@ function ListingRow({ game, l }: { game: GameState; l: MarketListing }) {
         ) : (
           <>
             <span className="gold">{money(p.price)}</span>
-            <div className="market-why dim">
-              {t("ui.market.why", {
-                value: money(p.value),
-                demand: factor(p.demand),
-                threat: factor(p.threat),
-              })}
-            </div>
+            {why && (
+              <div className="market-why dim">
+                {t("ui.market.why", {
+                  value: money(p.value),
+                  demand: factor(p.demand),
+                  threat: factor(p.threat),
+                })}
+              </div>
+            )}
           </>
         )}
       </td>
@@ -116,12 +120,16 @@ function ListingRow({ game, l }: { game: GameState; l: MarketListing }) {
 function Listings({ game }: { game: GameState }) {
   const content = campaignContent();
   const ls = game.market.listings;
+  const [why, setWhy] = useState(false);
   return (
     <Win
       title={t("ui.market.listings")}
       sub={t("ui.market.capacity", {
         n: game.player.units.length,
         max: barracksCapacity(game, content),
+      })}
+      help={t("ui.market.keepNote", {
+        n: Math.round(content.campaign.market.cohesionKeep * 100),
       })}
       className="market-listings"
     >
@@ -135,22 +143,26 @@ function Listings({ game }: { game: GameState }) {
               <th>{t("ui.market.col.source")}</th>
               <th className="num">{t("ui.market.col.ability")}</th>
               <th className="num">{t("ui.market.col.cohesion")}</th>
-              <th className="num">{t("ui.market.col.price")}</th>
+              <th className="num">
+                {t("ui.market.col.price")}{" "}
+                <HelpButton
+                  open={why}
+                  label={t("ui.market.whyShow")}
+                  onToggle={() => {
+                    setWhy(!why);
+                  }}
+                />
+              </th>
               <th />
             </tr>
           </thead>
           <tbody>
             {ls.map((l) => (
-              <ListingRow key={l.id} game={game} l={l} />
+              <ListingRow key={l.id} game={game} l={l} why={why} />
             ))}
           </tbody>
         </table>
       )}
-      <div className="tiny dim">
-        {t("ui.market.keepNote", {
-          n: Math.round(content.campaign.market.cohesionKeep * 100),
-        })}
-      </div>
     </Win>
   );
 }

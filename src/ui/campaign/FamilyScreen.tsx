@@ -123,7 +123,6 @@ function MemberCard({
         </div>
       </div>
       <div className="family-actions">
-        <div className="tiny dim">{t("ui.family.policy")}</div>
         <div className="family-act-row">
           <ActToggle
             on={policy.gift}
@@ -365,6 +364,7 @@ function Children({ game }: { game: GameState }) {
         taught,
         slots: eduSlots(game, content),
       })}
+      help={t("ui.family.childNote")}
       className="family-children"
     >
       {children.length === 0 ? (
@@ -390,7 +390,6 @@ function Children({ game }: { game: GameState }) {
           </tbody>
         </table>
       )}
-      <div className="tiny dim">{t("ui.family.childNote")}</div>
     </Win>
   );
 }
@@ -403,7 +402,16 @@ function Expenses({ game }: { game: GameState }) {
   const { gift: gifts, event: events, festival } = plannedFamilyCosts(game, content);
   const upkeep = familyUpkeep(game, content);
   return (
-    <Win title={t("ui.family.expenses")} className="family-expenses">
+    <Win
+      title={t("ui.family.expenses")}
+      help={
+        <>
+          <div>{t("ui.family.expensesNote")}</div>
+          <div>{t("ui.family.eventNote", { unrest: f.event.unrest })}</div>
+        </>
+      }
+      className="family-expenses"
+    >
       <div className="small family-festival">
         <label>
           <input
@@ -440,8 +448,6 @@ function Expenses({ game }: { game: GameState }) {
           </tr>
         </tbody>
       </table>
-      <div className="tiny dim">{t("ui.family.expensesNote")}</div>
-      <div className="tiny dim">{t("ui.family.eventNote", { unrest: f.event.unrest })}</div>
     </Win>
   );
 }
@@ -499,6 +505,7 @@ export function FamilyScreen({ game }: { game: GameState }) {
       <Win
         title={t("ui.family.members")}
         sub={t("ui.family.membersSub", { n: game.family.length })}
+        help={t("ui.family.policy")}
         className="family-members"
       >
         {game.family.length === 0 ? (

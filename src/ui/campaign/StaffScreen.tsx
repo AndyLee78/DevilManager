@@ -2,6 +2,7 @@ import { nameText, t } from "@content/text";
 import { STAFF_ROLES, delegated, staffEfficiency, staffMember } from "@game/staff";
 import type { GameState, StaffReportItem, StaffRole } from "@game/types";
 import { Portrait } from "@ui/theme/Portrait";
+import { HelpTitle } from "@ui/theme/Help";
 import { Win } from "@ui/theme/Win";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 import { placeName } from "./format";
@@ -33,11 +34,18 @@ function Seat({ game, role }: { game: GameState; role: StaffRole }) {
       .map((r) => game.staff.seats[r])
       .filter((x): x is string => x !== undefined),
   );
+  const anyRetired = game.player.generals.some((g) => g.retired);
   const candidates = game.player.generals.filter((g) => g.retired && !seatedElsewhere.has(g.id));
   return (
     <Win
       title={t(`staff.role.${role}`)}
       sub={t("ui.staff.efficiency", { n: pct(staffEfficiency(game, role, content)) })}
+      help={
+        <>
+          <div>{t(`staff.duty.${role}`)}</div>
+          <div>{t(on ? "ui.staff.delegateOn" : "ui.staff.delegateOff")}</div>
+        </>
+      }
       className="staff-seat"
     >
       <div className="staff-member small">
@@ -53,7 +61,6 @@ function Seat({ game, role }: { game: GameState; role: StaffRole }) {
               </div>
             </>
           )}
-          <div className="tiny dim">{t(`staff.duty.${role}`)}</div>
         </div>
       </div>
       <label className="small staff-pick">
@@ -72,7 +79,9 @@ function Seat({ game, role }: { game: GameState; role: StaffRole }) {
           ))}
         </select>
       </label>
-      {candidates.length === 0 && <div className="tiny dim">{t("ui.staff.noRetired")}</div>}
+      {candidates.length === 0 && anyRetired && (
+        <div className="tiny dim">{t("ui.staff.noRetired")}</div>
+      )}
       <label className="small staff-delegate">
         <input
           type="checkbox"
@@ -83,7 +92,6 @@ function Seat({ game, role }: { game: GameState; role: StaffRole }) {
         />{" "}
         {t("ui.staff.delegate")}
       </label>
-      <div className="tiny dim">{t(on ? "ui.staff.delegateOn" : "ui.staff.delegateOff")}</div>
     </Win>
   );
 }
@@ -121,12 +129,20 @@ export function StaffScreen({ game }: { game: GameState }) {
   const s = content.campaign.staff;
   return (
     <div className="staff">
-      <div className="small dim staff-head">
-        {t("ui.staff.head", {
-          empty: pct(s.emptyEfficiency),
-          base: s.statBase,
-          per: Math.round(s.perPoint * 1000) / 10,
-        })}
+      <div className="staff-head">
+        <HelpTitle
+          className="win-sub-title"
+          help={t("ui.staff.head", {
+            empty: pct(s.emptyEfficiency),
+            base: s.statBase,
+            per: Math.round(s.perPoint * 1000) / 10,
+          })}
+        >
+          {t("ui.staff.headTitle")}
+        </HelpTitle>
+        {!game.player.generals.some((g) => g.retired) && (
+          <div className="dim">{t("ui.staff.noRetired")}</div>
+        )}
       </div>
       <div className="staff-seats">
         {STAFF_ROLES.map((role) => (

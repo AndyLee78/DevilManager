@@ -147,6 +147,8 @@ describe("참모 화면", () => {
     const s = must(assignGeneral(s0, s0.player.units[0]!.id, s0.player.generals[0]!.id, content));
     s.player.generals[0]!.age = aging.forcedRetire - 1;
     expect(html(s)).toContain("staff-advice");
-    expect(html(s)).toContain(t("ui.staff.advice.note"));
+    // 설명은 「?」로 접는다(T98).
+    expect(html(s)).toContain("help-btn");
+    expect(html(s)).not.toContain(t("ui.staff.advice.note"));
   });
 });

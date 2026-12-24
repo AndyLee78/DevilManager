@@ -42,7 +42,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
         e.stopPropagation();
       }}
     >
-      <Win title={t("ui.settings.title")}>
+      <Win important title={t("ui.settings.title")}>
         <div className="settings-row">
           <span>{t("ui.language.label")}</span>
           <LanguagePicker className="settings-lang" />

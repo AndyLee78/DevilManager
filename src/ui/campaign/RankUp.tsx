@@ -34,7 +34,7 @@ export function RankUpCeremony() {
   const list = rankUnlocks(rankUp.from, rankUp.to, campaignContent());
   return (
     <div className="rankup-veil" role="dialog" aria-modal="true" aria-labelledby="rankup-title">
-      <Win className="rankup" title={<span id="rankup-title">{t("rankup.title")}</span>}>
+      <Win important className="rankup" title={<span id="rankup-title">{t("rankup.title")}</span>}>
         <div className="rankup-lord">
           <Portrait id={face} size="lg" />
         </div>

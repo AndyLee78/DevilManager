@@ -18,6 +18,11 @@
     min-width: 44px;
   }
 
+  /* 누를 곳은 44px로 두되 제목 줄이 그만큼 높아지지 않게 한다. */
+  :root .help-btn {
+    margin-block: -9px;
+  }
+
   :root summary {
     padding-block: 14px;
   }
