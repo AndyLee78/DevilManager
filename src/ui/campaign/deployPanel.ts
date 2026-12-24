@@ -49,9 +49,7 @@ export function enemySummary(view: DeployView): string {
   const parts: string[] = [];
   if (view.targetKind === "dungeon") return t("ui.deploy.sum.dungeon");
   if (view.targetKind === "prologue") {
-    parts.push(
-      t("ui.deploy.sum.prologue", { cell: campaignContent().campaign.prologue.army.bossCell }),
-    );
+    parts.push(t("ui.deploy.sum.prologue"));
   } else if (view.targetKind === "vanguard") {
     parts.push(t("ui.deploy.sum.vanguard", { kingdom: placeName(view.targetId) }));
   } else if (view.targetKind === "rebellion") {
@@ -73,6 +71,16 @@ export function enemySummary(view: DeployView): string {
     parts.push(t("ui.deploy.sum.fog", { n: e.level }));
   }
   return parts.join(" · ");
+}
+
+/**
+ * 배치 화면에서 왕관으로 알리는 우두머리 칸(T102). 지금은 탈환전만 안다.
+ * 던전은 배치 화면에 적 정보가 없어 전투가 시작되어야 보인다.
+ */
+export function knownBossCell(view: DeployView): CellId | undefined {
+  return view.targetKind === "prologue"
+    ? (campaignContent().campaign.prologue.army.bossCell as CellId)
+    : undefined;
 }
 
 /** 배치 화면에 세우는 적. 정보 등급 3 이상의 리포트에 있는 것만 세우고, 장군 부대 표시도 거기서만 온다. */

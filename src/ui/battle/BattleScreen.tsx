@@ -116,6 +116,7 @@ export function BattleScreen({
   }, [phase]);
 
   const finished = phase === "finished";
+  const bossId = session?.input[enemySide].bossUnitId;
   const battleResult = result();
   // 세션은 라운드마다 제자리에서 바뀌므로 끝난 뒤에만 읽는다.
   const review = useMemo(
@@ -278,6 +279,7 @@ export function BattleScreen({
         units={displayUnits}
         backdrop={backdrop}
         {...(enemyCoat === undefined ? {} : { enemyCoat })}
+        {...(bossId === undefined ? {} : { bossId })}
         screenShake={screenShake}
         reduceFlash={reduceFlash}
         timeline={timeline}

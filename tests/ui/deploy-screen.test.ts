@@ -17,6 +17,7 @@ import {
   enemySummary,
   fitFormation,
   keepFormation,
+  knownBossCell,
   place,
   recommendText,
   sameShape,
@@ -65,10 +66,15 @@ describe("적 요약 한 줄", () => {
   it("탈환전은 우두머리 칸과 정보 등급을 적는다", () => {
     const v = base();
     const s = enemySummary(v);
-    expect(s).toContain(
-      t("ui.deploy.sum.prologue", { cell: content.campaign.prologue.army.bossCell }),
-    );
+    expect(s).toContain(t("ui.deploy.sum.prologue"));
     expect(s).toContain(String(v.enemy.level));
+  });
+
+  it("전장의 왕관은 탈환전에서만 우두머리 칸을 알린다(T102)", () => {
+    expect(knownBossCell(base())).toBe(content.campaign.prologue.army.bossCell);
+    for (const targetKind of ["dungeon", "kingdom", "rebellion", "vanguard"] as const) {
+      expect(knownBossCell({ ...base(), targetKind }), targetKind).toBeUndefined();
+    }
   });
 
   it("던전은 정찰할 수 없다고만 적는다", () => {

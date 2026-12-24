@@ -44,7 +44,7 @@ function must(r: { ok: true; state: GameState } | { ok: false; error: string }):
 }
 
 describe("새 게임과 탈환전", () => {
-  it("새 게임은 탈환전을 기다리고, 배치 화면은 가진 부대 전부와 등급 2의 수비대 목록이다", () => {
+  it("새 게임은 탈환전을 기다리고, 배치 화면은 가진 부대 전부와 수비대의 칸 배치다", () => {
     const g = newGame(1, content);
     expect(g.prologue).toEqual({ attempts: 0 });
     const v = deployView(g, content)!;
@@ -52,10 +52,13 @@ describe("새 게임과 탈환전", () => {
     expect(v.targetId).toBe(KEEP_ID);
     expect(v.fieldSize).toBe(prologueFieldSize(g));
     expect(v.pool.map((u) => u.id).sort()).toEqual(g.player.units.map((u) => u.id).sort());
-    expect(v.enemy.kind).toBe("fog");
-    if (v.enemy.kind === "fog") {
-      expect(v.enemy.level).toBe(2);
-      expect(v.enemy.list).toHaveLength(content.campaign.prologue.army.units.length);
+    // 배치를 배우는 전투라 첫 도전부터 어디에 서 있는지 보인다(T102).
+    expect(v.enemy.kind).toBe("silhouette");
+    if (v.enemy.kind === "silhouette") {
+      expect(v.enemy.level).toBe(3);
+      expect(Object.keys(v.enemy.cells).sort()).toEqual(
+        content.campaign.prologue.army.units.map((u) => u.cell).sort(),
+      );
     }
   });
 
