@@ -70,6 +70,30 @@ describe("문자열 리소스", () => {
     expect(Object.values(tables[locale]).flatMap(badPluralForms)).toEqual([]);
   });
 
+  it("한국어 조사는 앞 글자의 받침에 맞춘다", () => {
+    const border = (kingdom: string) =>
+      t("news.war.border", { kingdom, other: "린", loser: "린" }).split(" ")[0];
+    expect(border("바이엔")).toBe("바이엔과");
+    expect(border("크로나")).toBe("크로나와");
+    const back = (kingdom: string) => t("news.transfer.mercenaryDone", { name: "가", kingdom });
+    expect(back("린")).toContain("린으로");
+    expect(back("에델")).toContain("에델로");
+    expect(back("오스테라")).toContain("오스테라로");
+    const sold = (unit: string) => t("news.transfer.kingdomSold", { kingdom: "린", unit });
+    expect(sold("새벽 제2방패대")).toContain("방패대를");
+    expect(t("staff.report.comingOfAge", { name: "벨엘" })).toContain("벨엘이 ");
+  });
+
+  it("조사 표기는 모두 받침에 맞춰 풀리는 꼴이다", () => {
+    const left = Object.keys(stringsKo).filter((key) => {
+      const names = placeholders((stringsKo as Record<string, string>)[key]!);
+      return /[을이은과]\((?:를|가|는|와)\)|\(으\)로/.test(
+        t(key, Object.fromEntries(names.map((n) => [n, "린"]))),
+      );
+    });
+    expect(left).toEqual([]);
+  });
+
   it("복수 꼴은 수에 맞는 낱말을 고른다", () => {
     setLocale("en");
     expect(t("ui.map.route", { n: 1 })).toBe("1 week from the Keep");

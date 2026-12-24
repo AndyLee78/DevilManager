@@ -7,7 +7,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  font-size: 13px;
+  font: var(--font-body);
 }
 
 .lab-header {
@@ -19,7 +19,7 @@
 .lab-header h2 {
   margin: 0;
   color: #e8b84a;
-  font-size: 1.15rem;
+  font: var(--font-body);
 }
 
 .lab-body {
@@ -41,7 +41,7 @@
 .lab-column h4 {
   margin: 8px 0 6px;
   color: #b89ad0;
-  font-size: 0.9rem;
+  font: var(--font-body);
 }
 
 .lab-sides {
@@ -151,7 +151,7 @@
 }
 
 .lab-balance-list .lab-field span {
-  font-size: 12px;
+  font: var(--font-body);
   overflow-wrap: anywhere;
 }
 
@@ -187,7 +187,7 @@
 }
 
 .lab-big {
-  font-size: 1.3rem;
+  font: var(--font-title);
   color: #ece3cf;
 }
 

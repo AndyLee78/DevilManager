@@ -64,7 +64,7 @@ function ListingRow({ game, l }: { game: GameState; l: MarketListing }) {
         ) : (
           <>
             <span className="gold">{money(p.price)}</span>
-            <div className="tiny dim">
+            <div className="market-why dim">
               {t("ui.market.why", {
                 value: money(p.value),
                 demand: factor(p.demand),
@@ -133,9 +133,9 @@ function Listings({ game }: { game: GameState }) {
             <tr>
               <th>{t("ui.market.col.unit")}</th>
               <th>{t("ui.market.col.source")}</th>
-              <th>{t("ui.market.col.ability")}</th>
-              <th>{t("ui.market.col.cohesion")}</th>
-              <th>{t("ui.market.col.price")}</th>
+              <th className="num">{t("ui.market.col.ability")}</th>
+              <th className="num">{t("ui.market.col.cohesion")}</th>
+              <th className="num">{t("ui.market.col.price")}</th>
               <th />
             </tr>
           </thead>

@@ -65,7 +65,7 @@ main.app-shell {
   min-width: 220px;
   max-height: 100%;
   overflow: auto;
-  font-size: 13px;
+  font: var(--font-body);
 }
 
 .formation-panel button {
@@ -166,7 +166,7 @@ main.app-shell {
   background: var(--night);
   border-bottom: 2px solid var(--edge-lo);
   padding: 6px 12px;
-  font-size: 13px;
+  font: var(--font-body);
 }
 
 .battle-hud-row {
@@ -208,7 +208,7 @@ main.app-shell {
   flex: 0 0 auto;
   background: var(--night);
   padding: 4px 12px 6px;
-  font-size: 13px;
+  font: var(--font-body);
 }
 
 .board-line {
@@ -320,7 +320,7 @@ main.app-shell {
   padding: 6px 12px;
   background: var(--night);
   border: 2px solid var(--edge-hi);
-  font-size: 13px;
+  font: var(--font-body);
 }
 
 .battle-advice p {
@@ -363,7 +363,7 @@ main.app-shell {
 .battle-intervene-section h4 {
   margin: 0 0 6px;
   color: var(--edge-hi);
-  font-size: 0.95em;
+  font: var(--font-body);
   font-weight: normal;
 }
 
@@ -375,7 +375,7 @@ main.app-shell {
   margin: 4px 0 0;
   padding-left: 1.2em;
   color: var(--blood);
-  font-size: 0.9em;
+  font: var(--font-body);
 }
 
 .battle-intervene button {
@@ -433,7 +433,7 @@ main.app-shell {
     right: 72px;
     z-index: 3;
     padding: 4px 8px;
-    font-size: 12px;
+    font: var(--font-note);
   }
 
   /* 전황판은 부대가 서지 않는 아래쪽 땅 위에 얹는다. */
@@ -444,14 +444,14 @@ main.app-shell {
     bottom: 4px;
     z-index: 2;
     padding: 2px 8px 4px;
-    font-size: 12px;
+    font: var(--font-note);
   }
 
   /* 전황판이 아래에 떠 있으므로 그 바로 위에 붙인다. */
   .battle-advice {
     bottom: calc(100% + 2px);
     padding: 1px 8px;
-    font-size: 12px;
+    font: var(--font-note);
   }
 
   .board-line {
@@ -486,7 +486,7 @@ main.app-shell {
   color: var(--violet);
   border-style: dashed;
   padding: 4px 10px;
-  font-size: 12px;
+  font: var(--font-note);
   min-height: 0;
 }
 
@@ -517,13 +517,13 @@ main.app-shell {
 }
 
 .title-logo {
+  font: var(--font-display);
   position: absolute;
   left: 0;
   right: 0;
   top: 9%;
   margin: 0;
   text-align: center;
-  font-family: "Galmuri14", "Galmuri11", monospace;
   font-weight: normal;
   color: var(--gold);
   letter-spacing: 0.08em;
@@ -544,9 +544,12 @@ main.app-shell {
   padding: 10px 18px;
 }
 
+.title-menu .menu {
+  font-size: inherit;
+}
+
 .title-menu .menu-item {
   min-height: 36px;
-  font-size: inherit;
 }
 
 .title-lang {
@@ -559,7 +562,7 @@ main.app-shell {
 
 .title-lang button {
   padding: 2px 8px;
-  font-size: 12px;
+  font: var(--font-body);
   background: rgb(20 8 8 / 70%);
   border: 1px solid #6a4a3a;
   color: #c8b8a8;
@@ -582,7 +585,7 @@ main.app-shell {
   background: rgb(20 8 8 / 85%);
   border: 1px solid #a33;
   color: #f2d0c0;
-  font-size: 13px;
+  font: var(--font-body);
   text-align: center;
 }
 
@@ -608,10 +611,9 @@ main.app-shell {
 }
 
 .battle-result .result-head {
-  font-size: 22px;
+  font: var(--font-display);
   margin: 0 0 8px;
   font-weight: normal;
-  font-family: "Galmuri14", "Galmuri11", monospace;
 }
 
 .battle-result.victory .result-head {

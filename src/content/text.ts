@@ -51,12 +51,36 @@ export function t(key: string, params?: Record<string, string | number>): string
   if (params === undefined) {
     return template;
   }
-  return template.replace(PLACEHOLDER, (match, name: string, forms: string | undefined) => {
+  const filled = template.replace(PLACEHOLDER, (match, name: string, forms: string | undefined) => {
     const value = params[name];
     if (value === undefined) return match;
     if (forms !== undefined) return pluralForm(value, forms) ?? match;
     // 자동 이름은 상태에 한국어로 들어 있다. 자리표시자로 들어온 이름은 여기서 바꾼다.
     return typeof value === "string" ? nameText(value) : String(value);
+  });
+  return current === "ko" ? resolveParticles(filled) : filled;
+}
+
+/** 한국어 문자열에 쓰는 조사 표기 → [받침이 있을 때, 없을 때]. */
+const PARTICLES: Record<string, readonly [string, string]> = {
+  "을(를)": ["을", "를"],
+  "이(가)": ["이", "가"],
+  "은(는)": ["은", "는"],
+  "과(와)": ["과", "와"],
+  "(으)로": ["으로", "로"],
+};
+const PARTICLE = /([가-힣])(을\(를\)|이\(가\)|은\(는\)|과\(와\)|\(으\)로)/g;
+const HANGUL_BASE = 0xac00;
+const FINALS = 28;
+/** 받침 ㄹ의 번호. 「(으)로」는 ㄹ 뒤에서 「로」다. */
+const FINAL_RIEUL = 8;
+
+/** 앞 글자의 받침을 보고 조사를 고른다. 한글이 아닌 글자 뒤의 표기는 그대로 둔다. */
+function resolveParticles(text: string): string {
+  return text.replace(PARTICLE, (_, before: string, mark: string) => {
+    const final = (before.charCodeAt(0) - HANGUL_BASE) % FINALS;
+    const closed = final !== 0 && !(mark === "(으)로" && final === FINAL_RIEUL);
+    return before + PARTICLES[mark]![closed ? 0 : 1];
   });
 }
 

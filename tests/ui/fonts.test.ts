@@ -13,7 +13,7 @@ describe("배포하는 글꼴", () => {
   it("화면이 쓰는 글꼴과 선언한 글꼴이 같다", () => {
     const used = readdirSync(join(process.cwd(), "src"), { recursive: true, encoding: "utf8" })
       .filter((f) => f.endsWith(".css") && !f.endsWith("fonts.css"))
-      .flatMap((f) => read(join("src", f)).match(/font-family:[^;]+;/g) ?? [])
+      .flatMap((f) => read(join("src", f)).match(/"Galmuri\d+"/g) ?? [])
       .join("\n");
     const declared = (fonts.match(/font-family:[^;]+;/g) ?? []).join("\n");
     expect(names(declared)).toEqual(names(used));
