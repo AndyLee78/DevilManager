@@ -302,3 +302,65 @@ export const TITLE_PAL = {
   fog: "#3a3450",
   blood: "#c2383a",
 } as const;
+
+/**
+ * 일반 전투의 조명(T96). 도트 그림의 색은 그대로 두고 그 위에 얹는 빛이다.
+ * sky는 위에서 비추는 빛, sideA·sideB는 두 군대의 등 뒤에서 오는 빛, wash는 땅에 곱하는 색(위에서 아래로),
+ * lift는 어두운 곳을 살짝 들어 올리는 빛이다.
+ */
+export const BATTLE_LIGHT = {
+  field: {
+    sky: "#8fa8e8",
+    sideA: "#c86a8c",
+    sideB: "#6f9be0",
+    ink: "#05040c",
+    wash: ["#c0b4ff", "#f0e4ff", "#d0b8e8"],
+    soil: ["#2a2028", "#4a3a34"],
+    grass: ["#38444e", "#66788a"],
+    lift: ["#100f28", "#070612", "#05030c"],
+    pools: ["#4858a8", "#7088e0", "#a03468", "#3a60b0"],
+    haze: "#8a7ac8",
+    fog: "#8088c0",
+    lamp: "#ff7050",
+    ember: ["#a8b8ff", "#ff9048"],
+    front: ["#06050c", "#15122a"],
+  },
+  dungeon: {
+    sky: "#ffb070",
+    sideA: "#d8604a",
+    sideB: "#e09a58",
+    ink: "#060308",
+    wash: ["#ffd8c0", "#d0b4b8", "#a08cb0"],
+    lift: ["#140a08", "#0a0608", "#06040a"],
+    pools: ["#5a3420", "#6a3a1c", "#4a2020", "#4a3018"],
+    haze: "#6a4038",
+    fog: "#806058",
+    lamp: "#ffb060",
+    ember: ["#ff9048", "#ffc070"],
+    front: ["#0a070e", "#1e1418"],
+  },
+  siege: {
+    sky: "#e8a080",
+    sideA: "#d8504a",
+    sideB: "#ffb060",
+    ink: "#080406",
+    wash: ["#ffc8b0", "#f0ccc0", "#c8a0b0"],
+    lift: ["#2a1414", "#160c0e", "#0c060a"],
+    pools: ["#7a3a28", "#a04a30", "#802c38", "#a86030"],
+    haze: "#a0583c",
+    fog: "#906858",
+    lamp: "#ffa050",
+    ember: ["#ff9048", "#ffc070"],
+    front: ["#080406", "#2a1816"],
+  },
+} as const;
+
+/** 싸움이 내는 빛(T96). */
+export const STRIKE_LIGHT = {
+  hit: "#e07040",
+  crit: "#ffb040",
+  spark: "#ffd890",
+  heal: "#3fc090",
+  shot: "#ffe2b0",
+  flame: "#ff8030",
+} as const;

@@ -279,6 +279,7 @@ export function BattleScreen({
         backdrop={backdrop}
         {...(enemyCoat === undefined ? {} : { enemyCoat })}
         screenShake={screenShake}
+        reduceFlash={reduceFlash}
         timeline={timeline}
         timeMs={timeMs}
         playing={phase === "playing"}

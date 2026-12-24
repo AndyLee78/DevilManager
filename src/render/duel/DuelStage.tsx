@@ -10,6 +10,7 @@ import {
   type DuelCue,
   type UnitSnapshot,
 } from "@render/battle/timeline";
+import { prefersCalm } from "@render/calm";
 import { DuelPainter, type DuelScene, type DuelText } from "./DuelPainter";
 import { H, W, makeCanvas } from "./gfx";
 import { fighterLook, readFaceColors, type FaceTraits, type FighterLook } from "./look";
@@ -32,10 +33,6 @@ export interface DuelStageProps {
   textFor: (cue: DuelCue) => DuelText;
   /** 장면 위에 얹는 단추. 결투가 보이는 동안만 나온다. */
   children?: ReactNode;
-}
-
-function prefersCalm(): boolean {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
 /** 초상을 불러와 머리와 살갗 색을 읽는다. */
