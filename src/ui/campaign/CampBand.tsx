@@ -1,0 +1,120 @@
+import { useState } from "react";
+import { t } from "@content/text";
+import { openExpeditions } from "@game/expeditionRoster";
+import { seasonForecast } from "@game/forecast";
+import type { GameState } from "@game/types";
+import { vanguardPending } from "@game/vanguard";
+import { campaignContent, useCampaignStore } from "./campaignStore";
+import { clockText, money, signed } from "./format";
+
+/**
+ * 위 띠: 날짜, 공물, 남은 결정, 「계절 끝내기」(T99). 화면을 내려도 위에 붙어 있다.
+ * 원정이나 반란이 있으면 눌렀을 때 막힌 이유를 보이고, 큰 결정이나 선발대가 남았으면 한 번 묻는다.
+ */
+export function CampBand({
+  game,
+  canEnd,
+  onSettings,
+}: {
+  game: GameState;
+  /** 탈환전과 배치 화면에서는 계절을 끝내지 않는다. */
+  canEnd: boolean;
+  onSettings: () => void;
+}) {
+  const screen = useCampaignStore((s) => s.screen);
+  const setScreen = useCampaignStore((s) => s.setScreen);
+  const endSeason = useCampaignStore((s) => s.endSeason);
+  const [notice, setNotice] = useState(false);
+  const f = seasonForecast(game, campaignContent());
+  const rebellion = game.rebellions.length > 0;
+  const blocked = rebellion || openExpeditions(game).length > 0;
+  const vanguard = vanguardPending(game);
+  const end = () => {
+    setNotice(false);
+    endSeason();
+    // 새 계절의 소식을 놓치지 않게 본부로 간다. 거점은 표지의 점이 알린다.
+    if (screen !== "keep") setScreen("hq");
+  };
+  return (
+    <div className="camp-top">
+      <header className="camp-band">
+        <b>{t("ui.camp.legion")}</b>
+        <span>{clockText(game.clock)}</span>
+        <span>
+          {t("ui.camp.tribute")} <b>{money(game.tribute)}</b>
+        </span>
+        <span>
+          {t("ui.camp.forecast")}{" "}
+          <span className={f.total >= 0 ? "green" : "red"}>{signed(f.total)}</span>
+        </span>
+        <span className="camp-band-right">
+          <span>
+            {t("ui.camp.decisions")} <b>{game.decisionsLeft}</b> /{" "}
+            {campaignContent().campaign.season.decisions}
+          </span>
+          {canEnd && (
+            <button
+              type="button"
+              className={blocked ? "season-end blocked" : "season-end"}
+              aria-disabled={blocked}
+              aria-expanded={notice}
+              onClick={() => {
+                if (blocked || game.decisionsLeft > 0 || vanguard) setNotice(!notice);
+                else end();
+              }}
+            >
+              {t("ui.hq.endSeason")}
+            </button>
+          )}
+          {/* 낮은 화면의 거점은 탭 줄을 숨긴다. 그때만 보이는 설정 단추다(T89). */}
+          <button
+            type="button"
+            className="camp-band-settings"
+            data-sfx="sfx.ui.open"
+            onClick={onSettings}
+          >
+            {t("ui.settings.title")}
+          </button>
+        </span>
+      </header>
+      {canEnd && notice && (
+        <div
+          className="season-notice"
+          role="alert"
+          onKeyDown={(e) => {
+            if (e.key !== "Escape") return;
+            // Esc가 거점으로 돌아가는 단축키로 이어지지 않게 한다.
+            e.preventDefault();
+            setNotice(false);
+          }}
+        >
+          <div>
+            {blocked && (
+              <div>{t(rebellion ? "ui.hq.endSeasonRebellion" : "ui.hq.endSeasonBlocked")}</div>
+            )}
+            {!blocked && game.decisionsLeft > 0 && (
+              <div>{t("ui.hq.endSeasonLeft", { n: game.decisionsLeft })}</div>
+            )}
+            {!blocked && vanguard && <div>{t("ui.hq.endSeasonVanguard")}</div>}
+          </div>
+          <div className="season-notice-actions">
+            {!blocked && (
+              <button type="button" autoFocus onClick={end}>
+                {t("ui.hq.endSeasonYes")}
+              </button>
+            )}
+            <button
+              type="button"
+              autoFocus={blocked}
+              onClick={() => {
+                setNotice(false);
+              }}
+            >
+              {t(blocked ? "ui.settings.close" : "ui.hq.endSeasonNo")}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

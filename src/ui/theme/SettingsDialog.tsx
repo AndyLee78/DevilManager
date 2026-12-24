@@ -16,7 +16,14 @@ const VOLUME_STEP = 5;
  * 설정 창(6단계 T85). 타이틀과 캠페인에서 연다. 바꾸는 즉시 쓰이고 기기에 남는다.
  * 브라우저의 모달 dialog라 초점이 창 안에 머물고 Esc로 닫힌다.
  */
-export function SettingsDialog({ onClose }: { onClose: () => void }) {
+export function SettingsDialog({
+  onClose,
+  onTitle,
+}: {
+  onClose: () => void;
+  /** 캠페인에서만 준다: 타이틀로 돌아가는 단추(T99). */
+  onTitle?: () => void;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
   const screenShake = useSettings((s) => s.screenShake);
   const setScreenShake = useSettings((s) => s.setScreenShake);
@@ -100,6 +107,11 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
         {!HAS_SOUND && <div className="tiny gold">{t("ui.settings.noSound")}</div>}
         <div className="tiny dim">{t("ui.settings.note")}</div>
         <div className="confirm-actions">
+          {onTitle !== undefined && (
+            <button type="button" className="settings-title" onClick={onTitle}>
+              {t("ui.camp.nav.title")}
+            </button>
+          )}
           <button type="button" data-sfx="sfx.ui.close" onClick={() => ref.current?.close()}>
             {t("ui.settings.close")}
           </button>

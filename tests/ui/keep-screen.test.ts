@@ -25,10 +25,9 @@ describe("거점 장소 (keep.json)", () => {
     expect([...reached].sort()).toEqual([...keepScreenIds].sort());
   });
 
-  it("화면에 장소 이름과 계절 끝내기가 보인다(그림 없이도)", () => {
+  it("화면에 장소 이름이 보인다(그림 없이도)", () => {
     const html = renderToStaticMarkup(createElement(KeepScreen, { game: newGame(1, content) }));
     for (const p of places) expect(html).toContain(t(`keep.${p.id}`));
-    expect(html).toContain(t("ui.hq.endSeason"));
   });
 });
 

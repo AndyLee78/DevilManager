@@ -1,6 +1,5 @@
-import { Suspense, lazy, useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { nameText, t } from "@content/text";
-import { seasonForecast } from "@game/forecast";
 import { prologuePending } from "@game/prologue";
 import { vanguardError } from "@game/vanguard";
 import type { GameState } from "@game/types";
@@ -8,7 +7,9 @@ import { BattleScreen } from "@ui/battle/BattleScreen";
 import { useBattleStore } from "@ui/battle/battleStore";
 import { SettingsDialog } from "@ui/theme/SettingsDialog";
 import { campaignContent, useCampaignStore, type CampaignScreen as Screen } from "./campaignStore";
-import { clockText, money, placeName, signed } from "./format";
+import { placeName } from "./format";
+import { CampBand } from "./CampBand";
+import { NAV_GROUPS, groupOf, navScreen, type NavGroup } from "./campNav";
 import { BarracksScreen } from "./BarracksScreen";
 import { ChronicleScreen } from "./ChronicleScreen";
 import { DeployScreen } from "./DeployScreen";
@@ -35,54 +36,6 @@ import "./campaign.css";
 const DevScreen = import.meta.env.DEV
   ? lazy(() => import("./DevScreen").then((m) => ({ default: m.DevScreen })))
   : null;
-
-/** 탭 줄(6단계 K1부터 숙련자의 단축 줄). 맨 앞이 거점이다. */
-const NAV: Screen[] = [
-  "keep",
-  "hq",
-  "map",
-  "territory",
-  "report",
-  "barracks",
-  "roster",
-  "family",
-  "chronicle",
-  "market",
-  "staff",
-  "council",
-  "expedition",
-  ...(DevScreen === null ? [] : (["dev"] as Screen[])),
-];
-
-function Band({ game, onSettings }: { game: GameState; onSettings: () => void }) {
-  const f = seasonForecast(game, campaignContent());
-  return (
-    <header className="camp-band">
-      <b>{t("ui.camp.legion")}</b>
-      <span>{clockText(game.clock)}</span>
-      <span>
-        {t("ui.camp.tribute")} <b>{money(game.tribute)}</b>
-      </span>
-      <span>
-        {t("ui.camp.forecast")}{" "}
-        <span className={f.total >= 0 ? "green" : "red"}>{signed(f.total)}</span>
-      </span>
-      <span className="camp-band-right">
-        {t("ui.camp.decisions")} <b>{game.decisionsLeft}</b> /{" "}
-        {campaignContent().campaign.season.decisions}
-        {/* 낮은 화면의 거점은 탭 줄을 숨긴다. 그때만 보이는 설정 단추다(T89). */}
-        <button
-          type="button"
-          className="camp-band-settings"
-          data-sfx="sfx.ui.open"
-          onClick={onSettings}
-        >
-          {t("ui.settings.title")}
-        </button>
-      </span>
-    </header>
-  );
-}
 
 function ReportScreen({ game }: { game: GameState }) {
   const selected = useCampaignStore((s) => s.selected);
@@ -152,17 +105,97 @@ function useEscToKeep(screen: Screen, blocked: boolean) {
   }, [screen, blocked, setScreen]);
 }
 
+/** 메뉴(T99): 첫 줄은 여섯 묶음, 둘째 줄은 고른 묶음의 화면들. 묶음을 누르면 거기서 마지막에 본 화면이 열린다. */
+function CampNav({
+  shown,
+  prologue,
+  onSettings,
+}: {
+  shown: Screen;
+  prologue: boolean;
+  onSettings: () => void;
+}) {
+  const setScreen = useCampaignStore((s) => s.setScreen);
+  const last = useRef(new Map<NavGroup["id"], Screen>());
+  const at = navScreen(shown);
+  const group = groupOf(shown);
+  useEffect(() => {
+    if (group !== undefined) last.current.set(group.id, at);
+  }, [group, at]);
+  return (
+    <nav className="camp-nav">
+      <div className="camp-nav-groups">
+        {!prologue &&
+          NAV_GROUPS.map((g) => (
+            <button
+              key={g.id}
+              type="button"
+              className={g === group ? "active" : ""}
+              aria-current={g === group ? "true" : undefined}
+              data-sfx="sfx.ui.tab"
+              onClick={() => {
+                if (g !== group) setScreen(last.current.get(g.id) ?? g.screens[0]!);
+              }}
+            >
+              {t(`ui.camp.group.${g.id}`)}
+            </button>
+          ))}
+      </div>
+      {!prologue && group !== undefined && group.screens.length > 1 && (
+        <div className="camp-nav-screens">
+          {group.screens.map((s) => (
+            <button
+              key={s}
+              type="button"
+              className={s === at ? "active" : ""}
+              aria-current={s === shown ? "page" : undefined}
+              data-sfx="sfx.ui.tab"
+              onClick={() => {
+                setScreen(s);
+              }}
+            >
+              {t(`ui.camp.nav.${s}`)}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="camp-nav-tools">
+        {DevScreen !== null && (
+          <button
+            type="button"
+            className={shown === "dev" ? "active" : ""}
+            onClick={() => {
+              setScreen("dev");
+            }}
+          >
+            {t("ui.camp.nav.dev")}
+          </button>
+        )}
+        <button type="button" data-sfx="sfx.ui.open" onClick={onSettings}>
+          {t("ui.settings.title")}
+        </button>
+      </div>
+    </nav>
+  );
+}
+
 export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const game = useCampaignStore((s) => s.game);
   const screen = useCampaignStore((s) => s.screen);
-  const setScreen = useCampaignStore((s) => s.setScreen);
   const rankUp = useCampaignStore((s) => s.rankUp);
   const ceremonies = useCampaignStore((s) => s.ceremonies);
   useEscToKeep(
     screen,
     game === null || prologuePending(game) || rankUp !== null || ceremonies.length > 0,
   );
+  // 화면이나 계절이 바뀌면 맨 위부터 보인다. 앞 화면에서 내린 만큼 내려가 있지 않게 한다(T99).
+  const rootRef = useRef<HTMLDivElement>(null);
+  const year = game?.clock.year;
+  const season = game?.clock.season;
+  useEffect(() => {
+    if (rootRef.current !== null) rootRef.current.scrollTop = 0;
+  }, [screen, year, season]);
   const error = useCampaignStore((s) => s.error);
   const prologueScene = useCampaignStore((s) => s.prologueScene);
   const backdrop = useCampaignStore((s) => s.backdrop);
@@ -200,50 +233,30 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
     );
   }
   const shown: Screen = prologue && screen !== "dev" ? "deploy" : screen;
-  const nav = prologue ? NAV.filter((s) => s === "dev") : NAV;
   return (
-    <div className="campaign">
-      <Band
+    <div className="campaign" ref={rootRef}>
+      <CampBand
+        key={`${shown}-${game.clock.year}-${game.clock.season}`}
         game={game}
+        canEnd={!prologue && shown !== "deploy"}
         onSettings={() => {
           setSettingsOpen(true);
         }}
       />
       {!prologue && <GoalLine game={game} />}
-      <nav className="camp-nav">
-        {nav.map((s) => (
-          <button
-            key={s}
-            type="button"
-            className={s === shown || (s === "expedition" && shown === "deploy") ? "active" : ""}
-            aria-current={s === shown ? "page" : undefined}
-            data-sfx="sfx.ui.tab"
-            onClick={() => {
-              setScreen(s);
-            }}
-          >
-            {t(`ui.camp.nav.${s}`)}
-          </button>
-        ))}
-        <button
-          type="button"
-          className="camp-nav-title"
-          data-sfx="sfx.ui.open"
-          onClick={() => {
-            setSettingsOpen(true);
-          }}
-        >
-          {t("ui.settings.title")}
-        </button>
-        <button type="button" onClick={onTitle}>
-          {t("ui.camp.nav.title")}
-        </button>
-      </nav>
+      <CampNav
+        shown={shown}
+        prologue={prologue}
+        onSettings={() => {
+          setSettingsOpen(true);
+        }}
+      />
       {settingsOpen && (
         <SettingsDialog
           onClose={() => {
             setSettingsOpen(false);
           }}
+          onTitle={onTitle}
         />
       )}
       {error !== null && (
@@ -251,6 +264,7 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
           {t(`error.${error}`)}
         </div>
       )}
+      <Advisor game={game} />
       <div className="camp-body">
         {shown === "keep" && <KeepScreen game={game} />}
         {shown === "hq" && <HqScreen game={game} />}
@@ -272,7 +286,6 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
           </Suspense>
         )}
       </div>
-      <Advisor game={game} />
       <RankUpCeremony />
       <ComingOfAgeCeremony />
     </div>

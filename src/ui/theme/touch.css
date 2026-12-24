@@ -58,23 +58,35 @@
     display: block;
   }
 
-  /* 휴대폰의 탭 줄은 손가락으로 민다. 막대가 차지하는 줄을 없앤다. */
+  /* 휴대폰 가로: 묶음과 그 안의 화면을 한 줄에 놓아 높이를 아낀다. 넘치면 손가락으로 민다. */
   .camp-nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
     scrollbar-width: none;
+    padding: 4px 12px 0;
   }
 
-  /* 가신의 안내가 화면 절반을 가리지 않게 떠 있지 않고 탭 줄 아래에 한 줄로 선다. */
-  .campaign:not(:has(.deploy-screen)) .advisor {
-    position: static;
-    order: 1;
+  .camp-nav button {
+    padding-inline: 8px;
+  }
+
+  /* 띠가 두 줄로 접히지 않게 장식인 군단 이름을 뺀다. */
+  .camp-band > b:first-child {
+    display: none;
+  }
+
+  .camp-nav-screens {
+    order: 0;
     flex: none;
-    margin: 6px 18px 0;
-    max-width: none;
-    padding: 2px 8px;
+    padding: 0 0 0 10px;
+    margin-left: 4px;
+    border-left: 2px solid var(--edge-mid);
+    background: none;
   }
 
-  .campaign > .camp-body {
-    order: 2;
+  /* 가신의 안내를 한 줄로 낮춘다. */
+  .campaign:not(:has(.deploy-screen)) .advisor {
+    padding: 2px 8px;
   }
 
   .advisor-actions {
