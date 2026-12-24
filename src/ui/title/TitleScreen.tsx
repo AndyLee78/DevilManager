@@ -17,6 +17,12 @@ const FLAG_STEP_MS = 220;
 /** 안개가 흐르는 속도(논리 픽셀/초). */
 const FOG_SPEED = 6;
 
+/** 첫 화면의 글자는 그림과 함께 커지되, 도트가 고르게 보이도록 글꼴 크기의 정수 배로만 바뀐다. */
+const LOGO_PX = 30;
+const MENU_PX = 15;
+const pixelSize = (native: number, wanted: number) =>
+  native * Math.max(1, Math.round(wanted / native));
+
 export interface TitleMenuEntry {
   id: string;
   label: string;
@@ -109,10 +115,10 @@ export function TitleScreen({
             height={LOGICAL_H}
             style={{ width: LOGICAL_W * scale, height: LOGICAL_H * scale }}
           />
-          <h1 className="title-logo" style={{ fontSize: Math.round(28 * scale) }}>
+          <h1 className="title-logo" style={{ fontSize: pixelSize(LOGO_PX, 28 * scale) }}>
             {t("app.title")}
           </h1>
-          <nav className="title-menu win" style={{ fontSize: Math.max(13, Math.round(8 * scale)) }}>
+          <nav className="title-menu win" style={{ fontSize: pixelSize(MENU_PX, 8 * scale) }}>
             <div className="menu">
               {entries.map((e, i) => (
                 <MenuItem

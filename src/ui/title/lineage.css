@@ -21,6 +21,8 @@
   gap: 6px;
   padding: 10px;
   text-align: left;
+  /* 영어판의 가운뎃점으로 이은 긴 능력 이름이 칸을 넘지 않게 한다. */
+  overflow-wrap: anywhere;
   border: 2px solid var(--edge-lo);
   background: var(--panel-2);
   color: var(--text);
