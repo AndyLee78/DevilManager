@@ -19,6 +19,7 @@ import {
   ENEMY_PREFIX,
   enemySummary,
   enemyUnits,
+  knownBossCell,
   place,
   sameShape,
   type Cells,
@@ -47,11 +48,7 @@ function EnemyInfo({ view, advice }: { view: DeployView; advice: TacticAdvice })
     view.targetKind === "prologue" ? (
       <div className="small gold">
         {t("ui.deploy.prologue")}
-        <div className="tiny">
-          {t("ui.deploy.prologueBoss", {
-            cell: campaignContent().campaign.prologue.army.bossCell,
-          })}
-        </div>
+        <div className="tiny">{t("ui.deploy.prologueBoss")}</div>
       </div>
     ) : view.targetKind === "vanguard" ? (
       <div className="small gold">
@@ -168,6 +165,7 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
     [game, view, cells, content],
   );
   const duelCells = useMemo(() => new Map(duels.map((d) => [d.cell, d.mark])), [duels]);
+  const bossCell = knownBossCell(view);
   const seesCells = view.enemy.kind === "silhouette";
   const pointed = look ?? (selected === null ? undefined : cellOf(cells, selected));
   /** 이유 줄은 결투 줄 자리에 선다. 칸을 가리키면 그 칸의 결투가 먼저다. */
@@ -291,6 +289,7 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
           backdrop={backdrop}
           enemyCoat={coat}
           hideEnemy
+          {...(bossCell === undefined ? {} : { bossCell })}
           {...(view.enemy.kind === "fog" ? { fogSide: "b" as Side } : {})}
           interactive
           selectedId={selected}

@@ -12,6 +12,8 @@ import {
 } from "@render/layout";
 import {
   PAL_BASE,
+  CELL_BOSS,
+  DUEL_MARK,
   CELL_FOCUS,
   CELL_HOVER,
   CELL_SELECTED,
@@ -19,6 +21,7 @@ import {
   FOG_FILL,
 } from "@render/palette";
 import { glyphDots, type DuelGlyph } from "./duelGlyph";
+import { drawCrown } from "@render/art/crown";
 import { drawFlag, flagRects, type Coat } from "@render/art/flag";
 import { cachedSpriteCanvas, squadCount, squadStep } from "@render/sprites";
 import { destroyOwnedTextures, textureFromCanvas } from "@render/textureFromCanvas";
@@ -41,6 +44,8 @@ export interface FormationCanvasProps {
   hideEnemy: boolean;
   /** 이 진영의 칸 전체를 안개로 덮는다(2단계 원정 배치: 정보 등급 0~2). */
   fogSide?: Side;
+  /** 적 우두머리가 선 칸. 보는 사람이 알 때만 넘긴다(T102). */
+  bossCell?: CellId;
   interactive: boolean;
   selectedId: string | null;
   hover: { side: Side; cell: CellId } | null;
@@ -241,6 +246,21 @@ export function FormationCanvas(props: FormationCanvasProps) {
           overlays.rect(b.x + ((y / 4) % 2) * 2, y, b.w - 2, 1).fill(FOG_DITHER);
         }
       }
+    }
+    if (p.bossCell !== undefined) {
+      const b = cellBounds("b", p.bossCell);
+      overlays.rect(b.x, b.y, b.w, b.h).fill(CELL_BOSS);
+      for (const [x, y, w, h] of [
+        [b.x, b.y, b.w, 1],
+        [b.x, b.y + b.h - 1, b.w, 1],
+        [b.x, b.y, 1, b.h],
+        [b.x + b.w - 1, b.y, 1, b.h],
+      ] as const) {
+        overlays.rect(x, y, w, h).fill(DUEL_MARK);
+      }
+      // 칸이 안개에 덮였으면 가운데 크게, 부대가 보이면 결투 표시를 피해 오른쪽 위에 작게 그린다.
+      if (p.fogSide === "b") drawCrown(overlays, b.x + b.w / 2, b.y + b.h / 2 + 6, 2);
+      else drawCrown(overlays, b.x + b.w - 8, b.y + 9);
     }
     for (const [cell, glyph] of p.duelCells) {
       const dots = glyphDots(glyph);

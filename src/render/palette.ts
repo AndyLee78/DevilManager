@@ -55,6 +55,8 @@ export const SILHOUETTE = "#1a1520";
 export const GROUND_SKY = "#140f22";
 export const GROUND_BASE = "#08070c";
 export const DUEL_MARK = "#e8b84a";
+/** 우두머리 칸의 바탕. 테는 DUEL_MARK다(T102). */
+export const CELL_BOSS = "rgba(232,184,74,0.14)";
 export const CELL_HOVER = "rgba(232,184,74,0.22)";
 export const CELL_FOCUS = "rgba(200,180,255,0.18)";
 export const CELL_SELECTED = "rgba(90,42,106,0.35)";

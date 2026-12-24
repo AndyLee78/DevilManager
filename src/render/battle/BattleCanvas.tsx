@@ -12,6 +12,7 @@ import {
 import { CELL_SELECTED, DUEL_MARK, FX, PAL_BASE } from "@render/palette";
 import { squadCount, squadStep } from "@render/sprites";
 import { FRAME_COUNTS, FRAME_SIZE, frameCanvas, type Anim } from "@render/art/frames";
+import { drawCrown } from "@render/art/crown";
 import { drawFlag, flagRects, type Coat } from "@render/art/flag";
 import { drawDigits, digitsWidth } from "@render/art/digits";
 import type { BackdropId } from "@render/art/backdrop";
@@ -28,6 +29,8 @@ export interface BattleCanvasProps {
   backdrop: BackdropId;
   /** 화면 오른쪽(적)의 소속색. 없으면 기본 파랑이다. */
   enemyCoat?: Coat;
+  /** 우두머리 부대의 id. 부대 옆에 왕관이 뜬다(T102). */
+  bossId?: string;
   /** 장군 부대 이탈·레인 붕괴 때 화면을 짧게 흔든다(설정에서 끌 수 있다). */
   screenShake: boolean;
   /** 번쩍임과 일렁임을 줄인다(설정, 또는 기기의 「동작 줄이기」). */
@@ -581,6 +584,8 @@ function paint(ctx: PaintContext, p: BattleCanvasProps, now: number) {
       tok.bars.rect(bx, by + 3, bw, 2).fill(FX.barBack);
       tok.bars.rect(bx, by + 3, Math.round(bw * mRatio), 2).fill(FX.morale);
     }
+    // 위에는 윗줄의 체력 막대가 있어 부대의 뒤쪽 옆에 둔다.
+    if (tok.unit.id === p.bossId) drawCrown(tok.bars, tok.unit.side === "a" ? -36 : 36, -4, 2);
   }
 }
 
