@@ -1,6 +1,6 @@
 /* T11 전투 실험실 (개발 빌드 전용) */
 .lab-screen {
-  width: min(100vw, 1280px);
+  width: min(calc(100 * var(--vw)), 1280px);
   height: 100%;
   box-sizing: border-box;
   padding: 10px;

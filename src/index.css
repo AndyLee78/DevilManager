@@ -27,8 +27,8 @@ main.app-shell {
   align-items: stretch;
   gap: 12px;
   /* 1280×720 canvas + panel + chrome so preferred 2× integer scale can fit. */
-  width: min(100vw, 1720px);
-  height: min(100vh, 760px);
+  width: min(calc(100 * var(--vw)), 1720px);
+  height: min(calc(100 * var(--vh)), 760px);
   max-height: 100%;
   outline: none;
   padding: 8px;
@@ -154,8 +154,8 @@ main.app-shell {
   flex-direction: column;
   align-items: stretch;
   gap: 8px;
-  width: min(100vw, 1720px);
-  height: min(100vh, 900px);
+  width: min(calc(100 * var(--vw)), 1720px);
+  height: min(calc(100 * var(--vh)), 900px);
   padding: 8px;
   box-sizing: border-box;
   position: relative;
@@ -340,7 +340,7 @@ main.app-shell {
   position: absolute;
   right: 16px;
   top: 64px;
-  width: min(340px, 90vw);
+  width: min(340px, calc(90 * var(--vw)));
   max-height: calc(100% - 80px);
   overflow: auto;
   z-index: 2;
@@ -386,8 +386,8 @@ main.app-shell {
 @media (max-width: 1100px), (max-height: 520px) {
   .formation-screen,
   .battle-screen {
-    width: 100vw;
-    height: 100vh;
+    width: calc(100 * var(--vw));
+    height: calc(100 * var(--vh));
     padding: 4px;
     gap: 4px;
   }
@@ -414,7 +414,7 @@ main.app-shell {
     top: 0;
     right: 0;
     bottom: 0;
-    width: min(320px, 85vw);
+    width: min(320px, calc(85 * var(--vw)));
     max-width: none;
     z-index: 3;
     transform: translateX(100%);
@@ -493,8 +493,8 @@ main.app-shell {
 /* ── 타이틀 ─────────────────────────────── */
 
 .title-screen {
-  width: 100vw;
-  height: 100vh;
+  width: calc(100 * var(--vw));
+  height: calc(100 * var(--vh));
   outline: none;
 }
 
@@ -596,7 +596,7 @@ main.app-shell {
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
-  width: min(440px, 92vw);
+  width: min(440px, calc(92 * var(--vw)));
   max-height: calc(100% - 40px);
   overflow: auto;
   z-index: 3;

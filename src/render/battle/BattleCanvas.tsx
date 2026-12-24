@@ -158,6 +158,12 @@ function activeCues(timeline: BattleTimeline, timeMs: number): TimelineCue[] {
   });
 }
 
+/** 화면 점 하나가 기기 점 몇 개인가. 큰 화면에서 전체를 키운 배율(T104)도 함께 센다. */
+function pixelRatio(slot: HTMLElement | null): number {
+  const zoom = slot === null ? 1 : slot.getBoundingClientRect().width / slot.offsetWidth;
+  return window.devicePixelRatio * (zoom > 0 ? zoom : 1);
+}
+
 export function BattleCanvas(props: BattleCanvasProps) {
   const slotRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
@@ -183,7 +189,7 @@ export function BattleCanvas(props: BattleCanvasProps) {
       if (app?.canvas) {
         app.canvas.style.width = `${LOGICAL_W * scale}px`;
         app.canvas.style.height = `${LOGICAL_H * scale}px`;
-        app.canvas.style.imageRendering = canvasScaling(scale, window.devicePixelRatio);
+        app.canvas.style.imageRendering = canvasScaling(scale, pixelRatio(slotRef.current));
       }
     };
     const ro = new ResizeObserver((entries) => {
@@ -219,7 +225,7 @@ export function BattleCanvas(props: BattleCanvasProps) {
       const scale = scaleRef.current;
       app.canvas.style.width = `${LOGICAL_W * scale}px`;
       app.canvas.style.height = `${LOGICAL_H * scale}px`;
-      app.canvas.style.imageRendering = canvasScaling(scale, window.devicePixelRatio);
+      app.canvas.style.imageRendering = canvasScaling(scale, pixelRatio(slotRef.current));
       host.appendChild(app.canvas);
 
       const light = new LightRig(ctx.textures);

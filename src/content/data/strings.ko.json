@@ -219,6 +219,7 @@
   "ui.settings.volume.ui": "화면 소리",
   "ui.settings.percent": "{n}%",
   "ui.settings.noSound": "아직 소리가 들어 있지 않다. 소리가 들어오면 이 값으로 들린다.",
+  "ui.settings.fitScreen": "큰 화면에 맞춰 키우기",
   "ui.settings.shake": "화면 흔들림",
   "ui.settings.reduceFlash": "화면 번쩍임 줄이기",
   "ui.settings.pauseOnAdvice": "참모가 교체를 제안할 때 멈추기",

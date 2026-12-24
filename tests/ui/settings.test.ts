@@ -10,6 +10,7 @@ const DEFAULTS = {
   screenShake: true,
   reduceFlash: false,
   pauseOnAdvice: false,
+  fitScreen: true,
   volumes: { master: 1, music: 1, sfx: 1, ui: 1 },
 };
 
@@ -41,6 +42,7 @@ describe("기기 설정", () => {
     first.getState().setScreenShake(false);
     first.getState().setReduceFlash(true);
     first.getState().setPauseOnAdvice(true);
+    first.getState().setFitScreen(false);
     first.getState().setVolume("music", 0.4);
     first.getState().setVolume("ui", 7);
     expect([...rows.keys()]).toEqual([SETTINGS_KEY]);
@@ -50,6 +52,7 @@ describe("기기 설정", () => {
       screenShake: false,
       reduceFlash: true,
       pauseOnAdvice: true,
+      fitScreen: false,
       volumes: { master: 1, music: 0.4, sfx: 1, ui: 1 },
     });
   });
@@ -75,6 +78,7 @@ describe("기기 설정", () => {
       screenShake: true,
       reduceFlash: false,
       pauseOnAdvice: false,
+      fitScreen: true,
       volumes: { master: 0.5, music: 1, sfx: 0, ui: 1 },
     });
   });

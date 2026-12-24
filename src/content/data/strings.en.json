@@ -219,6 +219,7 @@
   "ui.settings.volume.ui": "Menu sounds",
   "ui.settings.percent": "{n}%",
   "ui.settings.noSound": "There is no sound in the game yet. These levels will apply once it arrives.",
+  "ui.settings.fitScreen": "Enlarge to fit big screens",
   "ui.settings.shake": "Screen shake",
   "ui.settings.reduceFlash": "Reduce flashes",
   "ui.settings.pauseOnAdvice": "Pause when staff suggest a substitution",

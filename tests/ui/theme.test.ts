@@ -9,7 +9,8 @@ function rootVars(): Map<string, string> {
   const root = /:root\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
   const out = new Map<string, string>();
   for (const m of root.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) {
-    // 글자 크기(--font-…)는 screen-fit.test.ts가 본다.
+    // 글자 크기(--font-…)는 screen-fit.test.ts, 화면 배율(T104)은 ui-scale.test.ts가 본다.
+    if (["--ui", "--vw", "--vh"].includes(m[1]!)) continue;
     if (!m[1]!.startsWith("--font-")) out.set(m[1]!, m[2]!.trim().toLowerCase());
   }
   return out;

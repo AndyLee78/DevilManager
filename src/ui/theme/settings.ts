@@ -22,6 +22,8 @@ const storedSchema = z.object({
   reduceFlash: z.boolean().catch(false),
   /** 참모가 교체를 제안할 때 전투를 멈출까(T93). 전투는 흐르는 것이 기본이다(기획서 13.5절). */
   pauseOnAdvice: z.boolean().catch(false),
+  /** 큰 화면에서 글자와 그림을 함께 키울까(T104). 끄면 원래 크기이고 브라우저 확대가 그대로 먹는다. */
+  fitScreen: z.boolean().catch(true),
   volumes: z
     .object({ master: volume, music: volume, sfx: volume, ui: volume })
     .catch({ master: 1, music: 1, sfx: 1, ui: 1 }),
@@ -49,11 +51,17 @@ function load(): StoredSettings {
   }
 }
 
-function save({ screenShake, reduceFlash, pauseOnAdvice, volumes }: StoredSettings): void {
+function save({
+  screenShake,
+  reduceFlash,
+  pauseOnAdvice,
+  fitScreen,
+  volumes,
+}: StoredSettings): void {
   try {
     window.localStorage.setItem(
       SETTINGS_KEY,
-      JSON.stringify({ screenShake, reduceFlash, pauseOnAdvice, volumes }),
+      JSON.stringify({ screenShake, reduceFlash, pauseOnAdvice, fitScreen, volumes }),
     );
   } catch {
     // 저장할 수 없으면(사생활 보호 모드 등) 이번 실행에만 쓴다.
@@ -67,6 +75,7 @@ interface SettingsState extends StoredSettings {
   setScreenShake: (on: boolean) => void;
   setReduceFlash: (on: boolean) => void;
   setPauseOnAdvice: (on: boolean) => void;
+  setFitScreen: (on: boolean) => void;
   setVolume: (channel: VolumeChannel, value: number) => void;
 }
 
@@ -86,6 +95,10 @@ export const useSettings = create<SettingsState>((set, get) => ({
   },
   setPauseOnAdvice(pauseOnAdvice) {
     set({ pauseOnAdvice });
+    save(get());
+  },
+  setFitScreen(fitScreen) {
+    set({ fitScreen });
     save(get());
   },
   setVolume(channel, value) {
