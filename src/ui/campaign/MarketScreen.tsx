@@ -18,6 +18,7 @@ import { HelpButton } from "@ui/theme/Help";
 import { Win } from "@ui/theme/Win";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 import { money, placeName } from "./format";
+import { Part, Parts } from "./Parts";
 
 /**
  * 이적 시장(5단계 T59). 기획서 12장, 데이터 명세 11.4·11.5절.
@@ -282,16 +283,26 @@ export function MarketScreen({ game }: { game: GameState }) {
     );
   }
   return (
-    <div className="market">
+    <Parts
+      className="market"
+      tabs={[
+        { id: "buy", label: t("ui.part.buy") },
+        { id: "own", label: t("ui.part.own") },
+      ]}
+    >
       <div className="small market-head">
         {t("ui.market.head", {
           cap: marketAbilityCap(game, content) ?? 0,
           threat: round(game.lord.threat),
         })}
       </div>
-      <Listings game={game} />
-      <Exiles game={game} />
-      <OwnUnits game={game} />
-    </div>
+      <Part id="buy">
+        <Listings game={game} />
+        <Exiles game={game} />
+      </Part>
+      <Part id="own">
+        <OwnUnits game={game} />
+      </Part>
+    </Parts>
   );
 }

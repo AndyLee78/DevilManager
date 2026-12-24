@@ -11,6 +11,8 @@ import { UnitHistoryView } from "./UnitHistoryView";
 const GROUPS = ["war", "family", "army"] as const;
 type Group = (typeof GROUPS)[number];
 
+const RECENT_YEARS = 3;
+
 const GROUP_OF: Record<ChronicleKind, Group> = {
   reclaimed: "war",
   fieldWon: "war",
@@ -60,6 +62,8 @@ function EventLine({ e, game }: { e: ChronicleEvent; game: GameState }) {
 
 export function ChronicleScreen({ game }: { game: GameState }) {
   const [group, setGroup] = useState<Group | null>(null);
+  // 휴대폰에서는 최근 몇 해만 펴고 나머지는 단추로 편다(T100). 가리는 일은 campaign.css가 한다.
+  const [all, setAll] = useState(false);
   const c = game.chronicle;
   const shown = c.events.filter((e) => group === null || GROUP_OF[e.kind] === group).reverse();
   const years = [...new Set(shown.map((e) => e.when.year))];
@@ -83,8 +87,8 @@ export function ChronicleScreen({ game }: { game: GameState }) {
           ))}
         </div>
         {shown.length === 0 && <div className="small dim">{t("ui.chronicle.none")}</div>}
-        {years.map((y) => (
-          <section key={y}>
+        {years.map((y, i) => (
+          <section key={y} className={!all && i >= RECENT_YEARS ? "chron-old" : undefined}>
             <h4 className="gold chron-year">{t("ui.chronicle.year", { year: y })}</h4>
             <ul className="chron-list small">
               {shown
@@ -95,6 +99,17 @@ export function ChronicleScreen({ game }: { game: GameState }) {
             </ul>
           </section>
         ))}
+        {!all && years.length > RECENT_YEARS && (
+          <button
+            type="button"
+            className="chron-more"
+            onClick={() => {
+              setAll(true);
+            }}
+          >
+            {t("ui.chronicle.more", { n: years.length - RECENT_YEARS })}
+          </button>
+        )}
         {c.since !== undefined && (
           <div className="tiny dim">{t("ui.chronicle.since", { when: seasonText(c.since) })}</div>
         )}

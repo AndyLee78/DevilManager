@@ -15,6 +15,7 @@ import { clockText, money, placeName, signed } from "./format";
 import { GuideToggles } from "./Guide";
 import { StaffAdvicePanel } from "./StaffAdvicePanel";
 import { StaffReport } from "./StaffScreen";
+import { Part, Parts } from "./Parts";
 
 /**
  * 본부(2단계 T21): 소식, 수지, 큰 결정, 기다리는 일. 「계절 끝내기」는 위 띠에 있다(T99).
@@ -394,14 +395,29 @@ function Waiting({ game }: { game: GameState }) {
 
 export function HqScreen({ game }: { game: GameState }) {
   return (
-    <div className="hq">
-      <Lord game={game} />
-      <News game={game} />
-      <StaffReport game={game} />
-      <StaffAdvicePanel game={game} />
-      <Ledger game={game} />
-      <Decisions game={game} />
-      <Waiting game={game} />
-    </div>
+    <Parts
+      className="hq"
+      tabs={[
+        { id: "news", label: t("ui.part.news") },
+        { id: "decide", label: t("ui.part.decide") },
+        { id: "lord", label: t("ui.part.lord") },
+      ]}
+    >
+      <Part id="lord">
+        <Lord game={game} />
+      </Part>
+      <Part id="news">
+        <News game={game} />
+        <StaffReport game={game} />
+        <StaffAdvicePanel game={game} />
+      </Part>
+      <Part id="lord">
+        <Ledger game={game} />
+      </Part>
+      <Part id="decide">
+        <Decisions game={game} />
+        <Waiting game={game} />
+      </Part>
+    </Parts>
   );
 }

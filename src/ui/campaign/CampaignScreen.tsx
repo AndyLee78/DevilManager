@@ -25,6 +25,7 @@ import { CouncilScreen } from "./CouncilScreen";
 import { StaffScreen } from "./StaffScreen";
 import { PrologueScene } from "./PrologueScene";
 import { RankUpCeremony } from "./RankUp";
+import { Part, Parts } from "./Parts";
 import { ReportPanel } from "./ReportPanel";
 import { RosterScreen } from "./RosterScreen";
 import { TerritoryScreen } from "./TerritoryScreen";
@@ -59,12 +60,23 @@ function ReportScreen({ game }: { game: GameState }) {
           </button>
         ))}
       </div>
-      <ReportPanel
-        title={placeName(id)}
-        report={game.intel[id]}
-        {...(game.prevIntel[id] === undefined ? {} : { prev: game.prevIntel[id] })}
-      />
-      <CourtshipPanel game={game} kingdomId={id} />
+      <Parts
+        className="report-parts"
+        tabs={[
+          { id: "photo", label: t("ui.report.photo") },
+          { id: "formation", label: t("ui.report.formation") },
+          ...(game.intel[id] === undefined ? [] : [{ id: "compare", label: t("ui.part.compare") }]),
+        ]}
+      >
+        <ReportPanel
+          title={placeName(id)}
+          report={game.intel[id]}
+          {...(game.prevIntel[id] === undefined ? {} : { prev: game.prevIntel[id] })}
+        />
+        <Part id="photo">
+          <CourtshipPanel game={game} kingdomId={id} />
+        </Part>
+      </Parts>
     </div>
   );
 }

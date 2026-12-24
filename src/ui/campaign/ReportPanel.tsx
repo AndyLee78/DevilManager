@@ -14,6 +14,7 @@ import { Portrait } from "@ui/theme/Portrait";
 import { Win } from "@ui/theme/Win";
 import { clockText } from "./format";
 import { ReportCompare } from "./ReportCompare";
+import { Part } from "./Parts";
 
 /**
  * 리포트(2단계 T21). IntelReport(찍은 사진과 표시 등급)만 받아 등급별로 그린다(기획서 11.2절 표).
@@ -359,40 +360,46 @@ export function ReportPanel({
   const shown = report?.level ?? 0;
   return (
     <div className="report">
-      <Win title={`${t("ui.report.photo")} · ${title}`} className="report-left">
-        {report === undefined ? (
-          <div className="small dim">{t("ui.report.none")}</div>
-        ) : (
-          <div className="small report-meta">
-            <div>
-              {t("ui.report.takenAt")} <span className="gold">{clockText(report.takenAt)}</span>
+      <Part id="photo">
+        <Win title={`${t("ui.report.photo")} · ${title}`} className="report-left">
+          {report === undefined ? (
+            <div className="small dim">{t("ui.report.none")}</div>
+          ) : (
+            <div className="small report-meta">
+              <div>
+                {t("ui.report.takenAt")} <span className="gold">{clockText(report.takenAt)}</span>
+              </div>
+              <div>
+                {t("ui.report.takenLevel")} <GradeBoxes level={report.takenLevel} />{" "}
+                <span className="gold">{report.takenLevel}</span>
+              </div>
+              <div>
+                {t("ui.report.nowLevel")} <GradeBoxes level={shown} taken={report.takenLevel} />{" "}
+                <span className="gold">{shown}</span>
+              </div>
+              {report.detected ? (
+                <div className="tiny red">{t("ui.report.detectedNote")}</div>
+              ) : shown < report.takenLevel ? (
+                <div className="tiny dim">{t("ui.report.stale")}</div>
+              ) : null}
+              {report.detected && <div className="stamp">{t("ui.report.detected")}</div>}
             </div>
-            <div>
-              {t("ui.report.takenLevel")} <GradeBoxes level={report.takenLevel} />{" "}
-              <span className="gold">{report.takenLevel}</span>
-            </div>
-            <div>
-              {t("ui.report.nowLevel")} <GradeBoxes level={shown} taken={report.takenLevel} />{" "}
-              <span className="gold">{shown}</span>
-            </div>
-            {report.detected ? (
-              <div className="tiny red">{t("ui.report.detectedNote")}</div>
-            ) : shown < report.takenLevel ? (
-              <div className="tiny dim">{t("ui.report.stale")}</div>
-            ) : null}
-            {report.detected && <div className="stamp">{t("ui.report.detected")}</div>}
-          </div>
-        )}
-        <Summary view={report?.snapshot} />
-        {actions}
-      </Win>
-      <Formation report={report} />
+          )}
+          <Summary view={report?.snapshot} />
+          {actions}
+        </Win>
+      </Part>
+      <Part id="formation">
+        <Formation report={report} />
+      </Part>
       {report !== undefined && (
-        <ReportCompare
-          prev={prev}
-          report={report}
-          {...(prev === undefined ? {} : { past: <Formation report={prev} past /> })}
-        />
+        <Part id="compare">
+          <ReportCompare
+            prev={prev}
+            report={report}
+            {...(prev === undefined ? {} : { past: <Formation report={prev} past /> })}
+          />
+        </Part>
       )}
     </div>
   );
