@@ -1,6 +1,8 @@
 import { t } from "@content/text";
 import type { CellId } from "@engine/battle/types";
 import type { DeployView } from "@game/deployView";
+import type { DuelForecast, DuelMark } from "@game/duelForecast";
+import type { Recommendation } from "@game/recommendFormation";
 import type { CanvasUnit } from "@render/formation/FormationCanvas";
 import { campaignContent } from "./campaignStore";
 import { placeName } from "./format";
@@ -148,4 +150,27 @@ export function fitFormation(
     missing,
     benched: here.slice(view.maxReserves).map(named),
   };
+}
+
+const count = (duels: readonly DuelForecast[], mark: DuelMark) =>
+  duels.filter((d) => d.mark === mark).length;
+
+/** 추천 배치(T95)가 한 일 한 줄. 승률은 적지 않는다. */
+export function recommendText(rec: Recommendation): string {
+  if (rec.moved === 0) return t("ui.deploy.recommend.same");
+  if (rec.tactic !== undefined) {
+    return t("ui.deploy.recommend.tactic", { tactic: t(`tactic.${rec.tactic}`) });
+  }
+  if (rec.basis !== "cells") return t("ui.deploy.recommend.fit", { n: rec.moved });
+  const { before, after } = rec;
+  // 고정 군대(탈환전, 선발대)는 칸이 보여도 힘을 몰라 유불리를 말할 수 없다.
+  if (after.every((d) => d.mark === "unknown")) {
+    return t("ui.deploy.recommend.force", { n: rec.moved });
+  }
+  return `${t("ui.deploy.recommend.cells", { n: rec.moved })} ${t("ui.deploy.recommend.duels", {
+    g0: count(before, "good"),
+    g1: count(after, "good"),
+    b0: count(before, "bad"),
+    b1: count(after, "bad"),
+  })}`;
 }
