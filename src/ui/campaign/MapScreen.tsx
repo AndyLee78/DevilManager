@@ -382,6 +382,22 @@ export function MapScreen({ game }: { game: GameState }) {
   const byId = new Map(view.nodes.map((n) => [n.id, n]));
   const node = selected === null ? undefined : byId.get(selected);
   const fronts = new Set(openExpeditions(game).map((e) => e.targetId));
+  // 휴대폰 세로에서는 지도가 창보다 넓다(T101). 열 때 고른 곳, 없으면 본거지를 가운데 둔다.
+  const scroller = useRef<HTMLDivElement>(null);
+  const focusX = (node ?? view.nodes.find((n) => n.kind === "home"))?.x ?? 0;
+  useEffect(() => {
+    const el = scroller.current;
+    if (el !== null) el.scrollLeft = (el.scrollWidth * focusX) / 100 - el.clientWidth / 2;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // 그때는 설명이 지도 아래로 밀려나 있으므로 고르면 보이는 데까지 내린다.
+  const showDetail = () => {
+    requestAnimationFrame(() => {
+      const el = scroller.current;
+      if (el === null || el.scrollWidth <= el.clientWidth) return;
+      el.closest(".map-screen")?.querySelector(".map-side")?.scrollIntoView({ block: "nearest" });
+    });
+  };
   return (
     <div className="map-screen">
       <Win
@@ -389,33 +405,36 @@ export function MapScreen({ game }: { game: GameState }) {
         sub={t("ui.hq.fronts", { n: fronts.size, max: frontLimit(game, campaignContent()) })}
         className="map-win"
       >
-        <div className="map-field">
-          <MapCanvas view={view} />
-          {view.edges.map((e) => {
-            const a = byId.get(e.a)!;
-            const b = byId.get(e.b)!;
-            const m = roadMidpoint(a, b);
-            return (
-              <span
-                key={`w-${e.a}-${e.b}`}
-                className="map-weeks"
-                style={{ left: `${m.x}%`, top: `${m.y}%` }}
-              >
-                {t("ui.map.weeks", { n: e.weeks })}
-              </span>
-            );
-          })}
-          {view.nodes.map((n) => (
-            <NodeButton
-              key={n.id}
-              node={n}
-              selected={n.id === selected}
-              front={fronts.has(n.id)}
-              onSelect={() => {
-                select(n.id);
-              }}
-            />
-          ))}
+        <div className="map-scroll" ref={scroller}>
+          <div className="map-field">
+            <MapCanvas view={view} />
+            {view.edges.map((e) => {
+              const a = byId.get(e.a)!;
+              const b = byId.get(e.b)!;
+              const m = roadMidpoint(a, b);
+              return (
+                <span
+                  key={`w-${e.a}-${e.b}`}
+                  className="map-weeks"
+                  style={{ left: `${m.x}%`, top: `${m.y}%` }}
+                >
+                  {t("ui.map.weeks", { n: e.weeks })}
+                </span>
+              );
+            })}
+            {view.nodes.map((n) => (
+              <NodeButton
+                key={n.id}
+                node={n}
+                selected={n.id === selected}
+                front={fronts.has(n.id)}
+                onSelect={() => {
+                  select(n.id);
+                  showDetail();
+                }}
+              />
+            ))}
+          </div>
         </div>
       </Win>
       <Win
