@@ -2545,3 +2545,15 @@
     scroll-margin-top: 58px;
   }
 }
+
+/* 휴대폰 세로의 지도(T101): 지명이 겹치지 않는 크기로 두고 창 안에서 옆으로 민다. */
+@media (max-width: 600px) {
+  .map-scroll {
+    overflow-x: auto;
+  }
+
+  .map-field {
+    box-sizing: border-box;
+    width: 860px;
+  }
+}
