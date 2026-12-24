@@ -20,6 +20,7 @@ import type { Child, EduPolicy, FamilyMember, GameState } from "@game/types";
 import { Bar, MenuItem, Win } from "@ui/theme/Win";
 import { useState } from "react";
 import { campaignContent, useCampaignStore } from "./campaignStore";
+import { CoupleScene } from "./CoupleScene";
 import { GrowthHistory } from "./GrowthHistory";
 import { PortraitZoom } from "./PortraitZoom";
 import { money, placeName } from "./format";
@@ -197,25 +198,40 @@ function CompatLine({ m, game }: { m: FamilyMember; game: GameState }) {
 
 /**
  * 부부의 시간(2026-12-07 개정, 기획서 16장): 확인 창 → 큰 결정 → 그 자리의 결과.
- * 이번 계절에 이미 보냈으면 장면(대사 한 줄)과 결과 한 줄을 보인다. 결과는 game.coupleTime에서 읽는다.
+ * 결정하면 그림자 장면(T103)이 뜨고, 그 뒤로는 대사 한 줄과 결과 한 줄을 줄에 남긴다. 결과는 game.coupleTime에서 읽는다.
  */
 function CoupleTime({ m, game }: { m: FamilyMember; game: GameState }) {
   const content = campaignContent();
   const take = useCampaignStore((s) => s.coupleTime);
   const [asking, setAsking] = useState(false);
+  const [scene, setScene] = useState(false);
   const done = (game.coupleTime ?? []).find((x) => x.memberId === m.id);
   const grade = compatibility(game, m, content).grade;
   if (done !== undefined) {
     const child = (game.children ?? []).find((c) => c.id === done.childId);
-    return (
-      <div className="family-couple family-couple-scene small">
-        <span className="pill">{t("ui.family.coupleDone")}</span>
+    const result = (
+      <>
         <div className="family-couple-line">{t(`ui.family.coupleLine.${grade}`)}</div>
         <div className={child === undefined ? "dim" : "gold"}>
           {child === undefined
             ? t("ui.family.coupleNone")
             : t("ui.family.coupleBorn", { child: child.name })}
         </div>
+      </>
+    );
+    return (
+      <div className="family-couple family-couple-scene small">
+        <span className="pill">{t("ui.family.coupleDone")}</span>
+        {result}
+        {scene && (
+          <CoupleScene
+            onClose={() => {
+              setScene(false);
+            }}
+          >
+            {result}
+          </CoupleScene>
+        )}
       </div>
     );
   }
@@ -251,6 +267,7 @@ function CoupleTime({ m, game }: { m: FamilyMember; game: GameState }) {
               autoFocus
               onClick={() => {
                 setAsking(false);
+                setScene(true);
                 take(m.id);
               }}
             >
