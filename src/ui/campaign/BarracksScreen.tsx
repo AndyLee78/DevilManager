@@ -20,6 +20,7 @@ import { MenuItem, Win } from "@ui/theme/Win";
 import { UnitHistoryView } from "./UnitHistoryView";
 import { chronicleUnitNo } from "@game/chronicle";
 import { campaignContent, useCampaignStore } from "./campaignStore";
+import { Part, Parts } from "./Parts";
 
 /**
  * 병영(2단계 T22): 부대 목록, 8능력, 훈련 방침, 장군 배속. 부대 창설은 3단계 T30.
@@ -430,28 +431,52 @@ function UnitList({
 export function BarracksScreen({ game }: { game: GameState }) {
   const [selected, setSelected] = useState<string>(game.player.units[0]?.id ?? "");
   const root = useRef<HTMLDivElement>(null);
+  // 휴대폰에서는 목록과 상세가 다른 탭이라 부대를 고르면 상세로 옮긴다.
+  const [part, setPart] = useState("units");
   const unit = game.player.units.find((u) => u.id === selected);
   const select = (id: string) => {
     setSelected(id);
-    // 좁은 화면에서는 상세가 목록 아래에 있으므로 그리로 옮긴다.
-    const list = root.current?.querySelector<HTMLElement>(".barracks-list");
-    const detail = root.current?.querySelector<HTMLElement>(".barracks-detail");
-    if (list && detail && detail.offsetTop > list.offsetTop) {
-      detail.scrollIntoView({ block: "start" });
-    }
+    setPart("detail");
+    // 휴대폰은 탭 줄로, 900px 이하의 태블릿 폭은 목록 아래의 상세로 옮긴다.
+    requestAnimationFrame(() => {
+      const list = root.current?.querySelector<HTMLElement>(".barracks-list");
+      const detail = root.current?.querySelector<HTMLElement>(".barracks-detail");
+      if (list?.offsetParent === null) {
+        root.current?.querySelector(".parts-tabs")?.scrollIntoView({ block: "start" });
+      } else if (list && detail && detail.offsetTop > list.offsetTop) {
+        detail.scrollIntoView({ block: "start" });
+      }
+    });
   };
   return (
-    <div className="barracks" ref={root}>
-      <UnitList game={game} selected={selected} onSelect={select} />
-      {unit === undefined ? (
-        <Win className="barracks-detail">{t("ui.barracks.select")}</Win>
-      ) : (
-        <UnitDetail game={game} unit={unit} />
-      )}
-      <Win title={t("ui.barracks.buildTitle")} className="barracks-build">
-        <FoundPanel game={game} />
-        <FacilityPanel game={game} />
-      </Win>
+    <div ref={root}>
+      <Parts
+        className="barracks"
+        value={part}
+        onChange={setPart}
+        tabs={[
+          { id: "units", label: t("ui.part.units") },
+          { id: "detail", label: t("ui.part.detail") },
+          { id: "build", label: t("ui.part.build") },
+        ]}
+      >
+        <Part id="units">
+          <UnitList game={game} selected={selected} onSelect={select} />
+        </Part>
+        <Part id="detail">
+          {unit === undefined ? (
+            <Win className="barracks-detail">{t("ui.barracks.select")}</Win>
+          ) : (
+            <UnitDetail game={game} unit={unit} />
+          )}
+        </Part>
+        <Part id="build">
+          <Win title={t("ui.barracks.buildTitle")} className="barracks-build">
+            <FoundPanel game={game} />
+            <FacilityPanel game={game} />
+          </Win>
+        </Part>
+      </Parts>
     </div>
   );
 }

@@ -1,4 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+} from "react";
 import { nameText, t } from "@content/text";
 import { currentGoal, guideSpeaker, guideSpeakerGeneral, guideState, nextGuide } from "@game/guide";
 import { keepAlerts, type KeepAlert } from "@game/keepAlerts";
@@ -156,7 +163,7 @@ export function KeepScreen({ game }: { game: GameState }) {
             <div
               key={p.id}
               className="keep-place"
-              style={{ left: `${p.x}%`, top: `${p.y}%` }}
+              style={{ "--x": `${p.x}%`, "--y": `${p.y}%` } as CSSProperties}
               data-place={p.id}
             >
               <button

@@ -23,6 +23,7 @@ import { campaignContent, useCampaignStore } from "./campaignStore";
 import { GrowthHistory } from "./GrowthHistory";
 import { PortraitZoom } from "./PortraitZoom";
 import { money, placeName } from "./format";
+import { Part, Parts } from "./Parts";
 
 /**
  * 가문(4단계 T46): 배우자·후보 카드, 아이 목록, 축제, 가문 시설, 이번 계절 가문 지출.
@@ -501,26 +502,39 @@ function Facilities({ game }: { game: GameState }) {
 export function FamilyScreen({ game }: { game: GameState }) {
   const forecast = affinityForecast(game, campaignContent());
   return (
-    <div className="family">
-      <Win
-        title={t("ui.family.members")}
-        sub={t("ui.family.membersSub", { n: game.family.length })}
-        help={t("ui.family.policy")}
-        className="family-members"
-      >
-        {game.family.length === 0 ? (
-          <div className="small dim">{t("ui.family.noMembers")}</div>
-        ) : (
-          <div className="family-cards">
-            {game.family.map((m) => (
-              <MemberCard key={m.id} m={m} game={game} forecast={forecast[m.id]} />
-            ))}
-          </div>
-        )}
-      </Win>
-      <Children game={game} />
-      <Expenses game={game} />
-      <Facilities game={game} />
-    </div>
+    <Parts
+      className="family"
+      tabs={[
+        { id: "spouse", label: t("ui.part.spouse") },
+        { id: "children", label: t("ui.family.children") },
+        { id: "house", label: t("ui.part.house") },
+      ]}
+    >
+      <Part id="spouse">
+        <Win
+          title={t("ui.family.members")}
+          sub={t("ui.family.membersSub", { n: game.family.length })}
+          help={t("ui.family.policy")}
+          className="family-members"
+        >
+          {game.family.length === 0 ? (
+            <div className="small dim">{t("ui.family.noMembers")}</div>
+          ) : (
+            <div className="family-cards">
+              {game.family.map((m) => (
+                <MemberCard key={m.id} m={m} game={game} forecast={forecast[m.id]} />
+              ))}
+            </div>
+          )}
+        </Win>
+      </Part>
+      <Part id="children">
+        <Children game={game} />
+      </Part>
+      <Part id="house">
+        <Expenses game={game} />
+        <Facilities game={game} />
+      </Part>
+    </Parts>
   );
 }

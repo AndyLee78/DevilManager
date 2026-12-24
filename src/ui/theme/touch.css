@@ -50,8 +50,12 @@
 @media (max-height: 520px) {
   .camp-band {
     flex: none;
-    gap: 2px 14px;
+    gap: 2px 10px;
     padding: 2px 12px;
+  }
+
+  .camp-band button {
+    padding-inline: 6px;
   }
 
   .campaign:has(.keep) .camp-band-settings {
