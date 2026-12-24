@@ -18,6 +18,8 @@ const volume = z.number().min(0).max(1).catch(1);
 /** 칸마다 따로 검사한다. 한 칸이 깨져도 나머지는 살린다. */
 const storedSchema = z.object({
   screenShake: z.boolean().catch(true),
+  /** 번쩍임과 번짐을 줄일까(T94). 기기의 「동작 줄이기」가 켜져 있으면 늘 줄인다. */
+  reduceFlash: z.boolean().catch(false),
   /** 참모가 교체를 제안할 때 전투를 멈출까(T93). 전투는 흐르는 것이 기본이다(기획서 13.5절). */
   pauseOnAdvice: z.boolean().catch(false),
   volumes: z
@@ -47,11 +49,11 @@ function load(): StoredSettings {
   }
 }
 
-function save({ screenShake, pauseOnAdvice, volumes }: StoredSettings): void {
+function save({ screenShake, reduceFlash, pauseOnAdvice, volumes }: StoredSettings): void {
   try {
     window.localStorage.setItem(
       SETTINGS_KEY,
-      JSON.stringify({ screenShake, pauseOnAdvice, volumes }),
+      JSON.stringify({ screenShake, reduceFlash, pauseOnAdvice, volumes }),
     );
   } catch {
     // 저장할 수 없으면(사생활 보호 모드 등) 이번 실행에만 쓴다.
@@ -63,6 +65,7 @@ interface SettingsState extends StoredSettings {
   backdrop: BackdropId;
   setBackdrop: (id: BackdropId) => void;
   setScreenShake: (on: boolean) => void;
+  setReduceFlash: (on: boolean) => void;
   setPauseOnAdvice: (on: boolean) => void;
   setVolume: (channel: VolumeChannel, value: number) => void;
 }
@@ -75,6 +78,10 @@ export const useSettings = create<SettingsState>((set, get) => ({
   },
   setScreenShake(screenShake) {
     set({ screenShake });
+    save(get());
+  },
+  setReduceFlash(reduceFlash) {
+    set({ reduceFlash });
     save(get());
   },
   setPauseOnAdvice(pauseOnAdvice) {

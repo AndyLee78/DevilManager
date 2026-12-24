@@ -69,7 +69,7 @@ import type {
 } from "@game/types";
 import type { BackdropId } from "@render/art/backdrop";
 import type { Coat } from "@render/art/flag";
-import { setPortraitFiles } from "@render/art/portrait";
+import { setPortraitFiles, type PortraitFile } from "@render/art/portrait";
 import { useBattleStore } from "@ui/battle/battleStore";
 import { portraitUrl } from "@ui/theme/portraitUrl";
 import { battleBackdrop, enemyCoat } from "./battleBackdrop";
@@ -492,12 +492,20 @@ export function campaignContent() {
   return content;
 }
 
-/** 전투 화면의 결투 흉상이 쓸 장군 id → 초상 주소(플레이어와 모든 왕국). */
-function portraitFiles(game: GameState): Record<string, string> {
-  const files: Record<string, string> = {};
+/** 결투 장면이 쓸 장군 id → 초상(플레이어와 모든 왕국). */
+function portraitFiles(game: GameState): Record<string, PortraitFile> {
+  const files: Record<string, PortraitFile> = {};
+  const defs = new Map(content.portraits.map((p) => [p.id, p]));
   const all = [...game.player.generals, ...Object.values(game.kingdoms).flatMap((k) => k.generals)];
   for (const g of all) {
-    if (g.portraitId !== undefined) files[g.id] = portraitUrl(g.portraitId);
+    if (g.portraitId === undefined) continue;
+    const def = defs.get(g.portraitId);
+    files[g.id] = {
+      url: portraitUrl(g.portraitId),
+      // 반마의 초상은 뿔이 없거나 아주 작다.
+      horns: def?.race === "demon",
+      longHair: def?.sex === "f",
+    };
   }
   return files;
 }

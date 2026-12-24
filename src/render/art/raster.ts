@@ -68,10 +68,15 @@ export class Raster {
     cv.height = this.height;
     const ctx = cv.getContext("2d");
     if (ctx === null) throw new Error("2d context unavailable");
+    this.copyTo(ctx);
+    return cv;
+  }
+
+  /** 이미 있는 캔버스에 그대로 옮긴다. 매 프레임 바뀌는 그림이 캔버스를 새로 만들지 않게 한다. */
+  copyTo(ctx: CanvasRenderingContext2D): void {
     const img = ctx.createImageData(this.width, this.height);
     img.data.set(this.data);
     ctx.putImageData(img, 0, 0);
-    return cv;
   }
 }
 
