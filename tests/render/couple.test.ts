@@ -33,6 +33,16 @@ describe("부부의 시간 장면", () => {
     expect(bodies(coupleFigures(COUPLE_STILL))).toBe(1);
   });
 
+  it("껴안으면 어깨 아래로 두 몸 사이에 틈이 없다", () => {
+    const r = coupleFigures(COUPLE_STILL);
+    // 두 사람의 중심은 x 152와 168이다. 배우자의 등 뒤로 늘어진 머리 끝의 틈은 세지 않는다.
+    for (let y = 95; y < 160; y++) {
+      for (let x = 152; x <= 168; x++) {
+        expect(r.data[(y * r.width + x) * 4 + 3], `${x},${y}`).toBe(255);
+      }
+    }
+  });
+
   it("껴안은 뒤에는 그림자가 더 움직이지 않고, 촛불이 꺼지고 커튼이 닫힌다", () => {
     const held = coupleFigures(couplePose(COUPLE_TIMES.embrace[1])).hash();
     for (let ms = COUPLE_TIMES.embrace[1]; ms <= COUPLE_TIMES.end; ms += COUPLE_STEP_MS) {

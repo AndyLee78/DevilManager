@@ -146,7 +146,43 @@ export function coupleRoom(candle: boolean): Raster {
       r.set(CANDLE.x + Math.round(Math.sin(i * 0.7) * 1.5), CANDLE.y - i, P.moonShade);
     }
   }
+  drawBed(r);
   return r;
+}
+
+/** 오른쪽 벽의 기둥 침대. 머리맡은 커튼에 가린다. */
+function drawBed(r: Raster): void {
+  const P = COUPLE_PAL;
+  const x0 = 236;
+  const x1 = COUPLE_W;
+  // 침대 안쪽의 그늘과 뒤로 젖힌 휘장
+  r.rect(x0 + 3, 62, x1 - x0, 62, P.wallDark);
+  for (let x = 274; x < x1; x++) {
+    const fold = Math.sin(x * 0.9);
+    r.rect(x, 62, 1, 60, fold > 0.4 ? P.curtain : P.curtainDark);
+  }
+  // 지붕과 술
+  r.rect(x0 - 3, 54, x1 - x0 + 3, 4, P.frame);
+  for (let x = x0 - 2; x < x1; x++) {
+    const drop = 6 + Math.round(2 * Math.abs(Math.sin((x - x0) * 0.26)));
+    r.rect(x, 58, 1, drop, x % 4 === 0 ? P.curtainDark : P.curtain);
+  }
+  // 베개, 시트, 이불
+  r.rect(271, 112, 26, 9, P.moonShade);
+  r.rect(273, 110, 22, 2, P.moonShade);
+  r.rect(x0 + 3, 120, x1 - x0, 6, P.moonShade);
+  for (let x = x0 + 3; x < 268; x++) {
+    const top = 117 + Math.round(Math.sin(x * 0.35));
+    r.rect(x, top, 1, 30 - (top - 117), P.curtain);
+    r.rect(x, top, 1, 2, P.curtainLight);
+    if (x % 9 === 0) r.rect(x, top + 5, 1, 22, P.curtainDark);
+  }
+  r.rect(268, 126, x1 - 268, 21, P.curtainDark);
+  // 침대 틀과 기둥
+  r.rect(x0, 146, x1 - x0, 6, P.frame);
+  r.rect(x0, 56, 4, FOOT_Y - 58, P.frame);
+  r.rect(x0 - 1, 108, 6, 3, P.frame);
+  r.rect(x0 - 1, FOOT_Y - 5, 6, 3, P.frame);
 }
 
 type Point = readonly [number, number];
@@ -203,7 +239,7 @@ class Pen {
 
 /** 군주: 뿔, 깃을 세운 망토, 긴 외투. */
 function lord(p: Pen, e: number, sway: number): void {
-  const hx = 1 + 3 * e;
+  const hx = 1 + e;
   const hy = -77 + 2 * e;
   p.oval(hx, hy, 5.5, 7);
   p.poly([
@@ -236,7 +272,7 @@ function lord(p: Pen, e: number, sway: number): void {
     [8, -26],
     [10, 0],
     [4, 0],
-    [2, -20],
+    [2, -20 * (1 - e)],
     [0, 0],
     [-19 - sway, 0],
     [-15, -34],
@@ -244,13 +280,13 @@ function lord(p: Pen, e: number, sway: number): void {
 }
 
 function lordArm(p: Pen, e: number): void {
-  p.limb([[6, -60], lerp([9, -47], [16, -53], e), lerp([9, -35], [29, -46], e)], 2.4);
+  p.limb([[6, -60], lerp([9, -47], [16, -53], e), lerp([9, -35], [25, -47], e)], 2.4);
 }
 
 /** 배우자: 틀어 올려 늘어뜨린 긴 머리, 긴 드레스. */
 function spouse(p: Pen, e: number, sway: number): void {
   const hx = 1 + 3 * e;
-  const hy = -70 + 2 * e;
+  const hy = -70 + 3 * e;
   p.oval(hx, hy, 5, 6.5);
   p.oval(hx - 4, hy - 4, 4, 4);
   p.poly([
@@ -282,14 +318,14 @@ function spouse(p: Pen, e: number, sway: number): void {
 }
 
 function spouseArm(p: Pen, e: number): void {
-  p.limb([[3, -55], lerp([6, -44], [12, -60], e), lerp([7, -33], [25, -65], e)], 1.8);
+  p.limb([[3, -55], lerp([6, -44], [12, -60], e), lerp([7, -33], [22, -64], e)], 1.8);
 }
 
 /** 두 그림자. 겹치면 한 덩어리가 되고, 창 쪽 가장자리에만 달빛이 걸린다. */
 export function coupleFigures(pose: CouplePose): Raster {
   const P = COUPLE_PAL;
   const r = new Raster(COUPLE_W, COUPLE_H);
-  const gap = 34 - 4 * pose.near - 8 * pose.embrace;
+  const gap = 34 - 4 * pose.near - 15 * pose.embrace;
   const spread = 26 * (1 - pose.near);
   const sway = Math.round(2 * Math.sin(pose.near * Math.PI * 4));
   const left = Math.round(160 - gap / 2 - spread);
