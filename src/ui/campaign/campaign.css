@@ -975,7 +975,7 @@
   left: 50%;
   bottom: 76px;
   transform: translateX(-50%);
-  width: min(760px, calc(100vw - 32px));
+  width: min(760px, calc(calc(100 * var(--vw)) - 32px));
   margin: 0;
   box-sizing: border-box;
 }
@@ -1165,7 +1165,7 @@
 }
 
 .dev-table-wrap {
-  max-height: 60vh;
+  max-height: calc(60 * var(--vh));
   overflow: auto;
   margin-top: 8px;
 }
@@ -1345,9 +1345,9 @@
   animation: rankup-in 0.6s ease-out;
 }
 .rankup {
-  width: min(460px, 92vw);
+  width: min(460px, calc(92 * var(--vw)));
   /* 낮은 화면에서 아래 단추가 창 밖으로 나가지 않게 안에서 스크롤한다(T89). */
-  max-height: 100vh;
+  max-height: calc(100 * var(--vh));
   overflow-y: auto;
   text-align: center;
 }
@@ -1838,7 +1838,7 @@
 }
 .couple-stage {
   position: relative;
-  width: min(960px, 96vw, calc((100vh - 72px) * 16 / 9));
+  width: min(960px, calc(96 * var(--vw)), calc((calc(100 * var(--vh)) - 72px) * 16 / 9));
   border: 2px solid var(--edge-lo);
 }
 .couple-stage canvas {
@@ -1951,7 +1951,7 @@
   padding: 0;
 }
 .coa {
-  width: min(560px, 94vw);
+  width: min(560px, calc(94 * var(--vw)));
 }
 .coa-body {
   display: flex;
@@ -1985,7 +1985,7 @@
   background: radial-gradient(ellipse at 50% 40%, rgb(40 18 26 / 92%), rgb(6 5 9 / 98%));
 }
 .prologue {
-  width: min(520px, 92vw);
+  width: min(520px, calc(92 * var(--vw)));
   text-align: center;
 }
 .prologue-line {
@@ -2097,7 +2097,7 @@
 .keep-stage {
   position: relative;
   /* 16:9를 지키며 화면 높이에 맞춘다(위 띠·목표·탭 줄·아래 줄 몫 190px). */
-  width: min(100%, 1244px, calc((100vh - 190px) * 16 / 9));
+  width: min(100%, 1244px, calc((calc(100 * var(--vh)) - 190px) * 16 / 9));
   aspect-ratio: 16 / 9;
   margin: 0 auto;
   border: 3px solid var(--edge-hi);
@@ -2198,7 +2198,7 @@
   }
 
   .keep-stage {
-    width: min(100%, calc((100vh - 84px) * 16 / 9));
+    width: min(100%, calc((calc(100 * var(--vh)) - 84px) * 16 / 9));
   }
 
   .campaign .keep-sub {
@@ -2241,7 +2241,7 @@
 /* 가신의 안내가 떠 있는 동안에는 그만큼 그림을 줄인다. 낮은 화면은 그림이 너무 작아져 그대로 두고 민다. */
 @media (min-height: 521px) {
   .campaign:has(.advisor) .keep-stage {
-    width: min(100%, 1244px, calc((100vh - 270px) * 16 / 9));
+    width: min(100%, 1244px, calc((calc(100 * var(--vh)) - 270px) * 16 / 9));
   }
 }
 
@@ -2355,7 +2355,7 @@
   gap: 6px;
 }
 .portrait-zoom img {
-  height: min(640px, calc(100vh - 120px));
+  height: min(640px, calc(calc(100 * var(--vh)) - 120px));
   aspect-ratio: 3 / 4;
   object-fit: cover;
   object-position: top;

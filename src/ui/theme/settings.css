@@ -1,5 +1,5 @@
 .settings-dialog {
-  width: min(400px, 94vw);
+  width: min(400px, calc(94 * var(--vw)));
   padding: 0;
   border: 0;
   background: none;

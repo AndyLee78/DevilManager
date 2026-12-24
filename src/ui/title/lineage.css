@@ -1,5 +1,5 @@
 .win.lineage {
-  width: min(880px, 96vw);
+  width: min(880px, calc(96 * var(--vw)));
   /* 창보다 길면 안에서 스크롤한다. 바깥은 가운데 정렬이라 넘치면 위쪽에 닿을 수 없다(T89). */
   max-height: 100%;
   overflow-y: auto;

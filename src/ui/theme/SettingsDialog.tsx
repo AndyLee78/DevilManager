@@ -31,6 +31,8 @@ export function SettingsDialog({
   const setReduceFlash = useSettings((s) => s.setReduceFlash);
   const pauseOnAdvice = useSettings((s) => s.pauseOnAdvice);
   const setPauseOnAdvice = useSettings((s) => s.setPauseOnAdvice);
+  const fitScreen = useSettings((s) => s.fitScreen);
+  const setFitScreen = useSettings((s) => s.setFitScreen);
   const volumes = useSettings((s) => s.volumes);
   const setVolume = useSettings((s) => s.setVolume);
   useEffect(() => {
@@ -54,6 +56,16 @@ export function SettingsDialog({
           <span>{t("ui.language.label")}</span>
           <LanguagePicker className="settings-lang" />
         </div>
+        <label className="settings-row">
+          <span>{t("ui.settings.fitScreen")}</span>
+          <input
+            type="checkbox"
+            checked={fitScreen}
+            onChange={(e) => {
+              setFitScreen(e.target.checked);
+            }}
+          />
+        </label>
         <label className="settings-row">
           <span>{t("ui.settings.shake")}</span>
           <input

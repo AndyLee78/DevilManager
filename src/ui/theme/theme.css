@@ -3,6 +3,11 @@
 
 :root {
   color-scheme: dark;
+  /* 큰 화면에서 전체를 키우는 배율(T104). uiScale.ts가 바꾼다. body에 zoom으로 걸리므로
+     화면 크기는 vw·vh 대신 배율로 나눈 --vw·--vh로 잰다. */
+  --ui: 1;
+  --vw: calc(1vw / var(--ui));
+  --vh: calc(1vh / var(--ui));
   scrollbar-color: var(--edge-lo) var(--ink);
   --ink: #08070c;
   --night: #120f1c;
@@ -31,6 +36,7 @@
 }
 
 body {
+  zoom: var(--ui);
   background: var(--ink);
   color: var(--text);
   font: var(--font-body);
