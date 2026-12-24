@@ -8,6 +8,8 @@ import { setPrologueFormation } from "@game/prologue";
 import { TACTIC_IDS } from "@game/formation";
 import { newGame } from "@game/newGame";
 import { FitPreview } from "@ui/campaign/FormationKeep";
+import { RecommendNote } from "@ui/campaign/RecommendNote";
+import type { Recommendation } from "@game/recommendFormation";
 import { useCampaignStore } from "@ui/campaign/campaignStore";
 import { DeployScreen } from "@ui/campaign/DeployScreen";
 import {
@@ -16,6 +18,7 @@ import {
   fitFormation,
   keepFormation,
   place,
+  recommendText,
   sameShape,
   TACTIC_ORDER,
   type Cells,
@@ -261,5 +264,50 @@ describe("편성 보관", () => {
     expect(useCampaignStore.getState().keptFormation).toBe(kept);
     store.start(2, "ember");
     expect(useCampaignStore.getState().keptFormation).toBeNull();
+  });
+});
+
+describe("추천 배치 단추와 이유 줄", () => {
+  const duel = (cell: "F2" | "F3" | "M4", mark: "good" | "bad" | "unknown") => ({
+    cell,
+    mark,
+    ourUnitId: "u",
+    enemyTroop: "shield" as const,
+    enemyHasGeneral: false,
+  });
+  const rec: Recommendation = {
+    formation: { cells: {}, reserves: [] },
+    basis: "cells",
+    before: [duel("F2", "bad"), duel("F3", "bad")],
+    after: [duel("F2", "good"), duel("F3", "bad")],
+    moved: 3,
+  };
+
+  it("단추는 늘 아래 띠에 있고, 누르기 전에는 이유 줄이 없다", () => {
+    const html = renderToStaticMarkup(createElement(DeployScreen, { game: newGame(1, content) }));
+    expect(html).toContain(t("ui.deploy.recommend"));
+    expect(html).not.toContain("recommend-note");
+  });
+
+  it("아는 것에 따라 바꾼 이유를 적는다", () => {
+    expect(recommendText(rec)).toContain(
+      t("ui.deploy.recommend.duels", { g0: 0, g1: 1, b0: 2, b1: 1 }),
+    );
+    expect(recommendText({ ...rec, after: [duel("F2", "unknown")] })).toBe(
+      t("ui.deploy.recommend.force", { n: 3 }),
+    );
+    expect(recommendText({ ...rec, basis: "tactic", tactic: "wings" })).toContain(
+      t("tactic.wings"),
+    );
+    expect(recommendText({ ...rec, basis: "none" })).toBe(t("ui.deploy.recommend.fit", { n: 3 }));
+  });
+
+  it("바뀐 것이 없으면 되돌리기 단추도 없다", () => {
+    const show = (r: Recommendation) =>
+      renderToStaticMarkup(createElement(RecommendNote, { rec: r, onUndo: () => undefined }));
+    expect(show(rec)).toContain(t("ui.deploy.keep.undo"));
+    const same = show({ ...rec, moved: 0 });
+    expect(same).toContain(t("ui.deploy.recommend.same"));
+    expect(same).not.toContain("<button");
   });
 });

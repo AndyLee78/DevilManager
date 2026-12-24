@@ -4,6 +4,7 @@ import type { CellId, Side } from "@engine/battle/types";
 import { deployView, type DeployView } from "@game/deployView";
 import { duelForecast } from "@game/duelForecast";
 import { assignFormation, TACTIC_IDS } from "@game/formation";
+import { recommendFormation, type Recommendation } from "@game/recommendFormation";
 import { tacticAdvice, type TacticAdvice } from "@game/tacticAdvice";
 import type { GameState, TacticId } from "@game/types";
 import { FormationCanvas, type CanvasUnit } from "@render/formation/FormationCanvas";
@@ -27,6 +28,7 @@ import {
 import { placeName } from "./format";
 import { DuelStrip } from "./DuelStrip";
 import { FormationKeep } from "./FormationKeep";
+import { RecommendNote } from "./RecommendNote";
 import { PlanStep, TacticAdviceLines, TacticPanel, type TacticOption } from "./TacticPanel";
 
 /**
@@ -122,7 +124,15 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
   const change = (next: Draft) => {
     setHistory((h) => [...h, { cells: next.cells, reserves: next.reserves }]);
     setSelected(null);
+    setNote(null);
   };
+  const undo = () => {
+    setHistory((h) => (h.length > 1 ? h.slice(0, -1) : h));
+    setSelected(null);
+    setNote(null);
+  };
+  /** 방금 누른 추천 배치가 한 일(T95). 편성을 고치면 사라진다. */
+  const [note, setNote] = useState<Recommendation | null>(null);
   const kept = useCampaignStore((s) => s.keptFormation);
   const keep = useCampaignStore((s) => s.keepFormation);
   const [selected, setSelected] = useState<string | null>(null);
@@ -160,6 +170,8 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
   const duelCells = useMemo(() => new Map(duels.map((d) => [d.cell, d.mark])), [duels]);
   const seesCells = view.enemy.kind === "silhouette";
   const pointed = look ?? (selected === null ? undefined : cellOf(cells, selected));
+  /** 이유 줄은 결투 줄 자리에 선다. 칸을 가리키면 그 칸의 결투가 먼저다. */
+  const noted = note !== null && tab === null && pointed === undefined;
   /** 부대를 옮긴다. 겹침 칸이 늘면 겹침 소리가 놓는 소리를 대신한다(T86). */
   const move = (id: string, cell: CellId) => {
     const next = place(cells, reserves, id, cell);
@@ -213,6 +225,15 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
     const units = game.player.units.filter((u) => byId.has(u.id));
     if (units.length < view.fieldSize) return;
     change(assignFormation(units, tactic, content, { allowShort: true }));
+  };
+
+  const recommend = () => {
+    const r = recommendFormation(game, view, cells, content);
+    if (r === undefined) return;
+    if (r.moved > 0) change(r.formation);
+    setNote(r);
+    setLook(undefined);
+    setTab(null);
   };
 
   const where = (id: string): string => {
@@ -298,7 +319,14 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
             setLook(cell);
           }}
         />
-        {seesCells && (
+        {noted && (
+          <RecommendNote
+            rec={note}
+            stale={view.enemy.kind === "silhouette" && view.enemy.stale}
+            onUndo={undo}
+          />
+        )}
+        {seesCells && !noted && (
           <DuelStrip
             duels={duels}
             cell={pointed}
@@ -370,10 +398,7 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
                   canUndo={history.length > 1}
                   onKeep={keep}
                   onLoad={change}
-                  onUndo={() => {
-                    setHistory((h) => (h.length > 1 ? h.slice(0, -1) : h));
-                    setSelected(null);
-                  }}
+                  onUndo={undo}
                   onReset={() => {
                     change(history[0]!);
                   }}
@@ -412,6 +437,14 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
           )}
         </div>
         <div className="deploy-bar-tabs" role="group">
+          <button
+            type="button"
+            className="deploy-recommend"
+            disabled={view.pool.length < view.fieldSize}
+            onClick={recommend}
+          >
+            {t("ui.deploy.recommend")}
+          </button>
           {DEPLOY_TABS.map((id) => (
             <button
               key={id}

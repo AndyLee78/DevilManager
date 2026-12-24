@@ -109,64 +109,71 @@ function armies(report: IntelReport | undefined, content: Content): ArmyInput[] 
   return [];
 }
 
+/** 우리 부대를 칸에 세운 모습. 결투 예상과 추천 배치(T95)가 함께 쓴다. */
+export function fieldUnits(
+  state: GameState,
+  cells: Partial<Record<CellId, string>>,
+  content: Content,
+): BattleUnit[] {
+  const { units, generals } = state.player;
+  const army = armyFrom(units, generals, { cells, reserves: [] }, undefined, [], content);
+  return buildArmy(army, "a", content);
+}
+
+/**
+ * 적 쪽을 한 번만 셈해 두고, 우리 편성을 바꿔 가며 여러 번 견주는 결투 예상.
+ * 넘기는 부대는 fieldUnits로 세운 것이다.
+ */
+export function duelForecaster(
+  state: GameState,
+  view: Pick<DeployView, "targetKind" | "targetId" | "enemy">,
+  content: Content,
+): (ours: readonly BattleUnit[]) => DuelForecast[] {
+  const enemy = view.enemy;
+  if (enemy.kind !== "silhouette") return () => [];
+  // 선발대와 탈환전의 군대는 리포트의 왕국 본군이 아니다.
+  const known = view.targetKind === "kingdom" || view.targetKind === "rebellion";
+  const guesses = armies(known ? state.intel[view.targetId] : undefined, content).map(
+    (army) => new Map(buildArmy(army, "b", content).map((u) => [u.cell, u])),
+  );
+  return (ours) =>
+    ours.flatMap((our): DuelForecast[] => {
+      const cell = our.cell;
+      const foe = enemy.cells[cell];
+      if (foe === undefined) return [];
+      const results = guesses.flatMap((g) => {
+        const e = g.get(cell);
+        return e === undefined ? [] : [expectedDuel(our, e, content.balance).result];
+      });
+      const mark: DuelMark =
+        results.length === 0
+          ? "unknown"
+          : results.every((r) => r === "aWin")
+            ? "good"
+            : results.every((r) => r === "bWin")
+              ? "bad"
+              : // 양 끝이 정반대면 적 장군을 몰라 가늠할 수 없는 것이다.
+                foe.hasGeneral && results.includes("aWin") && results.includes("bWin")
+                ? "unknown"
+                : "even";
+      return [
+        {
+          cell,
+          mark,
+          ourUnitId: our.id,
+          enemyTroop: foe.troop,
+          enemyHasGeneral: foe.hasGeneral,
+        },
+      ];
+    });
+}
+
 export function duelForecast(
   state: GameState,
   view: Pick<DeployView, "targetKind" | "targetId" | "enemy">,
   cells: Partial<Record<CellId, string>>,
   content: Content,
 ): DuelForecast[] {
-  const enemy = view.enemy;
-  if (enemy.kind !== "silhouette") return [];
-  const shared = (Object.keys(cells) as CellId[]).filter((c) => enemy.cells[c] !== undefined);
-  if (shared.length === 0) return [];
-
-  // 선발대와 탈환전의 군대는 리포트의 왕국 본군이 아니다.
-  const known = view.targetKind === "kingdom" || view.targetKind === "rebellion";
-  const guesses = armies(known ? state.intel[view.targetId] : undefined, content).map(
-    (army) => new Map(buildArmy(army, "b", content).map((u) => [u.cell, u])),
-  );
-  const ours = new Map<CellId, BattleUnit>(
-    buildArmy(
-      armyFrom(
-        state.player.units,
-        state.player.generals,
-        { cells, reserves: [] },
-        undefined,
-        [],
-        content,
-      ),
-      "a",
-      content,
-    ).map((u) => [u.cell, u]),
-  );
-
-  return shared.flatMap((cell): DuelForecast[] => {
-    const our = ours.get(cell);
-    const foe = enemy.cells[cell]!;
-    if (our === undefined) return [];
-    const results = guesses.flatMap((g) => {
-      const e = g.get(cell);
-      return e === undefined ? [] : [expectedDuel(our, e, content.balance).result];
-    });
-    const mark: DuelMark =
-      results.length === 0
-        ? "unknown"
-        : results.every((r) => r === "aWin")
-          ? "good"
-          : results.every((r) => r === "bWin")
-            ? "bad"
-            : // 양 끝이 정반대면 적 장군을 몰라 가늠할 수 없는 것이다.
-              foe.hasGeneral && results.includes("aWin") && results.includes("bWin")
-              ? "unknown"
-              : "even";
-    return [
-      {
-        cell,
-        mark,
-        ourUnitId: our.id,
-        enemyTroop: foe.troop,
-        enemyHasGeneral: foe.hasGeneral,
-      },
-    ];
-  });
+  if (view.enemy.kind !== "silhouette") return [];
+  return duelForecaster(state, view, content)(fieldUnits(state, cells, content));
 }

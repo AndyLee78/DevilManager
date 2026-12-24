@@ -126,7 +126,16 @@ export function assignFormation(
     throw new Error(`need ${all.length} units, got ${units.length}`);
   }
   // 공성(3단계 T31): 부대가 11개가 안 되면 전술 순서의 뒤쪽 칸을 비운다(기획서 13.4.1).
-  const cells = fillOrder(all.slice(0, units.length));
+  return assignCells(units, all.slice(0, units.length), content);
+}
+
+/** assignFormation의 배정을 정해진 칸에 한다. 부대는 칸보다 적지 않아야 한다. 추천 배치(T95)도 여기서 출발한다. */
+export function assignCells(
+  units: readonly UnitState[],
+  slots: readonly CellId[],
+  content: Content,
+): FormationState {
+  const cells = fillOrder(slots);
   const free = new Set<CellId>(cells);
   const left = [...units];
   const placed: Partial<Record<CellId, string>> = {};
