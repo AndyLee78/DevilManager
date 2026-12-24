@@ -258,9 +258,8 @@ export function FormationCanvas(props: FormationCanvasProps) {
       ] as const) {
         overlays.rect(x, y, w, h).fill(DUEL_MARK);
       }
-      // 칸이 안개에 덮였으면 가운데 크게, 부대가 보이면 결투 표시를 피해 오른쪽 위에 작게 그린다.
-      if (p.fogSide === "b") drawCrown(overlays, b.x + b.w / 2, b.y + b.h / 2 + 6, 2);
-      else drawCrown(overlays, b.x + b.w - 8, b.y + 9);
+      // 전투 화면처럼 부대의 뒤쪽 옆에 둔다. 가운데 위는 결투 표시 자리다.
+      drawCrown(overlays, b.x + b.w - 11, b.y + b.h / 2 + 7, 2);
     }
     for (const [cell, glyph] of p.duelCells) {
       const dots = glyphDots(glyph);

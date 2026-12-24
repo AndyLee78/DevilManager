@@ -201,19 +201,16 @@ function rebellionView(state: GameState, kingdomId: string, content: Content): D
 }
 
 /**
- * 탈환전 배치(T49): 가진 부대 전부가 후보다. 수비대는 성채 앞에서 보는 정찰 등급 2(부대 목록)로 보이고,
- * 한 번 지면 그 전투에서 본 칸 배치(등급 3 실루엣)로 보인다(캠페인 도입 3절 「지면 적 배치를 보여 주고」).
+ * 탈환전 배치(T49): 가진 부대 전부가 후보다. 수비대는 첫 도전부터 칸 배치(등급 3 실루엣)로 보인다(T102).
+ * 배치를 배우는 전투라, 우두머리 칸을 알려 주면서 나머지를 가리지 않는다.
  */
 function prologueView(state: GameState, content: Content): DeployView {
   const army = content.campaign.prologue.army.units;
-  const seen = (state.prologue?.attempts ?? 0) > 0;
   return homeBattleView(state, content, {
     targetKind: "prologue",
     targetId: KEEP_ID,
     fieldSize: prologueFieldSize(state),
-    enemy: seen
-      ? { ...fixedSilhouette(army), ...bandMean(fixedList(army)) }
-      : { kind: "fog", level: LIST_LEVEL, list: fixedList(army), ...bandMean(fixedList(army)) },
+    enemy: { ...fixedSilhouette(army), ...bandMean(fixedList(army)) },
   });
 }
 

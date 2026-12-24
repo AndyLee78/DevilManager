@@ -51,7 +51,8 @@ export const FLAG_SIDE = {
   b: "#3a5a8a",
 } as const;
 
-export const SILHOUETTE = "#1a1520";
+/** 어두운 땅 위에서도 자리가 보이는 밝기. */
+export const SILHOUETTE = "#5a5178";
 export const GROUND_SKY = "#140f22";
 export const GROUND_BASE = "#08070c";
 export const DUEL_MARK = "#e8b84a";
