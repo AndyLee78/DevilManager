@@ -307,6 +307,28 @@ export const TITLE_PAL = {
   blood: "#c2383a",
 } as const;
 
+/** 부부의 시간 장면(T103). 그림자는 벽보다 어둡고, 창과 바닥의 달빛만 밝다. */
+export const COUPLE_PAL = {
+  wall: "#241c38",
+  wallDark: "#1a142a",
+  floor: "#171124",
+  beam: "#4a4a78",
+  sky: "#1e2348",
+  skyLight: "#4c5a94",
+  star: "#cfd4ee",
+  moon: "#f0ead0",
+  moonShade: "#b8b090",
+  frame: "#0f0b1a",
+  figure: "#07050c",
+  rim: "#8f9cd0",
+  fold: "#343c66",
+  glow: "#4a2c34",
+  flame: "#e8b84a",
+  curtain: "#4a1a2c",
+  curtainDark: "#2e101e",
+  curtainLight: "#66283c",
+} as const;
+
 /**
  * 일반 전투의 조명(T96). 도트 그림의 색은 그대로 두고 그 위에 얹는 빛이다.
  * sky는 위에서 비추는 빛, sideA·sideB는 두 군대의 등 뒤에서 오는 빛, wash는 땅에 곱하는 색(위에서 아래로),
