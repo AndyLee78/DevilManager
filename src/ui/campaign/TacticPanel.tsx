@@ -1,3 +1,4 @@
+import { HelpTitle } from "@ui/theme/Help";
 import { t } from "@content/text";
 import type { CellId } from "@engine/battle/types";
 import type { DuelForecast } from "@game/duelForecast";
@@ -258,11 +259,19 @@ export function PlanStep({
 export function TacticPanel({ advice, options, onApply }: PanelProps) {
   return (
     <div className="tactic-panel">
+      <HelpTitle
+        className="win-sub-title"
+        help={
+          <>
+            <div>{t("ui.deploy.tacticCycle")}</div>
+            <div>{t("ui.deploy.tacticOblique")}</div>
+          </>
+        }
+      >
+        {t("ui.deploy.tactic")}
+      </HelpTitle>
       <TacticCycle advice={advice} />
       <TacticAdviceLines advice={advice} />
-      <div className="tiny dim">{t("ui.deploy.tacticCycle")}</div>
-      <div className="tiny dim">{t("ui.deploy.tacticOblique")}</div>
-      <div className="tiny dim">{t("ui.deploy.tactic")}</div>
       <TacticChoices options={options} good={advice.good} onApply={onApply} />
     </div>
   );

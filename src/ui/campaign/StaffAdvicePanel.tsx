@@ -14,6 +14,7 @@ export function StaffAdvicePanel({ game }: { game: GameState }) {
     <Win
       title={t("ui.staff.advice")}
       sub={t("ui.hq.newsCount", { n: count })}
+      help={t("ui.staff.advice.note")}
       className="staff-advice"
     >
       {successors.map(({ unit, leaving, successor }) => (
@@ -40,7 +41,6 @@ export function StaffAdvicePanel({ game }: { game: GameState }) {
           )}
         </div>
       )}
-      <div className="tiny dim">{t("ui.staff.advice.note")}</div>
       <button
         type="button"
         onClick={() => {

@@ -11,6 +11,7 @@ import {
   vassalTaxRate,
 } from "@game/vassal";
 import { canHarshTax } from "@game/levels";
+import { HelpTitle } from "@ui/theme/Help";
 import { Win } from "@ui/theme/Win";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 import { HostageOffer } from "./FamilyPanels";
@@ -121,7 +122,16 @@ function VassalDetail({ tr, game }: { tr: TerritoryState; game: GameState }) {
           <span style={{ width: `${o.now}%` }} />
         </div>
       </div>
-      <h3 className="win-sub-title">{t("ui.terr.factors")}</h3>
+      <HelpTitle
+        className="win-sub-title"
+        help={t("ui.terr.chanceNote", {
+          th: u.rebelThreshold,
+          off: u.rebelOffset,
+          spread: u.spreadToNeighbors,
+        })}
+      >
+        {t("ui.terr.factors")}
+      </HelpTitle>
       <table className="table small unrest-table">
         <tbody>
           {o.factors.map((f) => (
@@ -142,13 +152,6 @@ function VassalDetail({ tr, game }: { tr: TerritoryState; game: GameState }) {
       </table>
       <TaxPicker kingdomId={tr.kingdomId} game={game} />
       <HostageOffer game={game} kingdomId={tr.kingdomId} />
-      <div className="tiny dim">
-        {t("ui.terr.chanceNote", {
-          th: u.rebelThreshold,
-          off: u.rebelOffset,
-          spread: u.spreadToNeighbors,
-        })}
-      </div>
       <div className="tiny dim">
         {t("ui.terr.gauge", {
           a: garrisonGauge(game, tr.kingdomId, content),

@@ -189,7 +189,9 @@ describe("작전 고르기와 전술 탭", () => {
 
   it("사선은 그림 밖이고, 적이 사선을 쓰면 반대쪽 사선을 권한다(Q-037 답 C)", () => {
     const html = panel(advice(50, { tactic: "obliqueLeft", seen: false }));
-    expect(html).toContain(t("ui.deploy.tacticOblique"));
+    // 전술의 긴 설명은 「?」로 접는다(T98).
+    expect(html).toContain("help-btn");
+    expect(html).not.toContain(t("ui.deploy.tacticOblique"));
     expect(html).not.toContain("tactic-node enemy");
     expect(html).not.toContain("tactic-cycle-arrow hot");
     expect(html).toContain(t("ui.deploy.usualCounter", { counter: t("tactic.obliqueRight") }));

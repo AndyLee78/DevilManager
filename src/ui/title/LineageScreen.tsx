@@ -127,7 +127,7 @@ export function LineageScreen({
   const faces = lordPortraits(sel, content);
   const face = picked[sel] ?? faces[0]!;
   return (
-    <Win className="lineage" title={t("ui.lineage.title")}>
+    <Win important className="lineage" title={t("ui.lineage.title")}>
       <div className="small dim">{t("ui.lineage.lead")}</div>
       <div className="lineage-cards" role="radiogroup" aria-label={t("ui.lineage.title")}>
         {content.campaign.lineages.map((def) => (

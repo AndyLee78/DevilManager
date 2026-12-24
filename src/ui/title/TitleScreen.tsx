@@ -118,7 +118,10 @@ export function TitleScreen({
           <h1 className="title-logo" style={{ fontSize: pixelSize(LOGO_PX, 28 * scale) }}>
             {t("app.title")}
           </h1>
-          <nav className="title-menu win" style={{ fontSize: pixelSize(MENU_PX, 8 * scale) }}>
+          <nav
+            className="title-menu win win-key"
+            style={{ fontSize: pixelSize(MENU_PX, 8 * scale) }}
+          >
             <div className="menu">
               {entries.map((e, i) => (
                 <MenuItem

@@ -395,6 +395,7 @@ export function ExpeditionScreen({ game }: { game: GameState }) {
                 n: content.campaign.economy.expeditionPerUnitWeek * exp.units.length,
               })
         }
+        important
         className="exp-main"
       >
         <h3 className="win-sub-title">{t("ui.exp.progress")}</h3>

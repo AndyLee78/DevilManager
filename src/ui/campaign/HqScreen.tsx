@@ -213,6 +213,7 @@ function Decisions({ game }: { game: GameState }) {
     <Win
       title={t("ui.hq.decisions")}
       sub={t("ui.hq.decisionsSub", { n: campaignContent().campaign.season.decisions })}
+      important
       className="hq-decisions"
     >
       <div className="menu">

@@ -335,7 +335,7 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
           />
         )}
         {tab !== null && (
-          <Win as="aside" title={t(`ui.deploy.tab.${tab}`)} className="deploy-drawer">
+          <Win as="aside" important title={t(`ui.deploy.tab.${tab}`)} className="deploy-drawer">
             <button
               type="button"
               className="deploy-drawer-close"

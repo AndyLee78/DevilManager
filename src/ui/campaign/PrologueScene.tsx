@@ -44,7 +44,7 @@ export function PrologueScene({ game }: { game: GameState }) {
   const finalLabel = scene === "intro" ? "ui.prologue.toBattle" : "ui.prologue.toFamily";
   return (
     <div className="prologue-veil" role="dialog" aria-modal="true" aria-labelledby="prologue-line">
-      <Win className="prologue">
+      <Win important className="prologue">
         <p id="prologue-line" key={`${scene}-${at}`} className="prologue-line">
           {list[at]}
         </p>

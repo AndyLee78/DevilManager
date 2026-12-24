@@ -1,27 +1,37 @@
 import type { ReactNode } from "react";
+import { HelpTitle } from "./Help";
 
-/** mockup.html의 창: 이중 테두리, 홍색 ◆ 제목. */
+/**
+ * 창: 얇은 테, 홍색 ◆ 제목. 화면 위에 뜨는 창과 지금 결정을 내리는 창만 important로 금테를 두른다.
+ * help를 주면 제목 옆에 「?」가 붙는다.
+ */
 export function Win({
   title,
   sub,
+  help,
+  important = false,
   className,
   children,
   as = "section",
 }: {
   title?: ReactNode;
   sub?: ReactNode;
+  help?: ReactNode;
+  important?: boolean;
   className?: string;
   children?: ReactNode;
   as?: "section" | "aside" | "div";
 }) {
   const Tag = as;
   return (
-    <Tag className={className === undefined ? "win" : `win ${className}`}>
+    <Tag
+      className={`win${important ? " win-key" : ""}${className === undefined ? "" : ` ${className}`}`}
+    >
       {title !== undefined && (
-        <h3 className="win-title">
+        <HelpTitle className="win-title" help={help}>
           {title}
           {sub !== undefined && <span className="win-sub">{sub}</span>}
-        </h3>
+        </HelpTitle>
       )}
       {children}
     </Tag>

@@ -50,6 +50,7 @@ export function CourtshipPanel({ game, kingdomId }: { game: GameState; kingdomId
     <Win
       title={t("ui.court.title")}
       sub={t("ui.court.terms", { n: terms.need, gift: terms.gift })}
+      help={t("ui.court.note")}
       className="court-panel"
     >
       {ongoing !== null && (
@@ -82,7 +83,6 @@ export function CourtshipPanel({ game, kingdomId }: { game: GameState; kingdomId
           })}
         </ul>
       )}
-      <div className="tiny dim">{t("ui.court.note")}</div>
     </Win>
   );
 }
@@ -191,7 +191,7 @@ export function ComingOfAgeCeremony() {
   const mother = game.family.find((m) => m.id === c.motherId)?.profile.name;
   return (
     <div className="rankup-veil" role="dialog" aria-modal="true" aria-labelledby="coa-title">
-      <Win className="rankup coa" title={<span id="coa-title">{t("ui.coa.title")}</span>}>
+      <Win important className="rankup coa" title={<span id="coa-title">{t("ui.coa.title")}</span>}>
         <div className="coa-body">
           <Portrait id={g.portraitId} size="md" />
           <div>
