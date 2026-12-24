@@ -14,8 +14,12 @@ import { squadCount, squadStep } from "@render/sprites";
 import { FRAME_COUNTS, FRAME_SIZE, frameCanvas, type Anim } from "@render/art/frames";
 import { drawFlag, flagRects, type Coat } from "@render/art/flag";
 import { drawDigits, digitsWidth } from "@render/art/digits";
-import { setBackdropTexture, type BackdropId } from "@render/art/backdrop";
+import type { BackdropId } from "@render/art/backdrop";
 import { destroyOwnedTextures, textureFromCanvas } from "@render/textureFromCanvas";
+import { litCanvas, rimLight, shadowCanvas } from "./light/bake";
+import { emberGlows, lampGlows, strikeGlows } from "./light/glows";
+import { LightRig, STAGE_RESOLUTION, canvasScaling } from "./light/LightRig";
+import { prefersCalm } from "@render/calm";
 import { amountLabel, projectileAt, showsMoraleBar, trailSteps } from "./effects";
 import { type BattleTimeline, type TimelineCue, type UnitSnapshot } from "./timeline";
 
@@ -26,6 +30,8 @@ export interface BattleCanvasProps {
   enemyCoat?: Coat;
   /** 장군 부대 이탈·레인 붕괴 때 화면을 짧게 흔든다(설정에서 끌 수 있다). */
   screenShake: boolean;
+  /** 번쩍임과 일렁임을 줄인다(설정, 또는 기기의 「동작 줄이기」). */
+  reduceFlash: boolean;
   timeline: BattleTimeline | null;
   timeMs: number;
   playing: boolean;
@@ -45,11 +51,14 @@ function frameTexture(
   anim: Anim,
   index: number,
   coat: Coat | undefined,
+  place: BackdropId,
 ): Texture {
-  const key = `frame:${troop}:${side}:${anim}:${index}:${coat?.join() ?? ""}`;
+  const key = `frame:${place}:${troop}:${side}:${anim}:${index}:${coat?.join() ?? ""}`;
   let tex = textures.get(key);
   if (tex === undefined) {
-    tex = textureFromCanvas(frameCanvas(troop, side, anim, index, coat));
+    // 맞는 프레임은 부딪힌 쪽이 불빛을 받은 그림이다.
+    const light = rimLight(place, side, anim === "hit");
+    tex = textureFromCanvas(litCanvas(frameCanvas(troop, side, anim, index, coat), light));
     textures.set(key, tex);
   }
   return tex;
@@ -61,7 +70,8 @@ function buildToken(
   textures: Map<string, Texture>,
   general: boolean,
   coat: Coat | undefined,
-): { root: Container; soldiers: Sprite[] } {
+  place: BackdropId,
+): { root: Container; soldiers: Sprite[]; shadow: Sprite } {
   const root = new Container();
   const n = squadCount(troop);
   const step = squadStep(troop);
@@ -69,7 +79,7 @@ function buildToken(
   const soldiers: Sprite[] = [];
   for (const i of [1, 0, 2]) {
     if (i >= n) continue;
-    const sprite = new Sprite(frameTexture(textures, troop, side, "idle", 0, coat));
+    const sprite = new Sprite(frameTexture(textures, troop, side, "idle", 0, coat, place));
     sprite.x = Math.round(base + i * step - FRAME_SIZE / 2);
     sprite.y = -(i === 1 ? 3 : 0) + (i === 2 ? 1 : 0) - FRAME_SIZE;
     root.addChild(sprite);
@@ -78,12 +88,25 @@ function buildToken(
   const flag = new Graphics();
   drawFlag(flag, flagRects(side, troop, { general, ...(coat === undefined ? {} : { coat }) }));
   root.addChild(flag);
-  return { root, soldiers: soldiers.filter((s) => s !== undefined) };
+  const key = `shadow:${n}`;
+  let tex = textures.get(key);
+  if (tex === undefined) {
+    const offsets = Array.from({ length: n }, (_, i) => base + i * step);
+    // 말은 사람보다 넓다.
+    tex = textureFromCanvas(shadowCanvas(offsets, troop === "cavalry" ? 11 : 8));
+    tex.source.scaleMode = "linear";
+    textures.set(key, tex);
+  }
+  const shadow = new Sprite(tex);
+  shadow.anchor.set(0.5);
+  shadow.scale.set(0.5);
+  return { root, soldiers: soldiers.filter((s) => s !== undefined), shadow };
 }
 
 interface Tok {
   root: Container;
   soldiers: Sprite[];
+  shadow: Sprite;
   troop: TroopId;
   coat: Coat | undefined;
   /** 이번 프레임에 정해진 동작. 없으면 대기. */
@@ -97,10 +120,14 @@ interface Tok {
 }
 
 interface PaintLayers {
-  ground: Sprite;
+  light: LightRig;
   highlights: Graphics;
+  shadows: Container;
   tokens: Container;
   fx: Graphics;
+  /** 막대와 숫자. 빛과 안개에 묻히지 않게 맨 위에 둔다. */
+  bars: Container;
+  digits: Graphics;
 }
 
 interface PaintContext {
@@ -153,6 +180,7 @@ export function BattleCanvas(props: BattleCanvasProps) {
       if (app?.canvas) {
         app.canvas.style.width = `${LOGICAL_W * scale}px`;
         app.canvas.style.height = `${LOGICAL_H * scale}px`;
+        app.canvas.style.imageRendering = canvasScaling(scale, window.devicePixelRatio);
       }
     };
     const ro = new ResizeObserver((entries) => {
@@ -178,7 +206,7 @@ export function BattleCanvas(props: BattleCanvasProps) {
         height: LOGICAL_H,
         backgroundAlpha: 0,
         antialias: false,
-        resolution: 1,
+        resolution: STAGE_RESOLUTION,
         autoDensity: false,
       });
       if (destroyed) {
@@ -188,16 +216,33 @@ export function BattleCanvas(props: BattleCanvasProps) {
       const scale = scaleRef.current;
       app.canvas.style.width = `${LOGICAL_W * scale}px`;
       app.canvas.style.height = `${LOGICAL_H * scale}px`;
-      app.canvas.style.imageRendering = "pixelated";
+      app.canvas.style.imageRendering = canvasScaling(scale, window.devicePixelRatio);
       host.appendChild(app.canvas);
 
-      const ground = new Sprite();
-      setBackdropTexture(ground, ctx.textures, propsRef.current.backdrop);
-      const highlights = new Graphics();
-      const tokens = new Container();
-      const fx = new Graphics();
-      app.stage.addChild(ground, highlights, tokens, fx);
-      ctx.layers = { ground, highlights, tokens, fx };
+      const light = new LightRig(ctx.textures);
+      light.setPlace(propsRef.current.backdrop);
+      const layers: PaintLayers = {
+        light,
+        highlights: new Graphics(),
+        shadows: new Container(),
+        tokens: new Container(),
+        fx: new Graphics(),
+        bars: new Container(),
+        digits: new Graphics(),
+      };
+      app.stage.addChild(
+        light.backdrop,
+        light.ground,
+        layers.highlights,
+        layers.shadows,
+        layers.tokens,
+        light.air,
+        layers.fx,
+        light.front,
+        layers.bars,
+        layers.digits,
+      );
+      ctx.layers = layers;
       appRef.current = app;
       app.stage.eventMode = "static";
       app.stage.hitArea = app.screen;
@@ -231,9 +276,6 @@ export function BattleCanvas(props: BattleCanvasProps) {
       destroyed = true;
       cancelAnimationFrame(raf);
       ctx.layers = null;
-      for (const t of ctx.toks.values()) {
-        t.root.destroy({ children: true });
-      }
       ctx.toks.clear();
       if (appRef.current) {
         appRef.current.destroy(true);
@@ -246,17 +288,15 @@ export function BattleCanvas(props: BattleCanvasProps) {
   }, []);
 
   useEffect(() => {
-    const layers = ctxRef.current.layers;
-    if (layers !== null) {
-      setBackdropTexture(layers.ground, ctxRef.current.textures, props.backdrop);
-    }
+    ctxRef.current.layers?.light.setPlace(props.backdrop);
   }, [props.backdrop]);
 
   // Rebuild tokens when unit set identity changes
+  const unitKey = props.units.map((u) => `${u.id}:${u.cell}:${u.alive ? 1 : 0}`).join("|");
   useEffect(() => {
     rebuildTokens(ctxRef.current, props);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- rebuild when unit ids/cells change
-  }, [props.units.map((u) => `${u.id}:${u.cell}:${u.alive ? 1 : 0}`).join("|"), props.enemyCoat]);
+  }, [unitKey, props.enemyCoat, props.backdrop]);
 
   return (
     <div ref={slotRef} className="formation-canvas-slot">
@@ -277,22 +317,25 @@ function rebuildTokens(ctx: PaintContext, props: BattleCanvasProps): void {
   if (layers === null) return;
   for (const t of ctx.toks.values()) {
     t.root.destroy({ children: true });
+    t.shadow.destroy();
+    t.bars.destroy();
   }
   ctx.toks.clear();
-  layers.tokens.removeChildren();
   for (const u of props.units) {
     if (!u.alive && props.timeline === null) continue;
     const troop = u.troop as TroopId;
     const coat = u.side === "b" ? props.enemyCoat : undefined;
-    const { root, soldiers } = buildToken(
+    const { root, soldiers, shadow } = buildToken(
       troop,
       u.side,
       ctx.textures,
       u.generalId !== undefined,
       coat,
+      props.backdrop,
     );
     const bars = new Graphics();
-    root.addChild(bars);
+    layers.bars.addChild(bars);
+    layers.shadows.addChild(shadow);
     const pos = cellAnchor(u.side, u.cell);
     root.x = pos.x;
     root.y = pos.y;
@@ -300,6 +343,7 @@ function rebuildTokens(ctx: PaintContext, props: BattleCanvasProps): void {
     ctx.toks.set(u.id, {
       root,
       soldiers,
+      shadow,
       troop,
       coat,
       anim: null,
@@ -323,12 +367,14 @@ function frameAt(anim: Anim, u: number): number {
 const WALK_STEP_MS = 120;
 /** 대기 숨쉬기 한 프레임 길이(ms). 병사마다 엇갈린다. */
 const IDLE_STEP_MS = 520;
+const SHADOW_ALPHA = 0.5;
 
 function paint(ctx: PaintContext, p: BattleCanvasProps, now: number) {
   const layers = ctx.layers;
   if (layers === null) return;
-  const { fx, highlights } = layers;
+  const { fx, digits, highlights } = layers;
   fx.clear();
+  digits.clear();
   highlights.clear();
   if (p.selectedCell !== null && p.selectedCell !== undefined) {
     const b = cellBounds(p.selectedCell.side, p.selectedCell.cell);
@@ -431,7 +477,7 @@ function paint(ctx: PaintContext, p: BattleCanvasProps, now: number) {
         const label = amountLabel(c.kind, c.amount);
         const color = c.kind === "healNum" ? FX.heal : c.crit ? DUEL_MARK : FX.shot;
         drawDigits(
-          fx,
+          digits,
           Math.round(tok.root.x - digitsWidth(label) / 2),
           Math.round(tok.root.y - 36 - u * 10),
           label,
@@ -439,9 +485,9 @@ function paint(ctx: PaintContext, p: BattleCanvasProps, now: number) {
           PAL_BASE.k,
         );
         if (c.kind === "damageNum" && c.covered > 0) {
-          fx.rect(Math.round(tok.root.x + 8), Math.round(tok.root.y - 34 - u * 10), 3, 4).fill(
-            FX.cover,
-          );
+          digits
+            .rect(Math.round(tok.root.x + 8), Math.round(tok.root.y - 34 - u * 10), 3, 4)
+            .fill(FX.cover);
         }
       } else if (c.kind === "sub") {
         const incoming = ctx.toks.get(c.inUnit);
@@ -469,6 +515,23 @@ function paint(ctx: PaintContext, p: BattleCanvasProps, now: number) {
 
   applyShake(layers, p);
 
+  const calm = p.reduceFlash || prefersCalm();
+  const standing = (id: string) => {
+    const tok = ctx.toks.get(id);
+    return tok === undefined
+      ? undefined
+      : { ...cellAnchor(tok.unit.side, tok.unit.cell), side: tok.unit.side };
+  };
+  layers.light.paint(
+    [
+      ...lampGlows(p.backdrop, now, calm),
+      ...(p.timeline === null ? [] : strikeGlows(p.timeline.cues, p.timeMs, standing, calm)),
+      ...emberGlows(p.backdrop, now, calm),
+    ],
+    now,
+    calm,
+  );
+
   const sorted = [...ctx.toks.values()].sort((a, b) => a.root.y - b.root.y);
   for (const tok of sorted) {
     const home = cellAnchor(tok.unit.side, tok.unit.cell);
@@ -476,6 +539,10 @@ function paint(ctx: PaintContext, p: BattleCanvasProps, now: number) {
     tok.root.y = home.y + tok.oy;
     tok.root.alpha = tok.alpha;
     tok.root.tint = 0xffffff;
+    tok.shadow.position.set(tok.root.x, home.y - 1);
+    tok.shadow.alpha = tok.alpha * SHADOW_ALPHA;
+    tok.bars.position.set(tok.root.x, tok.root.y);
+    tok.bars.alpha = tok.alpha;
     const anim = tok.anim ?? (tok.flash > 0 ? { kind: "hit" as const, index: 0 } : null);
     tok.soldiers.forEach((s, i) => {
       const frame = anim ?? {
@@ -489,6 +556,7 @@ function paint(ctx: PaintContext, p: BattleCanvasProps, now: number) {
         frame.kind,
         frame.index,
         tok.coat,
+        p.backdrop,
       );
     });
 
@@ -521,7 +589,7 @@ const SHAKE_MS = 320;
 const SHAKE_PX = 3;
 
 function applyShake(layers: PaintLayers, p: BattleCanvasProps): void {
-  const stage = layers.ground.parent;
+  const stage = layers.tokens.parent;
   if (stage === null) return;
   let dx = 0;
   let dy = 0;
