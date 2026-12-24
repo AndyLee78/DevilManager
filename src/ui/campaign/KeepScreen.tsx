@@ -9,7 +9,6 @@ import type { Raster } from "@render/art/raster";
 import { Portrait } from "@ui/theme/Portrait";
 import { MenuItem } from "@ui/theme/Win";
 import { campaignContent, useCampaignStore } from "./campaignStore";
-import { EndSeason } from "./HqScreen";
 import { nearestPlace, type KeepDir } from "./keepNav";
 
 /**
@@ -209,7 +208,6 @@ export function KeepScreen({ game }: { game: GameState }) {
       </div>
       <div className="keep-foot">
         <div className="tiny dim">{t("ui.keep.hint", { n: places.length })}</div>
-        <EndSeason game={game} />
       </div>
     </div>
   );

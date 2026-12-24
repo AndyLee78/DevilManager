@@ -11,6 +11,40 @@
   background: var(--ink);
 }
 
+/* 위 띠는 화면을 내려도 붙어 있다. 「계절 끝내기」가 늘 보이게(T99). */
+.camp-top {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  flex: none;
+}
+
+.season-end {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.season-end.blocked {
+  border-color: var(--edge-lo);
+  color: var(--dim);
+}
+
+.season-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px 14px;
+  padding: 8px 18px;
+  background: var(--panel-2);
+  border-bottom: 2px solid var(--edge-hi);
+}
+
+.season-notice-actions {
+  display: flex;
+  gap: 6px;
+}
+
 .camp-band {
   display: flex;
   /* 두 줄이 되어도 눌려 잘리지 않는다. */
@@ -38,16 +72,33 @@
   align-items: center;
 }
 
+/* 메뉴(T99): 첫 줄은 묶음과 설정, 둘째 줄은 고른 묶음의 화면들. */
 .camp-nav {
   display: flex;
   /* 줄어들 수 있게 두면 긴 화면에서 높이가 눌려 탭이 사라진다(T89). */
   flex: none;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 0 6px;
   padding: 8px 18px 0;
 }
 
-.camp-nav-title {
+.camp-nav-groups,
+.camp-nav-screens,
+.camp-nav-tools {
+  display: flex;
+  gap: 6px;
+}
+
+.camp-nav-tools {
   margin-left: auto;
+}
+
+.camp-nav-screens {
+  order: 1;
+  flex: 1 0 100%;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  background: var(--panel);
 }
 
 .camp-error {
@@ -220,15 +271,6 @@
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 8px;
-}
-
-.hq-end {
-  margin-top: auto;
-  padding-top: 12px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
 }
 
 /* 지도 */
@@ -929,6 +971,7 @@
    캔버스가 한 단계 작은 배율로 떨어지기 때문이다. */
 .campaign:has(.deploy-screen) .advisor {
   position: fixed;
+  z-index: 5;
   left: 50%;
   bottom: 76px;
   transform: translateX(-50%);
@@ -1622,18 +1665,15 @@
 }
 
 .advisor {
-  position: sticky;
-  bottom: 8px;
-  z-index: 5;
+  /* 내용을 덮지 않고 메뉴 바로 아래에 선다(T99). 배치 화면만 전장 위에 뜬다. */
+  flex: none;
   display: flex;
   align-items: center;
   gap: 12px;
-  margin: 12px auto 0;
-  max-width: 760px;
-  padding: 8px 12px;
+  margin: 8px 18px 0;
+  padding: 6px 12px;
   background: var(--panel-2);
   border: 2px solid var(--edge-mid);
-  box-shadow: 0 4px 0 var(--ink);
 }
 
 .advisor-body {
@@ -1646,6 +1686,26 @@
   display: grid;
   gap: 4px;
   justify-items: end;
+}
+
+/* 세로 화면: 묶음이 두 줄로 접히고, 가신의 단추는 말 아래로 내려간다. */
+@media (max-width: 600px) {
+  .camp-nav {
+    row-gap: 6px;
+  }
+
+  .camp-nav-groups,
+  .camp-nav-screens,
+  .advisor {
+    flex-wrap: wrap;
+  }
+
+  .advisor-actions {
+    display: flex;
+    flex: 1 0 100%;
+    align-items: center;
+    justify-content: flex-end;
+  }
 }
 
 .guide-toggles {
@@ -2073,18 +2133,9 @@
   margin: 0 auto;
 }
 
-.keep-foot .hq-end {
-  margin: 0;
-}
-
-/* 6단계 K1부터 탭 줄은 숙련자의 단축 줄이다. 거점이 입구라 글자를 줄이고, 좁으면 옆으로 민다. */
-.camp-nav {
-  overflow-x: auto;
-}
-
 .camp-nav button {
   font: var(--font-body);
-  padding-inline: 7px;
+  padding-inline: 12px;
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -2127,6 +2178,13 @@
 
   .keep-name {
     font: var(--font-note);
+  }
+}
+
+/* 가신의 안내가 떠 있는 동안에는 그만큼 그림을 줄인다. 낮은 화면은 그림이 너무 작아져 그대로 두고 민다. */
+@media (min-height: 521px) {
+  .campaign:has(.advisor) .keep-stage {
+    width: min(100%, 1244px, calc((100vh - 270px) * 16 / 9));
   }
 }
 

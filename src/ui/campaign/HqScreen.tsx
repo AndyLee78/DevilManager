@@ -17,7 +17,7 @@ import { StaffAdvicePanel } from "./StaffAdvicePanel";
 import { StaffReport } from "./StaffScreen";
 
 /**
- * 본부(2단계 T21): 소식, 수지, 큰 결정, 기다리는 일, 계절 끝내기.
+ * 본부(2단계 T21): 소식, 수지, 큰 결정, 기다리는 일. 「계절 끝내기」는 위 띠에 있다(T99).
  * 3단계 T34: 군주(레벨·경험 막대, 등급, 위협도 숫자), 영지 목록과 수입, 공사 상태.
  */
 
@@ -354,30 +354,6 @@ function VanguardBox({ game }: { game: GameState }) {
   );
 }
 
-/** 계절 끝내기. 본부와 거점(6단계 K1)이 같이 쓴다. 열린 원정이나 반란이 있으면 막힌다. */
-export function EndSeason({ game }: { game: GameState }) {
-  const endSeason = useCampaignStore((s) => s.endSeason);
-  const rebellion = game.rebellions.length > 0;
-  const open = openExpeditions(game).length > 0 || rebellion;
-  return (
-    <div className="hq-end">
-      {open && (
-        <div className="tiny dim">
-          {t(rebellion ? "ui.hq.endSeasonRebellion" : "ui.hq.endSeasonBlocked")}
-        </div>
-      )}
-      {!open && vanguardPending(game) && (
-        <div className="tiny gold">{t("ui.hq.endSeasonVanguard")}</div>
-      )}
-      <div className="menu">
-        <MenuItem disabled={open} onClick={endSeason}>
-          {t("ui.hq.endSeason")}
-        </MenuItem>
-      </div>
-    </div>
-  );
-}
-
 function Waiting({ game }: { game: GameState }) {
   const rebellion = game.rebellions.length > 0;
   const empty =
@@ -412,7 +388,6 @@ function Waiting({ game }: { game: GameState }) {
         <ExpeditionBoxes game={game} />
         <CourtshipBox game={game} />
       </div>
-      <EndSeason game={game} />
     </Win>
   );
 }
