@@ -112,6 +112,32 @@ describe("autoRun과 월드 방침 (작업 지시서 T60)", () => {
     );
   });
 
+  it("troops: balanced는 병종을 섞어 창설하고, 출전 칸의 병종 구성을 지킨다(T106)", () => {
+    const start = fiendGame();
+    const troops = (g: GameState, ids: readonly (string | undefined)[]) =>
+      g.player.units
+        .filter((u) => ids.includes(u.id))
+        .map((u) => u.troop)
+        .sort();
+    // 쉬는 부대를 세게 해 맞바꿀 까닭을 만든다.
+    const cells = Object.values(start.player.formation.cells);
+    for (const u of start.player.units) if (!cells.includes(u.id)) u.cohesion = 100;
+    const founded = (o: Partial<AutoWorldOptions>) => {
+      const s = worldDecide(start, ONLY({ growth: "barracks", ...o }), content);
+      const old = new Set(start.player.units.map((u) => u.id));
+      return {
+        s,
+        kinds: new Set(s.player.units.filter((u) => !old.has(u.id)).map((u) => u.troop)),
+      };
+    };
+    const mixed = founded({ troops: "balanced" });
+    expect(founded({}).kinds.size).toBe(1);
+    expect(mixed.kinds.size).toBeGreaterThan(1);
+    expect(troops(mixed.s, Object.values(mixed.s.player.formation.cells))).toEqual(
+      troops(start, cells),
+    );
+  });
+
   it("NO_WORLD를 넘기면 월드 방침을 빼고 돌린 것과 같다", () => {
     const start = newGame(5, content);
     delete start.prologue;

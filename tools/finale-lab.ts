@@ -1,0 +1,576 @@
+import { spawn } from "node:child_process";
+import { cpus } from "node:os";
+import { loadContent } from "@content/load";
+import type { Content } from "@content/schema";
+import { simulateBattle } from "@engine/battle/simulate";
+import type { ArmyInput } from "@engine/battle/types";
+import { createRng } from "@engine/rng";
+import { NO_FAMILY } from "@game/autoFamily";
+import { autoSeason, type AutoWarOptions } from "@game/autoplay";
+import { effectiveAbility } from "@game/autoWorld";
+import { awayOnExpedition } from "@game/expeditionRoster";
+import { armyFrom } from "@game/expedition";
+import { setFamilyPolicy, startMoraleBonus } from "@game/family";
+import { assignFormation, MIRROR_TACTIC, mirrorFormation, TACTIC_IDS } from "@game/formation";
+import { activeGenerals } from "@game/generals";
+import { unitsGauge } from "@game/intel";
+import { currentRank, generalSlots, withRankBonus } from "@game/levels";
+import { newGame } from "@game/newGame";
+import { autoPrologue } from "@game/prologue";
+import type { FormationState, GameState, KingdomState, RankId, UnitState } from "@game/types";
+import { statsFromAbility, unitAbility } from "@game/units";
+import { garrisonOf } from "@game/vassal";
+
+/**
+ * 최종전 측정(작업 지시서-최종전 T106). 같은 시드의 새 게임을 싸우는 방법마다 40년씩 돌린다.
+ *
+ *   pnpm finale-lab [--n 24] [--years 40] [--seed 1] [--jobs 6] [--dare 0] [--train potential] [--troops mixed] [--only fixed,confirm]
+ *
+ * - 방법: fixed 늘 방벽 / advice 등급 2 조언(추천 배치) / confirm 확인 정찰 뒤 등급 3 배치에 맞춤.
+ * - 셋 다 「속국 위주」, 병영 위주, 평의회 따름, 망명 장군 영입, 구애85·교육 집중이다.
+ * - dare: 리포트의 왕국 전력 눈금이 내 출전 전력 눈금보다 이만큼 높은 곳까지 친다.
+ * - 살림: 공물이 모자라면 가문의 선물과 행사를 쉰다. 빚이 있으면 전쟁을 쉰다. 진 왕국은 1년 쉬었다 다시 친다.
+ * - train: potential은 상한이 높은 새 부대부터, weak는 능력이 낮은 부대부터(세월 넘기기의 기본) 훈련한다.
+ * - 마지막 한 곳은 마왕이 되기 전에는 치지 않는다(Q-048 답 A. 규칙은 T107에서 넣는다).
+ * - 맞대결: 연차마다 지금 출전 편성으로 강국의 그때 편성과 야전만 치러 본다. 게임에는 영향이 없다.
+ *   「방벽」은 방벽 그대로, 「맞춤」은 적의 실제 칸에 모의 전투로 고른 배치다(사람이 낼 수 있는 위쪽 끝).
+ * 계수는 바꾸지 않는다. 결과와 권하는 값은 docs/질문.md에 적는다.
+ */
+
+const METHODS = ["fixed", "advice", "confirm"] as const;
+type Method = (typeof METHODS)[number];
+const LABEL: Record<Method, string> = {
+  fixed: "1 늘 방벽",
+  advice: "2 등급 2 조언",
+  confirm: "3 등급 3 맞춤",
+};
+const MARKS = [10, 20, 30, 40] as const;
+const RANKS: readonly RankId[] = ["fiend", "demon", "archdemon", "greatDemon", "overlord"];
+const SEASONS_PER_YEAR = 4;
+const PROLOGUE_TRIES = 20;
+const SORTIE = 11;
+/** 자식 프로세스 하나가 맡는 시드 수. */
+const CHUNK = 4;
+/** 사람 흉내. 공물이 이보다 적으면 가문에 쓰지 않는다. */
+const FAMILY_MIN = 100;
+/** 진 왕국을 다시 칠 때까지 쉬는 계절 수. */
+const REST_AFTER_LOSS = 4;
+/** 맞대결에서 배치 하나를 고를 때와 승률을 잴 때의 모의 전투 수. */
+const PICK_SIMS = 8;
+const DUEL_SIMS = 12;
+
+interface Options {
+  n: number;
+  years: number;
+  seed: number;
+  jobs: number;
+  dare: number;
+  /** 훈련할 부대를 고르는 법(autoplay의 AutoWarOptions.train). */
+  train: "weak" | "potential";
+  /** mixed는 병종을 섞어 창설, common은 가장 많은 병종만(T60의 방침). */
+  troops: "mixed" | "common";
+  only: Method[];
+  /** 계절마다 살림과 전투를 적는다(--worker 방법:시드 --trace 1). */
+  trace: boolean;
+  worker?: string;
+}
+
+/** 한 군대의 속사정: 평균 능력, 연대, 유효 능력. */
+interface Force {
+  ability: number;
+  cohesion: number;
+  power: number;
+}
+
+interface Mark {
+  independent: number;
+  mine: Force;
+  major: Force;
+  slots: number;
+  generals: number;
+  units: number;
+  training: number;
+  barracks: number;
+  /** 맞대결 [이긴 수, 치른 수]. 독립한 강국마다. */
+  duelFixed: [number, number];
+  duelBest: [number, number];
+  /** 지금 부대를 상한까지 키우고 연대를 가득 채웠을 때의 맞춤 배치. */
+  duelPeak: [number, number];
+}
+
+interface Game {
+  method: Method;
+  seed: number;
+  ranks: Partial<Record<RankId, number>>;
+  marks: Record<number, Mark>;
+  /** 강국 야전과 공성 [연차, 이김]. */
+  field: [number, number][];
+  siege: [number, number][];
+  /** 마지막 한 곳만 남은 연차. */
+  lastYear?: number;
+  /** 마지막 왕국에 한 첫 도전: 야전, (이겼으면) 공성. */
+  finale?: { year: number; id: string; field: boolean; siege?: boolean };
+  /** 열두 나라를 모두 차지한 연차. */
+  done?: number;
+  threatMax: number;
+  ms: number;
+}
+
+function parseArgs(argv: string[]): Options {
+  const get = (k: string): string | undefined => {
+    const i = argv.indexOf(k);
+    return i < 0 ? undefined : argv[i + 1];
+  };
+  const only = get("--only")?.split(",") as Method[] | undefined;
+  const worker = get("--worker");
+  return {
+    n: Number(get("--n") ?? 24),
+    years: Number(get("--years") ?? 40),
+    seed: Number(get("--seed") ?? 1),
+    jobs: Number(get("--jobs") ?? Math.max(1, Math.min(6, cpus().length - 2))),
+    dare: Number(get("--dare") ?? 0),
+    train: get("--train") === "weak" ? "weak" : "potential",
+    troops: get("--troops") === "common" ? "common" : "mixed",
+    only: only ?? [...METHODS],
+    trace: get("--trace") !== undefined,
+    ...(worker === undefined ? {} : { worker }),
+  };
+}
+
+function average(xs: readonly number[]): number {
+  return xs.length === 0 ? NaN : xs.reduce((a, b) => a + b, 0) / xs.length;
+}
+
+function force(units: readonly UnitState[], content: Content): Force {
+  return {
+    ability: average(units.map((u) => unitAbility(u, content))),
+    cohesion: average(units.map((u) => u.cohesion)),
+    power: average(units.map((u) => effectiveAbility(u, content))),
+  };
+}
+
+/** 주둔·원정이 아닌 부대 중 가장 센 순서. */
+function freeUnits(state: GameState, content: Content): UnitState[] {
+  return state.player.units
+    .filter((u) => garrisonOf(state, u.id) === undefined && !awayOnExpedition(state, u.id))
+    .sort((a, b) => effectiveAbility(b, content) - effectiveAbility(a, content));
+}
+
+function fielded(k: KingdomState): UnitState[] {
+  const ids = new Set(Object.values(k.formation.cells));
+  return k.units.filter((u) => ids.has(u.id));
+}
+
+function independents(state: GameState, content: Content): string[] {
+  return content.kingdoms.map((k) => k.id).filter((id) => state.territories[id] === undefined);
+}
+
+function kingdomArmy(k: KingdomState, content: Content): ArmyInput {
+  return armyFrom(k.units, k.generals, k.formation, undefined, k.formation.reserves, content);
+}
+
+/** 지금 출전 편성으로 그 왕국과 야전을 치러 본다. state는 바꾸지 않는다. */
+function duels(
+  state: GameState,
+  id: string,
+  content: Content,
+): { fixed: number; best: number; peak: number } | undefined {
+  const pool = sortie(state);
+  if (pool.length < SORTIE) return undefined;
+  const ids = new Set(state.player.units.map((u) => u.id));
+  const enemy = kingdomArmy(state.kingdoms[id]!, content);
+  const bonus = startMoraleBonus(state, currentRank(state, content).moraleBonus, content);
+  const base = createRng(state.rngState);
+  const wins = (units: readonly UnitState[], f: FormationState, n: number, tag: string): number => {
+    const a = withRankBonus(
+      armyFrom(units, state.player.generals, f, ids, f.reserves, content),
+      bonus,
+    );
+    let w = 0;
+    for (let i = 0; i < n; i += 1) {
+      const r = simulateBattle(
+        { a, b: enemy, recordEvents: false },
+        content,
+        base.fork(`finale:${id}:${tag}:${i}`),
+      );
+      if (r.winner === "a") w += 1;
+    }
+    return w;
+  };
+  const best = (units: readonly UnitState[], tag: string): number => {
+    const list = TACTIC_IDS.flatMap((t) => {
+      const f = assignFormation(units, t, content);
+      return MIRROR_TACTIC[t] === undefined ? [f, mirrorFormation(f)] : [f];
+    });
+    const scored = list.map((f, i) => ({ f, w: wins(units, f, PICK_SIMS, `${tag}pick${i}`) }));
+    return wins(units, scored.reduce((p, q) => (q.w > p.w ? q : p)).f, DUEL_SIMS, tag);
+  };
+  return {
+    fixed: wins(pool, assignFormation(pool, "bulwark", content), DUEL_SIMS, "fixed"),
+    best: best(pool, "best"),
+    peak: best(peakUnits(state, content), "peak"),
+  };
+}
+
+/** 맞대결에 세울 부대: 지금 출전 편성과 예비대(병종 구성을 지킨다). 모자라면 빈 목록. */
+function sortie(state: GameState): UnitState[] {
+  const f = state.player.formation;
+  const ids = new Set([...Object.values(f.cells), ...f.reserves]);
+  return state.player.units.filter((u) => ids.has(u.id));
+}
+
+/** 같은 병종에서 상한이 가장 높은 부대로 바꾸고, 상한까지 키워 연대를 채운 모습(측정에만 쓴다). */
+function peakUnits(state: GameState, content: Content): UnitState[] {
+  const pool = freeUnits(state, content).sort(
+    (a, b) => b.foundStat - a.foundStat || a.id.localeCompare(b.id),
+  );
+  return sortie(state).map((old) => {
+    const i = pool.findIndex((u) => u.troop === old.troop);
+    const u = i < 0 ? old : pool.splice(i, 1)[0]!;
+    return {
+      ...u,
+      cohesion: 100,
+      stats: statsFromAbility(u.troop, u.foundStat + content.campaign.growth.capOverFound, content),
+    };
+  });
+}
+
+/** 돈이 없으면 가문의 선물과 행사를 끈다(한 번 켜면 계절마다 나간다). */
+function thrift(state: GameState): GameState {
+  if (state.tribute >= FAMILY_MIN) return state;
+  let next = state;
+  for (const m of state.family) {
+    if (m.policy?.gift !== true && m.policy?.event !== true) continue;
+    const r = setFamilyPolicy(next, m.id, { gift: false, event: false });
+    if (r.ok) next = r.state;
+  }
+  return next;
+}
+
+function takeMark(state: GameState, content: Content): Mark {
+  const alive = new Set(independents(state, content));
+  const majors = content.kingdoms.filter((k) => k.size === "major" && alive.has(k.id));
+  const cells = new Set(Object.values(state.player.formation.cells));
+  const mark: Mark = {
+    independent: alive.size,
+    mine: force(
+      sortie(state).filter((u) => cells.has(u.id)),
+      content,
+    ),
+    major: force(
+      majors.flatMap((k) => fielded(state.kingdoms[k.id]!)),
+      content,
+    ),
+    slots: generalSlots(state, content),
+    generals: activeGenerals(state.player.generals).length,
+    units: state.player.units.length,
+    training: state.player.facilities.training,
+    barracks: state.player.facilities.barracks,
+    duelFixed: [0, 0],
+    duelBest: [0, 0],
+    duelPeak: [0, 0],
+  };
+  for (const k of majors) {
+    const d = duels(state, k.id, content);
+    if (d === undefined) continue;
+    mark.duelFixed = [mark.duelFixed[0] + d.fixed, mark.duelFixed[1] + DUEL_SIMS];
+    mark.duelBest = [mark.duelBest[0] + d.best, mark.duelBest[1] + DUEL_SIMS];
+    mark.duelPeak = [mark.duelPeak[0] + d.peak, mark.duelPeak[1] + DUEL_SIMS];
+  }
+  return mark;
+}
+
+function play(method: Method, seed: number, o: Options, content: Content): Game {
+  const t0 = performance.now();
+  const majors = new Set(content.kingdoms.filter((k) => k.size === "major").map((k) => k.id));
+  /** 왕국 → 다시 칠 수 있는 계절 번호. */
+  const rest = new Map<string, number>();
+  let now = 0;
+  const war: AutoWarOptions = {
+    formation: method,
+    train: o.train,
+    attack: (s, id) => {
+      const theirs = s.intel[id]?.snapshot.powerGauge;
+      if (theirs === undefined || s.tribute < 0 || now < (rest.get(id) ?? 0)) return false;
+      if (independents(s, content).length === 1 && s.lord.rank !== "overlord") return false;
+      const cells = new Set(Object.values(s.player.formation.cells));
+      const own = unitsGauge(
+        sortie(s).filter((u) => cells.has(u.id)),
+        content,
+      );
+      return theirs <= own + o.dare;
+    },
+  };
+  let state = autoPrologue(newGame(seed, content), content, PROLOGUE_TRIES);
+  const g: Game = {
+    method,
+    seed,
+    ranks: {},
+    marks: {},
+    field: [],
+    siege: [],
+    threatMax: 0,
+    ms: 0,
+  };
+  for (let i = 1; i <= o.years * SEASONS_PER_YEAR; i += 1) {
+    const year = i / SEASONS_PER_YEAR;
+    now = i;
+    state = thrift(state);
+    const before = independents(state, content);
+    const { rank } = state.lord;
+    const r = autoSeason(
+      state,
+      "conquestVassal",
+      content,
+      state.tribute < FAMILY_MIN ? NO_FAMILY : { family: "courtship85", education: "focus" },
+      {
+        growth: "barracks",
+        council: "follow",
+        exiles: true,
+        ...(o.troops === "mixed" ? { troops: "balanced" as const } : {}),
+      },
+      war,
+    );
+    state = r.state;
+    if (o.trace) {
+      const spent = new Map<string, number>();
+      for (const l of state.log) {
+        if (l.when.year === r.summary.clock.year && l.when.season === r.summary.clock.season) {
+          spent.set(l.kind, (spent.get(l.kind) ?? 0) + l.amount);
+        }
+      }
+      process.stderr.write(
+        `${year} 공물 ${num(state.tribute, 0)} 부대 ${state.player.units.length} 레벨 ${state.lord.level} 독립 ${independents(state, content).length} 전투 ${r.summary.battles.map((b) => `${b.targetId}${b.siege ? " 공성" : ""}${b.won ? "+" : "-"}`).join(",")} | ${[...spent].map(([k, v]) => `${k} ${num(v, 0)}`).join(", ")}\n`,
+      );
+    }
+    if (state.lord.rank !== rank) {
+      for (const x of RANKS.slice(RANKS.indexOf(rank) + 1, RANKS.indexOf(state.lord.rank) + 1)) {
+        g.ranks[x] = year;
+      }
+    }
+    g.threatMax = Math.max(g.threatMax, state.lord.threat);
+    for (const b of r.summary.battles) {
+      if (!b.won) rest.set(b.targetId, i + REST_AFTER_LOSS);
+      if (majors.has(b.targetId)) {
+        (b.siege === undefined ? g.field : g.siege).push([year, b.won ? 1 : 0]);
+      }
+    }
+    if (g.finale === undefined && before.length === 1) {
+      const fights = r.summary.battles.filter((b) => b.targetId === before[0]);
+      const field = fights.find((b) => b.siege === undefined);
+      const siege = fights.find((b) => b.siege !== undefined);
+      if (field !== undefined) {
+        g.finale = {
+          year,
+          id: before[0]!,
+          field: field.won,
+          ...(siege === undefined ? {} : { siege: siege.won }),
+        };
+      }
+    }
+    const left = independents(state, content).length;
+    if (left <= 1) g.lastYear ??= year;
+    if (left === 0) g.done ??= year;
+    if ((MARKS as readonly number[]).includes(year)) g.marks[year] = takeMark(state, content);
+  }
+  g.ms = performance.now() - t0;
+  return g;
+}
+
+// ── 나눠 돌리기 ───────────────────────────────────────────────
+
+function runWorker(spec: string, o: Options): Promise<Game[]> {
+  return new Promise((resolve, reject) => {
+    // pnpm을 거치지 않는다. 멈출 때 손자 프로세스가 남지 않게.
+    const child = spawn(
+      process.execPath,
+      [
+        "node_modules/vite-node/dist/cli.mjs",
+        "tools/finale-lab.ts",
+        "--",
+        "--worker",
+        spec,
+        "--years",
+        String(o.years),
+        "--dare",
+        String(o.dare),
+        "--train",
+        o.train,
+        "--troops",
+        o.troops,
+      ],
+      { stdio: ["ignore", "pipe", "inherit"] },
+    );
+    let buf = "";
+    child.stdout.on("data", (d: Buffer) => {
+      buf += d.toString("utf8");
+    });
+    child.on("close", (code) => {
+      const lines = buf.split("\n").filter((l) => l.startsWith("@@GAME"));
+      if (code !== 0 || lines.length === 0) reject(new Error(`worker ${spec} failed (${code})`));
+      else resolve(lines.map((l) => JSON.parse(l.slice(6)) as Game));
+    });
+  });
+}
+
+async function measure(o: Options): Promise<Game[]> {
+  const seeds = Array.from({ length: o.n }, (_, i) => o.seed + i);
+  const total = seeds.length * o.only.length;
+  // 한 프로세스가 같은 방법의 시드 몇 개를 맡는다.
+  const chunk = Math.max(1, Math.min(CHUNK, Math.ceil(total / o.jobs)));
+  const specs = o.only.flatMap((m) =>
+    Array.from(
+      { length: Math.ceil(seeds.length / chunk) },
+      (_, i) => `${m}:${seeds.slice(i * chunk, (i + 1) * chunk).join(",")}`,
+    ),
+  );
+  const games: Game[] = [];
+  let next = 0;
+  const t0 = performance.now();
+  const lane = async (): Promise<void> => {
+    while (next < specs.length) {
+      const spec = specs[next++]!;
+      games.push(...(await runWorker(spec, o)));
+      process.stderr.write(
+        `  ${games.length}/${total} ${spec} (${((performance.now() - t0) / 1000).toFixed(0)}s)\n`,
+      );
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(o.jobs, specs.length) }, lane));
+  return games.sort((a, b) => a.seed - b.seed);
+}
+
+// ── 표 ────────────────────────────────────────────────────────
+
+function median(xs: readonly number[]): number {
+  return [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] ?? NaN;
+}
+
+function num(x: number, digits = 1): string {
+  return Number.isNaN(x) ? "—" : x.toFixed(digits);
+}
+
+function rate(won: number, all: number): string {
+  return all === 0 ? "—" : `${((won / all) * 100).toFixed(0)}% (${won}/${all})`;
+}
+
+function table(head: readonly string[], rows: readonly (readonly string[])[]): void {
+  const line = (c: readonly string[]) => `| ${c.join(" | ")} |\n`;
+  process.stdout.write(line(head) + line(head.map(() => "---")) + rows.map(line).join("") + "\n");
+}
+
+function report(o: Options, games: readonly Game[]): void {
+  const of = (m: Method) => games.filter((g) => g.method === m);
+  const each = (f: (gs: Game[]) => string) => o.only.map((m) => f(of(m)));
+  const heads = o.only.map((m) => LABEL[m]);
+  const marks = MARKS.filter((y) => y <= o.years);
+  const at = (gs: readonly Game[], y: number) => gs.map((g) => g.marks[y]!);
+  const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
+
+  process.stdout.write("\n등급 도달 연차(중앙값, 괄호는 닿은 판)\n\n");
+  table(
+    ["등급", ...heads],
+    RANKS.map((r) => [
+      r,
+      ...each((gs) => {
+        const xs = gs.map((g) => g.ranks[r]).filter((x) => x !== undefined);
+        return `${num(median(xs))} (${xs.length}/${gs.length})`;
+      }),
+    ]),
+  );
+  process.stdout.write("독립 왕국 수(평균)\n\n");
+  table(
+    ["연차", ...heads],
+    marks.map((y) => [
+      String(y),
+      ...each((gs) => num(average(at(gs, y).map((m) => m.independent)))),
+    ]),
+  );
+  process.stdout.write("강국 전투와 최종전\n\n");
+  const row = (name: string, f: (gs: Game[]) => string) => [name, ...each(f)];
+  table(
+    ["항목", ...heads],
+    [
+      row("강국 야전", (gs) =>
+        rate(sum(gs.flatMap((g) => g.field.map((x) => x[1]))), sum(gs.map((g) => g.field.length))),
+      ),
+      row("강국 공성", (gs) =>
+        rate(sum(gs.flatMap((g) => g.siege.map((x) => x[1]))), sum(gs.map((g) => g.siege.length))),
+      ),
+      row("마지막 한 곳만 남은 판", (gs) =>
+        rate(gs.filter((g) => g.lastYear !== undefined).length, gs.length),
+      ),
+      row("그 연차(중앙값)", (gs) =>
+        num(median(gs.map((g) => g.lastYear).filter((x) => x !== undefined))),
+      ),
+      row("최종전을 치른 판", (gs) =>
+        rate(gs.filter((g) => g.finale !== undefined).length, gs.length),
+      ),
+      row("첫 도전에 점령", (gs) => {
+        const f = gs.map((g) => g.finale).filter((x) => x !== undefined);
+        return rate(f.filter((x) => x.siege === true).length, f.length);
+      }),
+      row("열두 나라를 모두 차지한 판", (gs) =>
+        rate(gs.filter((g) => g.done !== undefined).length, gs.length),
+      ),
+      row("위협도 최고값(중앙값)", (gs) => num(median(gs.map((g) => g.threatMax)), 0)),
+    ],
+  );
+  process.stdout.write("출전 11부대의 힘: 나 / 남은 강국 (능력, 연대, 유효 능력)\n\n");
+  const trio = (f: readonly Force[]) => {
+    const k = (key: keyof Force) =>
+      num(average(f.map((x) => x[key]).filter((x) => x !== null && !Number.isNaN(x))));
+    return `${k("ability")}, ${k("cohesion")}, ${k("power")}`;
+  };
+  table(
+    ["연차", ...heads],
+    marks.map((y) => [
+      String(y),
+      ...each(
+        (gs) => `${trio(at(gs, y).map((m) => m.mine))} / ${trio(at(gs, y).map((m) => m.major))}`,
+      ),
+    ]),
+  );
+  process.stdout.write("강국 맞대결 야전 승률: 방벽 / 맞춤 / 다 키운 부대로 맞춤\n\n");
+  table(
+    ["연차", ...heads],
+    marks.map((y) => [
+      String(y),
+      ...each((gs) => {
+        const total = (key: "duelFixed" | "duelBest" | "duelPeak") =>
+          rate(sum(at(gs, y).map((m) => m[key][0])), sum(at(gs, y).map((m) => m[key][1])));
+        return `${total("duelFixed")} / ${total("duelBest")} / ${total("duelPeak")}`;
+      }),
+    ]),
+  );
+  process.stdout.write("살림(평균): 장군/슬롯, 부대 수, 훈련 시설, 병영\n\n");
+  table(
+    ["연차", ...heads],
+    marks.map((y) => [
+      String(y),
+      ...each((gs) => {
+        const k = (key: "generals" | "slots" | "units" | "training" | "barracks") =>
+          num(average(at(gs, y).map((m) => m[key])));
+        return `${k("generals")}/${k("slots")}, ${k("units")}, ${k("training")}, ${k("barracks")}`;
+      }),
+    ]),
+  );
+}
+
+async function main(): Promise<void> {
+  const o = parseArgs(process.argv.slice(2));
+  if (o.worker !== undefined) {
+    const [m, seeds] = o.worker.split(":") as [Method, string];
+    const content = loadContent();
+    for (const seed of seeds.split(",")) {
+      process.stdout.write(`\n@@GAME${JSON.stringify(play(m, Number(seed), o, content))}\n`);
+    }
+    return;
+  }
+  process.stdout.write(
+    `최종전 측정: 시드 ${o.seed}~${o.seed + o.n - 1}, ${o.years}년, dare ${o.dare}, 훈련 ${o.train}, 병종 ${o.troops}\n`,
+  );
+  report(o, await measure(o));
+}
+
+void main();

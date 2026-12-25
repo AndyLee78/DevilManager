@@ -27,7 +27,9 @@ import {
   type AutoFamilySeason,
 } from "./autoFamily";
 import { buildCost, buildError, foundUnit } from "./facilities";
+import { deployView } from "./deployView";
 import { unitAptitude } from "./formation";
+import { recommendFormation } from "./recommendFormation";
 import { conquer, conquestChoices, type ConquestChoice } from "./conquest";
 import { awayOnExpedition, battleExpedition, openExpeditions } from "./expeditionRoster";
 import { currentLevel, powerGauge, unitsGauge } from "./intel";
@@ -53,6 +55,7 @@ import type {
   GeneralState,
   DrillPolicy,
   RankId,
+  ReportL3,
   TacticId,
   TerritoryState,
   UnitState,
@@ -126,6 +129,21 @@ export const INTEL_POLICIES = [
   "grade2",
   "grade3",
 ] as const satisfies readonly AutoPolicy[];
+
+/**
+ * 점령 방침이 싸우는 방법(T106 측정). 게임 명령만 부르고 규칙은 바꾸지 않는다.
+ * - fixed: 늘 방벽. 전력 눈금이 낮은 왕국만 친다(세월 넘기기의 기본).
+ * - advice: 리포트를 보고 배치 화면의 추천 배치대로 선다. 확인 정찰은 하지 않는다.
+ * - confirm: 확인 정찰 뒤, 보이는 배치에 모의 전투로 고른 모양을 추천 배치로 다듬는다.
+ * attack: 이 왕국을 칠 것인가. 없으면 전력 눈금이 내 출전 전력보다 낮을 때만 친다.
+ * train: weak는 능력이 낮은 부대부터(기본), potential은 능력 상한이 높고 아직 덜 자란 부대부터 훈련한다.
+ */
+export interface AutoWarOptions {
+  formation: "fixed" | "advice" | "confirm";
+  attack?: (state: GameState, kingdomId: string) => boolean;
+  train?: "weak" | "potential";
+}
+export const NO_WAR: AutoWarOptions = { formation: "fixed" };
 
 /** 정보가 없을 때의 기본 배치. */
 const DEFAULT_TACTIC: TacticId = "bulwark";
@@ -227,10 +245,16 @@ function orElse(r: Result<GameState>, fallback: GameState): GameState {
 }
 
 /** 리포트로 아는 전력이 가장 낮은 왕국. 리포트가 없는 왕국은 맨 뒤, 같으면 콘텐츠 순서. */
-function weakestKingdom(state: GameState, content: Content): string | undefined {
+function weakestKingdom(
+  state: GameState,
+  content: Content,
+  attack: AutoWarOptions["attack"] = () => true,
+): string | undefined {
   const candidates = content.kingdoms
     .map((k) => k.id)
-    .filter((id) => !foughtThisSeason(state, id) && declarable(state, id, content));
+    .filter(
+      (id) => !foughtThisSeason(state, id) && declarable(state, id, content) && attack(state, id),
+    );
   let best: string | undefined;
   let bestPower = Infinity;
   for (const id of candidates) {
@@ -317,7 +341,11 @@ function scoutStale(state: GameState, content: Content): GameState {
   return id === undefined ? state : scout(state, id, content);
 }
 
-function conquestTarget(state: GameState, content: Content): ExpeditionTarget | undefined {
+function conquestTarget(
+  state: GameState,
+  content: Content,
+  war: AutoWarOptions,
+): ExpeditionTarget | undefined {
   // 잔당이 있으면 먼저 진압한다(영지 수입이 반이다).
   const remnant = Object.values(state.territories)
     .map((t) => t.remnantDungeonId)
@@ -326,7 +354,8 @@ function conquestTarget(state: GameState, content: Content): ExpeditionTarget | 
   if (remnant !== undefined) return { kind: "dungeon", id: remnant };
   // 리포트의 전력 눈금이 내 출전 전력 눈금보다 낮은 왕국만 친다(이길 만할 때만).
   if (canWar(state, content)) {
-    const id = weakestKingdom(state, content);
+    const id = weakestKingdom(state, content, war.attack);
+    if (war.attack !== undefined && id !== undefined) return { kind: "kingdom", id };
     const theirs = id === undefined ? undefined : state.intel[id]?.snapshot.powerGauge;
     if (id !== undefined && theirs !== undefined && theirs < ownGauge(state, content)) {
       return { kind: "kingdom", id };
@@ -426,6 +455,12 @@ function fieldBench(state: GameState, content: Content): GameState {
   return next;
 }
 
+/** 훈련으로 더 자랄 것이 없는 부대: 능력이 상한이고 연대가 가득하다. */
+function grown(unit: UnitState, content: Content): boolean {
+  const cap = unit.foundStat + content.campaign.growth.capOverFound;
+  return unitAbility(unit, content) >= cap - 1 && unit.cohesion >= 99;
+}
+
 /** 병종 주 능력과 가장 많이 겹치는 열 훈련. 같으면 전열, 중열, 후열 순. */
 function drillFor(unit: UnitState, content: Content): DrillPolicy {
   const mains = new Set(content.troops.find((t) => t.id === unit.troop)!.mainStats);
@@ -449,7 +484,11 @@ function drillFor(unit: UnitState, content: Content): DrillPolicy {
  * - 훈련 시설은 지을 수 있고, 지은 뒤 공물이 다음 계절 정산 적자를 버틸 만하면 짓는다.
  * 원정 중이 아닐 때만 부른다.
  */
-export function trainArmy(state: GameState, content: Content): GameState {
+export function trainArmy(
+  state: GameState,
+  content: Content,
+  prefer: "weak" | "potential" = "weak",
+): GameState {
   let next = state;
   const cost = buildCost(next, "training", content);
   const deficit = Math.max(0, -seasonSettleTotal(next, content));
@@ -458,7 +497,13 @@ export function trainArmy(state: GameState, content: Content): GameState {
   }
   const want = next.player.units
     .filter((u) => garrisonOf(next, u.id) === undefined)
-    .sort((a, b) => unitAbility(a, content) - unitAbility(b, content) || a.id.localeCompare(b.id))
+    .filter((u) => prefer === "weak" || !grown(u, content))
+    .sort(
+      (a, b) =>
+        (prefer === "weak" ? 0 : b.foundStat - a.foundStat) ||
+        unitAbility(a, content) - unitAbility(b, content) ||
+        a.id.localeCompare(b.id),
+    )
     .slice(0, drillLimit(next, content));
   const keep = new Set(want.map((u) => u.id));
   for (const u of next.player.units) {
@@ -510,15 +555,16 @@ function decide(
   policy: AutoPolicy,
   content: Content,
   world: AutoWorldOptions,
+  war: AutoWarOptions,
 ): GameState {
   if (policy === "idle") return state;
   if (isConquestPolicy(policy)) {
     let next = assignIdleGenerals(state, content);
     next = arrangeGarrisons(next, policy, content, world.garrison);
     if (policy === "conquestVassal") next = fillSortie(next, content);
-    next = trainArmy(next, content);
+    next = trainArmy(next, content, war.train);
     next = scoutStale(next, content);
-    const target = conquestTarget(next, content);
+    const target = conquestTarget(next, content, war);
     return target === undefined ? next : declare(next, target, content);
   }
   if (policy === "blind" || policy === "grade2" || policy === "grade3") {
@@ -551,11 +597,31 @@ function withFormation(state: GameState, f: FormationState, content: Content): G
   return orElse(setExpeditionFormation(state, f.cells, f.reserves, content), state);
 }
 
+/** 배치 화면의 추천 배치(T95)대로 선다. 지금 편성에서 시작한다. */
+function recommended(state: GameState, content: Content): GameState {
+  const view = deployView(state, content);
+  if (view === undefined) return state;
+  const r = recommendFormation(state, view, view.formation.cells, content);
+  return r === undefined ? state : withFormation(state, r.formation, content);
+}
+
+/** 확인 정찰로 등급 3을 얻으면 모의 전투로 가장 나은 모양을 고르고, 추천 배치로 자리를 다듬는다. */
+function confirmed(state: GameState, kingdomId: string, content: Content): GameState {
+  const next = orElse(advanceWeek(state, "confirmScout", content), state);
+  const snap = next.intel[kingdomId]?.snapshot;
+  if (currentLevel(next, kingdomId) < 3 || snap === undefined || !("cells" in snap)) {
+    return recommended(next, content);
+  }
+  const best = bestAgainstSnapshot(next, snap as ReportL3, content);
+  return recommended(withFormation(next, best.formation, content), content);
+}
+
 /** 도착했을 때: 싸울지, 어떤 배치로 싸울지. */
 function atArrival(
   state: GameState,
   policy: AutoPolicy,
   content: Content,
+  war: AutoWarOptions,
 ): { state: GameState; fight: boolean; basis?: FormationBasis } {
   const exp = battleExpedition(state)!;
   if (exp.targetKind === "dungeon") return { state, fight: true };
@@ -563,6 +629,10 @@ function atArrival(
     return { state, fight: currentLevel(state, exp.targetId) >= FIGHT_LEVEL };
   }
   if (isConquestPolicy(policy)) {
+    if (war.formation === "advice") return { state: recommended(state, content), fight: true };
+    if (war.formation === "confirm") {
+      return { state: confirmed(state, exp.targetId, content), fight: true };
+    }
     return {
       state: withFormation(state, tacticFormation(state, DEFAULT_TACTIC, content), content),
       fight: true,
@@ -639,6 +709,7 @@ function runExpedition(
   content: Content,
   out: Tally,
   fam: AutoFamilyOptions,
+  war: AutoWarOptions,
 ): GameState {
   let next = state;
   /** 한 주 나아간다. 계절을 넘기면 그 계절 끝의 반란을 센다. */
@@ -658,7 +729,7 @@ function runExpedition(
     }
     const exp = openExpeditions(next)[0]!;
     if (exp.phase === "battle" && exp.result === undefined) {
-      const arrival = atArrival(next, policy, content);
+      const arrival = atArrival(next, policy, content, war);
       next = arrival.state;
       if (arrival.fight) {
         const session = startExpeditionBattle(next, content, { recordEvents: false });
@@ -690,6 +761,7 @@ function runExpedition(
     if (exp.phase === "siege") {
       if (isConquestPolicy(policy) && canSiege(next, content)) {
         if (siegePending(exp)) {
+          if (war.formation !== "fixed") next = recommended(next, content);
           const kingdomOut = new Set(exp.siege?.kingdomOut ?? []);
           const siege = {
             playerLeft: exp.units.length + exp.reserves.length,
@@ -799,19 +871,20 @@ export function autoSeason(
   content: Content,
   fam: AutoFamilyOptions = NO_FAMILY,
   world: AutoWorldOptions = NO_WORLD,
+  war: AutoWarOptions = NO_WAR,
 ): { state: GameState; summary: AutoSeasonSummary } {
   const clock = { ...state.clock };
   const out: Tally = { battles: [], rebellionBattles: [], retreats: [], rebels: [] };
   // 지난 계절 끝에 난 반란의 주둔 전투를 먼저 치른다(T33).
   let next = fightRebellions(state, content, out.rebellionBattles);
   // 이전 계절에서 넘어온 원정이 있으면 먼저 마친다.
-  next = runExpedition(next, policy, content, out, fam);
+  next = runExpedition(next, policy, content, out, fam, war);
   if (sameSeason(next.clock, clock)) {
     next = familyDecide(next, fam, content);
     // 월드 방침(T60): 평의회, 망명 장군, 성장. 기본값(NO_WORLD)이면 아무것도 하지 않는다.
     next = worldDecide(next, world, content);
-    next = decide(next, policy, content, world);
-    next = runExpedition(next, policy, content, out, fam);
+    next = decide(next, policy, content, world, war);
+    next = runExpedition(next, policy, content, out, fam, war);
   }
   if (sameSeason(next.clock, clock)) {
     // 부부의 시간(2026-12-07 개정): 군사 결정과 원정 뒤 남은 결정으로. 원정이 계절을 넘기면 여기 오지 않는다.

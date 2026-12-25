@@ -29,6 +29,7 @@
     "world-lab": "vite-node tools/world-lab.ts",
     "opening-lab": "vite-node tools/opening-lab.ts",
     "gap-lab": "vite-node tools/gap-lab.ts",
+    "finale-lab": "vite-node tools/finale-lab.ts",
     "portraits": "vite-node tools/portraits.ts",
     "sfx": "vite-node tools/sfx.ts"
   },

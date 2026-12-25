@@ -36,6 +36,8 @@ import { garrisonOf } from "./vassal";
  * - council: follow면 봄에 해낼 만한 연간 과제를 고른다.
  *   ignore면 평의회를 보지 않는다.
  * - exiles: 장군이 장군 슬롯보다 적으면 망명 장군을 산다.
+ * - troops: balanced면 시작 로스터의 병종 비율을 지켜 창설하고, 출전 칸은 같은 병종끼리만 맞바꾼다.
+ *   없으면 가장 많은 병종만 창설한다(T60의 방침 그대로).
  * - garrison: 속국마다 주둔 부대 수(측정용). 없으면 자동 방침 기본.
  * 공물은 예비금(RESERVE_MIN과 다음 정산 적자의 두 배 중 큰 값) 위만 쓴다.
  */
@@ -49,6 +51,7 @@ export interface AutoWorldOptions {
   exiles: boolean;
   /** 「속국 위주」의 속국마다 주둔 부대 수. 없으면 자동 방침 기본(2). */
   garrison?: number;
+  troops?: "balanced";
 }
 
 /** 4단계까지의 세월 넘기기와 같은 결과. */
@@ -107,6 +110,17 @@ function mostCommonTroop(state: GameState): TroopId {
   return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]![0];
 }
 
+/** 시작 로스터의 비율에 견주어 가장 모자란 병종. */
+function neededTroop(state: GameState, content: Content): TroopId {
+  const counts = new Map<TroopId, number>();
+  for (const u of state.player.units) counts.set(u.troop, (counts.get(u.troop) ?? 0) + 1);
+  const roster = Object.entries(content.campaign.start.roster) as [TroopId, number][];
+  return roster
+    .filter(([, n]) => n > 0)
+    .map(([t, n]) => [t, (counts.get(t) ?? 0) / n] as const)
+    .sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]))[0]![0];
+}
+
 /** 팔 수 있는 내 부대 중 유효 능력이 가장 낮은 부대. */
 function weakestSellable(state: GameState, content: Content): UnitState | undefined {
   return freeUnits(state)
@@ -119,14 +133,18 @@ function weakestSellable(state: GameState, content: Content): UnitState | undefi
 
 // ── 성장 ──────────────────────────────────────────────────────
 
-function growBarracks(state: GameState, content: Content): GameState {
+function growBarracks(state: GameState, opts: AutoWorldOptions, content: Content): GameState {
   let next = state;
   const troop = mostCommonTroop(next);
   while (
     next.player.units.length < barracksCapacity(next, content) &&
     spendable(next, foundCost(next, content), content)
   ) {
-    const r = foundUnit(next, troop, content);
+    const r = foundUnit(
+      next,
+      opts.troops === "balanced" ? neededTroop(next, content) : troop,
+      content,
+    );
     if (!r.ok) break;
     next = r.state;
   }
@@ -200,6 +218,32 @@ function bestSortie(state: GameState, content: Content): GameState {
     const r = swapSortie(next, strongest.id, weakest.id);
     if (!r.ok) break;
     next = r.state;
+  }
+  return next;
+}
+
+/** 병종마다, 출전 칸의 가장 약한 부대를 쉬는 같은 병종의 더 강한 부대와 맞바꾼다. */
+function bestByTroop(state: GameState, content: Content): GameState {
+  let next = state;
+  for (const { id: troop } of content.troops) {
+    for (let guard = 0; guard < next.player.units.length; guard += 1) {
+      const fielded = new Set(Object.values(next.player.formation.cells));
+      const list = freeUnits(next)
+        .filter((u) => u.troop === troop)
+        .sort((a, b) => effectiveAbility(a, content) - effectiveAbility(b, content));
+      const weakest = list.find((u) => fielded.has(u.id));
+      const strongest = [...list].reverse().find((u) => !fielded.has(u.id));
+      if (
+        weakest === undefined ||
+        strongest === undefined ||
+        effectiveAbility(strongest, content) <= effectiveAbility(weakest, content)
+      ) {
+        break;
+      }
+      const r = swapSortie(next, strongest.id, weakest.id);
+      if (!r.ok) break;
+      next = r.state;
+    }
   }
   return next;
 }
@@ -280,8 +324,10 @@ export function worldDecide(state: GameState, opts: AutoWorldOptions, content: C
   let next = state;
   if (opts.council === "follow") next = chooseCouncil(next, content);
   if (opts.exiles) next = hireExiles(next, content);
-  if (opts.growth === "barracks") next = growBarracks(next, content);
+  if (opts.growth === "barracks") next = growBarracks(next, opts, content);
   if (opts.growth === "market") next = growMarket(next, content);
-  if (opts.growth !== "default") next = bestSortie(next, content);
+  if (opts.growth !== "default") {
+    next = opts.troops === "balanced" ? bestByTroop(next, content) : bestSortie(next, content);
+  }
   return next;
 }
