@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { loadContent } from "@content/load";
 import { finishBattle, isFinished, stepRound } from "@engine/battle/simulate";
-import { ageGeneralsOnly, autoRun, autoSeason } from "@game/autoplay";
+import {
+  ageGeneralsOnly,
+  autoRun,
+  autoSeason,
+  trainArmy,
+  type AutoWarOptions,
+} from "@game/autoplay";
+import { NO_FAMILY } from "@game/autoFamily";
+import { NO_WORLD } from "@game/autoWorld";
 import { advanceWeek, declareExpedition, startExpeditionBattle } from "@game/expedition";
 import { atRank, xpForLevel } from "@game/levels";
 import { drillLimit } from "@game/season";
@@ -283,5 +291,51 @@ describe("ageGeneralsOnly", () => {
     }
     expect(r.retired.length).toBeGreaterThan(0);
     expect(JSON.stringify(ageGeneralsOnly(start, 30, content))).toBe(JSON.stringify(r));
+  });
+});
+
+describe("싸우는 방법 (T106 측정)", () => {
+  const run = (war?: AutoWarOptions) => {
+    let s = newGame(3, content);
+    const battles: string[] = [];
+    for (let i = 0; i < 4; i += 1) {
+      const r = autoSeason(s, "conquestVassal", content, NO_FAMILY, NO_WORLD, war);
+      s = r.state;
+      battles.push(...r.summary.battles.map((b) => b.targetId));
+    }
+    return { state: JSON.stringify(s), battles, confirms: count(s, "intel.confirm") };
+  };
+  const count = (s: GameState, kind: string) => s.log.filter((l) => l.kind === kind).length;
+  const attack: AutoWarOptions["attack"] = (s, id) => s.intel[id] !== undefined;
+
+  it("고르지 않으면 늘 방벽인 기본 방침과 같다", () => {
+    expect(run({ formation: "fixed" }).state).toBe(run().state);
+  });
+
+  it("confirm만 확인 정찰을 하고, 같은 시드면 같은 결과다", () => {
+    const confirm = run({ formation: "confirm", attack });
+    expect(confirm.confirms).toBeGreaterThan(0);
+    expect(confirm.state).toBe(run({ formation: "confirm", attack }).state);
+    expect(run({ formation: "advice", attack }).confirms).toBe(0);
+  });
+
+  it("attack이 거부한 왕국은 치지 않는다", () => {
+    const ids = new Set(content.kingdoms.map((k) => k.id));
+    const none = run({ formation: "fixed", attack: () => false });
+    expect(none.battles.some((id) => ids.has(id))).toBe(false);
+  });
+
+  it("potential은 창설 능력이 높은 부대부터, 다 자란 부대는 빼고 훈련한다", () => {
+    const s = newGame(3, content);
+    const [strong, done] = s.player.units;
+    strong!.foundStat = 72;
+    done!.foundStat = 90;
+    for (const k of Object.keys(done!.stats) as (keyof NonNullable<typeof done>["stats"])[])
+      done!.stats[k] = 115;
+    done!.cohesion = 100;
+    const drilled = trainArmy(s, content, "potential").player.units.filter((u) => u.drill !== null);
+    expect(drilled.map((u) => u.id)).toContain(strong!.id);
+    expect(drilled.map((u) => u.id)).not.toContain(done!.id);
+    expect(drilled.length).toBeLessThanOrEqual(drillLimit(s, content));
   });
 });
