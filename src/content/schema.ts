@@ -196,7 +196,7 @@ export const ANNUAL_TASKS = [
 ] as const;
 export type AnnualTaskId = (typeof ANNUAL_TASKS)[number];
 /** 등급 id(데이터 명세 9.4). 5단계 T52에 상급 악마. */
-const rankIdSchema = z.enum(["ember", "fiend", "demon", "archdemon"]);
+const rankIdSchema = z.enum(["ember", "fiend", "demon", "archdemon", "greatDemon", "overlord"]);
 
 /** 던전 편성(dungeons.json의 army, campaign.remnant의 army). */
 const dungeonArmySchema = z.strictObject({

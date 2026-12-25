@@ -384,7 +384,7 @@ export interface LedgerEntry {
 }
 
 /** 데이터 명세 9.4. 3단계 범위는 악마까지, 5단계(T52)에 상급 악마. */
-export type RankId = "ember" | "fiend" | "demon" | "archdemon";
+export type RankId = "ember" | "fiend" | "demon" | "archdemon" | "greatDemon" | "overlord";
 
 /** 군주 출신 혈족(4단계 T37, 기획서 5.1절). */
 export type LineageId = "ember" | "ironhorn" | "shadow" | "windmane";

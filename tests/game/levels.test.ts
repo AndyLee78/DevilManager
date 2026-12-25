@@ -25,6 +25,7 @@ import {
 } from "@game/levels";
 import { newGame } from "@game/newGame";
 import type { Result } from "@game/result";
+import { parseSave, serializeGame } from "@game/save";
 import { applyDecision, endSeason } from "@game/season";
 import type { GameState, RankId } from "@game/types";
 import { generalFromAbility } from "@game/units";
@@ -85,14 +86,45 @@ describe("레벨과 누적 경험 (기획서 5장 표)", () => {
     expect(levelForXp(2340, content)).toBe(16);
   });
 
-  it("등급: 1~4 잔불, 5~15 흉마귀, 16~23 악마, 24 이상 상급 악마(5단계 T52)", () => {
+  it("등급: 1~4 잔불, 5~15 흉마귀, 16~23 악마, 24~31 상급 악마, 32~39 대악마, 40 이상 마왕", () => {
     expect(rankForLevel(4, content).id).toBe("ember");
     expect(rankForLevel(5, content).id).toBe("fiend");
     expect(rankForLevel(15, content).id).toBe("fiend");
     expect(rankForLevel(16, content).id).toBe("demon");
     expect(rankForLevel(23, content).id).toBe("demon");
     expect(rankForLevel(24, content).id).toBe("archdemon");
-    expect(rankForLevel(30, content).id).toBe("archdemon");
+    expect(rankForLevel(31, content).id).toBe("archdemon");
+    expect(rankForLevel(32, content).id).toBe("greatDemon");
+    expect(rankForLevel(39, content).id).toBe("greatDemon");
+    expect(rankForLevel(40, content).id).toBe("overlord");
+    expect(rankForLevel(99, content).id).toBe("overlord");
+  });
+
+  it("대악마와 마왕의 값은 기획서 5장과 20.1절 표 그대로다(T105)", () => {
+    const r = (id: RankId) => content.campaign.levels.ranks.find((x) => x.id === id);
+    expect(r("greatDemon")).toEqual({
+      id: "greatDemon",
+      level: 32,
+      generalSlots: 9,
+      scouts: 3,
+      wars: 2,
+      barracksCap: 5,
+      moraleBonus: 12,
+    });
+    expect(r("overlord")).toEqual({
+      id: "overlord",
+      level: 40,
+      generalSlots: 11,
+      scouts: 4,
+      wars: 3,
+      barracksCap: 5,
+      moraleBonus: 15,
+    });
+    // 누적 경험: 32까지 7,812, 40까지 11,700(5장).
+    expect(levelForXp(7811, content)).toBe(31);
+    expect(levelForXp(7812, content)).toBe(32);
+    expect(levelForXp(11699, content)).toBe(39);
+    expect(levelForXp(11700, content)).toBe(40);
   });
 });
 
@@ -152,14 +184,27 @@ describe("경험은 일이 일어날 때, 레벨과 등급은 계절 끝에", ()
     expect(rankUps("demon", "demon", content)).toEqual([]);
   });
 
-  it("레벨 24에 닿으면 상급 악마가 되고, 그 위로는 경험만 쌓인다(5단계 T52)", () => {
+  it("레벨 24에 닿으면 상급 악마가 되고, 마왕 위로는 경험만 쌓인다", () => {
     const s = newGame(9, content);
     const ended = endSeason({ ...s, lord: { ...s.lord, xp: 5000 } }, content);
     expect(ended.lord.level).toBe(24);
     expect(ended.lord.rank).toBe("archdemon");
     const more = endSeason({ ...s, lord: { ...s.lord, xp: 20000 } }, content);
-    expect(more.lord.level).toBeGreaterThan(24);
-    expect(more.lord.rank).toBe("archdemon");
+    expect(more.lord.level).toBeGreaterThan(40);
+    expect(more.lord.rank).toBe("overlord");
+  });
+
+  it("상급 악마에서 멈춰 있던 저장 게임은 다음 계절 끝에 마왕이 된다(T105)", () => {
+    const s = atRank(newGame(9, content), "archdemon", content);
+    const stuck: GameState = { ...s, lord: { ...s.lord, level: 40, xp: 11700 } };
+    const loaded = parseSave(serializeGame(stuck), content);
+    if (!loaded.ok) throw new Error(loaded.error);
+    expect(loaded.state.lord).toMatchObject({ level: 40, rank: "archdemon" });
+    const ended = endSeason(loaded.state, content);
+    expect(ended.lord.rank).toBe("overlord");
+    expect(rankUps("archdemon", ended.lord.rank, content)).toEqual(["greatDemon", "overlord"]);
+    const again = parseSave(serializeGame(ended), content);
+    expect(again.ok && again.state.lord.rank).toBe("overlord");
   });
 });
 
@@ -220,11 +265,16 @@ describe("등급 제한 거부", () => {
     expect(lock(reach("fiend", "bern", "rin"), "harmat")).toBe("rankTooLowForSize");
     expect(declare(reach("demon", "bern", "rin"), { kind: "kingdom", id: "harmat" }).ok).toBe(true);
     expect(lock(reach("demon", "bern", "rin"), "harmat")).toBeUndefined();
-    // 강국 아르덴: 악마(이 단계의 최고 등급)에서도 거부.
+    // 강국 아르덴: 상급 악마까지 거부, 대악마부터 허용(T105).
     expect(
       declare(reach("demon", "bern", "rin", "harmat"), { kind: "kingdom", id: "arden" }),
     ).toEqual({ ok: false, error: "rankTooLowForSize" });
     expect(lock(reach("demon", "bern", "rin", "harmat"), "arden")).toBe("rankTooLowForSize");
+    const arden = (rank: RankId) => reach(rank, "bern", "rin", "harmat");
+    expect(declare(arden("archdemon"), { kind: "kingdom", id: "arden" }).ok).toBe(false);
+    expect(lock(arden("archdemon"), "arden")).toBe("rankTooLowForSize");
+    expect(declare(arden("greatDemon"), { kind: "kingdom", id: "arden" }).ok).toBe(true);
+    expect(lock(arden("greatDemon"), "arden")).toBeUndefined();
     // 이어지지 않은 중견국은 악마라도 인접 규칙으로 막힌다.
     expect(declare(at("demon"), { kind: "kingdom", id: "harmat" })).toEqual({
       ok: false,
@@ -342,11 +392,30 @@ describe("새로 열린 것과 경험 막대 (작업 지시서 T34)", () => {
     const list = rankUnlocks("demon", "archdemon", content);
     expect(list.slice(0, 2)).toEqual([{ kind: "twoFronts" }, { kind: "harshTax" }]);
     expect(list.some((u) => u.kind === "wars")).toBe(false);
-    // 강국은 대악마부터라 이 단계에서는 열리지 않는다.
+    // 강국은 대악마부터라 여기서는 열리지 않는다.
     expect(list.some((u) => u.kind === "kingdomSize")).toBe(false);
     for (const kind of ["generalSlots", "scouts", "barracksCap", "moraleBonus"] as const) {
       expect(list).toContainEqual({ kind, from: r("demon")[kind], to: r("archdemon")[kind] });
     }
+  });
+
+  it("상급 악마 → 대악마 → 마왕: 강국 선포, 그다음 셋째 전선(T105)", () => {
+    const great = rankUnlocks("archdemon", "greatDemon", content);
+    expect(great[0]).toEqual({ kind: "kingdomSize", size: "major" });
+    expect(great.some((u) => u.kind === "wars" || u.kind === "scouts")).toBe(false);
+    const king = rankUnlocks("greatDemon", "overlord", content);
+    expect(king).toContainEqual({ kind: "wars", from: 2, to: 3 });
+    expect(king).toContainEqual({ kind: "scouts", from: 3, to: 4 });
+    expect(king.some((u) => u.kind === "kingdomSize" || u.kind === "barracksCap")).toBe(false);
+    // 여러 등급을 한 번에 넘어도 빠지는 것이 없다.
+    const jump = rankUnlocks("demon", "overlord", content);
+    for (const u of [
+      { kind: "kingdomSize", size: "major" },
+      { kind: "twoFronts" },
+      { kind: "harshTax" },
+      { kind: "wars", from: 1, to: 3 },
+    ])
+      expect(jump).toContainEqual(u);
   });
 
   it("경험 막대: 레벨 구간 안의 경험과 필요량", () => {

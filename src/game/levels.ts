@@ -28,7 +28,7 @@ export function xpForLevel(level: number, content: Content): number {
   return total;
 }
 
-/** 누적 경험으로 닿는 레벨. 레벨에는 끝이 없다(등급만 3단계 범위에서 멈춘다). */
+/** 누적 경험으로 닿는 레벨. 레벨에는 끝이 없다(등급은 마왕에서 멈춘다). */
 export function levelForXp(xp: number, content: Content): number {
   let level = 1;
   let need = xpToNext(level, content);
@@ -103,7 +103,7 @@ const RANK_NUMBERS = ["generalSlots", "scouts", "wars", "barracksCap", "moraleBo
 
 /**
  * prev 등급에서 next 등급으로 오를 때 열린 것(기획서 5장 표). 새 일을 먼저, 숫자를 뒤에.
- * 동시 전쟁이 2가 되면(2개 전선, 5단계 T52) 숫자 줄 대신 새 일로 보인다.
+ * 동시 전쟁이 2가 되면(2개 전선, 5단계 T52) 숫자 줄 대신 새 일로 보인다. 한 번에 3까지 오르면(T105) 둘 다 보인다.
  */
 export function rankUnlocks(prev: RankId, next: RankId, content: Content): RankUnlock[] {
   const a = rankDef(prev, content);
@@ -127,7 +127,7 @@ export function rankUnlocks(prev: RankId, next: RankId, content: Content): RankU
   if (twoFronts) out.push({ kind: "twoFronts" });
   if (crossed(content.campaign.conquest.harshTax.rank)) out.push({ kind: "harshTax" });
   for (const kind of RANK_NUMBERS) {
-    if (kind === "wars" && twoFronts) continue;
+    if (kind === "wars" && twoFronts && b.wars === 2) continue;
     if (b[kind] !== a[kind]) out.push({ kind, from: a[kind], to: b[kind] });
   }
   return out;
