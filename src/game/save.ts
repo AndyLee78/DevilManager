@@ -517,6 +517,10 @@ export function shouldAutosave(prev: GameState, next: GameState): boolean {
   if (prev.vanguard !== undefined && next.vanguard === undefined) {
     return true;
   }
+  // 엔딩이 정해진 때(T108). 엔딩 화면에서 새로 고쳐도 이어진다.
+  if (prev.ending === undefined && next.ending !== undefined) {
+    return true;
+  }
   // 원정마다(5단계 T52 「2개 전선」) 대상으로 짝을 짓는다. 같은 대상의 원정은 동시에 하나다.
   return next.expeditions.some((after) => {
     const before = prev.expeditions.find((e) => e.targetId === after.targetId);

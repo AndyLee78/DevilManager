@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { t } from "@content/text";
+import { isFinale } from "@game/finale";
 import { mapView, type MapNodeView, type MapView } from "@game/forecast";
 import { detectChance, scoutCost, type ScoutMode } from "@game/intel";
 import { defaultSortie } from "@game/expedition";
@@ -21,6 +22,7 @@ import { Win } from "@ui/theme/Win";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 import { declareBlock } from "./declareBlock";
 import { placeName } from "./format";
+import { FinaleBanner } from "./FinaleBanner";
 import { GradeBoxes } from "./ReportPanel";
 
 /**
@@ -196,6 +198,7 @@ function DeclareConfirm({
   const second = openExpeditions(game).length > 0;
   return (
     <div className="confirm-box small">
+      {isFinale(game, node.id, content) && <FinaleBanner kingdomId={node.id} />}
       <div className="gold">
         {t("ui.declare.summary", { target: placeName(node.id), n: units, r: reserves })}
       </div>

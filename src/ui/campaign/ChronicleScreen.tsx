@@ -3,6 +3,7 @@ import { nameText, t } from "@content/text";
 import { chronicleName, goneUnits } from "@game/chronicle";
 import type { ChronicleEvent, ChronicleKind, GameState } from "@game/types";
 import { Win } from "@ui/theme/Win";
+import { useCampaignStore } from "./campaignStore";
 import { placeName, seasonText } from "./format";
 import { UnitHistoryView } from "./UnitHistoryView";
 
@@ -62,6 +63,7 @@ function EventLine({ e, game }: { e: ChronicleEvent; game: GameState }) {
 }
 
 export function ChronicleScreen({ game }: { game: GameState }) {
+  const replayEnding = useCampaignStore((s) => s.replayEnding);
   const [group, setGroup] = useState<Group | null>(null);
   // 휴대폰에서는 최근 몇 해만 펴고 나머지는 단추로 편다(T100). 가리는 일은 campaign.css가 한다.
   const [all, setAll] = useState(false);
@@ -72,6 +74,11 @@ export function ChronicleScreen({ game }: { game: GameState }) {
   return (
     <div className="chronicle">
       <Win title={t("ui.camp.nav.chronicle")} sub={t("ui.chronicle.sub", { n: c.events.length })}>
+        {game.ending !== undefined && (
+          <button type="button" className="chron-ending" onClick={replayEnding}>
+            {t("ui.ending.replay", { ending: t(`ending.${game.ending.kind}`) })}
+          </button>
+        )}
         <div className="chron-filter">
           {[null, ...GROUPS].map((g) => (
             <button

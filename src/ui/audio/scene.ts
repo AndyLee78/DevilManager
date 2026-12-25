@@ -8,6 +8,7 @@ import type { CampaignScreen } from "@ui/campaign/campaignStore";
 /** 캠페인 화면의 배경 곡. 전투는 싸우는 곳으로 따로 정한다. */
 const SCREEN_BGM: Record<Exclude<CampaignScreen, "battle">, BgmId> = {
   prologue: "bgm.title",
+  ending: "bgm.title",
   keep: "bgm.hq",
   hq: "bgm.hq",
   barracks: "bgm.hq",

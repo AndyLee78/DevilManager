@@ -1,7 +1,7 @@
 import type { Content } from "@content/schema";
 import { BATTLE_KINDS, chronicleFinale } from "./chronicle";
 import { independentKingdoms } from "./finale";
-import type { ChronicleTenure, Clock, EndingKind, GameState } from "./types";
+import type { ChronicleEvent, ChronicleTenure, Clock, EndingKind, GameState } from "./types";
 
 /**
  * 엔딩의 판정과 기록(작업 지시서-최종전 T108, 기획서 21장, Q-046·Q-047).
@@ -50,6 +50,8 @@ export interface EndingSummary {
   kingdomId: string;
   ruined: number;
   vassal: number;
+  /** 엔딩 때 속국이던 왕국. 연대기를 시작하기 전에 점령한 곳은 알 수 없어 빠진다. */
+  vassals: string[];
   /** 최종전에 선 부대 가운데 기록이 가장 오래된 부대. 같으면 왕국과 더 많이 싸운 부대다. */
   oldestUnit?: { no: number; battles: number };
   /** 최종전에 선 장군. */
@@ -86,10 +88,22 @@ export function endingSummary(state: GameState): EndingSummary | undefined {
     kingdomId: e.kingdomId,
     ruined: e.ruined,
     vassal: e.vassal,
+    vassals: vassalsAt(past),
     ...(oldest === undefined ? {} : { oldestUnit: { no: oldest.no, battles: oldest.battles } }),
     commanders: finale?.people ?? [],
     children: past.filter((x) => x.kind === "grown").flatMap((x) => x.people ?? []),
   };
+}
+
+/** 사건을 차례로 따라가, 끝에 속국으로 남은 왕국을 점령한 차례로 준다. */
+function vassalsAt(events: readonly ChronicleEvent[]): string[] {
+  const left = new Set<string>();
+  for (const e of events) {
+    if (e.place === undefined) continue;
+    if (e.kind === "vassal") left.add(e.place);
+    else if (e.kind === "ruined" || e.kind === "independence") left.delete(e.place);
+  }
+  return [...left];
 }
 
 /** 부대가 기록에 처음 나온 때. from이 없는 재임은 기록을 시작하기 전부터다. */
@@ -98,4 +112,10 @@ function firstTrace(events: readonly Clock[], own: readonly ChronicleTenure[]): 
     ...events.map(clockIndex),
     ...own.map((x) => (x.from === undefined ? -1 : clockIndex(x.from))),
   );
+}
+
+/** 엔딩이 정해진 바로 그 주인가. 화면이 이어하기에서 엔딩을 다시 보일지 가른다. */
+export function endingNow(state: GameState): boolean {
+  const w = state.ending?.when;
+  return w !== undefined && clockIndex(w) === clockIndex(state.clock);
 }

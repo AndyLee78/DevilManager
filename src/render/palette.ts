@@ -307,6 +307,46 @@ export const TITLE_PAL = {
   blood: "#c2383a",
 } as const;
 
+/** 엔딩 장면(T109). 어두운 돌과 밤하늘 위에 금빛, 붉은 천, 창의 불빛만 밝다. 깃발은 나라의 소속색이다. */
+export const ENDING_PAL = {
+  ink: "#08070c",
+  sky0: "#0d0b1a",
+  sky1: "#1c142c",
+  sky2: "#3a2038",
+  star: "#9d927e",
+  moon: "#d8c8a0",
+  moonShade: "#a08a5c",
+  hillFar: "#1a1424",
+  hill: "#130f1b",
+  castleFar: "#100c18",
+  castleFarEdge: "#2c2236",
+  castle: "#0b0911",
+  castleEdge: "#241b2e",
+  smoke: "#4a3c4c",
+  window: "#e0703a",
+  ground: "#1b1420",
+  groundLit: "#3c2c38",
+  wall: "#2c2338",
+  wallDark: "#211a2c",
+  joint: "#17121f",
+  pillar: "#3a2f48",
+  pillarLit: "#5c4c6c",
+  floor: "#1e1828",
+  floorDark: "#16111e",
+  step: "#2e2438",
+  stepLit: "#5a4a64",
+  seat: "#261e30",
+  seatLit: "#54465e",
+  horn: "#6e5c50",
+  hornLit: "#a89274",
+  velvet: "#7a2230",
+  velvetDark: "#4a1420",
+  velvetLit: "#a83a40",
+  gold: "#e8b84a",
+  goldDark: "#8a6428",
+  glow: "#5a3430",
+} as const;
+
 /** 부부의 시간 장면(T103). 그림자는 벽보다 어둡고, 창과 바닥의 달빛만 밝다. */
 export const COUPLE_PAL = {
   wall: "#241c38",
