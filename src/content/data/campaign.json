@@ -305,7 +305,8 @@
         "moraleBonus": 15
       }
     ],
-    "kingdomSizeRank": { "minor": "fiend", "middle": "demon", "major": "greatDemon" }
+    "kingdomSizeRank": { "minor": "fiend", "middle": "demon", "major": "greatDemon" },
+    "finaleRank": "overlord"
   },
   "xp": {
     "frontierDungeon": 80,

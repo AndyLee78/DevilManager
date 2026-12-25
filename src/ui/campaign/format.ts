@@ -1,3 +1,4 @@
+import type { currentGoal } from "@game/guide";
 import { remnantKingdom } from "@game/territory";
 import { t } from "@content/text";
 import type { Clock } from "@game/types";
@@ -30,4 +31,13 @@ export function signed(n: number): string {
 /** 공물 표시: 소수 첫째 자리까지. */
 export function money(n: number): string {
   return String(Math.round(n * 10) / 10);
+}
+
+/** 목표 줄의 글. 마지막 왕국(T107)이 있으면 이름을 넣는다. */
+export function goalText(goal: ReturnType<typeof currentGoal>): string {
+  const { kingdomId } = goal;
+  return t(goal.key, {
+    ...goal.params,
+    ...(kingdomId === undefined ? {} : { kingdom: placeName(kingdomId) }),
+  });
 }

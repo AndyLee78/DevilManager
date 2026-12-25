@@ -31,6 +31,7 @@ import { garrisonOf, refillFormation, suppressRemnant } from "./vassal";
 import { interruptCourtship } from "./courtship";
 import { markCouncil } from "./council";
 import { familyAuras, startMoraleBonus } from "./family";
+import { finaleBlocked } from "./finale";
 import { addNews } from "./news";
 import { kingdomContext, onDeclared, weeklyShift } from "./kingdomAi";
 import {
@@ -256,6 +257,10 @@ export function declareExpedition(
   if (target.kind === "kingdom" && isTerritory(state, target.id)) return fail("ownTerritory");
   if (target.kind === "kingdom" && !isAdjacent(state, target.id, content)) {
     return fail("notAdjacent");
+  }
+  // 마왕이 되기 전에는 마지막 왕국을 칠 수 없다(기획서 21장, T107).
+  if (target.kind === "kingdom" && finaleBlocked(state, target.id, content)) {
+    return fail("finaleRankTooLow");
   }
   if (
     target.kind === "dungeon" &&
