@@ -1,5 +1,6 @@
 import type { Content } from "@content/schema";
 import { battleExpedition, openExpeditions } from "./expeditionRoster";
+import { independentKingdoms, isFinale, lastKingdom } from "./finale";
 import { rankAtLeast, rankDef } from "./levels";
 import { KEEP_ID, prologuePending } from "./prologue";
 import type { GameState, GeneralState, GuideState } from "./types";
@@ -239,14 +240,16 @@ export type GoalKey =
   | "goal.demonFirst"
   | "goal.demonMore"
   | "goal.demonDone"
+  | "goal.finaleWait"
+  | "goal.finale"
   | "goal.rebellion"
   | "goal.vanguard";
 
-/** 지금 목표 한 줄(캠페인 도입 4절 「지금 목표 줄」). 문자열 키와 인자. */
+/** 지금 목표 한 줄(캠페인 도입 4절 「지금 목표 줄」). 문자열 키와 인자. kingdomId는 마지막 왕국(T107). */
 export function currentGoal(
   state: GameState,
   content: Content,
-): { key: GoalKey; params: Record<string, number> } {
+): { key: GoalKey; params: Record<string, number>; kingdomId?: string } {
   if (state.rebellions.length > 0) return { key: "goal.rebellion", params: {} };
   if (vanguardPending(state)) return { key: "goal.vanguard", params: {} };
   const level = state.lord.level;
@@ -258,7 +261,17 @@ export function currentGoal(
   }
   const owned = Object.keys(state.territories).length;
   if (owned === 0) return { key: "goal.demonFirst", params: {} };
-  const left = content.kingdoms.filter((k) => state.territories[k.id] === undefined).length;
+  const last = lastKingdom(state, content);
+  if (last !== undefined) {
+    return isFinale(state, last, content)
+      ? { key: "goal.finale", params: {}, kingdomId: last }
+      : {
+          key: "goal.finaleWait",
+          params: { level, need: rankDef(content.campaign.levels.finaleRank, content).level },
+          kingdomId: last,
+        };
+  }
+  const left = independentKingdoms(state, content).length;
   return left > 0
     ? { key: "goal.demonMore", params: { n: left } }
     : { key: "goal.demonDone", params: {} };

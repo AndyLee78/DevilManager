@@ -31,6 +31,7 @@ import { deployView } from "./deployView";
 import { unitAptitude } from "./formation";
 import { recommendFormation } from "./recommendFormation";
 import { conquer, conquestChoices, type ConquestChoice } from "./conquest";
+import { finaleBlocked } from "./finale";
 import { awayOnExpedition, battleExpedition, openExpeditions } from "./expeditionRoster";
 import { currentLevel, powerGauge, unitsGauge } from "./intel";
 import { bestAgainstSnapshot, counterTactic, tacticFormation } from "./intelPolicy";
@@ -253,7 +254,11 @@ function weakestKingdom(
   const candidates = content.kingdoms
     .map((k) => k.id)
     .filter(
-      (id) => !foughtThisSeason(state, id) && declarable(state, id, content) && attack(state, id),
+      (id) =>
+        !foughtThisSeason(state, id) &&
+        !finaleBlocked(state, id, content) &&
+        declarable(state, id, content) &&
+        attack(state, id),
     );
   let best: string | undefined;
   let bestPower = Infinity;

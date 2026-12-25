@@ -1,4 +1,5 @@
 import { nameText, t } from "@content/text";
+import { goalText } from "./format";
 import {
   currentGoal,
   guideSpeaker,
@@ -42,7 +43,7 @@ export function GoalLine({ game }: { game: GameState }) {
   const goal = currentGoal(game, campaignContent());
   return (
     <div className="camp-goal small">
-      <span className="pill">{t("ui.guide.goal")}</span> {t(goal.key, goal.params)}
+      <span className="pill">{t("ui.guide.goal")}</span> {goalText(goal)}
     </div>
   );
 }

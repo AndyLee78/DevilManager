@@ -538,6 +538,8 @@ export const campaignSchema = z.strictObject({
       middle: rankIdSchema.nullable(),
       major: rankIdSchema.nullable(),
     }),
+    /** 마지막 독립 왕국에 선포할 수 있는 첫 등급(T107, 기획서 21장). */
+    finaleRank: rankIdSchema,
   }),
   /** 데이터 명세 9.3 xp (3단계 T28). repeatDungeonMult는 기획서 14장의 「같은 계절 재입장은 경험 1/4」. */
   xp: z.strictObject({

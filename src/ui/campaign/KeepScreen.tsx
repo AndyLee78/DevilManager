@@ -7,6 +7,7 @@ import {
   type KeyboardEvent,
 } from "react";
 import { nameText, t } from "@content/text";
+import { goalText } from "./format";
 import { currentGoal, guideSpeaker, guideSpeakerGeneral, guideState, nextGuide } from "@game/guide";
 import { keepAlerts, type KeepAlert } from "@game/keepAlerts";
 import { keepView } from "@game/keepView";
@@ -79,7 +80,7 @@ function KeepSpeaker({ game }: { game: GameState }) {
     <div className="keep-speaker">
       {!off && (
         <div className="keep-bubble small" role="status">
-          {t(goal.key, goal.params)}
+          {goalText(goal)}
         </div>
       )}
       <Portrait id={general.portraitId} size="lg" />

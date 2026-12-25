@@ -13,6 +13,7 @@ import { armyFrom } from "@game/expedition";
 import { setFamilyPolicy, startMoraleBonus } from "@game/family";
 import { assignFormation, MIRROR_TACTIC, mirrorFormation, TACTIC_IDS } from "@game/formation";
 import { activeGenerals } from "@game/generals";
+import { independentKingdoms } from "@game/finale";
 import { unitsGauge } from "@game/intel";
 import { currentRank, generalSlots, withRankBonus } from "@game/levels";
 import { newGame } from "@game/newGame";
@@ -31,7 +32,7 @@ import { garrisonOf } from "@game/vassal";
  * - dare: 리포트의 왕국 전력 눈금이 내 출전 전력 눈금보다 이만큼 높은 곳까지 친다.
  * - 살림: 공물이 모자라면 가문의 선물과 행사를 쉰다. 빚이 있으면 전쟁을 쉰다. 진 왕국은 1년 쉬었다 다시 친다.
  * - train: potential은 상한이 높은 새 부대부터, weak는 능력이 낮은 부대부터(세월 넘기기의 기본) 훈련한다.
- * - 마지막 한 곳은 마왕이 되기 전에는 치지 않는다(Q-048 답 A. 규칙은 T107에서 넣는다).
+ * - 마지막 한 곳은 마왕이 되기 전에는 칠 수 없다(기획서 21장, T107의 규칙).
  * - 맞대결: 연차마다 지금 출전 편성으로 강국의 그때 편성과 야전만 치러 본다. 게임에는 영향이 없다.
  *   「방벽」은 방벽 그대로, 「맞춤」은 적의 실제 칸에 모의 전투로 고른 배치다(사람이 낼 수 있는 위쪽 끝).
  * 계수는 바꾸지 않는다. 결과와 권하는 값은 docs/질문.md에 적는다.
@@ -161,10 +162,6 @@ function fielded(k: KingdomState): UnitState[] {
   return k.units.filter((u) => ids.has(u.id));
 }
 
-function independents(state: GameState, content: Content): string[] {
-  return content.kingdoms.map((k) => k.id).filter((id) => state.territories[id] === undefined);
-}
-
 function kingdomArmy(k: KingdomState, content: Content): ArmyInput {
   return armyFrom(k.units, k.generals, k.formation, undefined, k.formation.reserves, content);
 }
@@ -248,7 +245,7 @@ function thrift(state: GameState): GameState {
 }
 
 function takeMark(state: GameState, content: Content): Mark {
-  const alive = new Set(independents(state, content));
+  const alive = new Set(independentKingdoms(state, content));
   const majors = content.kingdoms.filter((k) => k.size === "major" && alive.has(k.id));
   const cells = new Set(Object.values(state.player.formation.cells));
   const mark: Mark = {
@@ -292,7 +289,6 @@ function play(method: Method, seed: number, o: Options, content: Content): Game 
     attack: (s, id) => {
       const theirs = s.intel[id]?.snapshot.powerGauge;
       if (theirs === undefined || s.tribute < 0 || now < (rest.get(id) ?? 0)) return false;
-      if (independents(s, content).length === 1 && s.lord.rank !== "overlord") return false;
       const cells = new Set(Object.values(s.player.formation.cells));
       const own = unitsGauge(
         sortie(s).filter((u) => cells.has(u.id)),
@@ -316,7 +312,7 @@ function play(method: Method, seed: number, o: Options, content: Content): Game 
     const year = i / SEASONS_PER_YEAR;
     now = i;
     state = thrift(state);
-    const before = independents(state, content);
+    const before = independentKingdoms(state, content);
     const { rank } = state.lord;
     const r = autoSeason(
       state,
@@ -340,7 +336,7 @@ function play(method: Method, seed: number, o: Options, content: Content): Game 
         }
       }
       process.stderr.write(
-        `${year} 공물 ${num(state.tribute, 0)} 부대 ${state.player.units.length} 레벨 ${state.lord.level} 독립 ${independents(state, content).length} 전투 ${r.summary.battles.map((b) => `${b.targetId}${b.siege ? " 공성" : ""}${b.won ? "+" : "-"}`).join(",")} | ${[...spent].map(([k, v]) => `${k} ${num(v, 0)}`).join(", ")}\n`,
+        `${year} 공물 ${num(state.tribute, 0)} 부대 ${state.player.units.length} 레벨 ${state.lord.level} 독립 ${independentKingdoms(state, content).length} 전투 ${r.summary.battles.map((b) => `${b.targetId}${b.siege ? " 공성" : ""}${b.won ? "+" : "-"}`).join(",")} | ${[...spent].map(([k, v]) => `${k} ${num(v, 0)}`).join(", ")}\n`,
       );
     }
     if (state.lord.rank !== rank) {
@@ -368,7 +364,7 @@ function play(method: Method, seed: number, o: Options, content: Content): Game 
         };
       }
     }
-    const left = independents(state, content).length;
+    const left = independentKingdoms(state, content).length;
     if (left <= 1) g.lastYear ??= year;
     if (left === 0) g.done ??= year;
     if ((MARKS as readonly number[]).includes(year)) g.marks[year] = takeMark(state, content);
