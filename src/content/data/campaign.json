@@ -285,9 +285,27 @@
         "wars": 2,
         "barracksCap": 4,
         "moraleBonus": 9
+      },
+      {
+        "id": "greatDemon",
+        "level": 32,
+        "generalSlots": 9,
+        "scouts": 3,
+        "wars": 2,
+        "barracksCap": 5,
+        "moraleBonus": 12
+      },
+      {
+        "id": "overlord",
+        "level": 40,
+        "generalSlots": 11,
+        "scouts": 4,
+        "wars": 3,
+        "barracksCap": 5,
+        "moraleBonus": 15
       }
     ],
-    "kingdomSizeRank": { "minor": "fiend", "middle": "demon", "major": null }
+    "kingdomSizeRank": { "minor": "fiend", "middle": "demon", "major": "greatDemon" }
   },
   "xp": {
     "frontierDungeon": 80,
@@ -483,7 +501,7 @@
   },
   "market": {
     "rank": "fiend",
-    "abilityCap": { "fiend": 60, "demon": 70, "archdemon": 78 },
+    "abilityCap": { "fiend": 60, "demon": 70, "archdemon": 78, "greatDemon": 78, "overlord": 78 },
     "listings": [4, 6],
     "generated": { "ability": [45, 78], "cohesion": [20, 60] },
     "valueCohDiv": 50,

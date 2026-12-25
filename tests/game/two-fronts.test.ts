@@ -81,6 +81,41 @@ function bothMarching(): GameState {
   return must(declareWith(s, kingdom(B)));
 }
 
+/** 원정 셋이 예비대까지 데려가도 남을 만큼 부대를 가진 마왕(T105). */
+function threeArmies(): GameState {
+  const s = twoArmies("overlord");
+  const base = s.player.units.filter((u) => !u.id.startsWith("x-"));
+  for (const tag of ["y", "z"]) {
+    for (const u of base) {
+      const c = structuredClone(u);
+      c.id = `${tag}-${u.id}`;
+      c.name = `후군 ${tag} ${u.name}`;
+      delete c.generalId;
+      c.drill = null;
+      s.player.units.push(c);
+    }
+  }
+  return s;
+}
+
+describe("마왕의 3개 전선 (T105)", () => {
+  it("원정 셋이 부대를 나눠 나가고, 넷째는 막히고, 한 주에 함께 나아간다", () => {
+    let s = threeArmies();
+    for (const id of [A, B, "sael"]) s = must(declareWith(s, kingdom(id)));
+    expect(s.expeditions.map((e) => e.targetId)).toEqual([A, B, "sael"]);
+    const out = s.expeditions.flatMap((e) => [...e.units, ...e.reserves]);
+    expect(new Set(out).size).toBe(out.length);
+    expect(
+      declareWith(s, { kind: "dungeon", id: "saelSeaRoad" }, { units: [], reserves: [] }),
+    ).toEqual({ ok: false, error: "expeditionBusy" });
+    const next = must(advanceWeek(s, "continue", content));
+    for (const e of next.expeditions) {
+      const before = exp(s, e.targetId);
+      expect([e.phase, e.weeksLeftInPhase]).not.toEqual([before.phase, before.weeksLeftInPhase]);
+    }
+  });
+});
+
 describe("2개 전선: 선포 (작업 지시서 T52)", () => {
   it("동시 원정은 등급의 동시 전쟁 수까지다. 악마 1, 상급 악마 2, 잔불도 던전 하나", () => {
     expect(frontLimit(newGame(1, content), content)).toBe(1);

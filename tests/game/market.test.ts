@@ -129,6 +129,8 @@ describe("매물 (작업 지시서 T53)", () => {
       ["fiend", 60],
       ["demon", 70],
       ["archdemon", 78],
+      ["greatDemon", 78],
+      ["overlord", 78],
     ] as const) {
       expect(m.abilityCap[rank]).toBe(cap);
       for (let seed = 1; seed <= 5; seed += 1) {
