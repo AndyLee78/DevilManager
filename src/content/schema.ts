@@ -605,6 +605,10 @@ export const campaignSchema = z.strictObject({
     defenderThrMult: z.number(),
     gateDamageRatio: z.number(),
   }),
+  /** 엔딩(T108, Q-046): 멸망이나 속국이 전체의 part/whole 이상이면 그쪽 엔딩. */
+  ending: z.strictObject({
+    share: z.strictObject({ part: z.number().int().min(1), whole: z.number().int().min(1) }),
+  }),
   /**
    * 데이터 명세 9.3 conquest (3단계 T32). 기획서 18.1절. 속국 수입은 세율(vassalTax)만큼이다.
    * 장군 운명 세 확률은 합이 1이다.

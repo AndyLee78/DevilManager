@@ -64,8 +64,8 @@ function pick(s: GameState) {
 }
 
 describe("세이브 1 → 2 (작업 지시서 T27)", () => {
-  it("현재 버전은 18이다(군주 얼굴). 1에서 올릴 때 2~17을 거친다", () => {
-    expect(CURRENT_SAVE_VERSION).toBe(18);
+  it("현재 버전은 19다(엔딩). 1에서 올릴 때 2~18을 거친다", () => {
+    expect(CURRENT_SAVE_VERSION).toBe(19);
   });
 
   for (const name of SAVES) {

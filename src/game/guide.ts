@@ -261,7 +261,8 @@ export function currentGoal(
   }
   const owned = Object.keys(state.territories).length;
   if (owned === 0) return { key: "goal.demonFirst", params: {} };
-  const last = lastKingdom(state, content);
+  // 엔딩 뒤에 속국이 독립해도 최종전을 다시 말하지 않는다(T108).
+  const last = state.ending === undefined ? lastKingdom(state, content) : undefined;
   if (last !== undefined) {
     return isFinale(state, last, content)
       ? { key: "goal.finale", params: {}, kingdomId: last }

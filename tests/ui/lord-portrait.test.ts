@@ -56,7 +56,7 @@ describe("군주 초상", () => {
     for (const l of LINEAGES) {
       const raw = v17(newGame(9, content, l));
       const first = load(raw);
-      expect(first.saveVersion).toBe(18);
+      expect(first.saveVersion).toBe(19);
       expect(lordPortraits(l, content)).toContain(first.lord.portraitId);
       expect(load(raw).lord.portraitId).toBe(first.lord.portraitId);
       expect(load(JSON.parse(serializeGame(first))).lord).toEqual(first.lord);

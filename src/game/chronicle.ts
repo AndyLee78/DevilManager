@@ -122,6 +122,26 @@ export function chronicleBattle(
 }
 
 /**
+ * 최종전(T108). 그 원정에 선 부대와 지휘관을 적는다: 마지막 왕국에서 가장 최근에 이긴 야전과 공성에 나온
+ * 번호를 합친다. 쓰러진 장군도 남도록 이름을 새로 등록하지 않고 번호를 그대로 옮긴다.
+ */
+export function chronicleFinale(state: GameState, place: string): void {
+  const c = state.chronicle;
+  const won = (kind: ChronicleKind) =>
+    c.events.filter((e) => e.kind === kind && e.place === place).at(-1);
+  const fights = [won("fieldWon"), won("siegeWon")];
+  const merge = (pick: (e: ChronicleEvent) => number[] | undefined) => [
+    ...new Set(fights.flatMap((e) => (e === undefined ? [] : (pick(e) ?? [])))),
+  ];
+  chronicle(state, "finale", { place });
+  const event = c.events.at(-1)!;
+  const units = merge((e) => e.units);
+  const people = merge((e) => e.people);
+  if (units.length > 0) event.units = units;
+  if (people.length > 0) event.people = people;
+}
+
+/**
  * 지금 배속과 재임 기록을 맞춘다. 끝난 재임을 닫고, 떠난 부대와 사람에 표시를 달고, 새 재임을 연다.
  * 몇 번을 불러도 결과가 같다. 배속, 전투, 매각, 계절 끝 뒤에 부른다.
  */

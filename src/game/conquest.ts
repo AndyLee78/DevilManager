@@ -8,6 +8,7 @@ import { interruptCourtship } from "./courtship";
 import { projectReport } from "./intel";
 import { addNews } from "./news";
 import { gainXp } from "./levels";
+import { settleEnding } from "./ending";
 import { disbandToMarket } from "./market";
 import { fail, ok, type Result } from "./result";
 import type { GameState, GeneralState } from "./types";
@@ -202,6 +203,7 @@ export function conquer(
   }
 
   chronicle(next, choice === "ruin" ? "ruined" : "vassal", { place: kingdomId });
+  settleEnding(next, kingdomId, content);
   const def = content.kingdoms.find((d) => d.id === kingdomId)!;
   gainXp(next, content.campaign.xp.conquest[def.size]);
   const exp = conquestExpedition(next)!;

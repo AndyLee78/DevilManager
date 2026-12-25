@@ -362,6 +362,7 @@
   "chronicle.firstWin": "우리 군에서 거둔 첫 승리: {units}",
   "chronicle.unitSold": "{units} 매각",
   "chronicle.unitLeft": "{units}, 용병 계약을 마치고 떠나다",
+  "chronicle.finale": "최종전 승리: {place} · 남은 독립 왕국이 없다",
   "ui.chronicle.sub": "사건 {n}건",
   "ui.chronicle.group.all": "모두",
   "ui.chronicle.group.war": "전쟁",

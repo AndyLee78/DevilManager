@@ -24,6 +24,7 @@ const GROUP_OF: Record<ChronicleKind, Group> = {
   rebellionWon: "war",
   rebellionLost: "war",
   independence: "war",
+  finale: "war",
   married: "family",
   born: "family",
   grown: "family",
