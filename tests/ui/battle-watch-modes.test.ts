@@ -42,7 +42,7 @@ const generals: GeneralSlot[] = content.devPresets.generals.map((g) => ({
   ability: content.devPresets.generalAbility,
 }));
 
-function playToEnd(a: Tactic, b: Tactic, mode: WatchMode) {
+function begin(a: Tactic, b: Tactic, mode: WatchMode) {
   const store = useBattleStore.getState();
   store.reset();
   store.setWatchMode(mode);
@@ -54,10 +54,19 @@ function playToEnd(a: Tactic, b: Tactic, mode: WatchMode) {
     bReserves: reserves("b"),
     generals,
   });
+}
+
+/** 화면의 한 프레임. */
+function step() {
+  const s = useBattleStore.getState();
+  if (s.tick(FRAME_MS)) s.onSceneEnded();
+}
+
+function playToEnd(a: Tactic, b: Tactic, mode: WatchMode) {
+  begin(a, b, mode);
   let frames = 0;
   while (useBattleStore.getState().phase !== "finished" && frames < MAX_FRAMES) {
-    const s = useBattleStore.getState();
-    if (s.tick(FRAME_MS)) s.onSceneEnded();
+    step();
     frames += 1;
   }
   const end = useBattleStore.getState();
@@ -82,4 +91,29 @@ describe("T10 시청 모드", () => {
       });
     }
   }
+
+  // T110에서 찾음. 기획서 13.5절: 결과만은 바로 결과 화면이다.
+  it("전투 중에 「결과만」을 누르면 바로 끝나고, 끝까지 본 것과 결과가 같다", () => {
+    const full = playToEnd("bulwark", "wedge", "full");
+    for (const at of ["duels", "round"] as const) {
+      begin("bulwark", "wedge", "full");
+      while (useBattleStore.getState().scene !== at) step();
+      step();
+      useBattleStore.getState().setWatchMode("result");
+      const end = useBattleStore.getState();
+      expect(end.phase).toBe("finished");
+      expect(end.result()).toEqual(full.result);
+    }
+  });
+
+  it("멈춘 채 「결과만」을 눌러도 끝난다. 예약한 지시는 다음 라운드에 쓰인다", () => {
+    begin("bulwark", "wedge", "full");
+    useBattleStore.getState().openIntervene();
+    useBattleStore.getState().queueMiddle("M4", "attack");
+    useBattleStore.getState().setWatchMode("result");
+    const end = useBattleStore.getState();
+    expect(end.phase).toBe("finished");
+    expect(end.intervening).toBe(false);
+    expect(end.pendingMiddle).toEqual({});
+  });
 });

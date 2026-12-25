@@ -39,6 +39,8 @@ import { garrisonOf } from "./vassal";
  * - troops: balanced면 시작 로스터의 병종 비율을 지켜 창설하고, 출전 칸은 같은 병종끼리만 맞바꾼다.
  *   없으면 가장 많은 병종만 창설한다(T60의 방침 그대로).
  * - garrison: 속국마다 주둔 부대 수(측정용). 없으면 자동 방침 기본.
+ * - guard: strong이면 속국마다 주둔 전력 눈금이 왕국군을 넘는 가장 약한 부대 하나를 둔다(불만이 줄어든다).
+ *   넘는 부대가 없으면 garrison만큼 채운다(T110 측정용).
  * 공물은 예비금(RESERVE_MIN과 다음 정산 적자의 두 배 중 큰 값) 위만 쓴다.
  */
 
@@ -51,6 +53,8 @@ export interface AutoWorldOptions {
   exiles: boolean;
   /** 「속국 위주」의 속국마다 주둔 부대 수. 없으면 자동 방침 기본(2). */
   garrison?: number;
+  /** strong이면 왕국군보다 센 부대 하나를 주둔시킨다. 없으면 약한 부대로 수만 채운다. */
+  guard?: "strong";
   troops?: "balanced";
 }
 

@@ -16,7 +16,7 @@ import {
   type ExpeditionTarget,
 } from "./expedition";
 import { assignGeneral } from "./barracks";
-import { NO_WORLD, worldDecide, type AutoWorldOptions } from "./autoWorld";
+import { effectiveAbility, NO_WORLD, worldDecide, type AutoWorldOptions } from "./autoWorld";
 import {
   familyAfterBattle,
   familyChange,
@@ -41,7 +41,9 @@ import type { Result } from "./result";
 import { isAdjacent } from "./territory";
 import {
   defaultRebellionFormation,
+  garrisonGauge,
   garrisonOf,
+  kingdomGauge,
   resolveRebellion,
   setGarrison,
   setRebellionFormation,
@@ -379,12 +381,32 @@ function arrangeGarrisons(
   policy: ConquestPolicy,
   content: Content,
   garrison = VASSAL_GARRISON,
+  guard?: AutoWorldOptions["guard"],
 ): GameState {
   if (policy === "conquestRuin") return state;
   let next = state;
   const want = policy === "conquestVassal" ? garrison : 0;
   for (const id of Object.keys(next.territories).sort()) {
     const t = next.territories[id]!;
+    if (t.status === "vassal" && guard === "strong") {
+      const theirs = kingdomGauge(next, id, content);
+      if (garrisonGauge(next, id, content) > theirs) continue;
+      const one = next.player.units
+        .filter(
+          (u) =>
+            garrisonOf(next, u.id) === undefined &&
+            !awayOnExpedition(next, u.id) &&
+            unitsGauge([u], content) > theirs,
+        )
+        .sort(
+          (a, b) =>
+            effectiveAbility(a, content) - effectiveAbility(b, content) || a.id.localeCompare(b.id),
+        )[0];
+      if (one !== undefined) {
+        next = orElse(setGarrison(next, id, [one.id], content), next);
+        continue;
+      }
+    }
     if (t.status !== "vassal" || t.garrison.length === want) continue;
     let ids = t.garrison.slice(0, want);
     if (ids.length < want) {
@@ -565,7 +587,7 @@ function decide(
   if (policy === "idle") return state;
   if (isConquestPolicy(policy)) {
     let next = assignIdleGenerals(state, content);
-    next = arrangeGarrisons(next, policy, content, world.garrison);
+    next = arrangeGarrisons(next, policy, content, world.garrison, world.guard);
     if (policy === "conquestVassal") next = fillSortie(next, content);
     next = trainArmy(next, content, war.train);
     next = scoutStale(next, content);
