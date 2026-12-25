@@ -14,6 +14,7 @@ import {
   startExpeditionBattle,
   type WeekChoice,
 } from "@game/expedition";
+import { endingNow } from "@game/ending";
 import { conquer, type ConquestChoice } from "@game/conquest";
 import { chooseAnnual } from "@game/council";
 import {
@@ -109,6 +110,8 @@ export type CampaignScreen =
   | "council"
   /** 탈환 프롤로그 장면(4단계 T49): 도입 두 장, 또는 승리와 볼모 공주. */
   | "prologue"
+  /** 엔딩(T109): 최종전에서 이긴 때, 그리고 연대기에서 다시 볼 때. */
+  | "ending"
   /** 개발 빌드 전용 개발 도구(T23). */
   | "dev";
 
@@ -142,6 +145,9 @@ interface CampaignStore {
   enemyCoat: Coat | undefined;
   /** 장면을 닫는다: intro는 탈환전 배치로, victory는 가문 화면으로. */
   leavePrologueScene: () => void;
+  /** 엔딩 화면(T109)을 닫으면 갈 곳. 처음 볼 때는 거점, 다시 볼 때는 연대기다. */
+  endingBack: "keep" | "chronicle";
+  replayEnding: () => void;
   start: (seed: number, lineage?: LineageId, portraitId?: string) => void;
   /** 개발 도구(T23): 세월 넘기기 결과나 불러온 JSON으로 상태를 바꾼다. 자동 저장하지 않는다. */
   replaceGame: (game: GameState) => void;
@@ -227,6 +233,9 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
         });
       if (grown.length > 0) set({ ceremonies: [...get().ceremonies, ...grown] });
     }
+    if (prev !== null && prev.ending === undefined && next.ending !== undefined) {
+      set({ screen: "ending", endingBack: "keep" });
+    }
     if (prev !== null && shouldAutosave(prev, next)) {
       void useSaveStore.getState().save(AUTO_SLOT, next);
     }
@@ -260,6 +269,10 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
     prologueScene: "intro",
     backdrop: "field",
     enemyCoat: undefined,
+    endingBack: "keep",
+    replayEnding: () => {
+      set({ screen: "ending", endingBack: "chronicle", error: null });
+    },
     leavePrologueScene: () => {
       set({ screen: get().prologueScene === "intro" ? "deploy" : "family", error: null });
     },
@@ -293,7 +306,13 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
         game: loaded.state,
         keptFormation: null,
         // 탈환전 전에 저장된 판은 탈환전 배치로 돌아간다(T49).
-        screen: prologuePending(loaded.state) ? "deploy" : "keep",
+        // 엔딩을 본 그 주에 저장된 판은 엔딩 화면으로 돌아간다(T109).
+        screen: prologuePending(loaded.state)
+          ? "deploy"
+          : endingNow(loaded.state)
+            ? "ending"
+            : "keep",
+        endingBack: "keep",
         selected: null,
         error: null,
         rankUp: null,

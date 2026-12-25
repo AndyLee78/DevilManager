@@ -18,7 +18,7 @@ import { atRank } from "@game/levels";
 import { newGame } from "@game/newGame";
 import type { Result } from "@game/result";
 import { parseSave, serializeGame } from "@game/save";
-import type { GameState } from "@game/types";
+import type { Clock, GameState } from "@game/types";
 import { t } from "@content/text";
 import { ChronicleScreen } from "@ui/campaign/ChronicleScreen";
 
@@ -211,6 +211,26 @@ describe("엔딩 요약", () => {
     expect(sum.children).toEqual([no]);
     expect(sum.commanders.length).toBeGreaterThan(0);
     expect(sum.commanders.every((n) => chronicleName(s.chronicle, n) !== "")).toBe(true);
+  });
+
+  it("속국은 연대기를 따라 센다: 독립했거나 멸망한 곳은 빠진다", () => {
+    const s = atChoice(world(8, LAST), LAST);
+    const when: Clock = { year: 2, season: 0, week: 0 };
+    const event = (kind: "vassal" | "independence" | "ruined", place: string) => ({
+      id: `${kind}-${place}`,
+      when,
+      kind,
+      place,
+    });
+    s.chronicle.events.unshift(
+      event("vassal", "kron"),
+      event("vassal", "rin"),
+      event("vassal", OTHER),
+      event("independence", "rin"),
+      event("ruined", OTHER),
+    );
+    const end = must(conquer(s, "vassal", content));
+    expect(endingSummary(end)!.vassals).toEqual(["kron", LAST]);
   });
 
   it("자식 장군이 없으면 빈 목록이다", () => {

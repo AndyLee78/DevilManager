@@ -3,6 +3,7 @@ import { nameText, t } from "@content/text";
 import type { CellId, Side } from "@engine/battle/types";
 import { deployView, type DeployView } from "@game/deployView";
 import { duelForecast } from "@game/duelForecast";
+import { isFinale } from "@game/finale";
 import { assignFormation, TACTIC_IDS } from "@game/formation";
 import { recommendFormation, type Recommendation } from "@game/recommendFormation";
 import { tacticAdvice, type TacticAdvice } from "@game/tacticAdvice";
@@ -28,6 +29,7 @@ import {
 } from "./deployPanel";
 import { placeName } from "./format";
 import { DuelStrip } from "./DuelStrip";
+import { FinaleBanner } from "./FinaleBanner";
 import { FormationKeep } from "./FormationKeep";
 import { RecommendNote } from "./RecommendNote";
 import { PlanStep, TacticAdviceLines, TacticPanel, type TacticOption } from "./TacticPanel";
@@ -111,6 +113,8 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
   const content = campaignContent();
   const coat = enemyCoat(view, content);
   const maxReserves = view.maxReserves;
+  // 최종전(T109)은 작전을 고르는 첫 창이 떠 있는 동안 마지막 왕국의 깃발을 크게 보인다.
+  const finale = view.targetKind === "kingdom" && isFinale(game, view.targetId, content);
   // 원정 없이 싸우는 전투는 원정 화면이 아니라 거점으로 돌아간다.
   const atHome = view.targetKind === "rebellion" || view.targetKind === "vanguard";
   // 편성의 이력. 마지막이 지금 편성이고 첫째가 화면을 연 때의 편성이다(되돌리기, T63).
@@ -141,6 +145,9 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
     // 작전부터 고른다(T92). 탈환전은 가진 부대가 적고 배치를 처음 배우는 싸움이라 건너뛴다.
     view.targetKind === "prologue" ? null : "plan",
   );
+
+  const [opening, setOpening] = useState(true);
+  if (opening && tab !== "plan") setOpening(false);
 
   const byId = useMemo(() => new Map(view.pool.map((u) => [u.id, u])), [view.pool]);
   const fielded = Object.keys(cells).length;
@@ -318,6 +325,11 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
             setLook(cell);
           }}
         />
+        {finale && opening && (
+          <div className="deploy-finale">
+            <FinaleBanner kingdomId={view.targetId} />
+          </div>
+        )}
         {noted && (
           <RecommendNote
             rec={note}
@@ -412,7 +424,7 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
         <div className="deploy-bar-info">
           <div className="small">
             <span className="deploy-bar-title">
-              {t("ui.deploy.title")} · {placeName(view.targetId)}
+              {t(finale ? "ui.finale.title" : "ui.deploy.title")} · {placeName(view.targetId)}
             </span>
             <span className={ready ? "" : "red"}>
               {fieldedText}

@@ -13,6 +13,7 @@ import { NAV_GROUPS, groupOf, navScreen, type NavGroup } from "./campNav";
 import { BarracksScreen } from "./BarracksScreen";
 import { ChronicleScreen } from "./ChronicleScreen";
 import { DeployScreen } from "./DeployScreen";
+import { EndingScreen } from "./EndingScreen";
 import { ExpeditionScreen } from "./ExpeditionScreen";
 import { ComingOfAgeCeremony, CourtshipPanel } from "./FamilyPanels";
 import { FamilyScreen } from "./FamilyScreen";
@@ -217,6 +218,7 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
   // 탈환전(T49)에 이기기 전에는 본부와 다른 화면으로 가지 않는다. 장면, 배치, 전투만(개발 도구는 예외).
   const prologue = prologuePending(game);
   if (screen === "prologue") return <PrologueScene key={prologueScene} game={game} />;
+  if (screen === "ending") return <EndingScreen game={game} onTitle={onTitle} />;
   if (screen === "battle") {
     // 전투 중에는 띠와 탭을 숨긴다. 결과를 반영해야 원정 화면으로 돌아간다.
     return (
