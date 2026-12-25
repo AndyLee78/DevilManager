@@ -25,9 +25,13 @@ export function lastKingdom(state: GameState, content: Content): string | undefi
   return left.length === 1 ? left[0] : undefined;
 }
 
-/** 그 왕국으로 가는 원정이 최종전인가. */
+/** 그 왕국으로 가는 원정이 최종전인가. 엔딩을 이미 봤으면 최종전은 다시 없다(T108). */
 export function isFinale(state: GameState, kingdomId: string, content: Content): boolean {
-  return lastKingdom(state, content) === kingdomId && finaleOpen(state, content);
+  return (
+    state.ending === undefined &&
+    lastKingdom(state, content) === kingdomId &&
+    finaleOpen(state, content)
+  );
 }
 
 /**

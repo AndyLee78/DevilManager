@@ -274,6 +274,7 @@ const gameStateSchema = z.object({
           "firstWin",
           "unitSold",
           "unitLeft",
+          "finale",
         ]),
         place: z.string().optional(),
         units: z.array(z.number().int()).optional(),
@@ -361,6 +362,16 @@ const gameStateSchema = z.object({
   // 본거지 탈환전 대기(T49). 없던 세이브는 탈환이 끝난 판이다.
   prologue: z.object({ attempts: z.number().int().min(0) }).optional(),
   vanguard: z.object({ attempts: z.number().int().min(0) }).optional(),
+  // 엔딩(T108). 최종전에서 이기기 전에는 없다.
+  ending: z
+    .object({
+      kind: z.enum(["ruins", "bloodline", "twoThrones"]),
+      when: clock,
+      kingdomId: z.string(),
+      ruined: z.number().int().min(0),
+      vassal: z.number().int().min(0),
+    })
+    .optional(),
   // 가문의 아이(T43). 없던 세이브는 아이가 없다.
   children: z
     .array(

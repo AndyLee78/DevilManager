@@ -532,7 +532,8 @@ export type ChronicleKind =
   | "retired"
   | "firstWin"
   | "unitSold"
-  | "unitLeft";
+  | "unitLeft"
+  | "finale";
 
 export interface ChronicleEvent {
   id: string;
@@ -575,7 +576,7 @@ export interface ChronicleState {
 }
 
 export interface GameState {
-  saveVersion: 18;
+  saveVersion: 19;
   seed: number;
   rngState: number[];
   clock: Clock;
@@ -645,6 +646,21 @@ export interface GameState {
   coupleTime?: { memberId: string; childId?: string }[];
   /** 진행 안내(캠페인 도입 4절). 없으면 아무것도 보지 않았고 켜져 있다. */
   guide?: GuideState;
+  /** 엔딩(T108). 마지막 왕국을 점령했을 때 한 번만 정한다. 그 전에는 없다. */
+  ending?: EndingState;
+}
+
+/** 엔딩 세 갈래(기획서 21장): 폐허의 마왕, 혈통의 마왕, 두 왕좌. */
+export type EndingKind = "ruins" | "bloodline" | "twoThrones";
+
+export interface EndingState {
+  kind: EndingKind;
+  when: Clock;
+  /** 마지막 왕국. */
+  kingdomId: string;
+  /** 그때의 멸망과 속국 수. */
+  ruined: number;
+  vassal: number;
 }
 
 /** 본 안내 id와 끄기. 게임 규칙에는 쓰지 않는다. */

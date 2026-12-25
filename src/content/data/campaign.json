@@ -355,6 +355,7 @@
     "defenderThrMult": 1.1,
     "gateDamageRatio": 0.25
   },
+  "ending": { "share": { "part": 2, "whole": 3 } },
   "conquest": {
     "ruinLootSeasons": 1,
     "vassalStartUnrest": 40,

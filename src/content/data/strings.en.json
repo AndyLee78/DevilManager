@@ -362,6 +362,7 @@
   "chronicle.firstWin": "First victory under our banner: {units}",
   "chronicle.unitSold": "Sold {units}",
   "chronicle.unitLeft": "{units} left at the end of a mercenary contract",
+  "chronicle.finale": "Final battle won: {place} · No independent kingdoms remain",
   "ui.chronicle.sub": "{n} events",
   "ui.chronicle.group.all": "All",
   "ui.chronicle.group.war": "War",
