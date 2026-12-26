@@ -34,6 +34,7 @@ function viewOf(screen: CampaignScreen): GuideView {
 /** 안내 문자열의 인자. 수치는 데이터에서 읽는다. */
 function guideParams(id: GuideId): Record<string, number> {
   if (id === "vassalFirst") return { th: campaignContent().campaign.unrest.rebelThreshold };
+  if (id === "debtFirst") return { n: -campaignContent().campaign.economy.bankruptCohPerSeason };
   if (id === "familyFirst") return { min: campaignContent().campaign.marriage.minAffinity };
   return {};
 }

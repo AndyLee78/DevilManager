@@ -5,13 +5,15 @@ import { loadContent } from "@content/load";
 import { t } from "@content/text";
 import { assignGeneral } from "@game/barracks";
 import { barracksCapacity, foundCost, foundUnit } from "@game/facilities";
-import { generalSlots } from "@game/levels";
+import { seasonSettleTotal } from "@game/forecast";
+import { atRank, generalSlots } from "@game/levels";
 import { newGame } from "@game/newGame";
 import type { Result } from "@game/result";
 import { endSeason } from "@game/season";
 import { staffAdvice } from "@game/staffAdvice";
 import type { GameState, GeneralState } from "@game/types";
 import { StaffScreen } from "@ui/campaign/StaffScreen";
+import { TerritoryScreen } from "@ui/campaign/TerritoryScreen";
 
 /** T67(개선 기획서 I-07): 참모의 후임·보충 추천. */
 
@@ -150,5 +152,55 @@ describe("참모 화면", () => {
     // 설명은 「?」로 접는다(T98).
     expect(html(s)).toContain("help-btn");
     expect(html(s)).not.toContain(t("ui.staff.advice.note"));
+  });
+});
+
+describe("빚 (Q-052)", () => {
+  const html = (s: GameState) => renderToStaticMarkup(createElement(StaffScreen, { game: s }));
+
+  it("계절 끝 잔액이 0 아래로 예상될 때만 알리고, 그때 실제로 연대가 떨어진다", () => {
+    const s = start();
+    for (const u of s.player.units) u.cohesion = 50;
+    const settle = seasonSettleTotal(s, content);
+    s.tribute = -settle;
+    expect(staffAdvice(s, content).debt).toBeUndefined();
+    expect(endSeason(s, content).player.units.every((u) => u.cohesion >= 50)).toBe(true);
+    s.tribute = -settle - 1;
+    expect(staffAdvice(s, content).debt).toEqual({ endBalance: -1, canSell: false });
+    expect(endSeason(s, content).player.units[0]!.cohesion).toBe(
+      50 + content.campaign.economy.bankruptCohPerSeason,
+    );
+  });
+
+  it("시장이 열렸으면 부대 팔기로, 아니면 던전으로 이끈다", () => {
+    const s = start();
+    s.tribute = -500;
+    expect(html(s)).toContain(t("ui.staff.advice.debtDungeon"));
+    expect(html(s)).not.toContain(t("ui.staff.advice.toMarket"));
+    const fiend = atRank(s, "fiend", content);
+    fiend.tribute = -500;
+    expect(html(fiend)).toContain(t("ui.staff.advice.debtSell"));
+    expect(html(fiend)).toContain(t("ui.staff.advice.toMarket"));
+    fiend.tribute = 1000;
+    expect(html(fiend)).not.toContain(t("ui.staff.advice.debt"));
+  });
+});
+
+describe("영지 화면의 주둔 고르기 (Q-052)", () => {
+  it("규칙, 부대마다의 눈금·능력·연대, 이번 계절 끝의 불만이 보인다", () => {
+    const s = start();
+    s.territories.bern = {
+      kingdomId: "bern",
+      status: "vassal",
+      since: { ...s.clock },
+      garrison: [],
+      unrest: 40,
+      tax: 0.5,
+    };
+    const out = renderToStaticMarkup(createElement(TerritoryScreen, { game: s }));
+    expect(out).toContain(t("ui.terr.guardRule"));
+    expect(out).toContain(t("ui.terr.guard.none"));
+    expect(out).toContain(t("ui.terr.guardNext", { now: 40, next: 54 }));
+    expect(out.match(/garrison-unit/g)).toHaveLength(s.player.units.length);
   });
 });

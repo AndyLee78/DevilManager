@@ -1,16 +1,16 @@
 import { useState } from "react";
 import { nameText, t } from "@content/text";
-import { awayOnExpedition } from "@game/expeditionRoster";
 import { territoryIncome } from "@game/territory";
 import type { GameState, TerritoryState } from "@game/types";
 import {
-  garrisonGauge,
+  garrisonChoices,
   garrisonOf,
-  kingdomGauge,
+  garrisonPreview,
   unrestOutlook,
   vassalTaxRate,
 } from "@game/vassal";
 import { canHarshTax } from "@game/levels";
+import { unitAbility } from "@game/units";
 import { HelpTitle } from "@ui/theme/Help";
 import { Win } from "@ui/theme/Win";
 import { campaignContent, useCampaignStore } from "./campaignStore";
@@ -22,17 +22,14 @@ import { clockText, money, placeName, signed } from "./format";
  * 불만 전망은 game/vassal의 unrestOutlook이 계산한다.
  */
 
-/** 주둔 지정(T33). 계절 방침이라 큰 결정을 쓰지 않는다. */
+/** 주둔 지정(T33). 계절 방침이라 큰 결정을 쓰지 않는다. 고르는 동안 불만이 어떻게 될지 바로 보인다(Q-052). */
 function GarrisonPicker({ kingdomId, game }: { kingdomId: string; game: GameState }) {
   const setGarrison = useCampaignStore((s) => s.setGarrison);
   const content = campaignContent();
   const t0 = game.territories[kingdomId]!;
   const max = content.campaign.conquest.maxGarrison;
   const [picked, setPicked] = useState<string[]>(t0.garrison);
-  const elsewhere = (id: string) => {
-    const w = garrisonOf(game, id);
-    return w !== undefined && w !== kingdomId;
-  };
+  const p = garrisonPreview(game, kingdomId, picked, content);
   const changed =
     picked.length !== t0.garrison.length || picked.some((id) => !t0.garrison.includes(id));
   return (
@@ -41,10 +38,11 @@ function GarrisonPicker({ kingdomId, game }: { kingdomId: string; game: GameStat
         {t("ui.map.garrison", { n: picked.length, max })}{" "}
         <span className="tiny dim">{t("ui.map.garrisonNote")}</span>
       </div>
+      <div>{t("ui.terr.guardRule")}</div>
       <div className="garrison-list">
-        {game.player.units.map((u) => {
+        {garrisonChoices(game, kingdomId, content).map(({ unit: u, gauge, blocked }) => {
           const on = picked.includes(u.id);
-          const blocked = awayOnExpedition(game, u.id) || elsewhere(u.id);
+          const where = garrisonOf(game, u.id);
           return (
             <label key={u.id} className={blocked ? "dim" : undefined}>
               <input
@@ -56,12 +54,26 @@ function GarrisonPicker({ kingdomId, game }: { kingdomId: string; game: GameStat
                 }}
               />{" "}
               {nameText(u.name)}
-              {elsewhere(u.id) && (
-                <span className="tiny dim"> · {placeName(garrisonOf(game, u.id)!)}</span>
+              {where !== undefined && where !== kingdomId && (
+                <span className="tiny dim"> · {placeName(where)}</span>
               )}
+              <span className="garrison-unit tiny dim">
+                {t("ui.terr.guardUnit", {
+                  g: gauge,
+                  a: Math.round(unitAbility(u, content)),
+                  c: Math.round(u.cohesion),
+                })}
+              </span>
             </label>
           );
         })}
+      </div>
+      <div className="garrison-preview" aria-live="polite">
+        {t("ui.terr.gauge", { a: picked.length === 0 ? "-" : p.garrison, b: p.kingdom })}{" "}
+        <b className={p.verdict === "stronger" ? "green" : "red"}>
+          {t(`ui.terr.guard.${p.verdict}`)}
+        </b>
+        <div>{t("ui.terr.guardNext", { now: p.now, next: p.next })}</div>
       </div>
       <button
         type="button"
@@ -152,12 +164,6 @@ function VassalDetail({ tr, game }: { tr: TerritoryState; game: GameState }) {
       </table>
       <TaxPicker kingdomId={tr.kingdomId} game={game} />
       <HostageOffer game={game} kingdomId={tr.kingdomId} />
-      <div className="tiny dim">
-        {t("ui.terr.gauge", {
-          a: garrisonGauge(game, tr.kingdomId, content),
-          b: kingdomGauge(game, tr.kingdomId, content),
-        })}
-      </div>
       <GarrisonPicker key={tr.kingdomId} kingdomId={tr.kingdomId} game={game} />
     </>
   );

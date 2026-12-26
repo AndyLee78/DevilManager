@@ -3,7 +3,9 @@ import type { CellId, TroopId } from "@engine/battle/types";
 import { classifyTactic } from "./expedition";
 import { awayOnExpedition } from "./expeditionRoster";
 import { barracksCapacity, foundCost } from "./facilities";
+import { seasonSettleTotal } from "./forecast";
 import { generalSlots } from "./levels";
+import { marketOpen } from "./market";
 import { successions, successors, type Succession, type Successor } from "./succession";
 import type { GameState } from "./types";
 import { garrisonedUnits, refillFormation } from "./vassal";
@@ -31,7 +33,16 @@ export interface ReinforceAdvice {
   block?: "barracksFull" | "notEnoughTribute";
 }
 
+/** 빚(Q-052): 계절 끝 정산 뒤 공물이 0 아래로 예상된다. 그러면 연대가 떨어지고 용병이 떠난다. */
+export interface DebtAdvice {
+  /** 정산 뒤의 예상 잔액(음수). */
+  endBalance: number;
+  /** 시장이 열려 부대를 팔아 갚을 수 있다. */
+  canSell: boolean;
+}
+
 export interface StaffAdvice {
+  debt?: DebtAdvice;
   successors: SuccessorAdvice[];
   reinforce?: ReinforceAdvice;
 }
@@ -75,9 +86,16 @@ function adviseReinforce(state: GameState, content: Content): ReinforceAdvice | 
   return { short, troop: gap.troop, cost, ...(block === undefined ? {} : { block }) };
 }
 
+function adviseDebt(state: GameState, content: Content): DebtAdvice | undefined {
+  const endBalance = state.tribute + seasonSettleTotal(state, content);
+  return endBalance < 0 ? { endBalance, canSell: marketOpen(state, content) } : undefined;
+}
+
 export function staffAdvice(state: GameState, content: Content): StaffAdvice {
+  const debt = adviseDebt(state, content);
   const reinforce = adviseReinforce(state, content);
   return {
+    ...(debt === undefined ? {} : { debt }),
     successors: adviseSuccessors(state, content),
     ...(reinforce === undefined ? {} : { reinforce }),
   };

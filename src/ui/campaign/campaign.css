@@ -1274,10 +1274,15 @@
   height: 100%;
   background: var(--blood);
 }
+.garrison-unit {
+  display: block;
+  padding-left: 22px;
+}
 .garrison-list {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  max-height: 160px;
+  gap: 4px 8px;
+  max-height: 200px;
   overflow-y: auto;
 }
 .vanguard-box,
@@ -2743,5 +2748,19 @@
   }
   .ending-record dd {
     margin-bottom: 6px;
+  }
+}
+
+/* 주둔 고르기(Q-052): 휴대폰에서는 한 줄에 부대 하나, 이름 아래에 능력. 터치 화면의 체크 줄은 가로로 놓여 줄을 바꾼다. */
+.garrison-list label {
+  flex-wrap: wrap;
+}
+.garrison-unit {
+  flex-basis: 100%;
+}
+@media (max-width: 600px) {
+  .garrison-list {
+    grid-template-columns: 1fr;
+    max-height: 260px;
   }
 }

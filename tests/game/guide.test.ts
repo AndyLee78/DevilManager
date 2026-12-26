@@ -10,6 +10,7 @@ import {
   resetGuide,
   setGuideOff,
 } from "@game/guide";
+import { seasonSettleTotal } from "@game/forecast";
 import { atRank } from "@game/levels";
 import { newGame } from "@game/newGame";
 import { parseSave, serializeGame } from "@game/save";
@@ -54,6 +55,16 @@ describe("진행 안내", () => {
     const again = resetGuide(markGuideSeen(s, "hqFirst"));
     expect(again.guide).toEqual({ seen: [], off: false });
     expect(nextGuide(again, "hq", content)).toBe("hqFirst");
+  });
+
+  it("계절 끝 공물이 0 아래로 예상되면 빚 안내가 한 번 뜬다(Q-052)", () => {
+    const s = seenAll(newGame(1, content), ["debtFirst"]);
+    const settle = seasonSettleTotal(s, content);
+    s.tribute = -settle;
+    expect(nextGuide(s, "hq", content)).toBeUndefined();
+    s.tribute = -settle - 1;
+    expect(nextGuide(s, "hq", content)).toBe("debtFirst");
+    expect(nextGuide(markGuideSeen(s, "debtFirst"), "hq", content)).toBeUndefined();
   });
 
   it("흉마귀가 되면 등급 안내, 그 뒤 본부에서 왕국 야전 안내", () => {
