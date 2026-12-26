@@ -14,7 +14,9 @@ import { applyDecision, endSeason, setDrill } from "@game/season";
 import { remnantId, territoryIncome } from "@game/territory";
 import type { GameState, TerritoryState } from "@game/types";
 import {
+  garrisonChoices,
   garrisonGauge,
+  garrisonPreview,
   kingdomGauge,
   rebelChance,
   rebelFormation,
@@ -182,6 +184,43 @@ describe("불만 (작업 지시서 T33)", () => {
     weak.territories[V]!.garrison = [one.id];
     expect(garrisonGauge(weak, V, content)).toBeLessThanOrEqual(kingdomGauge(weak, V, content));
     expect(sum(weak, V)).toBe(u.base);
+  });
+
+  it("주둔을 고르는 동안의 미리 보기가 정한 뒤의 전망과 같다(Q-052)", () => {
+    const s = withVassal();
+    s.territories[V]!.unrest = 40;
+    for (const x of s.kingdoms[V]!.units) x.cohesion = 50;
+    const [weak, ace] = [s.player.units[0]!, s.player.units.at(-1)!];
+    weak.cohesion = 0;
+    ace.cohesion = 100;
+    for (const st of Object.keys(ace.stats) as (keyof typeof ace.stats)[]) ace.stats[st] = 99;
+    const before = structuredClone(s);
+
+    expect(garrisonPreview(s, V, [], content).verdict).toBe("none");
+    expect(garrisonPreview(s, V, [weak.id], content).verdict).toBe("weaker");
+    const strong = garrisonPreview(s, V, [ace.id], content);
+    expect(strong).toMatchObject({ verdict: "stronger", now: 40 });
+    expect(strong.next).toBe(40 + u.base + u.garrisonStronger);
+    for (const ids of [[], [weak.id], [ace.id]]) {
+      const set = must(setGarrison(s, V, ids, content));
+      expect(garrisonPreview(s, V, ids, content).next).toBe(unrestOutlook(set, V, content).next);
+    }
+    expect(s).toEqual(before);
+
+    // 센 부대가 먼저 나오고, 다른 속국에 둔 부대는 고를 수 없다.
+    const list = garrisonChoices(s, V, content);
+    expect(list).toHaveLength(s.player.units.length);
+    expect(list[0]).toMatchObject({ unit: { id: ace.id }, blocked: false });
+    const other = structuredClone(s);
+    other.territories.kron = { ...vassal("kron", other), garrison: [ace.id] };
+    expect(garrisonChoices(other, V, content)[0]!.blocked).toBe(true);
+
+    // 왕조군이 눈금의 끝이면 가장 센 부대로도 넘지 못한다.
+    for (const x of s.kingdoms[V]!.units) {
+      x.cohesion = 100;
+      for (const st of Object.keys(x.stats) as (keyof typeof x.stats)[]) x.stats[st] = 99;
+    }
+    expect(garrisonPreview(s, V, [ace.id], content).verdict).toBe("capped");
   });
 
   it("계절 끝에 더해지고 0~100으로 잘린다", () => {

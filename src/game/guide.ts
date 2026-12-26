@@ -1,6 +1,7 @@
 import type { Content } from "@content/schema";
 import { battleExpedition, openExpeditions } from "./expeditionRoster";
 import { independentKingdoms, isFinale, lastKingdom } from "./finale";
+import { seasonSettleTotal } from "./forecast";
 import { rankAtLeast, rankDef } from "./levels";
 import { KEEP_ID, prologuePending } from "./prologue";
 import type { GameState, GeneralState, GuideState } from "./types";
@@ -15,6 +16,7 @@ import { vanguardPending } from "./vanguard";
 export const GUIDE_IDS = [
   "hqFirst",
   "rebellionFirst",
+  "debtFirst",
   "vanguardFirst",
   "conquestChoice",
   "siegeFirst",
@@ -49,6 +51,7 @@ export type GuideSpeaker = "front" | "back";
 const SPEAKER: Record<GuideId, GuideSpeaker> = {
   hqFirst: "back",
   rebellionFirst: "front",
+  debtFirst: "back",
   vanguardFirst: "front",
   conquestChoice: "back",
   siegeFirst: "front",
@@ -107,6 +110,9 @@ function triggered(
       return view === "hq";
     case "rebellionFirst":
       return state.rebellions.length > 0;
+    case "debtFirst":
+      // 참모의 추천(staffAdvice)과 같은 기준: 계절 끝 정산 뒤의 잔액.
+      return state.tribute + seasonSettleTotal(state, content) < 0;
     case "vanguardFirst":
       return vanguardPending(state) && view === "hq";
     case "conquestChoice":

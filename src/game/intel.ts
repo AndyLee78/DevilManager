@@ -30,7 +30,7 @@ import { generalAbility, unitAbility } from "./units";
  */
 
 const GAUGE_MIN = 1;
-const GAUGE_MAX = 10;
+export const GAUGE_MAX = 10;
 /** 리포트 구간 폭: 등급 2는 20 단위, 등급 3 이상은 10 단위(기획서 11.2절). */
 export const BAND_WIDE = 20;
 const BAND_NARROW = 10;
@@ -58,16 +58,18 @@ export function powerGauge(kingdom: KingdomState, content: Content): number {
   );
 }
 
+/** 부대 하나의 전력(표시 능력 × 연대 계수). 전력 눈금은 이 값의 평균 / 10이다. */
+export function unitPower(u: UnitState, content: Content): number {
+  const c = content.balance.cohesion;
+  return unitAbility(u, content) * (c.base + u.cohesion / c.divisor);
+}
+
 /** 부대 묶음의 전력 눈금(powerGauge와 같은 식). 주둔 전력 눈금(3단계 T33)도 이것으로 잰다. */
 export function unitsGauge(fielded: readonly UnitState[], content: Content): number {
-  const c = content.balance.cohesion;
   if (fielded.length === 0) {
     return GAUGE_MIN;
   }
-  const sum = fielded.reduce(
-    (acc, u) => acc + unitAbility(u, content) * (c.base + u.cohesion / c.divisor),
-    0,
-  );
+  const sum = fielded.reduce((acc, u) => acc + unitPower(u, content), 0);
   return clampGauge(Math.round(sum / fielded.length / 10));
 }
 

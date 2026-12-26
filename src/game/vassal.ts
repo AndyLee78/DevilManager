@@ -8,7 +8,7 @@ import { applyGeneralDeaths, loyaltyFromWin } from "./generals";
 import { delegationMult } from "./staffCore";
 import { awayOnExpedition } from "./expeditionRoster";
 import { assignFormation, unitAptitude } from "./formation";
-import { unitsGauge } from "./intel";
+import { GAUGE_MAX, unitPower, unitsGauge } from "./intel";
 import { familyAuras, plannedEventKingdoms, startMoraleBonus } from "./family";
 import { canHarshTax, currentRank, withRankBonus } from "./levels";
 import { fail, ok, type Result } from "./result";
@@ -235,6 +235,69 @@ export function unrestOutlook(
     next,
     chance: rebelChance(next, content, hostageRebelMult(state, kingdomId, content)),
   };
+}
+
+/** 주둔을 고르는 화면의 한 줄(Q-052): 부대와 그 부대만 두었을 때의 전력 눈금. */
+export interface GarrisonChoice {
+  unit: UnitState;
+  gauge: number;
+  /** 원정 중이거나 다른 속국에 주둔해 고를 수 없다. */
+  blocked: boolean;
+}
+
+/** 주둔으로 고를 부대. 전력이 센 부대가 먼저다. */
+export function garrisonChoices(
+  state: GameState,
+  kingdomId: string,
+  content: Content,
+): GarrisonChoice[] {
+  return state.player.units
+    .map((unit) => {
+      const where = garrisonOf(state, unit.id);
+      return {
+        unit,
+        gauge: unitsGauge([unit], content),
+        blocked: awayOnExpedition(state, unit.id) || (where !== undefined && where !== kingdomId),
+      };
+    })
+    .sort((a, b) => unitPower(b.unit, content) - unitPower(a.unit, content));
+}
+
+/**
+ * 고르는 중인 주둔의 미리 보기(Q-052). 판정과 같은 식으로 계산하고 상태는 바꾸지 않는다.
+ * capped: 왕조군이 눈금의 끝이라 어떤 부대로도 넘지 못한다.
+ */
+export function garrisonPreview(
+  state: GameState,
+  kingdomId: string,
+  unitIds: readonly string[],
+  content: Content,
+): {
+  garrison: number;
+  kingdom: number;
+  verdict: "none" | "stronger" | "weaker" | "capped";
+  now: number;
+  next: number;
+} {
+  const trial: GameState = {
+    ...state,
+    territories: {
+      ...state.territories,
+      [kingdomId]: { ...state.territories[kingdomId]!, garrison: [...unitIds] },
+    },
+  };
+  const garrison = garrisonGauge(trial, kingdomId, content);
+  const kingdom = kingdomGauge(trial, kingdomId, content);
+  const { now, next } = unrestOutlook(trial, kingdomId, content);
+  const verdict =
+    unitIds.length === 0
+      ? "none"
+      : garrison > kingdom
+        ? "stronger"
+        : kingdom >= GAUGE_MAX
+          ? "capped"
+          : "weaker";
+  return { garrison, kingdom, verdict, now, next };
 }
 
 function clampUnrest(v: number): number {
