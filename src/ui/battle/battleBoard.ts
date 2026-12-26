@@ -1,4 +1,4 @@
-import { frontLanes, hpSum, countAlive, standingOutcome } from "@engine/battle/outcome";
+import { frontLanes, hpSum, countAlive, routLimits, standingOutcome } from "@engine/battle/outcome";
 import type { BattleSession, EndReason, Side } from "@engine/battle/types";
 import type { UnitSnapshot } from "@render/battle/timeline";
 import { parseCell } from "@render/layout";
@@ -66,7 +66,8 @@ export function battleBoard({
   const enemySide: Side = playerSide === "a" ? "b" : "a";
   // 판정에는 공격·수비가 걸리므로 엔진의 진영으로 되돌린다.
   const units = shown.map((u) => ({ ...u, side: u.side === "a" ? playerSide : enemySide }));
-  const { grid, outcome } = session.balance;
+  const { grid } = session.balance;
+  const limits = routLimits(session.input, session.balance);
   const pair = (of: (side: Side) => number): Pair => ({
     ours: of(playerSide),
     theirs: of(enemySide),
@@ -80,12 +81,13 @@ export function battleBoard({
     session.balance,
     { a: session.input.a.bossUnitId, b: session.input.b.bossUnitId },
     siege,
+    limits,
   );
   const boss = units.find((u) => u.id === bossId);
 
   return {
     units: pair((s) => alive[s]),
-    toRout: pair((s) => Math.max(0, alive[s] - outcome.routAtOrBelow)),
+    toRout: pair((s) => Math.max(0, alive[s] - limits[s])),
     front: pair((s) => frontLanes(units, s)),
     hp: pair((s) => hpSum(units, s)),
     wings: WINGS.map((wing) => {

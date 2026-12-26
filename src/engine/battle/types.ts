@@ -27,6 +27,10 @@ export interface UnitInput {
   cohesion: number;
   rankBonus?: number;
   general?: GeneralInput;
+  /** 데이터 명세 9.2.1: 부대가 속한 나라. 군대에 foreignCoverMult가 있을 때만 쓴다. */
+  origin?: string;
+  /** 데이터 명세 9.2.1: 결투에서 주는 피해의 배율. 없으면 1. */
+  duelDamageMult?: number;
 }
 
 export interface ArmyInput {
@@ -34,6 +38,10 @@ export interface ArmyInput {
   reserves?: UnitInput[];
   /** 데이터 명세 8.2: 던전 우두머리 부대 id. 라운드 끝에 이 부대가 alive가 아니면 이 진영이 진다. */
   bossUnitId?: string;
+  /** 데이터 명세 9.2.1: 섞인 군대. 나라(origin)가 다른 이웃이 주는 연대 커버의 배율. 없으면 1. */
+  foreignCoverMult?: number;
+  /** 데이터 명세 9.2.1: 이 진영의 패주 기준. 없으면 balance의 값. */
+  routAtOrBelow?: number;
 }
 
 /** 데이터 명세 9.2: 공성 입력. 수비 측은 항상 a다. */
@@ -80,6 +88,8 @@ export interface BattleUnit {
   leadBonus: number;
   generalId?: string;
   enteredRound?: number;
+  origin?: string;
+  duelDamageMult?: number;
 }
 
 export type Phase = "initiativeFire" | "rangedFire" | "frontClash" | "middle" | "morale";
@@ -153,6 +163,8 @@ export interface RoundState {
   events: BattleEvent[];
   recordEvents: boolean;
   siege?: SiegeState;
+  /** 진영마다 나라가 다른 이웃이 주는 커버의 배율. 없으면 1. */
+  foreignCoverMult?: Partial<Record<Side, number>>;
 }
 
 export interface DuelSummary {

@@ -1,6 +1,6 @@
 import type { Content } from "@content/schema";
 import { buildUnit, ROW_TROOP } from "@engine/battle/build";
-import { countAlive, type OutcomeUnit } from "@engine/battle/outcome";
+import { countAlive, routLimits, type OutcomeUnit } from "@engine/battle/outcome";
 import type { BattleSession, CellId, Side, Substitution, UnitInput } from "@engine/battle/types";
 import { fillOrder } from "./formation";
 
@@ -61,7 +61,7 @@ export function substitutionAdvice({
   const cells = fillOrder(
     [...fallen].filter(([c, id]) => !taken.has(c) && !dismissed.has(id)).map(([c]) => c),
   );
-  const toRout = countAlive(units)[side] + filling - balance.outcome.routAtOrBelow;
+  const toRout = countAlive(units)[side] + filling - routLimits(session.input, balance)[side];
   // 이미 패주했으면 교체가 들어갈 다음 라운드가 없다.
   if (toRout <= 0) return undefined;
   const front = cells.find((c) => c.startsWith("F"));

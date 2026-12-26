@@ -55,8 +55,8 @@ export function runRound(state: RoundState, orders: RoundOrders, balance: Balanc
   const units = state.units;
   const taken = new Map<BattleUnit, number>();
 
-  runInitiativeFire(units, balance, rng, events, round, taken, state.siege);
-  runRangedFire(units, balance, rng, events, round, taken, state.siege);
+  runInitiativeFire(units, balance, rng, events, round, taken, state.siege, state.foreignCoverMult);
+  runRangedFire(units, balance, rng, events, round, taken, state.siege, state.foreignCoverMult);
   runFrontClash(units, balance, rng, events, round, taken);
   runMiddle(units, orders, balance, rng, events, round, taken);
   runMorale(units, balance, events, round, taken);
@@ -70,6 +70,7 @@ function runInitiativeFire(
   round: number,
   taken: Map<BattleUnit, number>,
   siege?: SiegeState,
+  foreignCoverMult?: RoundState["foreignCoverMult"],
 ): void {
   record(events, { t: "phase", round, phase: "initiativeFire" });
   const hits: PendingHit[] = [];
@@ -97,7 +98,7 @@ function runInitiativeFire(
       }
     }
   }
-  applyHits(hits, units, balance, events, round, taken, siege);
+  applyHits(hits, units, balance, events, round, taken, siege, foreignCoverMult);
 }
 
 function runRangedFire(
@@ -108,6 +109,7 @@ function runRangedFire(
   round: number,
   taken: Map<BattleUnit, number>,
   siege?: SiegeState,
+  foreignCoverMult?: RoundState["foreignCoverMult"],
 ): void {
   record(events, { t: "phase", round, phase: "rangedFire" });
   const hits: PendingHit[] = [];
@@ -124,7 +126,7 @@ function runRangedFire(
       }
     }
   }
-  applyHits(hits, units, balance, events, round, taken, siege);
+  applyHits(hits, units, balance, events, round, taken, siege, foreignCoverMult);
 }
 
 function planShot(
@@ -469,6 +471,7 @@ function applyHits(
   round: number,
   taken: Map<BattleUnit, number>,
   siege?: SiegeState,
+  foreignCoverMult?: RoundState["foreignCoverMult"],
 ): void {
   for (const hit of hits) {
     let amount = hit.amount;
@@ -480,6 +483,7 @@ function applyHits(
       // 교체로 들어온 라운드에는 커버를 받지도 주지도 않는다(5.4).
       let cover: number | undefined;
       if (hit.dst.enteredRound !== round) {
+        const foreign = foreignCoverMult?.[hit.dst.side] ?? 1;
         const neighbors = sideUnits(units, hit.dst.side)
           .filter(
             (ally) =>
@@ -488,7 +492,8 @@ function applyHits(
               ally.enteredRound !== round &&
               Math.abs(laneOf(ally.cell) - laneOf(hit.dst.cell)) === 1,
           )
-          .map((ally) => ally.cohesion);
+          // 데이터 명세 9.2.1: 섞인 군대에서는 나라가 다른 이웃의 연대를 배율만큼만 센다.
+          .map((ally) => (ally.origin === hit.dst.origin ? 1 : foreign) * ally.cohesion);
         cover = coverRatio(neighbors, balance);
       }
       // 데이터 명세 9.2: 공성이면 수비 측(a)이 받는 우회 피해에 성벽 경감을 더한다. 상한은 coverCap.
