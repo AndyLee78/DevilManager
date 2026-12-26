@@ -6,6 +6,7 @@ import type { BackdropId } from "@render/art/backdrop";
 import type { Coat } from "@render/art/flag";
 import { BattleCanvas } from "@render/battle/BattleCanvas";
 import { useSettings } from "@ui/theme/settings";
+import { NationTags } from "@ui/theme/NationTags";
 import { Win } from "@ui/theme/Win";
 import { duelAt, gateAt, unitsAt } from "@render/battle/timeline";
 import { DuelStage } from "@render/duel/DuelStage";
@@ -34,6 +35,8 @@ function parseCellRow(cell: CellId): string {
   return cell[0] ?? "";
 }
 
+const NO_NATIONS: readonly { id: string; name: string; coat: Coat }[] = [];
+
 export function BattleScreen({
   onBack,
   onTitle,
@@ -42,6 +45,7 @@ export function BattleScreen({
   unitName,
   backdrop: place,
   enemyCoat,
+  nations = NO_NATIONS,
 }: {
   onBack: () => void;
   onTitle?: () => void;
@@ -55,7 +59,10 @@ export function BattleScreen({
   backdrop?: BackdropId;
   /** 적의 소속색. 없으면 기본 파랑. */
   enemyCoat?: Coat;
+  /** 섞인 군대(연합군, T115)의 나라들. 부대마다 제 나라의 색을 입는다. */
+  nations?: readonly { id: string; name: string; coat: Coat }[];
 }) {
+  const coats = useMemo(() => Object.fromEntries(nations.map((n) => [n.id, n.coat])), [nations]);
   const phase = useBattleStore((s) => s.phase);
   const session = useBattleStore((s) => s.session);
   const playerSide = useBattleStore((s) => s.playerSide);
@@ -195,6 +202,12 @@ export function BattleScreen({
           </div>
           <span>{t(`ui.battle.mode.${watchMode}`)}</span>
         </div>
+        {nations.length > 0 && (
+          <div className="battle-hud-row battle-nations small">
+            <span className="dim">{t("ui.battle.nations")}</span>
+            <NationTags nations={nations} />
+          </div>
+        )}
         <div className="battle-hud-row">
           {([1, 2, 4] as PlaybackSpeed[]).map((s) => (
             <button
@@ -279,6 +292,7 @@ export function BattleScreen({
         units={displayUnits}
         backdrop={backdrop}
         {...(enemyCoat === undefined ? {} : { enemyCoat })}
+        coats={coats}
         {...(bossId === undefined ? {} : { bossId })}
         screenShake={screenShake}
         reduceFlash={reduceFlash}
@@ -308,6 +322,7 @@ export function BattleScreen({
           units={displayUnits}
           backdrop={backdrop}
           {...(enemyCoat === undefined ? {} : { enemyCoat })}
+          coats={coats}
           screenShake={screenShake}
           reduceFlash={reduceFlash}
           hidden={intervening}

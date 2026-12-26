@@ -3,7 +3,11 @@ import { ANNUAL_PICKS } from "./council";
 import { coupleTimeReady } from "./coupleTime";
 import { eduSlots, inSchoolAge } from "./education";
 import { openExpeditions } from "./expeditionRoster";
+import { homeBattleError, invasionPending } from "./homeBattle";
+import { currentLevel } from "./intel";
+import { scoutLimit } from "./levels";
 import { marriageBlock } from "./marriage";
+import { COALITION_ID } from "./muster";
 import type { GameState } from "./types";
 import { unitNeeds } from "./unitNeeds";
 import { vanguardPending } from "./vanguard";
@@ -19,6 +23,10 @@ export type KeepAlertReason =
   | "decisions"
   /** 왕좌의 방: 반란을 진압해야 한다. */
   | "rebellion"
+  /** 왕좌의 방: 연합군이 와 있어 방어전을 치러야 한다(T115). */
+  | "defense"
+  /** 망루: 선전포고한 연합군의 배치를 아직 모르고, 정찰을 보낼 수 있다(T115). */
+  | "coalition"
   /** 왕좌의 방: 이웃 왕국의 선발대가 와 있다(T75). */
   | "vanguard"
   /** 왕좌의 방: 이번 계절의 새 소식. */
@@ -59,8 +67,9 @@ export function keepAlerts(state: GameState, content: Content): KeepAlert[] {
 
   // 왕좌의 방(본부·영지)
   add("throne", "rebellion", state.rebellions.length);
+  add("throne", "defense", invasionPending(state) ? 1 : 0);
   add("throne", "vanguard", vanguardPending(state) ? 1 : 0);
-  add("throne", "decisions", state.rebellions.length > 0 ? 0 : state.decisionsLeft);
+  add("throne", "decisions", homeBattleError(state) === undefined ? state.decisionsLeft : 0);
   add(
     "throne",
     "news",
@@ -99,6 +108,16 @@ export function keepAlerts(state: GameState, content: Content): KeepAlert[] {
 
   // 성문(원정)
   add("gate", "expedition", openExpeditions(state).length);
+
+  // 망루: 배치가 보이는 등급까지 연합군을 정찰하지 않았다.
+  const canScout =
+    state.coalition?.phase === "declared" &&
+    homeBattleError(state) === undefined &&
+    currentLevel(state, COALITION_ID) < content.campaign.intel.force.setLevel &&
+    state.decisionsLeft > 0 &&
+    state.pendingScouts.length < scoutLimit(state, content) &&
+    !state.pendingScouts.some((p) => p.kingdomId === COALITION_ID);
+  add("watchtower", "coalition", canScout ? 1 : 0);
 
   // 망루(지도·리포트): 계절이 바뀌어 믿을 등급이 내려간 리포트.
   add(

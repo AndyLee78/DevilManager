@@ -6,7 +6,6 @@ import { autoSeason } from "@game/autoplay";
 import {
   coalitionArmy,
   coalitionChance,
-  coalitionMuster,
   defaultDefenseFormation,
   defenders,
   resolveDefense,
@@ -20,13 +19,14 @@ import { declareExpedition, defaultSortie, advanceWeek } from "@game/expedition"
 import { finaleOut, independentKingdoms, isFinale } from "@game/finale";
 import { mapView } from "@game/forecast";
 import { homeBattleError } from "@game/homeBattle";
-import { unitPower } from "@game/intel";
 import { atRank } from "@game/levels";
+import { coalitionMuster } from "@game/muster";
 import { newGame } from "@game/newGame";
 import type { Result } from "@game/result";
 import { parseSave, serializeGame } from "@game/save";
 import { applyDecision, endSeason } from "@game/season";
 import { isAdjacent, isRuined } from "@game/territory";
+import { unitPower } from "@game/units";
 import { spawnRemnant } from "@game/vassal";
 import type { CoalitionState, Expedition, GameState } from "@game/types";
 

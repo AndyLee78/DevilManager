@@ -96,17 +96,20 @@ export function strikeGlows(
   return out;
 }
 
+const SIEGE_LAMPS = [
+  { x: 97, y: 30, r: 46 },
+  { x: 153, y: 30, r: 46 },
+  { x: 247, y: 30, r: 46 },
+  { x: 616, y: 114, r: 80 },
+  { x: 616, y: 198, r: 80 },
+];
+
 /** 배경 그림에 있는 불의 자리(backdrop.ts). r은 둘레를 비추는 넓이. */
 export const LAMPS: Record<BackdropId, readonly { x: number; y: number; r: number }[]> = {
   field: [],
   dungeon: [80, 240, 400, 560].map((x) => ({ x, y: 14, r: 130 })),
-  siege: [
-    { x: 97, y: 30, r: 46 },
-    { x: 153, y: 30, r: 46 },
-    { x: 247, y: 30, r: 46 },
-    { x: 616, y: 114, r: 80 },
-    { x: 616, y: 198, r: 80 },
-  ],
+  siege: SIEGE_LAMPS,
+  defense: SIEGE_LAMPS.map((l) => ({ ...l, x: LOGICAL_W - 1 - l.x })),
 };
 
 /** 횃불과 모닥불. 싸움과 상관없이 늘 일렁인다. 번쩍임을 줄이면 일렁이지 않는다. */

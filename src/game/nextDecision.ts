@@ -1,6 +1,7 @@
 import type { Content } from "@content/schema";
 import { advanceWeek } from "./expedition";
 import { openExpeditions } from "./expeditionRoster";
+import { COALITION_ID } from "./muster";
 import type { Expedition, GameState, IntelReport } from "./types";
 
 /**
@@ -53,6 +54,10 @@ function weekEvents(prev: GameState, next: GameState): TripEvent[] {
     if (!sameShot(prev.intel[r.kingdomId], r)) {
       out.push({ kind: "scout", targetId: r.kingdomId, detected: r.detected });
     }
+  }
+  const shot = next.coalition?.report;
+  if (shot !== undefined && !sameShot(prev.coalition?.report, shot)) {
+    out.push({ kind: "scout", targetId: COALITION_ID, detected: shot.detected });
   }
   for (const e of next.expeditions) {
     const was = prev.expeditions.find((x) => x.targetId === e.targetId && x.phase !== "done");

@@ -2772,3 +2772,45 @@
     max-height: 260px;
   }
 }
+
+/* 연합군(T115) */
+.nation-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
+.nation-tag {
+  white-space: nowrap;
+}
+.nation-swatch {
+  border: 1px solid;
+}
+.silo-cell > .nation-swatch {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  margin: 0;
+}
+.coalition-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 8px 14px;
+  margin: 12px 0 0;
+  text-align: left;
+  font: var(--font-body);
+}
+.coalition-facts dt {
+  color: var(--dim);
+}
+.coalition-facts dd {
+  margin: 0;
+}
+.coalition-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-block: 4px;
+}
+.map-node-war {
+  color: var(--blood);
+}

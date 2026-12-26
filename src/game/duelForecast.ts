@@ -133,7 +133,12 @@ export function duelForecaster(
   if (enemy.kind !== "silhouette") return () => [];
   // 선발대와 탈환전의 군대는 리포트의 왕국 본군이 아니다.
   const known = view.targetKind === "kingdom" || view.targetKind === "rebellion";
-  const guesses = armies(known ? state.intel[view.targetId] : undefined, content).map(
+  const report = known
+    ? state.intel[view.targetId]
+    : view.targetKind === "coalition"
+      ? state.coalition?.report
+      : undefined;
+  const guesses = armies(report, content).map(
     (army) => new Map(buildArmy(army, "b", content).map((u) => [u.cell, u])),
   );
   return (ours) =>

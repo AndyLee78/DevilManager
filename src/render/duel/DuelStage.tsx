@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useReducer, useRef, type ReactNode } from "
 import { DUEL_BAR } from "@engine/battle/duel";
 import type { Side, TroopId } from "@engine/battle/types";
 import type { BackdropId } from "@render/art/backdrop";
-import type { Coat } from "@render/art/flag";
+import { coatOf, type Coat, type Coats } from "@render/art/flag";
 import { portraitFor } from "@render/art/portrait";
 import {
   duelAt,
@@ -26,6 +26,8 @@ export interface DuelStageProps {
   units: readonly UnitSnapshot[];
   backdrop: BackdropId;
   enemyCoat?: Coat;
+  /** 연합군(T115): 나라 → 소속색. */
+  coats?: Coats;
   screenShake: boolean;
   reduceFlash: boolean;
   /** 개입 창에서 칸을 고를 때는 전장을 가리지 않는다. */
@@ -52,7 +54,7 @@ async function loadFace(url: string): Promise<{ image: HTMLImageElement; colors:
  * 시각과 시간표만 읽으므로 일시정지하면 그대로 멈추고, 같은 결투는 늘 같은 장면이다.
  */
 export function DuelStage(props: DuelStageProps) {
-  const { timeline, timeMs, units, backdrop, enemyCoat, screenShake, reduceFlash } = props;
+  const { timeline, timeMs, units, backdrop, enemyCoat, coats, screenShake, reduceFlash } = props;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const painterRef = useRef<DuelPainter | null>(null);
   const facesRef = useRef(new Map<string, Face>());
@@ -111,12 +113,13 @@ export function DuelStage(props: DuelStageProps) {
     const look = (side: Side): FighterLook => {
       const unit = units.find((u) => u.id === cue[side]);
       const traits = face(side)?.traits;
+      const coat = side === "b" ? coatOf(unit?.origin, coats, enemyCoat) : undefined;
       return fighterLook({
         id: unit?.generalId ?? cue[side],
         side,
         troop: (unit?.troop ?? "shield") as TroopId,
         general: unit?.generalId !== undefined,
-        ...(side === "b" && enemyCoat !== undefined ? { coat: enemyCoat } : {}),
+        ...(coat === undefined ? {} : { coat }),
         ...(traits === undefined ? {} : { face: traits }),
       });
     };
@@ -131,7 +134,7 @@ export function DuelStage(props: DuelStageProps) {
     painter.paint(g, scene, timeMs - cue.at, where, { shake: screenShake && !calm, calm });
     // text는 부를 때마다 새로 만들지만 내용은 cue가 정한다.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 위와 같은 까닭
-  }, [visible, cue, timeMs, units, backdrop, enemyCoat, screenShake, reduceFlash, loaded]);
+  }, [visible, cue, timeMs, units, backdrop, enemyCoat, coats, screenShake, reduceFlash, loaded]);
 
   if (!hasDuel) return null;
   return (

@@ -84,9 +84,9 @@ describe("봄의 위협도", () => {
   it("0~100으로 자른다", () => {
     const s = newGame(3, content);
     s.lord.threat = 98;
-    addThreat(s, 8);
+    addThreat(s, 8, content);
     expect(s.lord.threat).toBe(100);
-    addThreat(s, -300);
+    addThreat(s, -300, content);
     expect(s.lord.threat).toBe(0);
   });
 });

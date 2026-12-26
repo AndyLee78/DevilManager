@@ -257,7 +257,8 @@ export interface PrincessDetail extends PrincessSighting {
 
 export interface ReportL2 extends Omit<ReportL1, "level"> {
   level: 2;
-  units: { name: string; troop: TroopId; cohesionBand: Band }[];
+  /** origin은 연합군(T115)의 리포트에만 있다: 그 부대의 나라. */
+  units: { name: string; troop: TroopId; cohesionBand: Band; origin?: string }[];
   generals: { name: string; abilityBand: Band; portraitId?: string }[];
   usualTactic: TacticId;
   /** 성년 공주(T38). */
@@ -268,7 +269,9 @@ export interface ReportL2 extends Omit<ReportL1, "level"> {
 
 export interface ReportL3 extends Omit<ReportL2, "level"> {
   level: 3;
-  cells: Partial<Record<CellId, { troop: TroopId; hasGeneral: boolean; unitName: string }>>;
+  cells: Partial<
+    Record<CellId, { troop: TroopId; hasGeneral: boolean; unitName: string; origin?: string }>
+  >;
   reserveCount: number;
 }
 
@@ -676,6 +679,9 @@ export interface CoalitionState {
   beaten?: true;
   /** 플레이어가 고른 방어 배치. 없으면 기본 배치. */
   formation?: FormationState;
+  /** 연합군을 정찰한 리포트와 그 앞의 것(T115). kingdomId는 COALITION_ID다. 다시 선전포고하면 사라진다. */
+  report?: IntelReport;
+  prevReport?: IntelReport;
 }
 
 /** 엔딩 세 갈래(기획서 21장): 폐허의 마왕, 혈통의 마왕, 두 왕좌. */

@@ -6,6 +6,18 @@ import { squadCount, squadStep } from "@render/sprites";
 /** 소속색 한 쌍 [밝음, 그림자]. */
 export type Coat = readonly [string, string];
 
+/** 섞인 군대의 소속색: 나라 → 색. */
+export type Coats = Readonly<Record<string, Coat>>;
+
+/** 그 부대가 입는 색. 나라의 색이 있으면 그것, 없으면 군대의 색. */
+export function coatOf(
+  origin: string | undefined,
+  coats: Coats | undefined,
+  army: Coat | undefined,
+): Coat | undefined {
+  return (origin === undefined ? undefined : coats?.[origin]) ?? army;
+}
+
 export interface FlagRect {
   x: number;
   y: number;

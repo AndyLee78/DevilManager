@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { nameText, t } from "@content/text";
+import { coalitionWaiting } from "@game/coalitionView";
 import { territoryIncome } from "@game/territory";
 import type { GameState, TerritoryState } from "@game/types";
 import {
@@ -183,6 +184,9 @@ function Detail({ tr, game }: { tr: TerritoryState; game: GameState }) {
         {t("ui.terr.income", { n: money(income.get(tr.kingdomId) ?? 0) })}
       </div>
       {tr.status === "ruined" && <div className="small dim">{t("ui.terr.ruinedNote")}</div>}
+      {coalitionWaiting(game) !== undefined && game.coalition?.target === tr.kingdomId && (
+        <div className="small red">{t("ui.terr.coalition")}</div>
+      )}
       {tr.remnantDungeonId !== undefined && (
         <div className="small red">
           {t("ui.terr.remnant")}{" "}

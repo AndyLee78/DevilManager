@@ -5,14 +5,16 @@ import { FIELD_BOTTOM, LANE_H, LOGICAL_H, LOGICAL_W, MID_X, TOP } from "@render/
 import { DUNGEON_PAL, FIELD_PAL, SIEGE_PAL } from "@render/palette";
 import { Raster, bayer, dither } from "./raster";
 
-export type BackdropId = "field" | "dungeon" | "siege";
-export const BACKDROPS: readonly BackdropId[] = ["field", "dungeon", "siege"];
+/** defense는 siege를 좌우로 뒤집은 것이다: 성벽이 우리 뒤에 있다(T115). 연습에서 고르는 목록에는 없다. */
+export type BackdropId = "field" | "dungeon" | "siege" | "defense";
+export const BACKDROPS: readonly Exclude<BackdropId, "defense">[] = ["field", "dungeon", "siege"];
 
 /** 흩뿌리는 무늬의 고정 시드. 같은 시드면 같은 그림이 나온다. */
 export const BACKDROP_SEED: Record<BackdropId, number> = {
   field: 7,
   dungeon: 11,
   siege: 13,
+  defense: 13,
 };
 
 const LANES = 7;
@@ -358,10 +360,23 @@ function drawSiege(rng: Rng): Raster {
   return r;
 }
 
+function mirrored(src: Raster): Raster {
+  const out = new Raster(src.width, src.height);
+  for (let y = 0; y < src.height; y++) {
+    for (let x = 0; x < src.width; x++) {
+      const from = (y * src.width + x) * 4;
+      const to = (y * src.width + src.width - 1 - x) * 4;
+      out.data.set(src.data.subarray(from, from + 4), to);
+    }
+  }
+  return out;
+}
+
 const DRAW: Record<BackdropId, (rng: Rng) => Raster> = {
   field: drawField,
   dungeon: drawDungeon,
   siege: drawSiege,
+  defense: (rng) => mirrored(drawSiege(rng)),
 };
 
 const rasterCache = new Map<BackdropId, Raster>();

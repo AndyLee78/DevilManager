@@ -12,6 +12,9 @@ import type { Expedition, GameState } from "@game/types";
 import { HelpButton } from "@ui/theme/Help";
 import { Bar, MenuItem, Win } from "@ui/theme/Win";
 import { PortraitZoom } from "./PortraitZoom";
+import { coalitionWaiting } from "@game/coalitionView";
+import { homeBattleError } from "@game/homeBattle";
+import { CoalitionBox } from "./CoalitionPanels";
 import { CourtshipBox } from "./FamilyPanels";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 import { clockText, money, placeName, signed } from "./format";
@@ -31,7 +34,8 @@ function Threat({ game }: { game: GameState }) {
   const id = useId();
   const content = campaignContent();
   const o = threatOutlook(game, content);
-  const { at, detect } = content.campaign.threat.wary;
+  const { wary, coalition } = content.campaign.threat;
+  const { at, detect } = wary;
   const p = Math.round(detect * 100);
   return (
     <div>
@@ -50,6 +54,14 @@ function Threat({ game }: { game: GameState }) {
       <div className={`tiny ${o.wary ? "red" : "dim"}`}>
         {o.wary ? t("ui.hq.threatWary", { p }) : t("ui.hq.threatWaryAt", { at, p })}
       </div>
+      {/* 연합군의 문턱(T115). 이미 결성되었으면 기다리는 일에 있다. */}
+      {game.coalition === undefined && game.ending === undefined && (
+        <div className={`tiny ${o.coalition > 0 ? "red" : "dim"}`}>
+          {o.coalition > 0
+            ? t("ui.hq.threatCoalition", { p: Math.round(o.coalition * 100) })
+            : t("ui.hq.threatCoalitionAt", { at: coalition.at })}
+        </div>
+      )}
       {open && (
         <ul id={id} className="conquest-list tiny dim">
           <li>{t("ui.hq.threatDecay", { n: o.decay })}</li>
@@ -151,7 +163,15 @@ function Lord({ game }: { game: GameState }) {
               {tr.remnantDungeonId !== undefined && (
                 <span className="red"> · {t("ui.hq.territoryRemnant")}</span>
               )}
+              {coalitionWaiting(game) !== undefined && game.coalition?.target === tr.kingdomId && (
+                <span className="red"> · {t("ui.map.coalitionTarget")}</span>
+              )}
             </button>
+          ))}
+          {Object.entries(game.occupied ?? {}).map(([land, holder]) => (
+            <div key={land} className="dim">
+              {placeName(land)} · {t("ui.map.holder", { kingdom: placeName(holder) })}
+            </div>
           ))}
         </div>
         <div className="small">
@@ -400,12 +420,14 @@ function Waiting({ game }: { game: GameState }) {
     game.construction === null &&
     game.courtship === null &&
     !vanguardPending(game) &&
+    coalitionWaiting(game) === undefined &&
     !rebellion;
   return (
     <Win title={t("ui.hq.waiting")} className="hq-waiting">
       <div className="small waiting-list">
         {empty && <div className="dim">{t("ui.hq.nothingWaiting")}</div>}
         <RebellionBox game={game} />
+        <CoalitionBox game={game} />
         <VanguardBox game={game} />
         {game.pendingScouts.map((p) => (
           <div key={p.kingdomId}>
@@ -434,6 +456,8 @@ export function HqScreen({ game }: { game: GameState }) {
   return (
     <Parts
       className="hq"
+      // 먼저 치를 방어전이 있으면 휴대폰에서도 그 단추가 바로 보인다(T115).
+      {...(homeBattleError(game) === undefined ? {} : { first: "decide" })}
       tabs={[
         { id: "news", label: t("ui.part.news") },
         { id: "decide", label: t("ui.part.decide") },

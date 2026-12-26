@@ -22,7 +22,8 @@ import type {
   Treasury,
   UnitState,
 } from "./types";
-import { generalAbility, unitAbility } from "./units";
+import { COALITION_ID, coalitionMuster, musterGenerals } from "./muster";
+import { generalAbility, unitPower } from "./units";
 
 /**
  * 정찰과 리포트(2단계 T17). 기획서 11.1~11.3절, 데이터 명세 8.4~8.5.
@@ -56,12 +57,6 @@ export function powerGauge(kingdom: KingdomState, content: Content): number {
     Object.values(kingdom.formation.cells).map((id) => byId.get(id!)!),
     content,
   );
-}
-
-/** 부대 하나의 전력(표시 능력 × 연대 계수). 전력 눈금은 이 값의 평균 / 10이다. */
-export function unitPower(u: UnitState, content: Content): number {
-  const c = content.balance.cohesion;
-  return unitAbility(u, content) * (c.base + u.cohesion / c.divisor);
 }
 
 /** 부대 묶음의 전력 눈금(powerGauge와 같은 식). 주둔 전력 눈금(3단계 T33)도 이것으로 잰다. */
@@ -122,7 +117,13 @@ export function projectReport(
   level: IntelLevel,
   content: Content,
   rng: Rng,
+  /** 연합군(T115): 정해진 전술과 부대마다의 나라. */
+  mixed?: { tactic: TacticId; origin: ReadonlyMap<string, string> },
 ): ReportView {
+  const from = (id: string) => {
+    const origin = mixed?.origin.get(id);
+    return origin === undefined ? {} : { origin };
+  };
   const gauge = powerGauge(kingdom, content);
   if (level === 0) {
     return { level: 0, powerGauge: clampGauge(gauge + rng.int(-1, 1)) };
@@ -142,13 +143,14 @@ export function projectReport(
       name: u.name,
       troop: u.troop,
       cohesionBand: band(u.cohesion, width),
+      ...from(u.id),
     })),
     generals: activeGenerals(kingdom.generals).map((g) => ({
       name: g.name,
       abilityBand: band(generalAbility(g, content), width),
       ...(g.portraitId === undefined ? {} : { portraitId: g.portraitId }),
     })),
-    usualTactic: usualTactic(kingdom, content),
+    usualTactic: mixed?.tactic ?? usualTactic(kingdom, content),
     // 왕족(T38): 성년 공주는 존재와 나이, 성년 전 왕족은 성년까지 남은 해만.
     adultPrincesses: adultPrincesses(kingdom).map((r) => ({ royalId: r.id, age: r.age })),
     minorRoyals: minorRoyals(kingdom, content)
@@ -159,11 +161,15 @@ export function projectReport(
     return { level: 2, ...base2 };
   }
   const byId = new Map(kingdom.units.map((u) => [u.id, u]));
-  const cells: Partial<Record<CellId, { troop: TroopId; hasGeneral: boolean; unitName: string }>> =
-    {};
+  const cells: Extract<ReportView, { level: 3 }>["cells"] = {};
   for (const [cell, id] of Object.entries(kingdom.formation.cells) as [CellId, string][]) {
     const u = byId.get(id)!;
-    cells[cell] = { troop: u.troop, hasGeneral: u.generalId !== undefined, unitName: u.name };
+    cells[cell] = {
+      troop: u.troop,
+      hasGeneral: u.generalId !== undefined,
+      unitName: u.name,
+      ...from(id),
+    };
   }
   const base3 = { ...base2, cells, reserveCount: kingdom.formation.reserves.length };
   if (level === 3) {
@@ -220,6 +226,7 @@ export function detectChance(
 }
 
 export function currentLevel(state: GameState, kingdomId: string): IntelLevel {
+  if (kingdomId === COALITION_ID) return state.coalition?.report?.level ?? 0;
   return state.intel[kingdomId]?.level ?? 0;
 }
 
@@ -242,7 +249,10 @@ export function sendScout(
   /** 발각 확률에 곱한다(위임한 첩보관의 효율, T57). */
   detectMult = 1,
 ): string | undefined {
-  if (state.kingdoms[kingdomId] === undefined) {
+  if (kingdomId === COALITION_ID) {
+    // 연합군(T115)은 선전포고한 뒤 쳐들어오기 전까지만 정찰한다.
+    if (state.coalition?.phase !== "declared") return "noCoalition";
+  } else if (state.kingdoms[kingdomId] === undefined) {
     return "unknownKingdom";
   }
   // 멸망 영지는 내부 등급 4로 고정이라 정찰할 것이 없다(T32).
@@ -315,6 +325,41 @@ function takeSnapshot(
   }
 }
 
+/**
+ * 연합군의 사진(T115). 왕국의 리포트와 같은 투영을 쓰고 연합에 붙여 둔다. 연합이 깨지거나 다시 선전포고하면 사라진다.
+ * TODO(Q-059): 전술이 봄에 정해져 바뀌지 않으므로 계절이 지나도 낡지 않는다. 들키면 등급 2까지만 보인다.
+ */
+function shootCoalition(
+  state: GameState,
+  takenLevel: IntelLevel,
+  detected: boolean,
+  content: Content,
+  rng: Rng,
+): void {
+  const c = state.coalition;
+  if (c === undefined || c.phase === "fought") return;
+  const m = coalitionMuster(state, c, content);
+  const army: KingdomState = {
+    id: COALITION_ID,
+    units: m.units,
+    generals: musterGenerals(state, c, m),
+    formation: m.formation,
+    lastTactic: c.tactic,
+    royals: [],
+    royalSeq: 0,
+  };
+  const level = detected ? (Math.min(takenLevel, DETECTED_LEVEL_CAP) as IntelLevel) : takenLevel;
+  if (c.report !== undefined) c.prevReport = c.report;
+  c.report = {
+    kingdomId: COALITION_ID,
+    level,
+    takenAt: { ...state.clock },
+    takenLevel,
+    detected,
+    snapshot: projectReport(army, takenLevel, content, rng, { tactic: c.tactic, origin: m.origin }),
+  };
+}
+
 /** 정찰 없이 열린 리포트(T114: 연합이 깨지면 가맹국의 사정이 샌다). state를 직접 바꾼다. */
 export function openReport(
   state: GameState,
@@ -331,6 +376,16 @@ export function arriveScouts(state: GameState, uptoWeek: number, content: Conten
   const due = state.pendingScouts.filter((p) => p.arriveWeek <= uptoWeek);
   state.pendingScouts = state.pendingScouts.filter((p) => p.arriveWeek > uptoWeek);
   for (const p of due) {
+    if (p.kingdomId === COALITION_ID) {
+      shootCoalition(
+        state,
+        takenLevelFor(state, p.kingdomId, p.kind, content),
+        p.detected,
+        content,
+        rng,
+      );
+      continue;
+    }
     // 가는 동안 멸망시킨 왕국은 찍을 것이 없다. 리포트는 등급 4 그대로 둔다(T32). 정찰비는 돌려주지 않는다.
     if (isRuined(state, p.kingdomId)) continue;
     takeSnapshot(

@@ -229,6 +229,25 @@ export const DUEL_PAL = {
   hitRim: "#ffc070",
 } as const;
 
+const SIEGE_STAGE = {
+  sky: ["#0a0810", "#2a141c", "#5e2a24", "#a85030"],
+  ridge: "#24121a",
+  keep: "#1a121c",
+  window: "#ffa050",
+  moon: "#c89a80",
+  crater: "#a87a68",
+  moonGlow: "#a04838",
+  cloud: ["#241620", "#48262a"],
+  haze: "#a0583c",
+  ground: ["#140c0e", "#241816", "#38261e", "#4e382a", "#6a4e38"],
+  pebble: ["#4a3a34", "#5e4a40"],
+  tuft: ["#2a1e1c", "#3a2a24"],
+  pool: "#b06a40",
+  lampA: "#ff5030",
+  lampB: "#ffb050",
+  front: ["#0a0608", "#3a221c"],
+} as const;
+
 /** 결투 무대(T94)의 색. 전투 배경 셋과 짝을 이룬다. sky는 위에서 아래로, ground는 어두운 색부터다. */
 export const STAGE_PAL = {
   field: {
@@ -267,24 +286,9 @@ export const STAGE_PAL = {
     lampB: "#ffa040",
     front: ["#080509", "#2e1e1c"],
   },
-  siege: {
-    sky: ["#0a0810", "#2a141c", "#5e2a24", "#a85030"],
-    ridge: "#24121a",
-    keep: "#1a121c",
-    window: "#ffa050",
-    moon: "#c89a80",
-    crater: "#a87a68",
-    moonGlow: "#a04838",
-    cloud: ["#241620", "#48262a"],
-    haze: "#a0583c",
-    ground: ["#140c0e", "#241816", "#38261e", "#4e382a", "#6a4e38"],
-    pebble: ["#4a3a34", "#5e4a40"],
-    tuft: ["#2a1e1c", "#3a2a24"],
-    pool: "#b06a40",
-    lampA: "#ff5030",
-    lampB: "#ffb050",
-    front: ["#0a0608", "#3a221c"],
-  },
+  siege: SIEGE_STAGE,
+  // 성벽이 우리 쪽에 있는 방어전(T115).
+  defense: SIEGE_STAGE,
 } as const;
 
 /** 타이틀 화면 팔레트(16색 이내). 밤하늘 아래 무너진 성채, 혈족 깃발, 안개. */
@@ -369,6 +373,21 @@ export const COUPLE_PAL = {
   curtainLight: "#66283c",
 } as const;
 
+const SIEGE_LIGHT = {
+  sky: "#e8a080",
+  sideA: "#d8504a",
+  sideB: "#ffb060",
+  ink: "#080406",
+  wash: ["#ffc8b0", "#f0ccc0", "#c8a0b0"],
+  lift: ["#2a1414", "#160c0e", "#0c060a"],
+  pools: ["#7a3a28", "#a04a30", "#802c38", "#a86030"],
+  haze: "#a0583c",
+  fog: "#906858",
+  lamp: "#ffa050",
+  ember: ["#ff9048", "#ffc070"],
+  front: ["#080406", "#2a1816"],
+} as const;
+
 /**
  * 일반 전투의 조명(T96). 도트 그림의 색은 그대로 두고 그 위에 얹는 빛이다.
  * sky는 위에서 비추는 빛, sideA·sideB는 두 군대의 등 뒤에서 오는 빛, wash는 땅에 곱하는 색(위에서 아래로),
@@ -405,20 +424,9 @@ export const BATTLE_LIGHT = {
     ember: ["#ff9048", "#ffc070"],
     front: ["#0a070e", "#1e1418"],
   },
-  siege: {
-    sky: "#e8a080",
-    sideA: "#d8504a",
-    sideB: "#ffb060",
-    ink: "#080406",
-    wash: ["#ffc8b0", "#f0ccc0", "#c8a0b0"],
-    lift: ["#2a1414", "#160c0e", "#0c060a"],
-    pools: ["#7a3a28", "#a04a30", "#802c38", "#a86030"],
-    haze: "#a0583c",
-    fog: "#906858",
-    lamp: "#ffa050",
-    ember: ["#ff9048", "#ffc070"],
-    front: ["#080406", "#2a1816"],
-  },
+  siege: SIEGE_LIGHT,
+  // 성벽이 우리 쪽에 있는 방어전(T115).
+  defense: SIEGE_LIGHT,
 } as const;
 
 /** 싸움이 내는 빛(T96). */

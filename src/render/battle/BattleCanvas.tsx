@@ -13,7 +13,7 @@ import { CELL_SELECTED, DUEL_MARK, FX, PAL_BASE } from "@render/palette";
 import { squadCount, squadStep } from "@render/sprites";
 import { FRAME_COUNTS, FRAME_SIZE, frameCanvas, type Anim } from "@render/art/frames";
 import { drawCrown } from "@render/art/crown";
-import { drawFlag, flagRects, type Coat } from "@render/art/flag";
+import { coatOf, drawFlag, flagRects, type Coat, type Coats } from "@render/art/flag";
 import { drawDigits, digitsWidth } from "@render/art/digits";
 import type { BackdropId } from "@render/art/backdrop";
 import { destroyOwnedTextures, textureFromCanvas } from "@render/textureFromCanvas";
@@ -29,6 +29,8 @@ export interface BattleCanvasProps {
   backdrop: BackdropId;
   /** 화면 오른쪽(적)의 소속색. 없으면 기본 파랑이다. */
   enemyCoat?: Coat;
+  /** 연합군(T115): 나라 → 소속색. 부대의 origin으로 찾고, 없으면 enemyCoat다. */
+  coats?: Coats;
   /** 우두머리 부대의 id. 부대 옆에 왕관이 뜬다(T102). */
   bossId?: string;
   /** 장군 부대 이탈·레인 붕괴 때 화면을 짧게 흔든다(설정에서 끌 수 있다). */
@@ -305,7 +307,7 @@ export function BattleCanvas(props: BattleCanvasProps) {
   useEffect(() => {
     rebuildTokens(ctxRef.current, props);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- rebuild when unit ids/cells change
-  }, [unitKey, props.enemyCoat, props.backdrop]);
+  }, [unitKey, props.enemyCoat, props.coats, props.backdrop]);
 
   return (
     <div ref={slotRef} className="formation-canvas-slot">
@@ -333,7 +335,7 @@ function rebuildTokens(ctx: PaintContext, props: BattleCanvasProps): void {
   for (const u of props.units) {
     if (!u.alive && props.timeline === null) continue;
     const troop = u.troop as TroopId;
-    const coat = u.side === "b" ? props.enemyCoat : undefined;
+    const coat = u.side === "b" ? coatOf(u.origin, props.coats, props.enemyCoat) : undefined;
     const { root, soldiers, shadow } = buildToken(
       troop,
       u.side,

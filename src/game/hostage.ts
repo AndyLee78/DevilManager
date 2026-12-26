@@ -70,7 +70,7 @@ export function takeHostage(
     const t = next.territories[kingdomId]!;
     t.unrest = Math.max(0, Math.min(100, (t.unrest ?? 0) + h.unrest));
   }
-  addThreat(next, h.threat);
+  addThreat(next, h.threat, content);
   const rng = createRng(next.rngState).fork(`hostage:${c.year}.${c.season}.${c.week}:${royalId}`);
   next.family.push({
     id: royal.id,

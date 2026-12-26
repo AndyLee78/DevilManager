@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { t } from "@content/text";
 import { isFinale } from "@game/finale";
 import { mapView, type MapNodeView, type MapView } from "@game/forecast";
-import { detectChance, scoutCost, type ScoutMode } from "@game/intel";
+import type { ScoutMode } from "@game/intel";
 import { defaultSortie } from "@game/expedition";
 import { openExpeditions } from "@game/expeditionRoster";
 import { frontLimit, scoutLimit } from "@game/levels";
@@ -20,10 +20,12 @@ import {
 import type { Raster } from "@render/art/raster";
 import { Win } from "@ui/theme/Win";
 import { campaignContent, useCampaignStore } from "./campaignStore";
+import { CoalitionDetail } from "./CoalitionPanels";
 import { declareBlock } from "./declareBlock";
 import { placeName } from "./format";
 import { FinaleBanner } from "./FinaleBanner";
 import { GradeBoxes } from "./ReportPanel";
+import { ScoutConfirm } from "./ScoutConfirm";
 
 /**
  * 지도(2단계 T21): 노드와 길(주수), 고른 노드의 요약과 정찰·원정 버튼.
@@ -62,6 +64,18 @@ function NodeButton({
         {ruled && <i className="map-node-swatch" />}
         <span className="map-node-name">{placeName(node.id)}</span>
         {ruled && <span className="map-node-territory"> · {t(`territory.${node.territory}`)}</span>}
+        {node.holder !== undefined && (
+          <span className="map-node-territory">
+            {" "}
+            · {t("ui.map.holder", { kingdom: placeName(node.holder) })}
+          </span>
+        )}
+        {node.coalitionTarget === true && (
+          <span className="map-node-war" title={t("ui.map.coalitionTarget")}>
+            {" "}
+            ⚑ {t("ui.pill.coalition")}
+          </span>
+        )}
         {node.pending !== undefined && <span className="map-node-flag"> ◎</span>}
         {front && (
           <span className="map-node-front" title={t("ui.map.front")}>
@@ -70,7 +84,7 @@ function NodeButton({
           </span>
         )}
       </span>
-      {node.kind === "kingdom" && !ruled && (
+      {node.kind === "kingdom" && !ruled && node.holder === undefined && (
         <span className="map-node-grade">
           <GradeBoxes level={level ?? 0} taken={node.report?.takenLevel} />
         </span>
@@ -105,6 +119,8 @@ function iconsOf(view: MapView): MapIcon[] {
     if (n.kind === "kingdom") {
       if (n.territory === "ruined") return { ...at, icon: "ruined", flag: PLAYER_FLAG };
       if (n.territory === "vassal") return { ...at, icon: "castle", flag: PLAYER_FLAG };
+      // 빼앗긴 땅에는 쥔 나라의 깃발이 선다(T114).
+      if (n.holder !== undefined) return { ...at, icon: "ruined", flag: colors.get(n.holder)! };
       const flag = colors.get(n.id)!;
       return { ...at, icon: "castle", flag, fog: (n.report?.level ?? 0) === 0 };
     }
@@ -129,55 +145,6 @@ function MapCanvas({ view }: { view: MapView }) {
   }, [raster]);
   return (
     <canvas ref={ref} className="map-canvas" width={MAP_W} height={MAP_H} aria-hidden="true" />
-  );
-}
-
-function ScoutConfirm({ id, mode, onDone }: { id: string; mode: ScoutMode; onDone: () => void }) {
-  const scout = useCampaignStore((s) => s.scout);
-  const game = useCampaignStore((s) => s.game);
-  const content = campaignContent();
-  const spec = content.campaign.intel[mode];
-  const cost = game === null ? spec.cost : scoutCost(game, mode, content);
-  const result =
-    mode === "scout"
-      ? t("ui.scout.resultGain", {
-          n: content.campaign.intel.scout.levelGain,
-          max: content.campaign.intel.scout.maxLevel,
-        })
-      : t("ui.scout.resultSet", { n: content.campaign.intel.force.setLevel });
-  return (
-    <div className="confirm-box small">
-      <div className="gold">
-        {t("ui.scout.summary", {
-          target: placeName(id),
-          mode: t(`scout.mode.${mode}`),
-          cost,
-        })}
-      </div>
-      <div>
-        {t("ui.scout.arrive", { a: spec.arriveWeeks[0], b: spec.arriveWeeks[1] })} · {result} ·{" "}
-        <span className="red">
-          {t("ui.scout.detect", {
-            n: Math.round(detectChance(game ?? { family: [] }, spec.detect, id, content) * 100),
-          })}
-        </span>
-      </div>
-      <div className="tiny dim">{t("ui.scout.note")}</div>
-      <div className="confirm-actions">
-        <button
-          type="button"
-          autoFocus
-          onClick={() => {
-            if (scout(id, mode)) onDone();
-          }}
-        >
-          {t("ui.scout.confirm")}
-        </button>
-        <button type="button" onClick={onDone}>
-          {t("ui.scout.cancel")}
-        </button>
-      </div>
-    </div>
   );
 }
 
@@ -241,6 +208,7 @@ function Detail({ node, game }: { node: MapNodeView; game: GameState }) {
   const content = campaignContent();
   const noDecision = game.decisionsLeft <= 0;
   const block = declareBlock(game, node.id, content);
+  const gone = node.territory === "ruined" || node.holder !== undefined;
   const scoutBusy = game.pendingScouts.length >= scoutLimit(game, content);
   const done = () => {
     setPending(null);
@@ -270,7 +238,7 @@ function Detail({ node, game }: { node: MapNodeView; game: GameState }) {
             t("dungeon.supplyTarget", { kingdom: placeName(ddef.targetKingdom) })}
         </div>
       )}
-      {node.kind === "kingdom" && (
+      {node.kind === "kingdom" && node.holder === undefined && (
         <div className="small">
           {t("ui.report.nowLevel")}{" "}
           <GradeBoxes level={node.report?.level ?? 0} taken={node.report?.takenLevel} />{" "}
@@ -284,10 +252,14 @@ function Detail({ node, game }: { node: MapNodeView; game: GameState }) {
       )}
       {node.foughtThisSeason && <div className="small red">{t("ui.map.fought")}</div>}
       {node.rewardedThisSeason && <div className="small dim">{t("ui.map.rewarded")}</div>}
+      {node.holder !== undefined && (
+        <div className="small gold">{t("ui.map.holder", { kingdom: placeName(node.holder) })}</div>
+      )}
       {node.locked !== undefined && <div className="small red">{t(`error.${node.locked}`)}</div>}
       {node.territory !== undefined && (
         <div className="small gold">{t(`ui.map.territory.${node.territory}`)}</div>
       )}
+      {node.coalitionTarget === true && <CoalitionDetail game={game} />}
       {node.territory === "vassal" && (
         <div className="small">
           {t("ui.map.unrest")} <span className="gold">{node.unrest ?? 0}</span> / 100 ·{" "}
@@ -327,7 +299,7 @@ function Detail({ node, game }: { node: MapNodeView; game: GameState }) {
             <>
               <button
                 type="button"
-                disabled={noDecision || scoutBusy || node.territory === "ruined"}
+                disabled={noDecision || scoutBusy || gone}
                 onClick={() => {
                   setPending({ kind: "scout", mode: "scout" });
                 }}
@@ -336,7 +308,7 @@ function Detail({ node, game }: { node: MapNodeView; game: GameState }) {
               </button>
               <button
                 type="button"
-                disabled={noDecision || scoutBusy || node.territory === "ruined"}
+                disabled={noDecision || scoutBusy || gone}
                 onClick={() => {
                   setPending({ kind: "scout", mode: "force" });
                 }}

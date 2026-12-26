@@ -1,5 +1,7 @@
-import { Suspense, lazy, useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { nameText, t } from "@content/text";
+import { invasionPending } from "@game/homeBattle";
+import { COALITION_ID } from "@game/muster";
 import { prologuePending } from "@game/prologue";
 import { vanguardError } from "@game/vanguard";
 import type { GameState } from "@game/types";
@@ -22,6 +24,8 @@ import { HqScreen } from "./HqScreen";
 import { KeepScreen } from "./KeepScreen";
 import { MapScreen } from "./MapScreen";
 import { MarketScreen } from "./MarketScreen";
+import { CoalitionWindow } from "./CoalitionPanels";
+import { nationsOf } from "./nations";
 import { CouncilScreen } from "./CouncilScreen";
 import { StaffScreen } from "./StaffScreen";
 import { PrologueScene } from "./PrologueScene";
@@ -42,12 +46,19 @@ const DevScreen = import.meta.env.DEV
 function ReportScreen({ game }: { game: GameState }) {
   const selected = useCampaignStore((s) => s.selected);
   const select = useCampaignStore((s) => s.select);
-  const kingdoms = campaignContent().kingdoms.map((k) => k.id);
-  const id = selected !== null && kingdoms.includes(selected) ? selected : kingdoms[0]!;
+  // 연합군(T115)도 왕국과 같은 리포트로 본다.
+  const coalition = game.coalition;
+  const targets = [
+    ...(coalition === undefined || coalition.phase === "fought" ? [] : [COALITION_ID]),
+    ...campaignContent().kingdoms.map((k) => k.id),
+  ];
+  const id = selected !== null && targets.includes(selected) ? selected : targets[0]!;
+  const report = id === COALITION_ID ? coalition?.report : game.intel[id];
+  const prev = id === COALITION_ID ? coalition?.prevReport : game.prevIntel[id];
   return (
     <div className="report-screen">
       <div className="report-pick">
-        {kingdoms.map((k) => (
+        {targets.map((k) => (
           <button
             key={k}
             type="button"
@@ -66,16 +77,16 @@ function ReportScreen({ game }: { game: GameState }) {
         tabs={[
           { id: "photo", label: t("ui.report.photo") },
           { id: "formation", label: t("ui.report.formation") },
-          ...(game.intel[id] === undefined ? [] : [{ id: "compare", label: t("ui.part.compare") }]),
+          ...(report === undefined ? [] : [{ id: "compare", label: t("ui.part.compare") }]),
         ]}
       >
         <ReportPanel
           title={placeName(id)}
-          report={game.intel[id]}
-          {...(game.prevIntel[id] === undefined ? {} : { prev: game.prevIntel[id] })}
+          report={report}
+          {...(prev === undefined ? {} : { prev })}
         />
         <Part id="photo">
-          <CourtshipPanel game={game} kingdomId={id} />
+          {id !== COALITION_ID && <CourtshipPanel game={game} kingdomId={id} />}
         </Part>
       </Parts>
     </div>
@@ -198,9 +209,14 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
   const screen = useCampaignStore((s) => s.screen);
   const rankUp = useCampaignStore((s) => s.rankUp);
   const ceremonies = useCampaignStore((s) => s.ceremonies);
+  const notice = useCampaignStore((s) => s.coalitionNotice);
   useEscToKeep(
     screen,
-    game === null || prologuePending(game) || rankUp !== null || ceremonies.length > 0,
+    game === null ||
+      prologuePending(game) ||
+      rankUp !== null ||
+      ceremonies.length > 0 ||
+      notice !== null,
   );
   // 화면이나 계절이 바뀌면 맨 위부터 보인다. 앞 화면에서 내린 만큼 내려가 있지 않게 한다(T99).
   const rootRef = useRef<HTMLDivElement>(null);
@@ -213,6 +229,8 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
   const prologueScene = useCampaignStore((s) => s.prologueScene);
   const backdrop = useCampaignStore((s) => s.backdrop);
   const enemyCoat = useCampaignStore((s) => s.enemyCoat);
+  const enemyIds = useCampaignStore((s) => s.enemyNations);
+  const nations = useMemo(() => nationsOf(enemyIds), [enemyIds]);
   const resolveBattle = useCampaignStore((s) => s.resolveBattle);
   if (game === null) return null;
   // 탈환전(T49)에 이기기 전에는 본부와 다른 화면으로 가지 않는다. 장면, 배치, 전투만(개발 도구는 예외).
@@ -225,14 +243,17 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
       <BattleScreen
         backdrop={backdrop}
         {...(enemyCoat === undefined ? {} : { enemyCoat })}
+        nations={nations}
         backLabel={t(
           prologue
             ? "ui.result.applyPrologue"
             : game.rebellions.length > 0
               ? "ui.result.applyRebellion"
-              : vanguardError(game) === undefined
-                ? "ui.result.applyVanguard"
-                : "ui.result.applyReturn",
+              : invasionPending(game)
+                ? "ui.result.applyRebellion"
+                : vanguardError(game) === undefined
+                  ? "ui.result.applyVanguard"
+                  : "ui.result.applyReturn",
         )}
         generalName={(id) =>
           nameText(game.player.generals.find((g) => g.id === id)?.name) ??
@@ -302,6 +323,7 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
       </div>
       <RankUpCeremony />
       <ComingOfAgeCeremony />
+      <CoalitionWindow />
     </div>
   );
 }

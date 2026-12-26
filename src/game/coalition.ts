@@ -15,12 +15,13 @@ import {
 import { awayOnExpedition, openExpeditions } from "./expeditionRoster";
 import { familyAuras, startMoraleBonus } from "./family";
 import { finaleOut, independentKingdoms } from "./finale";
-import { assignFormation, pickTactic, unitAptitude } from "./formation";
+import { pickTactic, unitAptitude } from "./formation";
 import { applyGeneralDeaths, loyaltyFromWin } from "./generals";
 import { invasionPending } from "./homeBattle";
-import { currentLevel, openReport, unitPower } from "./intel";
+import { currentLevel, openReport } from "./intel";
 import { kingdomContext, tacticWeights } from "./kingdomAi";
 import { currentRank, withRankBonus } from "./levels";
+import { coalitionMuster } from "./muster";
 import { addNews } from "./news";
 import { fail, ok, type Result } from "./result";
 import { holdings, isTerritory } from "./territory";
@@ -84,14 +85,18 @@ function pick<T>(rng: Rng, items: readonly T[]): T {
   return items[rng.int(0, items.length - 1)]!;
 }
 
-/** 올봄 연합이 생길 확률. 생길 수 없는 해면 0. */
-export function coalitionChance(state: GameState, content: Content): number {
+/** 봄에 연합이 생길 확률. 생길 수 없는 해면 0. threat는 판정할 때의 위협도다(화면은 다음 봄의 값을 넣는다). */
+export function coalitionChance(
+  state: GameState,
+  content: Content,
+  threat = state.lord.threat,
+): number {
   const t = content.campaign.threat.coalition;
   if (state.ending !== undefined || state.coalition !== undefined) return 0;
-  if (state.lord.threat < t.at || finaleOut(state, content)) return 0;
+  if (threat < t.at || finaleOut(state, content)) return 0;
   const free = independentKingdoms(state, content);
   if (free.length < MIN_MEMBERS || reachableLands(state, free, content).length === 0) return 0;
-  return Math.min(1, Math.max(0, (state.lord.threat - t.base) * t.mult));
+  return Math.min(1, Math.max(0, (threat - t.base) * t.mult));
 }
 
 /** 선전포고. 전술은 앞장선 나라의 문화 성향에서 뽑는다(TODO(Q-057)). */
@@ -206,30 +211,6 @@ export function startInvasion(state: GameState, content: Content): void {
   if (defenders(state).length > 0) return;
   c.phase = "fought";
   loseLand(state, content);
-}
-
-interface Muster {
-  units: UnitState[];
-  origin: Map<string, string>;
-  formation: FormationState;
-}
-
-/** 가맹국의 지금 부대에서 전력이 센 11개를 편성하고, 다음으로 센 부대가 예비대다. */
-export function coalitionMuster(state: GameState, c: CoalitionState, content: Content): Muster {
-  const origin = new Map<string, string>();
-  const all: { unit: UnitState; power: number }[] = [];
-  for (const id of c.members) {
-    for (const unit of state.kingdoms[id]!.units) {
-      origin.set(unit.id, id);
-      all.push({ unit, power: unitPower(unit, content) });
-    }
-  }
-  all.sort((a, b) => b.power - a.power || a.unit.id.localeCompare(b.unit.id));
-  const units = all.slice(0, SORTIE + content.balance.substitution.maxReserves).map((x) => x.unit);
-  const { cells } = assignFormation(units.slice(0, SORTIE), c.tactic, content, {
-    allowShort: true,
-  });
-  return { units, origin, formation: { cells, reserves: units.slice(SORTIE).map((u) => u.id) } };
 }
 
 /** 연합군의 전투 입력. 나라가 다른 이웃의 연대 커버는 foreignCover배다(기획서 21.1절, T113). */
