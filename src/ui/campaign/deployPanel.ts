@@ -3,6 +3,7 @@ import type { CellId } from "@engine/battle/types";
 import type { DeployView } from "@game/deployView";
 import type { DuelForecast, DuelMark } from "@game/duelForecast";
 import type { Recommendation } from "@game/recommendFormation";
+import type { Coats } from "@render/art/flag";
 import type { CanvasUnit } from "@render/formation/FormationCanvas";
 import { campaignContent } from "./campaignStore";
 import { placeName } from "./format";
@@ -52,6 +53,8 @@ export function enemySummary(view: DeployView): string {
     parts.push(t("ui.deploy.sum.prologue"));
   } else if (view.targetKind === "vanguard") {
     parts.push(t("ui.deploy.sum.vanguard", { kingdom: placeName(view.targetId) }));
+  } else if (view.targetKind === "coalition") {
+    parts.push(t("ui.deploy.sum.coalition", { n: view.members?.length ?? 0 }));
   } else if (view.targetKind === "rebellion") {
     parts.push(
       view.rebels === undefined
@@ -83,15 +86,24 @@ export function knownBossCell(view: DeployView): CellId | undefined {
     : undefined;
 }
 
-/** 배치 화면에 세우는 적. 정보 등급 3 이상의 리포트에 있는 것만 세우고, 장군 부대 표시도 거기서만 온다. */
-export function enemyUnits(enemy: DeployView["enemy"]): CanvasUnit[] {
+/**
+ * 배치 화면에 세우는 적. 정보 등급 3 이상의 리포트에 있는 것만 세우고, 장군 부대 표시도 거기서만 온다.
+ * coats는 연합군(T115)의 나라마다의 색이다.
+ */
+export function enemyUnits(enemy: DeployView["enemy"], coats?: Coats): CanvasUnit[] {
   if (enemy.kind !== "silhouette") return [];
-  return (Object.keys(enemy.cells) as CellId[]).map((cell) => ({
-    id: `${ENEMY_PREFIX}${cell}`,
-    side: "b",
-    cell,
-    ...enemy.cells[cell]!,
-  }));
+  return (Object.keys(enemy.cells) as CellId[]).map((cell) => {
+    const { troop, hasGeneral, origin } = enemy.cells[cell]!;
+    const coat = origin === undefined ? undefined : coats?.[origin];
+    return {
+      id: `${ENEMY_PREFIX}${cell}`,
+      side: "b",
+      cell,
+      troop,
+      hasGeneral,
+      ...(coat === undefined ? {} : { coat }),
+    };
+  });
 }
 
 /** 상성 그림에 놓는 기본 셋. 사선 좌·우는 그림 밖이다(Q-037 답 C). */

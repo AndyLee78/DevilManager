@@ -34,6 +34,8 @@ export interface CanvasUnit {
   cell: CellId;
   /** 장군 부대인가. 보는 사람이 아는 것만 넘긴다(모르면 false). */
   hasGeneral: boolean;
+  /** 그 부대만의 소속색(연합군, T115). 없으면 진영의 색이다. */
+  coat?: Coat;
 }
 
 export interface FormationCanvasProps {
@@ -93,8 +95,8 @@ function buildToken(
     root.addChild(sprite);
   }
 
-  // 실루엣은 깃발이 없다. 다만 장군 부대임을 아는 적(정보 등급 3 이상)은 깃발과 문장을 보인다.
-  if (!silhouette || unit.hasGeneral) {
+  // 실루엣은 깃발이 없다. 다만 장군 부대임을 아는 적(정보 등급 3 이상)과 나라를 아는 연합군은 깃발을 보인다.
+  if (!silhouette || unit.hasGeneral || unit.coat !== undefined) {
     const flag = new Graphics();
     const rects = flagRects(unit.side, unit.troop, {
       general: unit.hasGeneral,
@@ -217,7 +219,7 @@ export function FormationCanvas(props: FormationCanvasProps) {
         unit,
         silhouette,
         texturesRef.current,
-        unit.side === "b" ? p.enemyCoat : undefined,
+        unit.coat ?? (unit.side === "b" ? p.enemyCoat : undefined),
       );
       const pos = cellAnchor(unit.side, unit.cell);
       token.x = pos.x;

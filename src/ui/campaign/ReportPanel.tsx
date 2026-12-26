@@ -10,9 +10,12 @@ import type {
   ReportL4,
   ReportView,
 } from "@game/types";
+import { COALITION_ID } from "@game/muster";
+import { NationSwatch } from "@ui/theme/NationTags";
 import { Portrait } from "@ui/theme/Portrait";
 import { Win } from "@ui/theme/Win";
 import { clockText } from "./format";
+import { nationsOf } from "./nations";
 import { ReportCompare } from "./ReportCompare";
 import { Part } from "./Parts";
 
@@ -170,6 +173,18 @@ function FogGrid({ view }: { view: ReportView | undefined }) {
   );
 }
 
+/** 연합군(T115)의 부대 앞에 붙는 나라 이름과 색. 왕국의 리포트에는 없다. */
+function NationName({ id }: { id: string | undefined }) {
+  if (id === undefined) return null;
+  const n = nationsOf([id])[0]!;
+  return (
+    <span className="nation-tag tiny">
+      <NationSwatch coat={n.coat} />
+      {n.name}{" "}
+    </span>
+  );
+}
+
 function UnitTable({ view, cellOf }: { view: AtLeast2; cellOf?: Map<string, CellId> }) {
   return (
     <table className="table report-table">
@@ -189,7 +204,10 @@ function UnitTable({ view, cellOf }: { view: AtLeast2; cellOf?: Map<string, Cell
               <Swatch troop={u.troop} />
               {t(`troop.${u.troop}`)}
             </td>
-            <td>{nameText(u.name)}</td>
+            <td>
+              <NationName id={u.origin} />
+              {nameText(u.name)}
+            </td>
             <td>{range(u.cohesionBand)}</td>
           </tr>
         ))}
@@ -284,6 +302,7 @@ function SiloLane({ lane, view }: { lane: number; view: AtLeast3 }) {
                     <i key={k} style={{ borderBottomColor: troopColor(c.troop) }} />
                   ))}
                 </span>
+                {c.origin !== undefined && <NationSwatch coat={nationsOf([c.origin])[0]!.coat} />}
                 <span className="silo-name tiny">{cell}</span>
               </>
             )}
@@ -304,6 +323,7 @@ function Formation({
 }) {
   const view = report?.snapshot;
   const shown = report?.level ?? 0;
+  const royals = report?.kingdomId !== COALITION_ID;
   if (!hasL2(view)) {
     return (
       <Win title={t("ui.report.formation")} className="report-right">
@@ -316,7 +336,7 @@ function Formation({
       <Win title={t("ui.report.formationList")} className="report-right">
         <UnitTable view={view} />
         <GeneralList view={view} />
-        <RoyalList view={view} takenYear={report!.takenAt.year} />
+        {royals && <RoyalList view={view} takenYear={report!.takenAt.year} />}
         <div className="small dim">{t("ui.report.listNote")}</div>
       </Win>
     );
@@ -333,7 +353,7 @@ function Formation({
         <div className="report-grid-list">
           <UnitTable view={view} cellOf={cellOf} />
           <GeneralList view={view} />
-          <RoyalList view={view} takenYear={report!.takenAt.year} />
+          {royals && <RoyalList view={view} takenYear={report!.takenAt.year} />}
         </div>
       </div>
       <div className="small dim">
@@ -378,7 +398,13 @@ export function ReportPanel({
                 <span className="gold">{shown}</span>
               </div>
               {report.detected ? (
-                <div className="tiny red">{t("ui.report.detectedNote")}</div>
+                <div className="tiny red">
+                  {t(
+                    report.kingdomId === COALITION_ID
+                      ? "ui.coalition.detectedNote"
+                      : "ui.report.detectedNote",
+                  )}
+                </div>
               ) : shown < report.takenLevel ? (
                 <div className="tiny dim">{t("ui.report.stale")}</div>
               ) : null}

@@ -8,7 +8,7 @@ import { applyGeneralDeaths, loyaltyFromWin } from "./generals";
 import { delegationMult } from "./staffCore";
 import { awayOnExpedition } from "./expeditionRoster";
 import { assignFormation, unitAptitude } from "./formation";
-import { GAUGE_MAX, unitPower, unitsGauge } from "./intel";
+import { GAUGE_MAX, unitsGauge } from "./intel";
 import { familyAuras, plannedEventKingdoms, startMoraleBonus } from "./family";
 import { canHarshTax, currentRank, withRankBonus } from "./levels";
 import { homeBattleError } from "./homeBattle";
@@ -16,6 +16,7 @@ import { fail, ok, type Result } from "./result";
 import { remnantId } from "./territory";
 import { hostageRebelMult } from "./hostageEffects";
 import type { FormationState, GameState, TacticId, UnitState } from "./types";
+import { unitPower } from "./units";
 
 /**
  * 속국: 주둔, 불만, 반란, 잔당(3단계 T33). 기획서 18.1절 「주둔」, 19장, 19.1절.

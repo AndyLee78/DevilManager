@@ -3,6 +3,7 @@ import { battleExpedition, openExpeditions } from "./expeditionRoster";
 import { independentKingdoms, isFinale, lastKingdom } from "./finale";
 import { seasonSettleTotal } from "./forecast";
 import { rankAtLeast, rankDef } from "./levels";
+import { invasionPending } from "./homeBattle";
 import { KEEP_ID, prologuePending } from "./prologue";
 import type { GameState, GeneralState, GuideState } from "./types";
 import { vanguardPending } from "./vanguard";
@@ -16,6 +17,8 @@ import { vanguardPending } from "./vanguard";
 export const GUIDE_IDS = [
   "hqFirst",
   "rebellionFirst",
+  "defenseFirst",
+  "coalitionFirst",
   "debtFirst",
   "vanguardFirst",
   "conquestChoice",
@@ -51,6 +54,8 @@ export type GuideSpeaker = "front" | "back";
 const SPEAKER: Record<GuideId, GuideSpeaker> = {
   hqFirst: "back",
   rebellionFirst: "front",
+  defenseFirst: "front",
+  coalitionFirst: "back",
   debtFirst: "back",
   vanguardFirst: "front",
   conquestChoice: "back",
@@ -110,6 +115,10 @@ function triggered(
       return view === "hq";
     case "rebellionFirst":
       return state.rebellions.length > 0;
+    case "defenseFirst":
+      return invasionPending(state);
+    case "coalitionFirst":
+      return state.coalition?.phase === "declared";
     case "debtFirst":
       // 참모의 추천(staffAdvice)과 같은 기준: 계절 끝 정산 뒤의 잔액.
       return state.tribute + seasonSettleTotal(state, content) < 0;
@@ -249,6 +258,8 @@ export type GoalKey =
   | "goal.finaleWait"
   | "goal.finale"
   | "goal.rebellion"
+  | "goal.defense"
+  | "goal.coalition"
   | "goal.vanguard";
 
 /** 지금 목표 한 줄(캠페인 도입 4절 「지금 목표 줄」). 문자열 키와 인자. kingdomId는 마지막 왕국(T107). */
@@ -257,7 +268,14 @@ export function currentGoal(
   content: Content,
 ): { key: GoalKey; params: Record<string, number>; kingdomId?: string } {
   if (state.rebellions.length > 0) return { key: "goal.rebellion", params: {} };
+  const c = state.coalition;
+  if (c !== undefined && invasionPending(state)) {
+    return { key: "goal.defense", params: {}, kingdomId: c.target };
+  }
   if (vanguardPending(state)) return { key: "goal.vanguard", params: {} };
+  if (c?.phase === "declared") {
+    return { key: "goal.coalition", params: {}, kingdomId: c.target };
+  }
   const level = state.lord.level;
   if (!rankAtLeast(state.lord.rank, "fiend", content)) {
     return { key: "goal.ember", params: { level, need: rankDef("fiend", content).level } };

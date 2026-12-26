@@ -377,6 +377,8 @@ const gameStateSchema = z.object({
       tactic: tacticIdSchema,
       beaten: z.literal(true).optional(),
       formation: formation.optional(),
+      report: intelReport.optional(),
+      prevReport: intelReport.optional(),
     })
     .optional(),
   occupied: z.record(z.string(), z.string()).optional(),

@@ -101,7 +101,7 @@ function runStep(
       // 선택은 conquer가 받기 전에 검사했다.
       return;
     case "threat":
-      addThreat(state, c.threat[choice]);
+      addThreat(state, c.threat[choice], content);
       return;
     case "army":
       if (choice === "ruin") {

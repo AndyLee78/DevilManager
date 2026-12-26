@@ -1,9 +1,20 @@
 import type { Content } from "@content/schema";
 import type { CellId, TroopId } from "@engine/battle/types";
-import type { FormationState, GameState, IntelLevel, ReportL2, TacticId, UnitState } from "./types";
+import type {
+  Clock,
+  FormationState,
+  GameState,
+  IntelLevel,
+  IntelReport,
+  ReportL2,
+  TacticId,
+  UnitState,
+} from "./types";
+import { defenders, defenseFormation } from "./coalition";
 import { battleExpedition, classifyTactic, siegeOptions } from "./expedition";
 import { defaultRebellionFormation, rebelFormation } from "./vassal";
 import { activeGenerals } from "./generals";
+import { invasionPending } from "./homeBattle";
 import { BAND_WIDE, band } from "./intel";
 import { KEEP_ID, prologueFieldSize } from "./prologue";
 import { vanguardError } from "./vanguard";
@@ -27,6 +38,13 @@ export interface DeployUnit {
   generalId?: string;
 }
 
+/** 실루엣 한 칸. origin은 연합군(T115)에만 있다: 그 부대의 나라. */
+export interface EnemyCell {
+  troop: TroopId;
+  hasGeneral: boolean;
+  origin?: string;
+}
+
 export type EnemyView =
   | {
       kind: "fog";
@@ -39,7 +57,7 @@ export type EnemyView =
   | {
       kind: "silhouette";
       level: IntelLevel;
-      cells: Partial<Record<CellId, { troop: TroopId; hasGeneral: boolean }>>;
+      cells: Partial<Record<CellId, EnemyCell>>;
       reserveCount: number;
       /** 사진이 지금보다 높은 등급이거나 발각되어, 지금 배치와 다를 수 있다. */
       stale: boolean;
@@ -51,8 +69,9 @@ export interface DeployView {
    * rebellion: 반란 주둔 전투(3단계 T33). targetId는 그 속국.
    * prologue: 본거지 탈환전(4단계 T49). targetId는 KEEP_ID.
    * vanguard: 이웃 왕국의 선발대(T75). targetId는 그 왕국.
+   * coalition: 연합군 방어전(T115). targetId는 지킬 영지.
    */
-  targetKind: "kingdom" | "dungeon" | "rebellion" | "prologue" | "vanguard";
+  targetKind: "kingdom" | "dungeon" | "rebellion" | "prologue" | "vanguard" | "coalition";
   targetId: string;
   /** 칸에 세울 부대 수. 야전은 11, 공성은 남은 부대가 적으면 그만큼(3단계 T31). */
   fieldSize: number;
@@ -67,6 +86,8 @@ export interface DeployView {
   enemy: EnemyView;
   /** 주둔 전투의 반란군 규모(T51): 서는 부대 수(출전 + 예비)와 그 속국의 불만. */
   rebels?: { units: number; unrest: number };
+  /** 연합군의 가맹국(T115). 선전포고로 알려진 것이다. */
+  members?: string[];
 }
 
 /** 출전 부대 수. 구조 상수다. */
@@ -91,18 +112,17 @@ function bandMean(list: ReportL2["units"]): { cohesion?: number } {
   return { cohesion: sum / list.length };
 }
 
-function enemyView(state: GameState, kingdomId: string | undefined): EnemyView {
-  if (kingdomId === undefined) return { kind: "fog", level: 0 };
-  const report = state.intel[kingdomId];
+function enemyView(report: IntelReport | undefined): EnemyView {
   if (report === undefined) return { kind: "fog", level: 0 };
   const snap = report.snapshot;
   if (report.level >= SILHOUETTE_LEVEL && (snap.level === 3 || snap.level === 4)) {
-    const cells: Partial<Record<CellId, { troop: TroopId; hasGeneral: boolean }>> = {};
-    for (const [cell, c] of Object.entries(snap.cells) as [
-      CellId,
-      { troop: TroopId; hasGeneral: boolean },
-    ][]) {
-      cells[cell] = { troop: c.troop, hasGeneral: c.hasGeneral };
+    const cells: Partial<Record<CellId, EnemyCell>> = {};
+    for (const [cell, c] of Object.entries(snap.cells) as [CellId, EnemyCell][]) {
+      cells[cell] = {
+        troop: c.troop,
+        hasGeneral: c.hasGeneral,
+        ...(c.origin === undefined ? {} : { origin: c.origin }),
+      };
     }
     return {
       kind: "silhouette",
@@ -132,6 +152,7 @@ function enemyView(state: GameState, kingdomId: string | undefined): EnemyView {
 export function deployView(state: GameState, content: Content): DeployView | undefined {
   const rebellion = state.rebellions[0];
   if (rebellion !== undefined) return rebellionView(state, rebellion.kingdomId, content);
+  if (invasionPending(state)) return coalitionView(state, content);
   // 원정이 둘이면 선포 순서가 앞선 원정의 전투부터(5단계 T52).
   const exp = battleExpedition(state);
   if (exp === undefined) {
@@ -160,7 +181,7 @@ export function deployView(state: GameState, content: Content): DeployView | und
       name: g.name,
       ability: generalAbility(g, content),
     })),
-    enemy: enemyView(state, exp!.targetKind === "kingdom" ? exp!.targetId : undefined),
+    enemy: enemyView(exp!.targetKind === "kingdom" ? state.intel[exp!.targetId] : undefined),
   };
 }
 
@@ -190,13 +211,54 @@ function rebellionView(state: GameState, kingdomId: string, content: Content): D
       name: g.name,
       ability: generalAbility(g, content),
     })),
-    enemy: enemyView(state, kingdomId),
+    enemy: enemyView(state.intel[kingdomId]),
     rebels: {
       units:
         Object.values(rebels.cells).filter((id) => id !== undefined).length +
         rebels.reserves.length,
       unrest: state.territories[kingdomId]?.unrest ?? 0,
     },
+  };
+}
+
+function sameSeason(a: Clock, b: Clock): boolean {
+  return a.year === b.year && a.season === b.season;
+}
+
+/**
+ * 연합군 방어전 배치(T115): 막으러 나올 수 있는 부대가 후보고, 적은 연합군을 정찰한 리포트로만 보인다.
+ * 지난 계절에 찍은 사진은 그사이 가맹국의 부대가 바뀌었을 수 있어 「지금과 다를 수 있다」를 붙인다.
+ */
+function coalitionView(state: GameState, content: Content): DeployView {
+  const c = state.coalition!;
+  const units = defenders(state);
+  const pool = new Set(units.map((u) => u.id));
+  const f = defenseFormation(state, content);
+  const { gateHp, wall } = siegeOptions(c.target, content);
+  const enemy = enemyView(c.report);
+  return {
+    targetKind: "coalition",
+    targetId: c.target,
+    fieldSize: Math.min(SORTIE, units.length),
+    maxReserves: content.balance.substitution.maxReserves,
+    siege: { gateHp, wall },
+    pool: units.map((u) => deployUnit(u, unitAbility(u, content))),
+    formation: {
+      cells: Object.fromEntries(
+        Object.entries(f.cells).filter(([, id]) => pool.has(id)),
+      ) as FormationState["cells"],
+      reserves: f.reserves.filter((id) => pool.has(id)),
+    },
+    generals: activeGenerals(state.player.generals).map((g) => ({
+      id: g.id,
+      name: g.name,
+      ability: generalAbility(g, content),
+    })),
+    enemy:
+      enemy.kind === "silhouette" && c.report !== undefined
+        ? { ...enemy, stale: enemy.stale || !sameSeason(c.report.takenAt, state.clock) }
+        : enemy,
+    members: [...c.members],
   };
 }
 
@@ -222,7 +284,7 @@ function prologueView(state: GameState, content: Content): DeployView {
 function vanguardView(state: GameState, content: Content): DeployView {
   const v = content.campaign.vanguard;
   const army = v.army.units;
-  const known = enemyView(state, v.kingdom);
+  const known = enemyView(state.intel[v.kingdom]);
   const seen = (state.vanguard?.attempts ?? 0) > 0 || known.level >= SILHOUETTE_LEVEL;
   return homeBattleView(state, content, {
     targetKind: "vanguard",

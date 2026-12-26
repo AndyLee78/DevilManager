@@ -40,7 +40,9 @@ export function bgmFor(scene: AudioScene): BgmId | null {
     case "deploy":
       return "bgm.deploy";
     case "battle":
-      return scene.finished ? null : `bgm.battle.${scene.place}`;
+      return scene.finished
+        ? null
+        : `bgm.battle.${scene.place === "defense" ? "siege" : scene.place}`;
     case "campaign":
       return SCREEN_BGM[scene.screen];
   }
@@ -52,6 +54,7 @@ export type HeardGame = Pick<
   | "clock"
   | "decisionsLeft"
   | "pendingScouts"
+  | "coalition"
   | "intel"
   | "news"
   | "children"
@@ -84,7 +87,11 @@ export function campaignSounds(prev: HeardGame | null, next: HeardGame | null): 
     if (to.week !== from.week) out.push("sfx.march");
   }
   if (next.pendingScouts.length > prev.pendingScouts.length) out.push("sfx.scout.depart");
-  if (Object.entries(next.intel).some(([id, r]) => prev.intel[id] !== r)) {
+  const shot = next.coalition?.report;
+  if (
+    Object.entries(next.intel).some(([id, r]) => prev.intel[id] !== r) ||
+    (shot !== undefined && shot !== prev.coalition?.report)
+  ) {
     out.push("sfx.report.arrive");
   }
   const known = new Set(prev.news.map((n) => n.id));

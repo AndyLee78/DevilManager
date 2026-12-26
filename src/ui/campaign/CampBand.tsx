@@ -2,14 +2,18 @@ import { useState } from "react";
 import { t } from "@content/text";
 import { openExpeditions } from "@game/expeditionRoster";
 import { seasonForecast } from "@game/forecast";
+import { homeBattleError } from "@game/homeBattle";
 import type { GameState } from "@game/types";
 import { vanguardPending } from "@game/vanguard";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 import { clockText, money, signed } from "./format";
 
+/** 연합군은 가을이 끝나면 온다(기획서 21.1절, season.ts와 같은 구조 상수). */
+const AUTUMN = 2;
+
 /**
  * 위 띠: 날짜, 공물, 남은 결정, 「계절 끝내기」(T99). 화면을 내려도 위에 붙어 있다.
- * 원정이나 반란이 있으면 눌렀을 때 막힌 이유를 보이고, 큰 결정이나 선발대가 남았으면 한 번 묻는다.
+ * 원정, 반란, 연합군 방어전이 있으면 눌렀을 때 막힌 이유를 보이고, 큰 결정이나 선발대가 남았으면 한 번 묻는다. 연합군이 오기 직전의 가을에도 묻는다(T115).
  */
 export function CampBand({
   game,
@@ -26,9 +30,10 @@ export function CampBand({
   const endSeason = useCampaignStore((s) => s.endSeason);
   const [notice, setNotice] = useState(false);
   const f = seasonForecast(game, campaignContent());
-  const rebellion = game.rebellions.length > 0;
-  const blocked = rebellion || openExpeditions(game).length > 0;
+  const home = homeBattleError(game);
+  const blocked = home !== undefined || openExpeditions(game).length > 0;
   const vanguard = vanguardPending(game);
+  const coming = game.coalition?.phase === "declared" && game.clock.season === AUTUMN;
   const end = () => {
     setNotice(false);
     endSeason();
@@ -59,7 +64,7 @@ export function CampBand({
               aria-disabled={blocked}
               aria-expanded={notice}
               onClick={() => {
-                if (blocked || game.decisionsLeft > 0 || vanguard) setNotice(!notice);
+                if (blocked || game.decisionsLeft > 0 || vanguard || coming) setNotice(!notice);
                 else end();
               }}
             >
@@ -90,11 +95,20 @@ export function CampBand({
         >
           <div>
             {blocked && (
-              <div>{t(rebellion ? "ui.hq.endSeasonRebellion" : "ui.hq.endSeasonBlocked")}</div>
+              <div>
+                {t(
+                  home === "rebellionPending"
+                    ? "ui.hq.endSeasonRebellion"
+                    : home === "coalitionPending"
+                      ? "error.coalitionPending"
+                      : "ui.hq.endSeasonBlocked",
+                )}
+              </div>
             )}
             {!blocked && game.decisionsLeft > 0 && (
               <div>{t("ui.hq.endSeasonLeft", { n: game.decisionsLeft })}</div>
             )}
+            {!blocked && coming && <div>{t("ui.hq.endSeasonCoalition")}</div>}
             {!blocked && vanguard && <div>{t("ui.hq.endSeasonVanguard")}</div>}
           </div>
           <div className="season-notice-actions">

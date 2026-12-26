@@ -81,6 +81,14 @@ function tower(g: Ctx, x: number, w: number, h: number): void {
 }
 
 function drawFar(place: BackdropId): HTMLCanvasElement {
+  if (place === "defense") {
+    // 공성의 먼 배경을 뒤집는다: 왼쪽이 우리 성벽이다(T115).
+    const [flipped, q] = makeCanvas(STAGE_W, H);
+    q.translate(STAGE_W, 0);
+    q.scale(-1, 1);
+    q.drawImage(drawFar("siege"), 0, 0);
+    return flipped;
+  }
   const P = STAGE_PAL[place];
   const [canvas, g] = makeCanvas(STAGE_W, H);
   skyFill(g, P);

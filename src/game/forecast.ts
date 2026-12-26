@@ -129,6 +129,10 @@ export interface MapNodeView {
   garrison?: number;
   /** 잔당 던전이면 그 멸망 영지의 왕국 id(T33). */
   remnantOf?: string;
+  /** 연합군이 노리는 영지(T115). 방어전을 치르고 나면 없다. */
+  coalitionTarget?: true;
+  /** 빼앗긴 옛 멸망 영지를 쥔 나라(T114). */
+  holder?: string;
 }
 
 export interface MapView {
@@ -142,6 +146,7 @@ const REMNANT_OFFSET = { x: 6, y: 12 };
 export function mapView(state: GameState, content: Content): MapView {
   const war = canWar(state, content);
   const frontier = frontierOpen(state, content);
+  const targeted = state.coalition?.phase === "fought" ? undefined : state.coalition?.target;
   const nodes = content.map.nodes.map((n): MapNodeView => {
     const territory = state.territories[n.id]?.status;
     const locked = isOccupied(state, n.id)
@@ -175,6 +180,8 @@ export function mapView(state: GameState, content: Content): MapView {
         dungeon?.lastRewardAt != null && sameSeason(dungeon.lastRewardAt, state.clock),
       ...(locked === undefined ? {} : { locked }),
       ...(territory === undefined ? {} : { territory }),
+      ...(targeted === n.id && territory !== undefined ? { coalitionTarget: true as const } : {}),
+      ...(state.occupied?.[n.id] === undefined ? {} : { holder: state.occupied[n.id]! }),
       ...(territory === "vassal"
         ? {
             unrest: state.territories[n.id]!.unrest ?? 0,

@@ -2,6 +2,8 @@ import { create } from "zustand";
 import { loadContent } from "@content/load";
 import type { BattleResult, CellId, TroopId } from "@engine/battle/types";
 import { assignGeneral, swapSortie } from "@game/barracks";
+import { resolveDefense, setDefenseFormation, startDefenseBattle } from "@game/coalition";
+import { coalitionNotice, type CoalitionNotice } from "@game/coalitionView";
 import { deployView } from "@game/deployView";
 import {
   advanceWeek,
@@ -54,7 +56,7 @@ import {
   startVanguardBattle,
   vanguardError,
 } from "@game/vanguard";
-import { homeBattleError } from "@game/homeBattle";
+import { homeBattleError, invasionPending } from "@game/homeBattle";
 import type { Result } from "@game/result";
 import { AUTO_SLOT, shouldAutosave } from "@game/save";
 import { applyDecision, endSeason, setDrill } from "@game/season";
@@ -138,12 +140,17 @@ interface CampaignStore {
   /** 성년 의식(4단계 T46). 봄에 아이가 장군이 되면 채우고, 하나씩 닫는다. */
   ceremonies: Ceremony[];
   dismissCeremony: () => void;
+  /** 연합군의 선전포고나 방어전 결과를 알리는 창(T115). 보고 닫으면 비운다. */
+  coalitionNotice: CoalitionNotice | null;
+  dismissCoalitionNotice: () => void;
   /** 탈환 프롤로그 장면(T49). screen이 "prologue"일 때 무엇을 보일지. */
   prologueScene: PrologueScene;
   /** 지금 전투가 벌어지는 곳의 배경(T82). 전투를 열 때 정한다. */
   backdrop: BackdropId;
   /** 지금 전투의 적 소속색(T83). backdrop과 함께 정한다. */
   enemyCoat: Coat | undefined;
+  /** 지금 전투의 연합군 가맹국(T115). 연합군이 아니면 비어 있다. */
+  enemyNations: string[];
   /** 장면을 닫는다: intro는 탈환전 배치로, victory는 가문 화면으로. */
   leavePrologueScene: () => void;
   /** 엔딩 화면(T109)을 닫으면 갈 곳. 처음 볼 때는 거점, 다시 볼 때는 연대기다. */
@@ -234,6 +241,10 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
         });
       if (grown.length > 0) set({ ceremonies: [...get().ceremonies, ...grown] });
     }
+    const notice = prev === null ? undefined : coalitionNotice(prev, next);
+    if (notice !== undefined) set({ coalitionNotice: notice });
+    // 연합이 그사이 깨졌으면 묵은 선전포고는 접는다.
+    else if (next.coalition === undefined) set({ coalitionNotice: null });
     if (prev !== null && prev.ending === undefined && next.ending !== undefined) {
       set({ screen: "ending", endingBack: "keep" });
     }
@@ -267,9 +278,14 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
     dismissCeremony: () => {
       set({ ceremonies: get().ceremonies.slice(1) });
     },
+    coalitionNotice: null,
+    dismissCoalitionNotice: () => {
+      set({ coalitionNotice: null });
+    },
     prologueScene: "intro",
     backdrop: "field",
     enemyCoat: undefined,
+    enemyNations: [],
     endingBack: "keep",
     replayEnding: () => {
       set({ screen: "ending", endingBack: "chronicle", error: null });
@@ -288,10 +304,11 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
         error: null,
         rankUp: null,
         ceremonies: [],
+        coalitionNotice: null,
       });
     },
     replaceGame: (game) => {
-      set({ game, keptFormation: null, error: null, rankUp: null });
+      set({ game, keptFormation: null, error: null, rankUp: null, coalitionNotice: null });
     },
     continueAuto: async () => {
       const loaded = await useSaveStore.getState().load(AUTO_SLOT, content);
@@ -317,6 +334,7 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
         selected: null,
         error: null,
         rankUp: null,
+        coalitionNotice: null,
       });
       return true;
     },
@@ -393,7 +411,11 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
       const pending = get().game;
       const view = pending === null ? undefined : deployView(pending, content);
       if (view !== undefined) {
-        set({ backdrop: battleBackdrop(view), enemyCoat: enemyCoat(view, content) });
+        set({
+          backdrop: battleBackdrop(view),
+          enemyCoat: enemyCoat(view, content),
+          enemyNations: view.members ?? [],
+        });
       }
       if (pending !== null && prologuePending(pending)) {
         if (!apply((g) => setPrologueFormation(g, cells, reserves, content))) return false;
@@ -410,6 +432,15 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
         const session = startRebellionBattle(game, content);
         setPortraitFiles(portraitFiles(game));
         useBattleStore.getState().beginFromSession(session, "a");
+        set({ screen: "battle" });
+        return true;
+      }
+      // 연합군 방어전(T115): 우리가 성벽 안의 a다.
+      if (pending !== null && invasionPending(pending)) {
+        if (!apply((g) => setDefenseFormation(g, cells, reserves, content))) return false;
+        const game = get().game!;
+        setPortraitFiles(portraitFiles(game));
+        useBattleStore.getState().beginFromSession(startDefenseBattle(game, content), "a");
         set({ screen: "battle" });
         return true;
       }
@@ -491,8 +522,15 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
       if (get().game?.rebellions.length) {
         apply((g) => resolveRebellion(g, result, content));
         useBattleStore.getState().reset();
-        // 다음 반란이 남아 있으면 그 배치로, 아니면 거점으로.
-        set({ screen: get().game!.rebellions.length > 0 ? "deploy" : "keep" });
+        // 다음 반란이나 연합군 방어전이 남아 있으면 그 배치로, 아니면 거점으로.
+        set({ screen: homeBattleError(get().game!) === undefined ? "keep" : "deploy" });
+        return;
+      }
+      if (pending !== null && invasionPending(pending)) {
+        // 지킨 것과 잃은 것은 coalitionNotice의 창이 알린다.
+        apply((g) => resolveDefense(g, result, content));
+        useBattleStore.getState().reset();
+        set({ screen: "keep" });
         return;
       }
       if (pending !== null && vanguardError(pending) === undefined) {

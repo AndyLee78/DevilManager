@@ -10,6 +10,7 @@ import { tacticAdvice, type TacticAdvice } from "@game/tacticAdvice";
 import type { GameState, TacticId } from "@game/types";
 import { FormationCanvas, type CanvasUnit } from "@render/formation/FormationCanvas";
 import { moveFocus } from "@render/layout";
+import { NationSwatch, NationTags } from "@ui/theme/NationTags";
 import { playSound } from "@ui/audio/audio";
 import { Win } from "@ui/theme/Win";
 import { battleBackdrop, enemyCoat } from "./battleBackdrop";
@@ -28,6 +29,7 @@ import {
   type Draft,
 } from "./deployPanel";
 import { placeName } from "./format";
+import { coatsOf, nationsOf } from "./nations";
 import { DuelStrip } from "./DuelStrip";
 import { FinaleBanner } from "./FinaleBanner";
 import { FormationKeep } from "./FormationKeep";
@@ -43,6 +45,7 @@ import { PlanStep, TacticAdviceLines, TacticPanel, type TacticOption } from "./T
 
 function EnemyInfo({ view, advice }: { view: DeployView; advice: TacticAdvice }) {
   const e = view.enemy;
+  const nations = nationsOf(view.members ?? []);
   if (view.targetKind === "dungeon") {
     return <div className="tiny dim">{t("ui.exp.dungeonNote")}</div>;
   }
@@ -55,6 +58,16 @@ function EnemyInfo({ view, advice }: { view: DeployView; advice: TacticAdvice })
     ) : view.targetKind === "vanguard" ? (
       <div className="small gold">
         {t("ui.deploy.vanguard", { kingdom: placeName(view.targetId) })}
+      </div>
+    ) : view.targetKind === "coalition" && view.siege !== undefined ? (
+      <div className="small gold">
+        {t("ui.deploy.coalition", {
+          kingdom: placeName(view.targetId),
+          gate: view.siege.gateHp,
+          wall: view.siege.wall,
+        })}
+        <NationTags nations={nations} />
+        <div className="tiny dim">{t("ui.deploy.coalitionNote")}</div>
       </div>
     ) : view.targetKind === "rebellion" ? (
       <div className="small red">
@@ -95,6 +108,14 @@ function EnemyInfo({ view, advice }: { view: DeployView; advice: TacticAdvice })
           <ul className="deploy-enemy-list tiny">
             {e.list.map((u, i) => (
               <li key={i}>
+                {nations
+                  .filter((n) => n.id === u.origin)
+                  .map((n) => (
+                    <span key={n.id}>
+                      <NationSwatch coat={n.coat} />
+                      {n.name} ·{" "}
+                    </span>
+                  ))}
                 {t(`troop.${u.troop}`)}
                 {u.name === "" ? "" : ` · ${nameText(u.name)}`}
               </li>
@@ -116,7 +137,10 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
   // 최종전(T109)은 작전을 고르는 첫 창이 떠 있는 동안 마지막 왕국의 깃발을 크게 보인다.
   const finale = view.targetKind === "kingdom" && isFinale(game, view.targetId, content);
   // 원정 없이 싸우는 전투는 원정 화면이 아니라 거점으로 돌아간다.
-  const atHome = view.targetKind === "rebellion" || view.targetKind === "vanguard";
+  const atHome =
+    view.targetKind === "rebellion" ||
+    view.targetKind === "vanguard" ||
+    view.targetKind === "coalition";
   // 편성의 이력. 마지막이 지금 편성이고 첫째가 화면을 연 때의 편성이다(되돌리기, T63).
   const [history, setHistory] = useState<Draft[]>([
     { cells: view.formation.cells, reserves: view.formation.reserves },
@@ -164,8 +188,9 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
         hasGeneral: u.generalId !== undefined,
       };
     });
-    return [...mine, ...enemyUnits(view.enemy)];
-  }, [cells, byId, view.enemy]);
+    const coats = view.members === undefined ? undefined : coatsOf(nationsOf(view.members));
+    return [...mine, ...enemyUnits(view.enemy, coats)];
+  }, [cells, byId, view.enemy, view.members]);
 
   const duels = useMemo(
     () => duelForecast(game, view, cells, content),
@@ -424,7 +449,14 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
         <div className="deploy-bar-info">
           <div className="small">
             <span className="deploy-bar-title">
-              {t(finale ? "ui.finale.title" : "ui.deploy.title")} · {placeName(view.targetId)}
+              {t(
+                finale
+                  ? "ui.finale.title"
+                  : view.targetKind === "coalition"
+                    ? "ui.coalition.defense"
+                    : "ui.deploy.title",
+              )}{" "}
+              · {placeName(view.targetId)}
             </span>
             <span className={ready ? "" : "red"}>
               {fieldedText}

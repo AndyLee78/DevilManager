@@ -107,10 +107,14 @@ export function KeepScreen({ game }: { game: GameState }) {
   };
 
   // 처음 들어오면 첫 장소에 초점을 둔다(키보드만으로 바로 움직이게).
+  // 위에 창이 떠 있으면 초점은 창의 것이다. 창이 닫히면 그때 받는다.
+  const veiled = useCampaignStore(
+    (s) => s.coalitionNotice !== null || s.rankUp !== null || s.ceremonies.length > 0,
+  );
   useEffect(() => {
-    focusPlace(places[0]?.id);
+    if (!veiled) focusPlace(places[0]?.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [veiled]);
 
   // 메뉴가 열리면 첫 항목에 초점.
   useEffect(() => {

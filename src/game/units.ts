@@ -58,3 +58,9 @@ export function generalFromAbility(
     retired: false,
   };
 }
+
+/** 부대 하나의 전력(표시 능력 × 연대 계수). 전력 눈금은 이 값의 평균 / 10이다. */
+export function unitPower(u: UnitState, content: Content): number {
+  const c = content.balance.cohesion;
+  return unitAbility(u, content) * (c.base + u.cohesion / c.divisor);
+}

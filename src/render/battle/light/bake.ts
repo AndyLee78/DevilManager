@@ -190,6 +190,7 @@ const FRONT: Record<BackdropId, (g: Ctx, dark: string, light: string) => void> =
   field: grass,
   dungeon: rubble,
   siege: stakes,
+  defense: stakes,
 };
 
 /** 눈앞을 가리는 흐린 물건과 어두워지는 가장자리. 전장의 레인 아래에만 물건을 둔다. */

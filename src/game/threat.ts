@@ -1,5 +1,7 @@
 import type { Content } from "@content/schema";
+import { coalitionChance } from "./coalition";
 import { isWary } from "./intel";
+import { addNews } from "./news";
 import type { GameState } from "./types";
 import { unrestOutlook } from "./vassal";
 
@@ -17,9 +19,37 @@ function clamp(v: number): number {
   return Math.max(0, Math.min(MAX, v));
 }
 
-/** 위협도를 올리거나 내린다. state를 직접 바꾼다. */
-export function addThreat(state: GameState, amount: number): void {
-  state.lord.threat = clamp(state.lord.threat + amount);
+/** 위협도를 올리거나 내린다. 문턱을 넘으면 소식으로 알린다(T115). state를 직접 바꾼다. */
+export function addThreat(state: GameState, amount: number, content: Content): void {
+  setThreat(state, clamp(state.lord.threat + amount), content);
+}
+
+function setThreat(state: GameState, next: number, content: Content): void {
+  const before = state.lord.threat;
+  state.lord.threat = next;
+  const { wary, coalition } = content.campaign.threat;
+  const c = state.clock;
+  for (const [key, at] of [
+    ["wary", wary.at],
+    ["coalition", coalition.at],
+  ] as const) {
+    if (before >= at || next < at) continue;
+    addNews(
+      state,
+      [
+        {
+          id: `news-${c.year}-${c.season}-${c.week}-threat-${key}`,
+          when: { ...c },
+          kind: "war",
+          textKey: `news.war.threat.${key}`,
+          params: {},
+          confirmed: true,
+          wrong: false,
+        },
+      ],
+      c,
+    );
+  }
 }
 
 /** 가진 땅의 바닥: 멸망 영지와 속국의 수로 정한다. */
@@ -59,7 +89,7 @@ function springThreat(state: GameState, calm: boolean, content: Content): number
 /** 해마다 봄. state를 직접 바꾼다. */
 export function settleThreat(state: GameState, content: Content): void {
   const calm = (state.lord.calmSeasons ?? 0) >= SEASONS;
-  state.lord.threat = springThreat(state, calm, content);
+  setThreat(state, springThreat(state, calm, content), content);
   delete state.lord.calmSeasons;
 }
 
@@ -72,6 +102,8 @@ export interface ThreatOutlook {
   calm: number;
   floor: number;
   wary: boolean;
+  /** 지금대로면 다음 봄에 연합군이 생길 확률. 이미 있거나 생길 수 없으면 0(T115). */
+  coalition: number;
 }
 
 /** 본부에 보이는 위협도의 내역. */
@@ -79,12 +111,14 @@ export function threatOutlook(state: GameState, content: Content): ThreatOutlook
   const t = content.campaign.threat;
   const unrests = vassalIds(state).map((id) => unrestOutlook(state, id, content).next);
   const calm = (state.lord.calmSeasons ?? 0) >= state.clock.season && calmNow(unrests, content);
+  const next = springThreat(state, calm, content);
   return {
     now: state.lord.threat,
-    next: springThreat(state, calm, content),
+    next,
     decay: t.yearlyDecay,
     calm: calm ? t.calm.amount : 0,
     floor: threatFloor(state, content),
     wary: isWary(state.lord, content),
+    coalition: coalitionChance(state, content, next),
   };
 }

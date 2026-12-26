@@ -118,6 +118,8 @@ export interface UnitSnapshot {
   morale: number;
   alive: boolean;
   generalId?: string;
+  /** 섞인 군대(T113)에서 그 부대의 나라. */
+  origin?: string;
 }
 
 function hashScatter(seed: string): number {
@@ -144,6 +146,7 @@ export function snapshotUnits(units: readonly BattleUnit[]): UnitSnapshot[] {
     morale: u.morale,
     alive: u.alive,
     generalId: u.generalId,
+    ...(u.origin === undefined ? {} : { origin: u.origin }),
   }));
 }
 

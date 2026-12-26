@@ -14,6 +14,7 @@ export interface PartTab {
 export function Parts({
   tabs,
   value,
+  first,
   onChange,
   className,
   children,
@@ -21,11 +22,13 @@ export function Parts({
   tabs: readonly PartTab[];
   /** 밖에서 부분을 바꿔야 하는 화면만 준다. */
   value?: string;
+  /** 처음 열 부분. 없으면 첫 탭. */
+  first?: string;
   onChange?: (id: string) => void;
   className: string;
   children: ReactNode;
 }) {
-  const [own, setOwn] = useState(tabs[0]!.id);
+  const [own, setOwn] = useState(first ?? tabs[0]!.id);
   const asked = value ?? own;
   // 고른 탭이 없어지면(다른 왕국의 리포트 등) 첫 부분으로 돌아간다.
   const now = tabs.some((x) => x.id === asked) ? asked : tabs[0]!.id;
