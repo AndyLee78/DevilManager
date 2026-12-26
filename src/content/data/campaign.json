@@ -374,7 +374,13 @@
     "coalition": { "at": 40, "base": 30, "mult": 0.01 },
     "hero": { "at": 60, "base": 50, "mult": 0.02 }
   },
-  "coalition": { "members": [2, 3], "foreignCover": 0.5, "breakChance": 0.5, "brokenIntel": 1 },
+  "coalition": {
+    "members": [2, 3],
+    "foreignCover": 0.5,
+    "cohesion": -20,
+    "breakChance": 0.5,
+    "brokenIntel": 1
+  },
   "unrest": {
     "base": 4,
     "noGarrison": 10,

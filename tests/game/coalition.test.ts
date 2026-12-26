@@ -209,7 +209,12 @@ describe("군대", () => {
   it("가맹국의 지금 부대에서 전력이 센 11개와 예비대다. 나라가 적히고 커버는 절반이다", () => {
     const s = invaded(game(["bern"]), "bern", ["rin", "kron"]);
     const all = ["rin", "kron"]
-      .flatMap((id) => s.kingdoms[id]!.units.map((u) => ({ id, u, p: unitPower(u, content) })))
+      .flatMap((id) =>
+        s.kingdoms[id]!.units.map((own) => {
+          const u = { ...own, cohesion: Math.max(0, own.cohesion + rule.cohesion) };
+          return { id, u, p: unitPower(u, content) };
+        }),
+      )
       .sort((a, b) => b.p - a.p);
     const army = coalitionArmy(s, s.coalition!, content);
     expect(army.units).toHaveLength(11);
@@ -220,6 +225,21 @@ describe("군대", () => {
     for (const u of [...army.units, ...army.reserves!]) {
       expect(u.origin).toBe(all.find((x) => x.u.id === u.id)!.id);
     }
+  });
+
+  it("섞인 군대는 연대가 낮다. 0 아래로는 내려가지 않고 나라의 부대는 그대로다(Q-060)", () => {
+    expect(rule.cohesion).toBeLessThan(0);
+    const s = invaded(game(["bern"]), "bern", ["rin", "kron"]);
+    s.kingdoms.rin!.units[0]!.cohesion = 1;
+    const before = JSON.stringify(s.kingdoms);
+    const own = new Map(
+      ["rin", "kron"].flatMap((id) => s.kingdoms[id]!.units.map((u) => [u.id, u.cohesion])),
+    );
+    const m = coalitionMuster(s, s.coalition!, content);
+    for (const u of m.units) {
+      expect(u.cohesion).toBe(Math.max(0, own.get(u.id)! + rule.cohesion));
+    }
+    expect(JSON.stringify(s.kingdoms)).toBe(before);
   });
 
   it("가맹국을 점령하면 그 나라 부대가 빠지고, 하나만 남으면 깨지며 남은 나라의 정보가 열린다", () => {
@@ -310,6 +330,7 @@ describe("침공과 방어", () => {
     s.expeditions[0]!.units = s.player.units.map((u) => u.id);
     startInvasion(s, content);
     expect(s.territories.bern).toBeUndefined();
+    expect(s.coalition).toBeUndefined();
     expect(homeBattleError(s)).toBeUndefined();
   });
 
@@ -378,6 +399,20 @@ describe("결과", () => {
       delete s.territories.bern;
       springCoalition(s, content);
       expect(s.coalition).toBeUndefined();
+    }
+  });
+
+  it("땅을 빼앗은 연합은 그 자리에서 흩어지고, 정보는 열리지 않으며, 다음 봄에 새로 생길 수 있다(Q-058)", () => {
+    for (const status of ["ruined", "vassal"] as const) {
+      const lands = status === "ruined" ? game(["bern", "sael"]) : game(["sael"], ["bern"]);
+      const s = invaded(lands, "bern", ["rin", "kron"]);
+      s.intel = {};
+      const n = must(resolveDefense(s, result("b"), content));
+      expect(n.coalition).toBeUndefined();
+      expect(news(n)).toContain("news.war.coalition.done");
+      expect(news(n)).not.toContain("news.war.coalition.broken");
+      expect(n.intel.rin).toBeUndefined();
+      expect(formed(n).coalition!.beaten).toBeUndefined();
     }
   });
 

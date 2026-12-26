@@ -119,6 +119,32 @@ describe("연합군의 화면", () => {
     expect(store().coalitionNotice).toBeNull();
   });
 
+  it("땅을 잃은 결과의 창은 연합이 흩어진 것을 두 언어로 보인다", () => {
+    const s = declaredGame(content);
+    delete s.coalition;
+    delete s.territories.kron;
+    s.occupied = { kron: "harmat" };
+    for (const locale of ["ko", "en"] as const) {
+      setLocale(locale);
+      useCampaignStore.setState({
+        game: s,
+        screen: "hq",
+        coalitionNotice: {
+          kind: "result",
+          target: "kron",
+          outcome: "landLost",
+          holder: "harmat",
+          members: ["bern", "harmat"],
+        },
+      });
+      const page = render(createElement(CampaignScreen, { onTitle: () => undefined }));
+      const dialog = page.slice(page.indexOf('role="dialog"'));
+      expect(dialog).toContain(t("ui.coalition.gone"));
+      expect(dialog).toContain(t("ui.coalition.goneText"));
+      expect(dialog).not.toContain(t("ui.coalition.shaken"));
+    }
+  });
+
   it("창은 선전포고의 가맹국, 영지, 때를 두 언어로 보인다", () => {
     const s = declaredGame(content);
     for (const locale of ["ko", "en"] as const) {
