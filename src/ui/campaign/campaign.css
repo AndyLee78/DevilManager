@@ -1322,6 +1322,14 @@
 .hq-rank {
   font: var(--font-title);
 }
+.hq-threat-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+:root .hq-threat-row .help-btn {
+  margin-block: 0;
+}
 .hq-threat {
   font: var(--font-title);
 }

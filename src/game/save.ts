@@ -307,6 +307,7 @@ const gameStateSchema = z.object({
     xp: z.number(),
     rank: z.enum(["ember", "fiend", "demon", "archdemon", "greatDemon", "overlord"]),
     threat: z.number(),
+    calmSeasons: z.number().int().min(0).optional(),
     lineage: z.enum(["ember", "ironhorn", "shadow", "windmane"]),
     freeScout: z.boolean(),
     portraitId: z.string(),

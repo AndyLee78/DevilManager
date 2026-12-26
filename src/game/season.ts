@@ -24,6 +24,7 @@ import { takeCoupleTime } from "./coupleTime";
 import { yearlyEducation } from "./education";
 import { isRuined, territoryIncome } from "./territory";
 import { mercenaryUpkeep, rollMarket, settleMercenaries, yearlyKingdomExiles } from "./market";
+import { markCalmSeason, settleThreat } from "./threat";
 import { garrisonedUnits, garrisonOf, refillFormation, rollRemnants, settleUnrest } from "./vassal";
 import { turnVanguard } from "./vanguard";
 import { fail, ok, type Result } from "./result";
@@ -349,6 +350,7 @@ export function endSeason(state: GameState, content: Content): GameState {
   // 4-1. 속국 불만·반란 판정(3단계 T33). 왕국 AI 다음, 소식 앞. 게임 rng는 그대로다.
   {
     const rebels = settleUnrest(next, content, eventKingdoms);
+    markCalmSeason(next, content);
     // 주둔이 없어 전투 없이 독립한 속국은 다음 계절 소식으로 알린다(확인된 사실).
     const arrives = nextClock(next.clock);
     const waiting = new Set(next.rebellions.map((r) => r.kingdomId));
@@ -417,8 +419,8 @@ export function endSeason(state: GameState, content: Content): GameState {
       borderBattles(next, content, createRng(next.rngState).fork(`border:${next.clock.year}`)),
       next.clock,
     );
-    // 위협도는 해마다 봄에 줄어든다(3단계 T32, 기획서 21.1절). 0 아래로는 내려가지 않는다.
-    next.lord.threat = Math.max(0, next.lord.threat - content.campaign.threat.yearlyDecay);
+    // 위협도는 해마다 봄에 줄고, 가진 땅의 바닥까지는 다시 오른다(T112, 기획서 21.1절).
+    settleThreat(next, content);
     // 잔당(T33): 멸망 영지마다 해마다 한 번.
     rollRemnants(next, content);
     // 왕족 명부(4단계 T38): 나이, 떠남, 성년, 출생. 게임 rng에서 갈라 쓰고 게임 rng는 그대로다.

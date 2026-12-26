@@ -11,6 +11,7 @@ import { gainXp } from "./levels";
 import { settleEnding } from "./ending";
 import { disbandToMarket } from "./market";
 import { fail, ok, type Result } from "./result";
+import { addThreat } from "./threat";
 import type { GameState, GeneralState } from "./types";
 
 /**
@@ -58,11 +59,12 @@ export function conquestPreview(
   kingdomId: string,
   choice: ConquestChoice,
   content: Content,
-): { threat: number; seasonIncome: number; loot: number } {
+): { threat: number; floor: number; seasonIncome: number; loot: number } {
   const c = content.campaign.conquest;
   const production = content.kingdoms.find((d) => d.id === kingdomId)?.production ?? 0;
   return {
     threat: c.threat[choice],
+    floor: content.campaign.threat.floor[choice],
     seasonIncome: choice === "ruin" ? production : production * c.vassalTax,
     loot: choice === "ruin" ? production * c.ruinLootSeasons : 0,
   };
@@ -98,7 +100,7 @@ function runStep(
       // 선택은 conquer가 받기 전에 검사했다.
       return;
     case "threat":
-      state.lord.threat += c.threat[choice];
+      addThreat(state, c.threat[choice]);
       return;
     case "army":
       if (choice === "ruin") {

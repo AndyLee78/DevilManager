@@ -707,8 +707,20 @@ export const campaignSchema = z.strictObject({
     army: dungeonArmySchema,
     reward: z.strictObject({ tribute: z.number() }),
   }),
-  /** 데이터 명세 9.3 threat (3단계 T32). 해마다 봄에 위협도가 이만큼 줄어든다(기획서 21.1절). */
-  threat: z.strictObject({ yearlyDecay: z.number() }),
+  /**
+   * 위협도(기획서 21.1절, T32·T112, Q-053). 해마다 봄에 yearlyDecay만큼 줄고, 속국 불만의 평균이 한 해 내내
+   * calm.unrestBelow 아래였으면 calm.amount만큼 더 준다. 가진 땅의 floor 아래로는 내려가지 않는다.
+   * wary: 문턱부터 정찰 발각 확률에 detect를 더한다.
+   * coalition, hero: 문턱 at부터 해마다 봄 판정 확률 (위협도 − base) × mult. T114와 T117이 읽는다.
+   */
+  threat: z.strictObject({
+    yearlyDecay: z.number(),
+    calm: z.strictObject({ unrestBelow: z.number(), amount: z.number() }),
+    floor: z.strictObject({ ruin: z.number(), vassal: z.number() }),
+    wary: z.strictObject({ at: z.number(), detect: z.number() }),
+    coalition: z.strictObject({ at: z.number(), base: z.number(), mult: z.number() }),
+    hero: z.strictObject({ at: z.number(), base: z.number(), mult: z.number() }),
+  }),
   kingdomSizes: z.strictObject({
     minor: kingdomSizeSchema,
     middle: kingdomSizeSchema,

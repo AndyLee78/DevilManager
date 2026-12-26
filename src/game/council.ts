@@ -76,13 +76,20 @@ function annualBase(state: GameState): CouncilBase {
 
 /**
  * 연간 과제 offer개를 뽑는다. 짝(위협도·영토)은 한 덩어리로 세어 함께 나오고, 자리가 하나만 남았으면 건너뛴다.
+ * without에 든 과제는 뽑지 않는다. 짝의 하나가 빠지면 남은 하나만 나온다.
  */
-export function drawAnnual(rng: Rng, content: Content): AnnualTaskId[] {
+export function drawAnnual(
+  rng: Rng,
+  content: Content,
+  without: readonly AnnualTaskId[] = [],
+): AnnualTaskId[] {
   const a = content.campaign.council.annual;
   const units: AnnualTaskId[][] = [
     ...a.tasks.filter((t) => !a.pair.includes(t)).map((t) => [t]),
     [...a.pair],
-  ];
+  ]
+    .map((u) => u.filter((t) => !without.includes(t)))
+    .filter((u) => u.length > 0);
   const out: AnnualTaskId[] = [];
   while (out.length < a.offer && units.length > 0) {
     const [u] = units.splice(rng.int(0, units.length - 1), 1);
@@ -99,7 +106,10 @@ export function openCouncilYear(state: GameState, content: Content): void {
   const c = state.clock;
   if (c.season !== FIRST_SEASON) return;
   const co = state.council;
-  co.offer = drawAnnual(createRng(state.rngState).fork(`councilYear:${c.year}`), content);
+  // 위협도는 해마다 봄에만 준다. 봄에 이미 목표 이상이면 한 해 내내 지킬 수 없다(T112).
+  const lost: AnnualTaskId[] =
+    state.lord.threat >= content.campaign.council.goals.lowThreat ? ["lowThreat"] : [];
+  co.offer = drawAnnual(createRng(state.rngState).fork(`councilYear:${c.year}`), content, lost);
   co.annual = [];
   co.marks = co.marks.filter((m) => m.when.year >= c.year);
 }

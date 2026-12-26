@@ -344,16 +344,17 @@ describe("영지 이후 (작업 지시서 T32)", () => {
     expect(node.locked).toBeUndefined();
   });
 
-  it("위협도는 해마다 봄에 5 줄고 0 아래로 내려가지 않는다", () => {
+  it("위협도는 해마다 봄에 5 줄고 멸망 영지의 바닥 아래로 내려가지 않는다", () => {
     let s = structuredClone(ruined);
-    s.lord.threat = 7;
+    const floor = content.campaign.threat.floor.ruin;
+    s.lord.threat = floor + 7;
     const year = s.clock.year;
     while (s.clock.year === year) s = endSeason(s, content);
     expect(s.clock.season).toBe(0);
-    expect(s.lord.threat).toBe(2);
+    expect(s.lord.threat).toBe(floor + 2);
     const y2 = s.clock.year;
     while (s.clock.year === y2) s = endSeason(s, content);
-    expect(s.lord.threat).toBe(0);
+    expect(s.lord.threat).toBe(floor);
   });
 
   it("세월 넘기기가 점령 선택에서 멈추지 않는다", () => {
