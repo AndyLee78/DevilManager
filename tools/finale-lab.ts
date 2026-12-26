@@ -143,7 +143,7 @@ interface League {
   /** 선전포고한 해의 수. */
   wars: number;
   /** 끝난 연차와 까닭. 40년이 끝날 때까지 남았으면 없다. */
-  end?: { year: number; why: "beaten" | "conquered" | "noLand" | "ending" };
+  end?: { year: number; why: "beaten" | "conquered" | "took" | "noLand" | "ending" };
 }
 
 /** 방어전 하나. */
@@ -402,20 +402,37 @@ function trackLeague(g: Game, before: GameState, after: GameState, year: number)
   const was = before.coalition;
   const now = after.coalition;
   const last = g.leagues.at(-1);
-  if (was !== undefined && last !== undefined && last.end === undefined && now === undefined) {
+  // 땅을 빼앗은 연합은 그 자리에서 흩어진다(Q-058). 겨울에 흩어지고 같은 계절 끝의 봄에 새 연합이 생기면
+  // 앞뒤 상태에 모두 연합이 있으므로, 땅을 잃었는지로 가른다.
+  const took =
+    was !== undefined &&
+    was.phase !== "fought" &&
+    before.territories[was.target] !== undefined &&
+    after.territories[was.target] === undefined &&
+    // 반란으로 잃은 땅은 연합이 그대로 남는다.
+    now?.declaredAt.year !== was.declaredAt.year;
+  if (took && was.phase === "declared") g.unfought += 1;
+  if (
+    was !== undefined &&
+    last !== undefined &&
+    last.end === undefined &&
+    (now === undefined || took)
+  ) {
     const beaten = was.beaten === true || g.defenses.at(-1)?.won === true;
     const why =
       after.ending !== undefined
         ? "ending"
         : was.members.some((id) => after.territories[id] !== undefined)
           ? "conquered"
-          : beaten
-            ? "beaten"
-            : "noLand";
+          : took
+            ? "took"
+            : beaten
+              ? "beaten"
+              : "noLand";
     last.end = { year, why };
   }
   if (now === undefined) return;
-  if (was === undefined) {
+  if (was === undefined || took) {
     g.leagues.push({
       year,
       rank: after.lord.rank,
@@ -426,13 +443,6 @@ function trackLeague(g: Game, before: GameState, after: GameState, year: number)
     });
   } else if (was.declaredAt.year !== now.declaredAt.year) {
     last!.wars += 1;
-  }
-  if (
-    was?.phase === "declared" &&
-    now.phase === "fought" &&
-    was.declaredAt.year === now.declaredAt.year
-  ) {
-    g.unfought += 1;
   }
 }
 
@@ -891,12 +901,13 @@ function coalitionReport(o: Options, games: readonly Game[]): void {
       ),
       row("이어 진 수의 최대", (gs) => String(Math.max(...gs.map(streak)))),
       row("연합이 끝난 까닭", (gs) =>
-        ([undefined, "beaten", "conquered", "noLand", "ending"] as const)
+        ([undefined, "beaten", "conquered", "took", "noLand", "ending"] as const)
           .map((w) => {
             const n = gs.flatMap((g) => g.leagues).filter((x) => x.end?.why === w).length;
             const name = {
               beaten: "져서",
               conquered: "점령",
+              took: "빼앗고 흩어짐",
               noLand: "노릴 땅 없음",
               ending: "엔딩",
             };

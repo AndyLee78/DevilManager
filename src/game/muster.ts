@@ -18,12 +18,17 @@ export interface Muster {
   formation: FormationState;
 }
 
-/** 가맹국의 지금 부대에서 전력이 센 11개를 편성하고, 다음으로 센 부대가 예비대다. */
+/**
+ * 가맹국의 지금 부대에서 전력이 센 11개를 편성하고, 다음으로 센 부대가 예비대다. 여러 나라가 섞여 손발이 맞지
+ * 않으므로 연대가 낮다(Q-060). 낮춘 연대는 이 편성에만 있고 나라의 부대는 그대로다.
+ */
 export function coalitionMuster(state: GameState, c: CoalitionState, content: Content): Muster {
   const origin = new Map<string, string>();
   const all: { unit: UnitState; power: number }[] = [];
+  const { cohesion } = content.campaign.coalition;
   for (const id of c.members) {
-    for (const unit of state.kingdoms[id]!.units) {
+    for (const own of state.kingdoms[id]!.units) {
+      const unit = { ...own, cohesion: Math.max(0, own.cohesion + cohesion) };
       origin.set(unit.id, id);
       all.push({ unit, power: unitPower(unit, content) });
     }
