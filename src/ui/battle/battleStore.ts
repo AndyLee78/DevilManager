@@ -300,6 +300,31 @@ function runToEnd(session: BattleSession, orders: RoundOrders): void {
   }
 }
 
+/** 남은 라운드를 모두 치르고 결과 화면으로 간다. */
+function finishNow(
+  session: BattleSession,
+  orders: RoundOrders,
+  mirror: boolean,
+): Partial<BattleState> {
+  runToEnd(session, orders);
+  return {
+    session,
+    displayUnits: viewUnits(snapshotUnits(session.units), mirror),
+    gateHp: session.siege?.gateHp,
+    timeline: null,
+    scene: null,
+    timeMs: 0,
+    phase: "finished",
+    pendingSubs: [],
+    pendingMiddle: {},
+    intervening: false,
+    subTarget: null,
+    dismissedAdvice: [],
+    pausedFor: null,
+    advicePaused: false,
+  };
+}
+
 export const useBattleStore = create<BattleState>((set, get) => ({
   phase: "idle",
   session: null,
@@ -340,25 +365,7 @@ export const useBattleStore = create<BattleState>((set, get) => ({
     const units = snapshotUnits(session.units);
 
     if (get().watchMode === "result") {
-      runToEnd(session, {});
-      set({
-        session,
-        playerSide,
-        displayUnits: viewUnits(snapshotUnits(session.units), mirror),
-        gateHp: session.siege?.gateHp,
-        timeline: null,
-        scene: null,
-        timeMs: 0,
-        phase: "finished",
-        pendingSubs: [],
-        pendingMiddle: {},
-        intervening: false,
-        subTarget: null,
-        lastSubFailures: [],
-        dismissedAdvice: [],
-        pausedFor: null,
-        advicePaused: false,
-      });
+      set({ playerSide, lastSubFailures: [], ...finishNow(session, {}, mirror) });
       return;
     }
 
@@ -389,6 +396,11 @@ export const useBattleStore = create<BattleState>((set, get) => ({
 
   setWatchMode(mode) {
     set({ watchMode: mode });
+    const state = get();
+    const { session, phase } = state;
+    // 「결과만」은 바로 결과 화면이다(기획서 13.5절). 전투 중에 눌러도 같다. 예약한 지시는 다음 라운드에 쓴다.
+    if (mode !== "result" || session === null || phase === "idle" || phase === "finished") return;
+    set(finishNow(session, drainOrders(state), state.playerSide === "b"));
   },
   setSpeed(speed) {
     set({ speed });

@@ -1,5 +1,7 @@
 import { spawn } from "node:child_process";
-import { cpus } from "node:os";
+import { writeFileSync } from "node:fs";
+import { constants, cpus, setPriority } from "node:os";
+import { join } from "node:path";
 import { loadContent } from "@content/load";
 import type { Content } from "@content/schema";
 import { simulateBattle } from "@engine/battle/simulate";
@@ -18,7 +20,15 @@ import { unitsGauge } from "@game/intel";
 import { currentRank, generalSlots, withRankBonus } from "@game/levels";
 import { newGame } from "@game/newGame";
 import { autoPrologue } from "@game/prologue";
-import type { FormationState, GameState, KingdomState, RankId, UnitState } from "@game/types";
+import { serializeGame } from "@game/save";
+import type {
+  EndingKind,
+  FormationState,
+  GameState,
+  KingdomState,
+  RankId,
+  UnitState,
+} from "@game/types";
 import { statsFromAbility, unitAbility } from "@game/units";
 import { garrisonOf } from "@game/vassal";
 
@@ -26,9 +36,13 @@ import { garrisonOf } from "@game/vassal";
  * 최종전 측정(작업 지시서-최종전 T106). 같은 시드의 새 게임을 싸우는 방법마다 40년씩 돌린다.
  *
  *   pnpm finale-lab [--n 24] [--years 40] [--seed 1] [--jobs 6] [--dare 0] [--train potential] [--troops mixed] [--only fixed,confirm]
+ *                   [--keep vassal|ruin|mixed] [--guard strong] [--saves 폴더]
  *
  * - 방법: fixed 늘 방벽 / advice 등급 2 조언(추천 배치) / confirm 확인 정찰 뒤 등급 3 배치에 맞춤.
- * - 셋 다 「속국 위주」, 병영 위주, 평의회 따름, 망명 장군 영입, 구애85·교육 집중이다.
+ * - keep: 점령한 나라를 vassal 속국으로(기본), ruin 멸망으로, mixed 둘 중 적은 쪽으로 둔다(세 엔딩 확인, T110).
+ * - guard strong: 속국마다 왕국군보다 센 부대 하나를 주둔시킨다. 없으면 약한 부대 둘(기본).
+ * - saves: 첫 강국 전투와 최종전이 난 계절의 첫머리를 저장 파일로 남긴다(화면에서 이어 확인할 때).
+ * - 셋 다 병영 위주, 평의회 따름, 망명 장군 영입, 구애85·교육 집중이다.
  * - dare: 리포트의 왕국 전력 눈금이 내 출전 전력 눈금보다 이만큼 높은 곳까지 친다.
  * - 살림: 공물이 모자라면 가문의 선물과 행사를 쉰다. 빚이 있으면 전쟁을 쉰다. 진 왕국은 1년 쉬었다 다시 친다.
  * - train: potential은 상한이 높은 새 부대부터, weak는 능력이 낮은 부대부터(세월 넘기기의 기본) 훈련한다.
@@ -40,6 +54,8 @@ import { garrisonOf } from "@game/vassal";
 
 const METHODS = ["fixed", "advice", "confirm"] as const;
 type Method = (typeof METHODS)[number];
+const KEEPS = ["vassal", "ruin", "mixed"] as const;
+type Keep = (typeof KEEPS)[number];
 const LABEL: Record<Method, string> = {
   fixed: "1 늘 방벽",
   advice: "2 등급 2 조언",
@@ -71,6 +87,10 @@ interface Options {
   /** mixed는 병종을 섞어 창설, common은 가장 많은 병종만(T60의 방침). */
   troops: "mixed" | "common";
   only: Method[];
+  keep: Keep;
+  /** 속국마다 왕국군보다 센 부대 하나를 둔다(autoWorld의 guard). */
+  strong: boolean;
+  saves?: string;
   /** 계절마다 살림과 전투를 적는다(--worker 방법:시드 --trace 1). */
   trace: boolean;
   worker?: string;
@@ -114,6 +134,9 @@ interface Game {
   /** 열두 나라를 모두 차지한 연차. */
   done?: number;
   threatMax: number;
+  ending?: { kind: EndingKind; year: number };
+  /** 마지막 해의 저장 글자 크기(바이트, UTF-8). */
+  saveBytes: number;
   ms: number;
 }
 
@@ -124,6 +147,7 @@ function parseArgs(argv: string[]): Options {
   };
   const only = get("--only")?.split(",") as Method[] | undefined;
   const worker = get("--worker");
+  const saves = get("--saves");
   return {
     n: Number(get("--n") ?? 24),
     years: Number(get("--years") ?? 40),
@@ -133,6 +157,9 @@ function parseArgs(argv: string[]): Options {
     train: get("--train") === "weak" ? "weak" : "potential",
     troops: get("--troops") === "common" ? "common" : "mixed",
     only: only ?? [...METHODS],
+    keep: KEEPS.find((k) => k === get("--keep")) ?? "vassal",
+    strong: get("--guard") === "strong",
+    ...(saves === undefined ? {} : { saves }),
     trace: get("--trace") !== undefined,
     ...(worker === undefined ? {} : { worker }),
   };
@@ -277,6 +304,14 @@ function takeMark(state: GameState, content: Content): Mark {
   return mark;
 }
 
+/** 이번 계절에 쓸 점령 방침. mixed는 멸망과 속국 중 적은 쪽을 고른다. */
+function keepPolicy(state: GameState, keep: Keep): "conquestVassal" | "conquestRuin" {
+  if (keep !== "mixed") return keep === "ruin" ? "conquestRuin" : "conquestVassal";
+  const all = Object.values(state.territories);
+  const ruined = all.filter((t) => t.status === "ruined").length;
+  return ruined * 2 < all.length ? "conquestRuin" : "conquestVassal";
+}
+
 function play(method: Method, seed: number, o: Options, content: Content): Game {
   const t0 = performance.now();
   const majors = new Set(content.kingdoms.filter((k) => k.size === "major").map((k) => k.id));
@@ -306,23 +341,32 @@ function play(method: Method, seed: number, o: Options, content: Content): Game 
     field: [],
     siege: [],
     threatMax: 0,
+    saveBytes: 0,
     ms: 0,
   };
   for (let i = 1; i <= o.years * SEASONS_PER_YEAR; i += 1) {
     const year = i / SEASONS_PER_YEAR;
     now = i;
     state = thrift(state);
+    const start = state;
+    const dump = (tag: string): void => {
+      if (o.saves === undefined) return;
+      writeFileSync(join(o.saves, `${method}-${o.keep}-${seed}-${tag}.json`), serializeGame(start));
+    };
+    const hadMajor = g.field.length > 0;
+    const hadFinale = g.finale !== undefined;
     const before = independentKingdoms(state, content);
     const { rank } = state.lord;
     const r = autoSeason(
       state,
-      "conquestVassal",
+      keepPolicy(state, o.keep),
       content,
       state.tribute < FAMILY_MIN ? NO_FAMILY : { family: "courtship85", education: "focus" },
       {
         growth: "barracks",
         council: "follow",
         exiles: true,
+        ...(o.strong ? { guard: "strong" as const } : {}),
         ...(o.troops === "mixed" ? { troops: "balanced" as const } : {}),
       },
       war,
@@ -364,11 +408,15 @@ function play(method: Method, seed: number, o: Options, content: Content): Game 
         };
       }
     }
+    if (!hadMajor && g.field.length > 0) dump("major");
+    if (!hadFinale && g.finale !== undefined) dump("finale");
+    if (state.ending !== undefined) g.ending ??= { kind: state.ending.kind, year };
     const left = independentKingdoms(state, content).length;
     if (left <= 1) g.lastYear ??= year;
     if (left === 0) g.done ??= year;
     if ((MARKS as readonly number[]).includes(year)) g.marks[year] = takeMark(state, content);
   }
+  g.saveBytes = Buffer.byteLength(serializeGame(state), "utf8");
   g.ms = performance.now() - t0;
   return g;
 }
@@ -394,6 +442,10 @@ function runWorker(spec: string, o: Options): Promise<Game[]> {
         o.train,
         "--troops",
         o.troops,
+        "--keep",
+        o.keep,
+        ...(o.strong ? ["--guard", "strong"] : []),
+        ...(o.saves === undefined ? [] : ["--saves", o.saves]),
       ],
       { stdio: ["ignore", "pipe", "inherit"] },
     );
@@ -509,6 +561,16 @@ function report(o: Options, games: readonly Game[]): void {
       row("열두 나라를 모두 차지한 판", (gs) =>
         rate(gs.filter((g) => g.done !== undefined).length, gs.length),
       ),
+      ...(["ruins", "bloodline", "twoThrones"] as const).map((k) =>
+        row(`엔딩 ${k}`, (gs) => rate(gs.filter((g) => g.ending?.kind === k).length, gs.length)),
+      ),
+      row("엔딩 연차(중앙값)", (gs) =>
+        num(median(gs.map((g) => g.ending?.year).filter((x) => x !== undefined))),
+      ),
+      row("마지막 저장 크기 KB: 중앙값 / 최대", (gs) => {
+        const kb = gs.map((g) => g.saveBytes / 1024);
+        return `${num(median(kb), 0)} / ${num(Math.max(...kb), 0)}`;
+      }),
       row("위협도 최고값(중앙값)", (gs) => num(median(gs.map((g) => g.threatMax)), 0)),
     ],
   );
@@ -556,6 +618,8 @@ function report(o: Options, games: readonly Game[]): void {
 async function main(): Promise<void> {
   const o = parseArgs(process.argv.slice(2));
   if (o.worker !== undefined) {
+    // 오래 도는 측정이라 다른 작업에 양보한다. 결과는 같다.
+    setPriority(constants.priority.PRIORITY_BELOW_NORMAL);
     const [m, seeds] = o.worker.split(":") as [Method, string];
     const content = loadContent();
     for (const seed of seeds.split(",")) {
@@ -564,7 +628,7 @@ async function main(): Promise<void> {
     return;
   }
   process.stdout.write(
-    `최종전 측정: 시드 ${o.seed}~${o.seed + o.n - 1}, ${o.years}년, dare ${o.dare}, 훈련 ${o.train}, 병종 ${o.troops}\n`,
+    `최종전 측정: 시드 ${o.seed}~${o.seed + o.n - 1}, ${o.years}년, dare ${o.dare}, 훈련 ${o.train}, 병종 ${o.troops}, 점령 ${o.keep}${o.strong ? ", 강한 주둔" : ""}\n`,
   );
   report(o, await measure(o));
 }
