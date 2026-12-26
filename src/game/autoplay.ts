@@ -28,18 +28,19 @@ import {
 } from "./autoFamily";
 import { buildCost, buildError, foundUnit } from "./facilities";
 import { deployView } from "./deployView";
-import { unitAptitude } from "./formation";
+import { assignFormation, unitAptitude } from "./formation";
 import { recommendFormation } from "./recommendFormation";
 import { conquer, conquestChoices, type ConquestChoice } from "./conquest";
 import { finaleBlocked } from "./finale";
 import { awayOnExpedition, battleExpedition, openExpeditions } from "./expeditionRoster";
 import { currentLevel, powerGauge, unitsGauge } from "./intel";
-import { bestAgainstSnapshot, counterTactic, tacticFormation } from "./intelPolicy";
+import { bestAgainstSnapshot, bestDefense, counterTactic, tacticFormation } from "./intelPolicy";
 import { activeGenerals, ageAllGenerals } from "./generals";
 import { canSiege, canWar, frontierOpen, kingdomSizeOpen } from "./levels";
 import type { Result } from "./result";
 import { homeBattleError } from "./homeBattle";
-import { resolveDefense, startDefenseBattle } from "./coalition";
+import { defenders, resolveDefense, setDefenseFormation, startDefenseBattle } from "./coalition";
+import { COALITION_ID } from "./muster";
 import { isAdjacent } from "./territory";
 import {
   defaultRebellionFormation,
@@ -147,6 +148,14 @@ export interface AutoWarOptions {
   formation: "fixed" | "advice" | "confirm";
   attack?: (state: GameState, kingdomId: string) => boolean;
   train?: "weak" | "potential";
+  /**
+   * 연합군 방어전을 formation과 같은 방법으로 치른다(T116 측정). 없으면 정찰 없이 본거지 편성으로 막는다.
+   * - fixed: 정찰하지 않고 방벽. advice: 정찰대를 보내고 추천 배치. confirm: 정찰을 강행하고 보이는 배치에 맞춘다.
+   * 셋 다 침공 직전의 가을에는 원정을 내지 않는다(계절 끝내기 창이 알리는 그대로).
+   */
+  defend?: boolean;
+  /** 방어전 배치를 마치고 싸우기 직전의 상태를 본다(측정용). 상태를 바꾸지 않는다. */
+  onDefense?: (state: GameState) => void;
 }
 export const NO_WAR: AutoWarOptions = { formation: "fixed" };
 
@@ -588,6 +597,53 @@ function assignIdleGenerals(state: GameState, content: Content): GameState {
   return next;
 }
 
+/** 연합군이 오는 계절의 바로 앞(season.ts와 같은 구조 상수). */
+const AUTUMN = 2;
+
+/** 선전포고한 연합군을 방법에 맞게 정찰한다. 들켜서 등급이 모자라면 다음 계절에 다시 보낸다. */
+function scoutCoalition(state: GameState, content: Content, war: AutoWarOptions): GameState {
+  const c = state.coalition;
+  if (war.defend !== true || war.formation === "fixed" || c?.phase !== "declared") return state;
+  const mode = war.formation === "confirm" ? "force" : "scout";
+  const want = mode === "force" ? 3 : FIGHT_LEVEL;
+  if ((c.report?.level ?? 0) >= want) return state;
+  if (state.pendingScouts.some((p) => p.kingdomId === COALITION_ID)) return state;
+  return orElse(
+    applyDecision(state, { kind: "scout", kingdomId: COALITION_ID, mode }, content),
+    state,
+  );
+}
+
+/** 방어전의 배치를 방법대로 정한다. 배치 화면이 아는 것만 쓴다. */
+export function arrangeDefense(
+  state: GameState,
+  method: AutoWarOptions["formation"],
+  content: Content,
+): GameState {
+  const set = (s: GameState, f: FormationState) =>
+    orElse(setDefenseFormation(s, f.cells, f.reserves, content), s);
+  const units = defenders(state);
+  if (method === "fixed") {
+    return set(state, assignFormation(units, DEFAULT_TACTIC, content, { allowShort: true }));
+  }
+  const report = state.coalition?.report;
+  let next = state;
+  const snap = report?.snapshot;
+  if (
+    method === "confirm" &&
+    report !== undefined &&
+    report.level >= 3 &&
+    snap !== undefined &&
+    "cells" in snap
+  ) {
+    next = set(next, bestDefense(next, snap as ReportL3, units, content).formation);
+  }
+  const view = deployView(next, content);
+  if (view === undefined) return next;
+  const r = recommendFormation(next, view, view.formation.cells, content);
+  return r === undefined ? next : set(next, r.formation);
+}
+
 /** 계절 첫머리의 결정. */
 function decide(
   state: GameState,
@@ -599,10 +655,18 @@ function decide(
   if (policy === "idle") return state;
   if (isConquestPolicy(policy)) {
     let next = assignIdleGenerals(state, content);
+    next = scoutCoalition(next, content, war);
     next = arrangeGarrisons(next, policy, content, world.garrison, world.guard);
     if (policy === "conquestVassal") next = fillSortie(next, content);
     next = trainArmy(next, content, war.train);
     next = scoutStale(next, content);
+    if (
+      war.defend === true &&
+      next.coalition?.phase === "declared" &&
+      next.clock.season === AUTUMN
+    ) {
+      return next;
+    }
     const target = conquestTarget(next, content, war);
     return target === undefined ? next : declare(next, target, content);
   }
@@ -741,11 +805,18 @@ export function fightRebellions(
   return next;
 }
 
-/** 기다리는 방어전을 모두 치른다: 반란의 주둔 전투, 그다음 연합군(T114). 연합군은 기본 배치로 막는다. */
-function fightHomeBattles(state: GameState, content: Content, out: Tally): GameState {
-  const next = fightRebellions(state, content, out.rebellionBattles);
+/** 기다리는 방어전을 모두 치른다: 반란의 주둔 전투, 그다음 연합군(T114). 연합군은 war.defend가 없으면 기본 배치로 막는다. */
+function fightHomeBattles(
+  state: GameState,
+  content: Content,
+  out: Tally,
+  war: AutoWarOptions,
+): GameState {
+  let next = fightRebellions(state, content, out.rebellionBattles);
   const c = next.coalition;
   if (c === undefined || homeBattleError(next) !== "coalitionPending") return next;
+  if (war.defend === true) next = arrangeDefense(next, war.formation, content);
+  war.onDefense?.(next);
   const session = startDefenseBattle(next, content, { recordEvents: false });
   while (!isFinished(session)) stepRound(session);
   const result = finishBattle(session);
@@ -781,7 +852,7 @@ function runExpedition(
   while (openExpeditions(next).length > 0) {
     // 원정이 계절을 넘기다 반란이 나거나 연합군이 오면 방어전부터(T33, T114).
     if (homeBattleError(next) !== undefined) {
-      next = fightHomeBattles(next, content, out);
+      next = fightHomeBattles(next, content, out, war);
       continue;
     }
     const exp = openExpeditions(next)[0]!;
@@ -940,7 +1011,7 @@ export function autoSeason(
     rebels: [],
   };
   // 지난 계절 끝에 난 반란의 주둔 전투와 연합군 방어전을 먼저 치른다(T33, T114).
-  let next = fightHomeBattles(state, content, out);
+  let next = fightHomeBattles(state, content, out, war);
   // 이전 계절에서 넘어온 원정이 있으면 먼저 마친다.
   next = runExpedition(next, policy, content, out, fam, war);
   if (sameSeason(next.clock, clock)) {

@@ -1,8 +1,8 @@
 import type { Content } from "@content/schema";
 import { simulateBattle } from "@engine/battle/simulate";
-import type { ArmyInput, CellId, UnitInput } from "@engine/battle/types";
+import type { ArmyInput, CellId, SiegeOptions, UnitInput } from "@engine/battle/types";
 import { createRng } from "@engine/rng";
-import { armyFrom, battleExpedition } from "./expedition";
+import { armyFrom, battleExpedition, siegeOptions } from "./expedition";
 import { assignFormation, MIRROR_TACTIC, mirrorFormation, TACTIC_IDS } from "./formation";
 
 export { mirrorFormation };
@@ -115,12 +115,50 @@ export function bestAgainstSnapshot(
 ): Candidate {
   const exp = battleExpedition(state)!;
   const pool = new Set([...exp.units, ...exp.reserves]);
+  return bestOf(state, snap, pool, candidates(state, content), content, sims);
+}
+
+/**
+ * 연합군은 우리보다 센 일이 많고 전력 눈금은 상한에 걸려 얼마나 센지 알려 주지 않는다. 같은 능력으로만 견주면
+ * 어느 배치든 이겨서 고를 수 없으니, 적이 이만큼 더 센 때까지 함께 겨뤄 가장 잘 버티는 배치를 고른다.
+ */
+const STRONGER = [0, 8, 16, 24];
+
+/** 연합군 방어전(T116): 등급 3 사진에 대해, 성벽 안에서 막을 때 가장 나은 배치. 연합군의 실제 편성은 읽지 않는다. */
+export function bestDefense(
+  state: GameState,
+  snap: ReportL3,
+  units: readonly UnitState[],
+  content: Content,
+  sims: number = SIM_PER_CANDIDATE,
+): Candidate {
+  const list = TACTIC_IDS.flatMap((tactic): Candidate[] => {
+    const formation = assignFormation(units, tactic, content, { allowShort: true });
+    const plain = { tactic, mirrored: false, formation };
+    return MIRROR_TACTIC[tactic] === undefined
+      ? [plain, { tactic, mirrored: true, formation: mirrorFormation(formation) }]
+      : [plain];
+  });
+  const siege = siegeOptions(state.coalition!.target, content);
+  return bestOf(state, snap, new Set(units.map((u) => u.id)), list, content, sims, siege, STRONGER);
+}
+
+function bestOf(
+  state: GameState,
+  snap: ReportL3,
+  pool: ReadonlySet<string>,
+  list: readonly Candidate[],
+  content: Content,
+  sims: number,
+  siege?: SiegeOptions,
+  stronger: readonly number[] = [0],
+): Candidate {
   const ours = state.player.units.filter((u) => pool.has(u.id));
-  const enemy = estimateEnemy(snap, averageAbility(ours, content));
+  const enemies = stronger.map((d) => estimateEnemy(snap, averageAbility(ours, content) + d));
   const base = createRng(state.rngState);
   let best: Candidate | undefined;
   let bestWins = -1;
-  for (const cand of candidates(state, content)) {
+  for (const cand of list) {
     const a = withRankBonus(
       armyFrom(
         state.player.units,
@@ -133,10 +171,16 @@ export function bestAgainstSnapshot(
       startMoraleBonus(state, currentRank(state, content).moraleBonus, content),
     );
     let wins = 0;
-    for (let i = 0; i < sims; i++) {
-      const rng = base.fork(`lab:${cand.tactic}:${cand.mirrored ? 1 : 0}:${i}`);
-      const r = simulateBattle({ a, b: enemy, recordEvents: false }, content, rng);
-      if (r.winner === "a") wins += 1;
+    for (const enemy of enemies) {
+      for (let i = 0; i < sims; i++) {
+        const rng = base.fork(`lab:${cand.tactic}:${cand.mirrored ? 1 : 0}:${i}`);
+        const r = simulateBattle(
+          { a, b: enemy, recordEvents: false, ...(siege === undefined ? {} : { siege }) },
+          content,
+          rng,
+        );
+        if (r.winner === "a") wins += 1;
+      }
     }
     if (wins > bestWins) {
       best = cand;

@@ -1,15 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { loadContent } from "@content/load";
 import { createRng } from "@engine/rng";
-import { springCoalition } from "@game/coalition";
+import { arrangeDefense, autoSeason } from "@game/autoplay";
+import { defenders, springCoalition } from "@game/coalition";
 import { coalitionNotice, coalitionWaiting } from "@game/coalitionView";
 import { deployView } from "@game/deployView";
 import { duelForecast } from "@game/duelForecast";
 import { mapView } from "@game/forecast";
+import { classifyTactic } from "@game/expedition";
 import { currentGoal, markGuideSeen, nextGuide, GUIDE_IDS } from "@game/guide";
 import { arriveScouts, sendScout } from "@game/intel";
 import { keepAlerts } from "@game/keepAlerts";
 import { COALITION_ID, coalitionMuster } from "@game/muster";
+import { bestDefense } from "@game/intelPolicy";
 import { recommendFormation } from "@game/recommendFormation";
 import { parseSave, serializeGame } from "@game/save";
 import { applyDecision, endSeason } from "@game/season";
@@ -259,5 +262,47 @@ describe("예고", () => {
     const node = mapView(lost, content).nodes.find((n) => n.id === "kron")!;
     expect(node).toMatchObject({ holder: "harmat", locked: "occupiedLand" });
     expect(node.coalitionTarget).toBeUndefined();
+  });
+});
+
+describe("자동 진행의 방어전(T116 측정)", () => {
+  const ready = () => invading(scouted(declaredGame(content), "force"));
+
+  it("방법 1은 방벽, 방법 3은 리포트에 보이는 배치에 맞춘다. 본거지 편성은 그대로다", () => {
+    const s = ready();
+    const before = JSON.stringify(s);
+    const wall = arrangeDefense(s, "fixed", content);
+    expect(classifyTactic(wall.coalition!.formation!, content)).toBe("bulwark");
+    for (const m of ["advice", "confirm"] as const) {
+      const f = arrangeDefense(s, m, content).coalition!.formation!;
+      expect(Object.keys(f.cells)).toHaveLength(11);
+    }
+    expect(JSON.stringify(s)).toBe(before);
+    expect(wall.player.formation).toEqual(s.player.formation);
+  });
+
+  it("방법 3은 연합군의 실제 부대를 읽지 않는다", () => {
+    const s = ready();
+    const snap = s.coalition!.report!.snapshot;
+    if (snap.level !== 3) throw new Error("level");
+    const a = bestDefense(s, snap, defenders(s), content, 4);
+    const tampered = structuredClone(s);
+    for (const id of s.coalition!.members) tampered.kingdoms[id]!.units = [];
+    expect(bestDefense(tampered, snap, defenders(tampered), content, 4)).toEqual(a);
+  });
+
+  it("defend를 켰을 때만 방법에 맞게 정찰하고, 침공 직전의 가을에는 원정을 내지 않는다", () => {
+    const run = (formation: "fixed" | "advice" | "confirm", defend: boolean, season: 0 | 2) => {
+      const s = declaredGame(content);
+      s.clock.season = season;
+      const war = { formation, attack: () => true, ...(defend ? { defend } : {}) };
+      return autoSeason(s, "conquestRuin", content, undefined, undefined, war);
+    };
+    expect(run("confirm", false, 0).state.coalition!.report).toBeUndefined();
+    expect(run("fixed", true, 0).state.coalition!.report).toBeUndefined();
+    expect(run("advice", true, 0).state.coalition!.report!.takenLevel).toBe(2);
+    expect(run("confirm", true, 0).state.coalition!.report!.takenLevel).toBe(3);
+    expect(run("fixed", false, 2).summary.battles.length).toBeGreaterThan(0);
+    expect(run("fixed", true, 2).summary.battles).toEqual([]);
   });
 });
