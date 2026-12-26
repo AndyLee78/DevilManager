@@ -4,6 +4,7 @@ import { interruptCourtship } from "./courtship";
 import { rankAtLeast } from "./levels";
 import { addNews } from "./news";
 import { fail, ok, type Result } from "./result";
+import { addThreat } from "./threat";
 import type { Expedition, GameState, NewsItem } from "./types";
 
 export { hasHostageFrom, hostageIntelFloor, hostageRebelMult } from "./hostageEffects";
@@ -69,7 +70,7 @@ export function takeHostage(
     const t = next.territories[kingdomId]!;
     t.unrest = Math.max(0, Math.min(100, (t.unrest ?? 0) + h.unrest));
   }
-  next.lord.threat += h.threat;
+  addThreat(next, h.threat);
   const rng = createRng(next.rngState).fork(`hostage:${c.year}.${c.season}.${c.week}:${royalId}`);
   next.family.push({
     id: royal.id,

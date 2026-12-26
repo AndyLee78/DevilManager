@@ -1,3 +1,4 @@
+import { useId, useState } from "react";
 import { t } from "@content/text";
 import { seasonForecast } from "@game/forecast";
 import { frontLimit, xpProgress } from "@game/levels";
@@ -5,8 +6,10 @@ import { vanguardError, vanguardPending } from "@game/vanguard";
 import { vassalTaxRate } from "@game/vassal";
 import { lineageDef } from "@game/lineage";
 import { territoryIncome } from "@game/territory";
+import { threatOutlook } from "@game/threat";
 import { openExpeditions } from "@game/expeditionRoster";
 import type { Expedition, GameState } from "@game/types";
+import { HelpButton } from "@ui/theme/Help";
 import { Bar, MenuItem, Win } from "@ui/theme/Win";
 import { PortraitZoom } from "./PortraitZoom";
 import { CourtshipBox } from "./FamilyPanels";
@@ -22,7 +25,43 @@ import { Part, Parts } from "./Parts";
  * 3단계 T34: 군주(레벨·경험 막대, 등급, 위협도 숫자), 영지 목록과 수입, 공사 상태.
  */
 
-/** 위협도는 숫자만 보인다. 3단계에서는 반응이 없다(작업 지시서 T34). */
+/** 위협도와 그 내역(T112). 대륙의 반응은 게임에 있는 것만 적는다. */
+function Threat({ game }: { game: GameState }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  const content = campaignContent();
+  const o = threatOutlook(game, content);
+  const { at, detect } = content.campaign.threat.wary;
+  const p = Math.round(detect * 100);
+  return (
+    <div>
+      <div className="hq-threat-row">
+        {t("ui.hq.threat")} <span className="red hq-threat">{o.now}</span>{" "}
+        <span className="tiny dim">→ {t("ui.hq.threatNext", { n: o.next })}</span>{" "}
+        <HelpButton
+          open={open}
+          controls={id}
+          label={t("ui.hq.threatWhy")}
+          onToggle={() => {
+            setOpen(!open);
+          }}
+        />
+      </div>
+      <div className={`tiny ${o.wary ? "red" : "dim"}`}>
+        {o.wary ? t("ui.hq.threatWary", { p }) : t("ui.hq.threatWaryAt", { at, p })}
+      </div>
+      {open && (
+        <ul id={id} className="conquest-list tiny dim">
+          <li>{t("ui.hq.threatDecay", { n: o.decay })}</li>
+          {o.calm > 0 && <li>{t("ui.hq.threatCalm", { n: o.calm })}</li>}
+          {o.floor > 0 && <li>{t("ui.hq.threatFloor", { n: o.floor })}</li>}
+          <li>{t("ui.hq.threatAsIs")}</li>
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function Lord({ game }: { game: GameState }) {
   const setScreen = useCampaignStore((s) => s.setScreen);
   const select = useCampaignStore((s) => s.select);
@@ -57,9 +96,7 @@ function Lord({ game }: { game: GameState }) {
               {t("ui.hq.xp", { into: Math.round(xp.into), need: xp.need })}
               {xp.into >= xp.need && <span className="gold"> · {t("ui.hq.xpReady")}</span>}
             </div>
-            <div>
-              {t("ui.hq.threat")} <span className="red hq-threat">{game.lord.threat}</span>
-            </div>
+            <Threat game={game} />
             <div className="tiny dim">
               {t("ui.hq.lineage", {
                 lineage: t(`lineage.${game.lord.lineage}`),

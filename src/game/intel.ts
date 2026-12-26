@@ -192,12 +192,17 @@ export function projectReport(
   };
 }
 
+/** 대륙이 경계하는가(기획서 21.1절, T112). 경계하면 정찰이 더 잘 들킨다. */
+export function isWary(lord: Pick<GameState["lord"], "threat">, content: Content): boolean {
+  return lord.threat >= content.campaign.threat.wary.at;
+}
+
 /**
  * 발각 확률: 기본값 + 성벽 보정 + 정찰 오라(4단계 T41), 하한·상한으로 자른다(기획서 11.1절).
- * 첩보관과 위협도는 이후 단계.
+ * 위협도가 경계 문턱 이상이면 더 잘 들킨다(T112). 첩보관은 이후 단계.
  */
 export function detectChance(
-  state: Pick<GameState, "family">,
+  state: Pick<GameState, "family"> & { lord?: Pick<GameState["lord"], "threat"> },
   base: number,
   kingdomId: string,
   content: Content,
@@ -207,6 +212,9 @@ export function detectChance(
   const p =
     base +
     (wall >= i.detectWallThreshold ? i.detectWallBonus : 0) +
+    (state.lord !== undefined && isWary(state.lord, content)
+      ? content.campaign.threat.wary.detect
+      : 0) +
     familyAuras(state, content).scouting;
   return Math.min(i.detectMax, Math.max(i.detectMin, p));
 }

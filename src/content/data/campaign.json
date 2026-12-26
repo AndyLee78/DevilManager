@@ -366,7 +366,14 @@
     "threat": { "ruin": 8, "vassal": 4 },
     "maxGarrison": 5
   },
-  "threat": { "yearlyDecay": 5 },
+  "threat": {
+    "yearlyDecay": 5,
+    "calm": { "unrestBelow": 40, "amount": 3 },
+    "floor": { "ruin": 6, "vassal": 4 },
+    "wary": { "at": 30, "detect": 0.1 },
+    "coalition": { "at": 40, "base": 30, "mult": 0.01 },
+    "hero": { "at": 60, "base": 50, "mult": 0.02 }
+  },
   "unrest": {
     "base": 4,
     "noGarrison": 10,

@@ -394,6 +394,8 @@ export interface LordState {
   xp: number;
   rank: RankId;
   threat: number;
+  /** 올해 속국 불만의 평균이 낮았던 계절 수(T112). 봄에 지운다. 없으면 0이다. */
+  calmSeasons?: number;
   /** 출신 혈족(T37). 군주 능력과 혈통 특성은 출신과 등급에서 계산한다(lineage.ts). */
   lineage: LineageId;
   /** 그림자 혈족의 「첫 정찰 비용 없음」이 남아 있는가(T37). */

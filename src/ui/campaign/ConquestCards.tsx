@@ -124,6 +124,7 @@ export function ConquestCards({ exp, game }: { exp: Expedition; game: GameState 
                     from: game.lord.threat,
                     to: game.lord.threat + p.threat,
                   })}
+                  <div className="tiny dim">{t("ui.conquest.threatFloor", { n: p.floor })}</div>
                 </li>
                 <li>{t("ui.conquest.income", { n: money(p.seasonIncome) })}</li>
                 {p.loot > 0 && (
