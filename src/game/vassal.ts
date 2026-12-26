@@ -11,6 +11,7 @@ import { assignFormation, unitAptitude } from "./formation";
 import { GAUGE_MAX, unitPower, unitsGauge } from "./intel";
 import { familyAuras, plannedEventKingdoms, startMoraleBonus } from "./family";
 import { canHarshTax, currentRank, withRankBonus } from "./levels";
+import { homeBattleError } from "./homeBattle";
 import { fail, ok, type Result } from "./result";
 import { remnantId } from "./territory";
 import { hostageRebelMult } from "./hostageEffects";
@@ -97,7 +98,8 @@ export function setGarrison(
   unitIds: readonly string[],
   content: Content,
 ): Result<GameState> {
-  if (state.rebellions.length > 0) return fail("rebellionPending");
+  const waiting = homeBattleError(state);
+  if (waiting !== undefined) return fail(waiting);
   const t = state.territories[kingdomId];
   if (t === undefined || t.status !== "vassal") return fail("notVassal");
   if (unitIds.length > content.campaign.conquest.maxGarrison) return fail("garrisonFull");
@@ -127,7 +129,8 @@ export function setVassalTax(
   rate: number,
   content: Content,
 ): Result<GameState> {
-  if (state.rebellions.length > 0) return fail("rebellionPending");
+  const waiting = homeBattleError(state);
+  if (waiting !== undefined) return fail(waiting);
   const t = state.territories[kingdomId];
   if (t === undefined || t.status !== "vassal") return fail("notVassal");
   const c = content.campaign.conquest;

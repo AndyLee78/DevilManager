@@ -4,7 +4,7 @@ import { familyUpkeep, homeIncome } from "./family";
 import { finaleBlocked } from "./finale";
 import { activeGenerals } from "./generals";
 import { canWar, frontierOpen, kingdomSizeOpen } from "./levels";
-import { isAdjacent, territoryIncome } from "./territory";
+import { isAdjacent, isOccupied, territoryIncome } from "./territory";
 import type { Clock, GameState, IntelReport, LedgerKind, PendingScout } from "./types";
 
 /**
@@ -115,7 +115,13 @@ export interface MapNodeView {
    * 원정할 수 없는 까닭. 값은 declareExpedition의 거부 코드와 같다.
    * 등급(3단계 T28), 영지가 아직 닿지 않음(T32), 마왕 전의 마지막 왕국(T107).
    */
-  locked?: "rankNoWar" | "rankTooLowForSize" | "dungeonClosed" | "notAdjacent" | "finaleRankTooLow";
+  locked?:
+    | "rankNoWar"
+    | "rankTooLowForSize"
+    | "dungeonClosed"
+    | "notAdjacent"
+    | "finaleRankTooLow"
+    | "occupiedLand";
   /** 플레이어의 영지(T32). 원정 대상이 아니다. */
   territory?: "ruined" | "vassal";
   /** 속국의 불만(0~100)과 주둔 부대 수(T33). */
@@ -138,8 +144,9 @@ export function mapView(state: GameState, content: Content): MapView {
   const frontier = frontierOpen(state, content);
   const nodes = content.map.nodes.map((n): MapNodeView => {
     const territory = state.territories[n.id]?.status;
-    const locked =
-      n.kind === "kingdom" && territory === undefined && !war
+    const locked = isOccupied(state, n.id)
+      ? "occupiedLand"
+      : n.kind === "kingdom" && territory === undefined && !war
         ? "rankNoWar"
         : n.kind === "kingdom" && territory === undefined && !kingdomSizeOpen(state, n.id, content)
           ? "rankTooLowForSize"

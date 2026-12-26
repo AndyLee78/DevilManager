@@ -721,6 +721,16 @@ export const campaignSchema = z.strictObject({
     coalition: z.strictObject({ at: z.number(), base: z.number(), mult: z.number() }),
     hero: z.strictObject({ at: z.number(), base: z.number(), mult: z.number() }),
   }),
+  /**
+   * 연합군(T114, 기획서 21.1절). members 가맹국 수, foreignCover 다른 나라 부대끼리의 연대 커버 배율,
+   * breakChance 한 번 진 연합이 봄마다 깨질 확률, brokenIntel 깨질 때 열리는 정보 등급. 결성 문턱은 threat.coalition.
+   */
+  coalition: z.strictObject({
+    members: intRange,
+    foreignCover: z.number().min(0).max(1),
+    breakChance: z.number().min(0).max(1),
+    brokenIntel: z.number().int().min(0).max(4),
+  }),
   kingdomSizes: z.strictObject({
     minor: kingdomSizeSchema,
     middle: kingdomSizeSchema,

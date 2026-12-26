@@ -10,6 +10,7 @@ import { addNews } from "./news";
 import { gainXp } from "./levels";
 import { settleEnding } from "./ending";
 import { disbandToMarket } from "./market";
+import { leaveCoalition, regainLands } from "./coalition";
 import { fail, ok, type Result } from "./result";
 import { addThreat } from "./threat";
 import type { GameState, GeneralState } from "./types";
@@ -205,6 +206,9 @@ export function conquer(
   }
 
   chronicle(next, choice === "ruin" ? "ruined" : "vassal", { place: kingdomId });
+  // 연합에서 빠지고, 그 나라가 쥐고 있던 옛 영지를 되찾는다(T114). 엔딩 판정이 되찾은 땅까지 센다.
+  leaveCoalition(next, kingdomId, content);
+  regainLands(next, kingdomId);
   settleEnding(next, kingdomId, content);
   const def = content.kingdoms.find((d) => d.id === kingdomId)!;
   gainXp(next, content.campaign.xp.conquest[def.size]);

@@ -4,7 +4,7 @@ import type { Rng } from "@engine/rng";
 import { armyFrom } from "./expedition";
 import { decayReport } from "./intel";
 import { demandedTroops } from "./market";
-import { isTerritory } from "./territory";
+import { isRuined, isTerritory } from "./territory";
 import type { Clock, GameState, KingdomState, NewsItem, UnitState } from "./types";
 
 /**
@@ -88,7 +88,7 @@ export function kingdomMarket(
   const km = m.kingdom;
   const news: NewsItem[] = [];
   for (const id of Object.keys(state.kingdoms).sort()) {
-    if (isTerritory(state, id)) continue;
+    if (isTerritory(state, id) || isRuined(state, id)) continue;
     const def = content.kingdoms.find((d) => d.id === id);
     if (def === undefined) continue;
     const k = state.kingdoms[id]!;
@@ -172,7 +172,10 @@ export function borderBattles(state: GameState, content: Content, rng: Rng): New
   const news: NewsItem[] = [];
   const fought = new Set<string>();
   const open = (id: string) =>
-    state.kingdoms[id] !== undefined && !isTerritory(state, id) && !fought.has(id);
+    state.kingdoms[id] !== undefined &&
+    !isTerritory(state, id) &&
+    !isRuined(state, id) &&
+    !fought.has(id);
   for (const id of Object.keys(state.kingdoms).sort()) {
     if (!open(id)) continue;
     const r = rng.fork(`kingdom:${id}`);

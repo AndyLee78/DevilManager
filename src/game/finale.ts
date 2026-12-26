@@ -1,7 +1,7 @@
 import type { Content } from "@content/schema";
 import { openExpeditions } from "./expeditionRoster";
 import { rankAtLeast } from "./levels";
-import { isTerritory } from "./territory";
+import { isOccupied, isTerritory } from "./territory";
 import type { GameState } from "./types";
 
 /**
@@ -14,9 +14,11 @@ function finaleOpen(state: GameState, content: Content): boolean {
   return rankAtLeast(state.lord.rank, content.campaign.levels.finaleRank, content);
 }
 
-/** 독립 왕국: 플레이어의 영지(멸망·속국)가 아닌 왕국. 주둔 전투를 기다리는 속국은 아직 속국이다. */
+/** 독립 왕국: 플레이어의 영지(멸망·속국)도, 연합군이 빼앗아 다른 나라가 쥔 땅(T114)도 아닌 왕국. 주둔 전투를 기다리는 속국은 아직 속국이다. */
 export function independentKingdoms(state: GameState, content: Content): string[] {
-  return content.kingdoms.map((k) => k.id).filter((id) => !isTerritory(state, id));
+  return content.kingdoms
+    .map((k) => k.id)
+    .filter((id) => !isTerritory(state, id) && !isOccupied(state, id));
 }
 
 /** 독립 왕국이 하나만 남았으면 그 왕국. */
@@ -43,4 +45,18 @@ export function finaleBlocked(state: GameState, kingdomId: string, content: Cont
   const out = new Set(openExpeditions(state).map((e) => e.targetId));
   const left = independentKingdoms(state, content);
   return left.includes(kingdomId) && !left.some((id) => id !== kingdomId && !out.has(id));
+}
+
+/**
+ * 최종전 원정이 나가 있는가(T114). 원정이 나간 사이 속국이 독립하면 남은 왕국이 둘이 되므로, 배반한 옛 속국은
+ * 빼고 센다.
+ */
+export function finaleOut(state: GameState, content: Content): boolean {
+  if (state.ending !== undefined || !finaleOpen(state, content)) return false;
+  const left = independentKingdoms(state, content);
+  return openExpeditions(state).some(
+    (e) =>
+      left.includes(e.targetId) &&
+      left.every((id) => id === e.targetId || state.kingdoms[id]?.betrayed === true),
+  );
 }

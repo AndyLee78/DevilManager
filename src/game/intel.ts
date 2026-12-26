@@ -315,6 +315,17 @@ function takeSnapshot(
   }
 }
 
+/** 정찰 없이 열린 리포트(T114: 연합이 깨지면 가맹국의 사정이 샌다). state를 직접 바꾼다. */
+export function openReport(
+  state: GameState,
+  kingdomId: string,
+  level: IntelLevel,
+  content: Content,
+  rng: Rng,
+): void {
+  takeSnapshot(state, kingdomId, level, false, content, rng);
+}
+
 /** arriveWeek가 uptoWeek 이하인 정찰을 도착시킨다. 멸망한 왕국에 간 정찰은 버린다. state를 직접 바꾼다. */
 export function arriveScouts(state: GameState, uptoWeek: number, content: Content, rng: Rng) {
   const due = state.pendingScouts.filter((p) => p.arriveWeek <= uptoWeek);
