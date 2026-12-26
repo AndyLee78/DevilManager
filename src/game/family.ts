@@ -1,4 +1,5 @@
 import type { Content } from "@content/schema";
+import { isRuined } from "./territory";
 import { fail, ok, type Result } from "./result";
 import { stewardEfficiency } from "./staffCore";
 import type { AuraId, Clock, FamilyMember, FamilyPolicy, GameState, NewsItem } from "./types";
@@ -117,9 +118,7 @@ export function setFestival(state: GameState, on: boolean): GameState {
 
 /** 공동 행사의 정치 효과를 받는 나라인가: 왕국이고(첫 볼모의 성채는 아니다) 멸망하지 않았다. */
 function eventTarget(state: GameState, kingdomId: string): boolean {
-  return (
-    state.kingdoms[kingdomId] !== undefined && state.territories[kingdomId]?.status !== "ruined"
-  );
+  return state.kingdoms[kingdomId] !== undefined && !isRuined(state, kingdomId);
 }
 
 /** 군주가 이번 계절 원정에 나가 있는가(계절 끝 기준, 끝난 원정 포함. Q-026 4). */

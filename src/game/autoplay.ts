@@ -38,6 +38,8 @@ import { bestAgainstSnapshot, counterTactic, tacticFormation } from "./intelPoli
 import { activeGenerals, ageAllGenerals } from "./generals";
 import { canSiege, canWar, frontierOpen, kingdomSizeOpen } from "./levels";
 import type { Result } from "./result";
+import { homeBattleError } from "./homeBattle";
+import { resolveDefense, startDefenseBattle } from "./coalition";
 import { isAdjacent } from "./territory";
 import {
   defaultRebellionFormation,
@@ -173,6 +175,13 @@ export interface AutoRebellionBattle {
   won: boolean;
 }
 
+/** 연합군 방어전 하나(T114). */
+export interface AutoCoalitionBattle {
+  target: string;
+  members: string[];
+  won: boolean;
+}
+
 /** 계절 끝 영지 하나. */
 export interface AutoTerritory {
   id: string;
@@ -217,6 +226,8 @@ export interface AutoSeasonSummary {
   family: AutoFamilySeason;
   /** 이 계절에 치른 주둔 전투(T60). */
   rebellionBattles: AutoRebellionBattle[];
+  /** 이 계절에 치른 연합군 방어전(T114). */
+  coalitionBattles: AutoCoalitionBattle[];
 }
 
 export interface AutoRunResult {
@@ -230,6 +241,7 @@ export interface AutoRunResult {
 interface Tally {
   battles: AutoBattle[];
   rebellionBattles: AutoRebellionBattle[];
+  coalitionBattles: AutoCoalitionBattle[];
   retreats: string[];
   rebels: string[];
 }
@@ -729,6 +741,24 @@ export function fightRebellions(
   return next;
 }
 
+/** 기다리는 방어전을 모두 치른다: 반란의 주둔 전투, 그다음 연합군(T114). 연합군은 기본 배치로 막는다. */
+function fightHomeBattles(state: GameState, content: Content, out: Tally): GameState {
+  const next = fightRebellions(state, content, out.rebellionBattles);
+  const c = next.coalition;
+  if (c === undefined || homeBattleError(next) !== "coalitionPending") return next;
+  const session = startDefenseBattle(next, content, { recordEvents: false });
+  while (!isFinished(session)) stepRound(session);
+  const result = finishBattle(session);
+  const r = resolveDefense(next, result, content);
+  if (!r.ok) return next;
+  out.coalitionBattles.push({
+    target: c.target,
+    members: [...c.members],
+    won: result.winner === "a",
+  });
+  return r.state;
+}
+
 /** 원정을 끝까지 진행한다. 도착하면 싸우거나 회군한다. */
 function runExpedition(
   state: GameState,
@@ -749,9 +779,9 @@ function runExpedition(
   // 원정 한 번은 유한한 주수로 끝난다. 거부가 되풀이되면 멈추도록 한 주씩만 나아간다.
   // 세월 넘기기는 전선 하나만 쓴다(원정을 하나씩 낸다).
   while (openExpeditions(next).length > 0) {
-    // 원정이 계절을 넘기다 반란이 나면 주둔 전투부터(T33).
-    if (next.rebellions.length > 0) {
-      next = fightRebellions(next, content, out.rebellionBattles);
+    // 원정이 계절을 넘기다 반란이 나거나 연합군이 오면 방어전부터(T33, T114).
+    if (homeBattleError(next) !== undefined) {
+      next = fightHomeBattles(next, content, out);
       continue;
     }
     const exp = openExpeditions(next)[0]!;
@@ -888,6 +918,7 @@ function summarize(
       }),
     family: familyChange(start, state),
     rebellionBattles: out.rebellionBattles,
+    coalitionBattles: out.coalitionBattles,
   };
 }
 
@@ -901,9 +932,15 @@ export function autoSeason(
   war: AutoWarOptions = NO_WAR,
 ): { state: GameState; summary: AutoSeasonSummary } {
   const clock = { ...state.clock };
-  const out: Tally = { battles: [], rebellionBattles: [], retreats: [], rebels: [] };
-  // 지난 계절 끝에 난 반란의 주둔 전투를 먼저 치른다(T33).
-  let next = fightRebellions(state, content, out.rebellionBattles);
+  const out: Tally = {
+    battles: [],
+    rebellionBattles: [],
+    coalitionBattles: [],
+    retreats: [],
+    rebels: [],
+  };
+  // 지난 계절 끝에 난 반란의 주둔 전투와 연합군 방어전을 먼저 치른다(T33, T114).
+  let next = fightHomeBattles(state, content, out);
   // 이전 계절에서 넘어온 원정이 있으면 먼저 마친다.
   next = runExpedition(next, policy, content, out, fam, war);
   if (sameSeason(next.clock, clock)) {

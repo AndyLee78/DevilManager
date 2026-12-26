@@ -267,6 +267,10 @@ const gameStateSchema = z.object({
           "rebellionWon",
           "rebellionLost",
           "independence",
+          "coalitionWon",
+          "coalitionLost",
+          "landLost",
+          "landRegained",
           "married",
           "born",
           "grown",
@@ -363,6 +367,19 @@ const gameStateSchema = z.object({
   // 본거지 탈환전 대기(T49). 없던 세이브는 탈환이 끝난 판이다.
   prologue: z.object({ attempts: z.number().int().min(0) }).optional(),
   vanguard: z.object({ attempts: z.number().int().min(0) }).optional(),
+  // 연합군과 빼앗긴 땅(T114, 세이브 20).
+  coalition: z
+    .object({
+      members: z.array(z.string()).min(1),
+      target: z.string(),
+      phase: z.enum(["declared", "invading", "fought"]),
+      declaredAt: clock,
+      tactic: tacticIdSchema,
+      beaten: z.literal(true).optional(),
+      formation: formation.optional(),
+    })
+    .optional(),
+  occupied: z.record(z.string(), z.string()).optional(),
   // 엔딩(T108). 최종전에서 이기기 전에는 없다.
   ending: z
     .object({
@@ -516,6 +533,10 @@ export function shouldAutosave(prev: GameState, next: GameState): boolean {
   }
   // 선발대를 물리친 때(T75).
   if (prev.vanguard !== undefined && next.vanguard === undefined) {
+    return true;
+  }
+  // 연합군과의 방어전을 치른 때(T114).
+  if (prev.coalition?.phase === "invading" && next.coalition?.phase !== "invading") {
     return true;
   }
   // 엔딩이 정해진 때(T108). 엔딩 화면에서 새로 고쳐도 이어진다.

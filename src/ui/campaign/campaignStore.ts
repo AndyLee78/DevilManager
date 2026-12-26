@@ -54,6 +54,7 @@ import {
   startVanguardBattle,
   vanguardError,
 } from "@game/vanguard";
+import { homeBattleError } from "@game/homeBattle";
 import type { Result } from "@game/result";
 import { AUTO_SLOT, shouldAutosave } from "@game/save";
 import { applyDecision, endSeason, setDrill } from "@game/season";
@@ -371,9 +372,10 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
     endSeason: () => {
       const game = get().game;
       if (game === null) return;
-      // 반란 주둔 전투(T33)를 치르기 전에는 계절을 넘기지 않는다.
-      if (game.rebellions.length > 0) {
-        set({ error: "rebellionPending" });
+      // 반란 주둔 전투(T33)나 연합군 방어전(T114)을 치르기 전에는 계절을 넘기지 않는다.
+      const waiting = homeBattleError(game);
+      if (waiting !== undefined) {
+        set({ error: waiting });
         return;
       }
       commit(endSeason(game, content));

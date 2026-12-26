@@ -10,6 +10,7 @@ import { cultureWeights } from "./kingdomGen";
 import { rankAtLeast } from "./levels";
 import { personName, unitName } from "./names";
 import { assignPortraits } from "./portraits";
+import { homeBattleError } from "./homeBattle";
 import { fail, ok, type Result } from "./result";
 import { nameBookOf } from "./royals";
 import { isAdjacent, isRuined } from "./territory";
@@ -318,7 +319,8 @@ function checkBuy(
   price: (l: MarketListing) => number,
   content: Content,
 ): Result<MarketListing> {
-  if (state.rebellions.length > 0) return fail("rebellionPending");
+  const waiting = homeBattleError(state);
+  if (waiting !== undefined) return fail(waiting);
   const cap = marketAbilityCap(state, content);
   if (cap === undefined) return fail("rankNoMarket");
   const listing = state.market.listings.find((l) => l.id === listingId);
@@ -381,7 +383,8 @@ export function buySoldiers(
  * 붙어 있던 장군은 명부에 남는다. 출전 편성에서 빠진 칸은 남은 부대로 채운다.
  */
 export function sellUnit(state: GameState, unitId: string, content: Content): Result<GameState> {
-  if (state.rebellions.length > 0) return fail("rebellionPending");
+  const waiting = homeBattleError(state);
+  if (waiting !== undefined) return fail(waiting);
   if (!marketOpen(state, content)) return fail("rankNoMarket");
   const unit = state.player.units.find((u) => u.id === unitId);
   if (unit === undefined) return fail("unknownUnit");
@@ -416,7 +419,8 @@ export function exilePrice(state: GameState, listing: ExileListing, content: Con
 
 /** 망명 장군을 들인다. 충성 40, 명부에 들어오고 부대에는 붙지 않는다. 큰 결정을 쓰지 않는다. */
 export function buyExile(state: GameState, listingId: string, content: Content): Result<GameState> {
-  if (state.rebellions.length > 0) return fail("rebellionPending");
+  const waiting = homeBattleError(state);
+  if (waiting !== undefined) return fail(waiting);
   const cap = marketAbilityCap(state, content);
   if (cap === undefined) return fail("rankNoMarket");
   const listing = state.market.exiles.find((l) => l.id === listingId);
@@ -501,7 +505,8 @@ export function hireMercenary(
   listingId: string,
   content: Content,
 ): Result<GameState> {
-  if (state.rebellions.length > 0) return fail("rebellionPending");
+  const waiting = homeBattleError(state);
+  if (waiting !== undefined) return fail(waiting);
   const cap = marketAbilityCap(state, content);
   if (cap === undefined) return fail("rankNoMarket");
   const listing = state.market.listings.find((l) => l.id === listingId);

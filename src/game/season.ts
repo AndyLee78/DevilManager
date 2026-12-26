@@ -2,6 +2,7 @@ import { syncChronicle } from "./chronicle";
 import type { Content } from "@content/schema";
 import type { StatId } from "@engine/battle/types";
 import { createRng } from "@engine/rng";
+import { springCoalition, startInvasion } from "./coalition";
 import { arriveScouts, decayReport, sendScout, type ScoutMode } from "./intel";
 import { kingdomContext, seasonTick } from "./kingdomAi";
 import { expeditionMembers, openExpeditions } from "./expeditionRoster";
@@ -27,6 +28,7 @@ import { mercenaryUpkeep, rollMarket, settleMercenaries, yearlyKingdomExiles } f
 import { markCalmSeason, settleThreat } from "./threat";
 import { garrisonedUnits, garrisonOf, refillFormation, rollRemnants, settleUnrest } from "./vassal";
 import { turnVanguard } from "./vanguard";
+import { homeBattleError } from "./homeBattle";
 import { fail, ok, type Result } from "./result";
 import type {
   Clock,
@@ -82,7 +84,8 @@ export function applyDecision(
   if (state.decisionsLeft <= 0) {
     return fail("noDecisionsLeft");
   }
-  if (state.rebellions.length > 0) return fail("rebellionPending");
+  const waiting = homeBattleError(state);
+  if (waiting !== undefined) return fail(waiting);
   const next = clone(state);
   switch (decision.kind) {
     case "pass":
@@ -421,6 +424,8 @@ export function endSeason(state: GameState, content: Content): GameState {
     );
     // 위협도는 해마다 봄에 줄고, 가진 땅의 바닥까지는 다시 오른다(T112, 기획서 21.1절).
     settleThreat(next, content);
+    // 연합군(T114): 정산한 위협도로 결성하거나, 있던 연합이 깨지거나 다시 선전포고한다.
+    springCoalition(next, content);
     // 잔당(T33): 멸망 영지마다 해마다 한 번.
     rollRemnants(next, content);
     // 왕족 명부(4단계 T38): 나이, 떠남, 성년, 출생. 게임 rng에서 갈라 쓰고 게임 rng는 그대로다.
@@ -440,6 +445,8 @@ export function endSeason(state: GameState, content: Content): GameState {
     // 가문 나이(4단계 T43). 출생은 해마다 판정하지 않고 부부의 시간에서 한다(2026-12-07 개정).
     ageFamily(next);
   }
+  // 가을이 끝나면 연합군이 온다(T114). 겨울 첫머리에 방어전을 기다린다.
+  if (next.clock.season === 3) startInvasion(next, content);
   // 시설 완공(3단계 T30): 새 계절 0주에 올라간다.
   completeConstruction(next, content);
   // 평의회(T58): 봄이면 연간 과제 셋.

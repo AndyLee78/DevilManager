@@ -528,6 +528,10 @@ export type ChronicleKind =
   | "rebellionWon"
   | "rebellionLost"
   | "independence"
+  | "coalitionWon"
+  | "coalitionLost"
+  | "landLost"
+  | "landRegained"
   | "married"
   | "born"
   | "grown"
@@ -578,7 +582,7 @@ export interface ChronicleState {
 }
 
 export interface GameState {
-  saveVersion: 19;
+  saveVersion: 20;
   seed: number;
   rngState: number[];
   clock: Clock;
@@ -648,8 +652,30 @@ export interface GameState {
   coupleTime?: { memberId: string; childId?: string }[];
   /** 진행 안내(캠페인 도입 4절). 없으면 아무것도 보지 않았고 켜져 있다. */
   guide?: GuideState;
+  /** 연합군(T114). 결성된 동안만 있다. */
+  coalition?: CoalitionState;
+  /** 연합군에 빼앗긴 멸망 영지 → 쥐고 있는 나라(T114). 그 나라를 점령하면 되찾는다. 없으면 없다. */
+  occupied?: Record<string, string>;
   /** 엔딩(T108). 마지막 왕국을 점령했을 때 한 번만 정한다. 그 전에는 없다. */
   ending?: EndingState;
+}
+
+/**
+ * 연합군(T114, 기획서 21.1절). 봄에 선전포고(declared), 가을이 끝나면 도착(invading), 그해의 싸움이 끝나면 fought.
+ */
+export interface CoalitionState {
+  /** 가맹국. 노리는 영지에 가까운 나라부터. */
+  members: string[];
+  /** 노리는 영지의 왕국 id. */
+  target: string;
+  phase: "declared" | "invading" | "fought";
+  /** 올해 선전포고한 때. */
+  declaredAt: Clock;
+  tactic: TacticId;
+  /** 방어전에서 한 번이라도 졌다. 그 뒤 해마다 봄에 깨질 수 있다. */
+  beaten?: true;
+  /** 플레이어가 고른 방어 배치. 없으면 기본 배치. */
+  formation?: FormationState;
 }
 
 /** 엔딩 세 갈래(기획서 21장): 폐허의 마왕, 혈통의 마왕, 두 왕좌. */

@@ -13,20 +13,32 @@ export function isTerritory(state: GameState, kingdomId: string): boolean {
   return state.territories[kingdomId] !== undefined;
 }
 
-/** 멸망한 왕국인가. 왕국 AI 처리와 소식에서 빠진다(작업 지시서 T32). */
+/** 멸망시켰다가 연합군에 빼앗긴 땅인가(T114). 왕국이 아니라 다른 나라가 쥔 땅이다. */
+export function isOccupied(state: GameState, kingdomId: string): boolean {
+  return state.occupied?.[kingdomId] !== undefined;
+}
+
+/** 그 나라의 땅: 자기 자신과 빼앗아 쥔 땅. */
+export function holdings(state: GameState, kingdomId: string): string[] {
+  const taken = Object.entries(state.occupied ?? {}).filter(([, holder]) => holder === kingdomId);
+  return [kingdomId, ...taken.map(([land]) => land).sort()];
+}
+
+/** 멸망한 왕국인가. 빼앗긴 땅도 왕국은 이미 없다. 왕국 AI 처리와 소식에서 빠진다(작업 지시서 T32). */
 export function isRuined(state: GameState, kingdomId: string): boolean {
-  return state.territories[kingdomId]?.status === "ruined";
+  return state.territories[kingdomId]?.status === "ruined" || isOccupied(state, kingdomId);
 }
 
 /**
  * 원정을 선포할 수 있는 왕국인가(기획서 10.3절 인접): 본거지나 영지와 길 하나로 이어져 있고,
- * 그 왕국 자신은 영지가 아니다.
+ * 그 왕국 자신은 영지가 아니다. 빼앗아 쥔 땅으로 이어져도 된다. 빼앗긴 땅 자체는 칠 수 없고 쥔 나라를 친다(T114).
  */
 export function isAdjacent(state: GameState, kingdomId: string, content: Content): boolean {
-  if (isTerritory(state, kingdomId)) return false;
+  if (isTerritory(state, kingdomId) || isOccupied(state, kingdomId)) return false;
+  const theirs = new Set(holdings(state, kingdomId));
   const owned = (id: string) => id === HOME || isTerritory(state, id);
   return content.map.edges.some(
-    (e) => (e.a === kingdomId && owned(e.b)) || (e.b === kingdomId && owned(e.a)),
+    (e) => (theirs.has(e.a) && owned(e.b)) || (theirs.has(e.b) && owned(e.a)),
   );
 }
 

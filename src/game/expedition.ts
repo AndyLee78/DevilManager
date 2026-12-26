@@ -26,7 +26,14 @@ import { assignFormation, TACTIC_IDS, unitAptitude } from "./formation";
 import { arriveScouts, confirmScout, expeditionDecay, fieldSighting } from "./intel";
 import { applyGeneralDeaths, loyaltyFromWin, rollAwakenings, tickAdaptation } from "./generals";
 import { assignPortraits } from "./portraits";
-import { dungeonDef, isAdjacent, isTerritory, mapNodeOf, remnantKingdom } from "./territory";
+import {
+  dungeonDef,
+  isAdjacent,
+  isOccupied,
+  isTerritory,
+  mapNodeOf,
+  remnantKingdom,
+} from "./territory";
 import { garrisonOf, refillFormation, suppressRemnant } from "./vassal";
 import { interruptCourtship } from "./courtship";
 import { markCouncil } from "./council";
@@ -44,6 +51,7 @@ import {
   kingdomSizeOpen,
   withRankBonus,
 } from "./levels";
+import { homeBattleError } from "./homeBattle";
 import { fail, ok, type Result } from "./result";
 import { endSeason } from "./season";
 import type {
@@ -100,14 +108,15 @@ function seasonIndex(c: Clock): number {
   return c.year * 4 + c.season;
 }
 
-/** 본거지에서 대상까지 주수가 가장 짧은 경로(노드 id 목록, 양 끝 포함). */
+/** 본거지(또는 from)에서 대상까지 주수가 가장 짧은 경로(노드 id 목록, 양 끝 포함). */
 export function shortestPath(
   targetId: string,
   content: Content,
+  from: string = HOME,
 ): { path: string[]; weeks: number } | undefined {
-  const dist = new Map<string, number>([[HOME, 0]]);
+  const dist = new Map<string, number>([[from, 0]]);
   const prev = new Map<string, string>();
-  const open = new Set<string>([HOME]);
+  const open = new Set<string>([from]);
   const done = new Set<string>();
   while (open.size > 0) {
     let cur = [...open][0]!;
@@ -127,9 +136,9 @@ export function shortestPath(
     }
   }
   const weeks = dist.get(targetId);
-  if (weeks === undefined || targetId === HOME) return undefined;
+  if (weeks === undefined || targetId === from) return undefined;
   const path = [targetId];
-  while (path[0] !== HOME) path.unshift(prev.get(path[0]!)!);
+  while (path[0] !== from) path.unshift(prev.get(path[0]!)!);
   return { path, weeks };
 }
 
@@ -233,7 +242,8 @@ export function declareExpedition(
   if (open.length >= frontLimit(state, content)) return fail("expeditionBusy");
   if (state.decisionsLeft <= 0) return fail("noDecisionsLeft");
   // 반란 주둔 전투(T33)를 먼저 치른다.
-  if (state.rebellions.length > 0) return fail("rebellionPending");
+  const waiting = homeBattleError(state);
+  if (waiting !== undefined) return fail(waiting);
   // 잔당 던전(T33)은 지도 노드가 아니라 그 영지의 노드에 붙는다.
   const remnantOf = target.kind === "dungeon" ? remnantKingdom(target.id) : undefined;
   const node = content.map.nodes.find((n) => n.id === target.id);
@@ -255,6 +265,8 @@ export function declareExpedition(
   }
   // 영지는 원정 대상이 아니고, 본거지나 영지와 길로 이어진 왕국만 칠 수 있다(기획서 10.3절, T32).
   if (target.kind === "kingdom" && isTerritory(state, target.id)) return fail("ownTerritory");
+  // 연합군에 빼앗긴 땅은 쥐고 있는 나라를 쳐서 되찾는다(T114).
+  if (target.kind === "kingdom" && isOccupied(state, target.id)) return fail("occupiedLand");
   if (target.kind === "kingdom" && !isAdjacent(state, target.id, content)) {
     return fail("notAdjacent");
   }
@@ -392,7 +404,7 @@ function arriveHome(state: GameState, e: Expedition, content: Content): void {
 }
 
 /** 회군에 걸리는 주 수: 지금까지 간 만큼 돌아온다. */
-function marchedWeeks(exp: Expedition, content: Content): number {
+export function marchedWeeks(exp: Expedition, content: Content): number {
   const total = pathWeeks(exp.path, content);
   switch (exp.phase) {
     case "gather":
@@ -429,7 +441,8 @@ export function advanceWeek(
   const idx = targetId === undefined ? 0 : open0.findIndex((e) => e.targetId === targetId);
   if (open0.length === 0 || idx < 0) return fail("noExpedition");
   // 반란 주둔 전투(T33)를 먼저 치른다. 원정이 계절을 넘길 때 생길 수 있다.
-  if (state.rebellions.length > 0) return fail("rebellionPending");
+  const waiting = homeBattleError(state);
+  if (waiting !== undefined) return fail(waiting);
   let next = clone(state);
   const exp = openExpeditions(next)[idx]!;
   const others = openExpeditions(next).filter((e) => e !== exp);

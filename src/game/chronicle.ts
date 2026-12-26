@@ -31,6 +31,8 @@ export const BATTLE_KINDS: ReadonlySet<ChronicleKind> = new Set<ChronicleKind>([
   "siegeLost",
   "rebellionWon",
   "rebellionLost",
+  "coalitionWon",
+  "coalitionLost",
 ]);
 
 interface Named {

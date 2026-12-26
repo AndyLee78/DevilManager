@@ -8,7 +8,7 @@ import { currentLevel, sendScout } from "./intel";
 import { scoutLimit } from "./levels";
 import { fail, ok, type Result } from "./result";
 import { delegated, staffEfficiency } from "./staffCore";
-import { isTerritory } from "./territory";
+import { isRuined, isTerritory } from "./territory";
 import type { DrillPolicy, GameState, StaffReportItem, StaffRole, UnitState } from "./types";
 import { unitAbility } from "./units";
 import { garrisonOf } from "./vassal";
@@ -122,7 +122,10 @@ function runSteward(state: GameState, content: Content): void {
 function runSpy(state: GameState, content: Content): void {
   if (state.pendingScouts.length >= scoutLimit(state, content)) return;
   const stale = Object.values(state.intel)
-    .filter((r) => !isTerritory(state, r.kingdomId) && r.level < r.takenLevel)
+    .filter(
+      (r) =>
+        !isTerritory(state, r.kingdomId) && !isRuined(state, r.kingdomId) && r.level < r.takenLevel,
+    )
     .filter((r) => !state.pendingScouts.some((p) => p.kingdomId === r.kingdomId))
     .sort(
       (a, b) =>
