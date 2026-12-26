@@ -42,6 +42,12 @@ function army(side: Side, tactic: Tactic, ability: number, boss?: CellId): ArmyI
   };
 }
 
+/** 패주 기준이 다른 군대(T113). */
+function few(n: number, ability: number): ArmyInput {
+  const all = army("b", "wings", ability);
+  return { units: all.units.slice(0, n), routAtOrBelow: 2 };
+}
+
 const SIEGE = { gateHp: 300, wall: 10, defenderThrMult: 1.1, gateDamageRatio: 0.25 };
 
 const CASES: [string, BattleInput, Side][] = [
@@ -56,6 +62,8 @@ const CASES: [string, BattleInput, Side][] = [
   ["던전", { a: army("a", "wedge", 80), b: army("b", "bulwark", 60, "F3") }, "a"],
   ["공성", { a: army("a", "bulwark", 60), b: army("b", "wedge", 80), siege: SIEGE }, "b"],
   ["못 뚫는 공성", { a: army("a", "bulwark", 90), b: army("b", "wedge", 60), siege: SIEGE }, "b"],
+  ["소수 정예", { a: army("a", "bulwark", 60), b: few(6, 95) }, "a"],
+  ["소수 정예를 막는 공성", { a: army("a", "wedge", 84), b: few(4, 95), siege: SIEGE }, "a"],
 ];
 
 const store = () => useBattleStore.getState();

@@ -64,9 +64,13 @@ function fight(
   const high = 1 + balance.duel.spread;
   for (let exchange = 0; exchange < balance.duel.exchanges; exchange += 1) {
     const damageToB =
-      duelDamage(a.duelEff[pair.attack], b.duelEff[pair.defense], balance) * rng.uniform(low, high);
+      duelDamage(a.duelEff[pair.attack], b.duelEff[pair.defense], balance) *
+      (a.duelDamageMult ?? 1) *
+      rng.uniform(low, high);
     const damageToA =
-      duelDamage(b.duelEff[pair.attack], a.duelEff[pair.defense], balance) * rng.uniform(low, high);
+      duelDamage(b.duelEff[pair.attack], a.duelEff[pair.defense], balance) *
+      (b.duelDamageMult ?? 1) *
+      rng.uniform(low, high);
     bBar -= damageToB;
     aBar -= damageToA;
     exchanges.push({ aHp: Math.max(0, aBar), bHp: Math.max(0, bBar) });

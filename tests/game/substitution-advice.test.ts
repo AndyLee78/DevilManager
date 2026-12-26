@@ -66,6 +66,16 @@ describe("참모의 교체 제안 (T93)", () => {
     });
   });
 
+  it("군대의 패주 기준이 따로 있으면 그 기준으로 센다(T113)", () => {
+    const s = open(RESERVES);
+    s.input = { ...s.input, a: { ...s.input.a, routAtOrBelow: 2 } };
+    const { nearRout } = content.campaign.substitutionAdvice;
+    const own = s.units.filter((u) => u.side === "a");
+    for (const u of own.slice(2 + nearRout)) u.alive = false;
+    expect(2 + nearRout).toBeLessThanOrEqual(routAtOrBelow);
+    expect(ask(s)?.toRout).toBe(nearRout);
+  });
+
   it("중열·후열은 패주가 가까울 때만 말한다", () => {
     const s = open(RESERVES);
     const back = s.units.filter((u) => u.side === "a" && !u.cell.startsWith("F"));

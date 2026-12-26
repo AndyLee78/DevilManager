@@ -139,6 +139,8 @@ export function buildUnit(
     leadBonus,
     ...(general === undefined ? {} : { generalId: general.id }),
     ...(enteredRound === undefined ? {} : { enteredRound }),
+    ...(unit.origin === undefined ? {} : { origin: unit.origin }),
+    ...(unit.duelDamageMult === undefined ? {} : { duelDamageMult: unit.duelDamageMult }),
   };
 }
 

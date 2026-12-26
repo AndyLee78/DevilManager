@@ -9,6 +9,7 @@ import {
   gateWinner,
   lateOutcome,
   siegeHeld,
+  routLimits,
   routWinner,
   shouldStopForEqualRout,
   type OutcomeDecision,
@@ -104,6 +105,10 @@ export function stepRound(session: BattleSession, orders: RoundOrders = {}): Bat
     events: session.events,
     recordEvents,
     ...(session.siege === undefined ? {} : { siege: session.siege }),
+    foreignCoverMult: {
+      a: session.input.a.foreignCoverMult ?? 1,
+      b: session.input.b.foreignCoverMult ?? 1,
+    },
   };
   runRound(roundState, orders, session.balance, rng);
   session.round = roundState.round;
@@ -158,11 +163,12 @@ export function decideAfterRound(session: BattleSession): OutcomeDecision | unde
   if (gate) {
     return gate;
   }
-  const immediate = routWinner(session.units, session.balance);
+  const limits = routLimits(session.input, session.balance);
+  const immediate = routWinner(session.units, session.balance, limits);
   if (immediate) {
     return immediate;
   }
-  if (shouldStopForEqualRout(session.units, session.balance)) {
+  if (shouldStopForEqualRout(session.units, session.balance, limits)) {
     return lateDecision(session);
   }
   if (session.round >= session.balance.outcome.maxRounds) {
