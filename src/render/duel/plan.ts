@@ -38,12 +38,12 @@ export function duelTiming(exchanges: number, general: boolean): DuelTiming {
   return { open: s.open, hits, dur: hits[n - 1]! + s.settle };
 }
 
-/** 장군이 한쪽이라도 나선 결투인가. */
+/** 장군이나 용사(T118)가 한쪽이라도 나선 결투인가. */
 export function isGeneralDuel(
-  a: Pick<UnitSnapshot, "generalId"> | undefined,
-  b: Pick<UnitSnapshot, "generalId"> | undefined,
+  a: Pick<UnitSnapshot, "generalId" | "hero"> | undefined,
+  b: Pick<UnitSnapshot, "generalId" | "hero"> | undefined,
 ): boolean {
-  return a?.generalId !== undefined || b?.generalId !== undefined;
+  return [a, b].some((u) => u?.generalId !== undefined || u?.hero === true);
 }
 
 export type HitKind = "clash" | "a" | "b";

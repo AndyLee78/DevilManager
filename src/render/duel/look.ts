@@ -1,6 +1,7 @@
 import type { Side, TroopId } from "@engine/battle/types";
 import { bustLook } from "@render/art/bust";
 import type { Coat } from "@render/art/flag";
+import type { HeroLook } from "@render/art/hero";
 import { parseHex } from "@render/art/raster";
 import { DUEL_PAL, SIDE_PALETTE, TROOP_COLORS } from "@render/palette";
 import { spriteKey } from "@render/sprites";
@@ -69,7 +70,10 @@ export function fighterLook(args: {
   general: boolean;
   coat?: Coat;
   face?: FaceTraits;
+  /** 용사(T118): 병종 대신 직업과 제 색으로 입는다. */
+  hero?: HeroLook;
 }): FighterLook {
+  if (args.hero !== undefined) return heroFighter(args.hero, args.id, args.side, args.face);
   const key = spriteKey(args.troop);
   const base = bustLook(args.id, args.side);
   const horns = args.face?.horns ?? base.demon;
@@ -93,6 +97,41 @@ export function fighterLook(args: {
         : [...rampOf(dark).slice(0, 2), ...rampOf(bright).slice(1, 4)],
     troop: rampOf((TROOP_COLORS[key] ?? TROOP_COLORS.shield!)[0]),
     glow: weapon === "staff" ? DUEL_PAL.spell : ours ? DUEL_PAL.ourGlow : DUEL_PAL.enemyGlow,
+    weaponLen: len,
+  };
+}
+
+const HERO_WEAPON: Record<HeroLook["job"], { weapon: Weapon; len: number }> = {
+  knight: { weapon: "sword", len: 40 },
+  swordsman: { weapon: "sword", len: 50 },
+  priest: { weapon: "staff", len: 40 },
+  mage: { weapon: "staff", len: 44 },
+  archer: { weapon: "blade", len: 27 },
+  ranger: { weapon: "blade", len: 31 },
+};
+
+/** 용사는 늘 맨얼굴에 밝은 망토다. 로브와 방패는 파티의 색이다. */
+function heroFighter(
+  hero: HeroLook,
+  id: string,
+  side: Side,
+  face: FaceTraits | undefined,
+): FighterLook {
+  const { weapon, len } = HERO_WEAPON[hero.job];
+  const [bright, dark] = hero.coat;
+  return {
+    horns: false,
+    longHair: face?.longHair ?? false,
+    general: true,
+    weapon,
+    shield: hero.job === "knight",
+    robe: weapon === "staff",
+    skin: rampOf(face?.skin ?? bustLook(id, side).skin[0], 170),
+    hair: rampOf(hero.hair[0], 96),
+    armor: weapon === "blade" ? DUEL_PAL.leather : DUEL_PAL.steel,
+    cloth: [...rampOf(dark).slice(0, 2), ...rampOf(bright).slice(1, 4)],
+    troop: rampOf(hero.accent[0]),
+    glow: weapon === "staff" ? DUEL_PAL.spell : DUEL_PAL.enemyGlow,
     weaponLen: len,
   };
 }

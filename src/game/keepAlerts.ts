@@ -3,11 +3,12 @@ import { ANNUAL_PICKS } from "./council";
 import { coupleTimeReady } from "./coupleTime";
 import { eduSlots, inSchoolAge } from "./education";
 import { openExpeditions } from "./expeditionRoster";
-import { homeBattleError, invasionPending } from "./homeBattle";
+import { heroesPending, homeBattleError, invasionPending } from "./homeBattle";
 import { currentLevel } from "./intel";
 import { scoutLimit } from "./levels";
 import { marriageBlock } from "./marriage";
 import { COALITION_ID } from "./muster";
+import { HEROES_ID } from "./heroParty";
 import type { GameState } from "./types";
 import { unitNeeds } from "./unitNeeds";
 import { vanguardPending } from "./vanguard";
@@ -27,6 +28,10 @@ export type KeepAlertReason =
   | "defense"
   /** 망루: 선전포고한 연합군의 배치를 아직 모르고, 정찰을 보낼 수 있다(T115). */
   | "coalition"
+  /** 왕좌의 방: 용사가 와 있어 방어전을 치러야 한다(T118). */
+  | "heroDefense"
+  /** 망루: 다가오는 용사의 칸을 아직 모르고, 정찰을 보낼 수 있다(T118). */
+  | "heroes"
   /** 왕좌의 방: 이웃 왕국의 선발대가 와 있다(T75). */
   | "vanguard"
   /** 왕좌의 방: 이번 계절의 새 소식. */
@@ -68,6 +73,7 @@ export function keepAlerts(state: GameState, content: Content): KeepAlert[] {
   // 왕좌의 방(본부·영지)
   add("throne", "rebellion", state.rebellions.length);
   add("throne", "defense", invasionPending(state) ? 1 : 0);
+  add("throne", "heroDefense", heroesPending(state) ? 1 : 0);
   add("throne", "vanguard", vanguardPending(state) ? 1 : 0);
   add("throne", "decisions", homeBattleError(state) === undefined ? state.decisionsLeft : 0);
   add(
@@ -109,15 +115,17 @@ export function keepAlerts(state: GameState, content: Content): KeepAlert[] {
   // 성문(원정)
   add("gate", "expedition", openExpeditions(state).length);
 
-  // 망루: 배치가 보이는 등급까지 연합군을 정찰하지 않았다.
-  const canScout =
-    state.coalition?.phase === "declared" &&
+  // 망루: 배치가 보이는 등급까지 연합군이나 용사를 정찰하지 않았다.
+  const canScout = (id: string) =>
     homeBattleError(state) === undefined &&
-    currentLevel(state, COALITION_ID) < content.campaign.intel.force.setLevel &&
+    currentLevel(state, id) < content.campaign.intel.force.setLevel &&
     state.decisionsLeft > 0 &&
     state.pendingScouts.length < scoutLimit(state, content) &&
-    !state.pendingScouts.some((p) => p.kingdomId === COALITION_ID);
-  add("watchtower", "coalition", canScout ? 1 : 0);
+    !state.pendingScouts.some((p) => p.kingdomId === id);
+  const near = state.coalition?.phase === "declared" && canScout(COALITION_ID);
+  add("watchtower", "coalition", near ? 1 : 0);
+  const heroes = state.heroRaid?.phase === "declared" && canScout(HEROES_ID);
+  add("watchtower", "heroes", heroes ? 1 : 0);
 
   // 망루(지도·리포트): 계절이 바뀌어 믿을 등급이 내려간 리포트.
   add(

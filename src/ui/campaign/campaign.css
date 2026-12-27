@@ -2814,3 +2814,42 @@
 .map-node-war {
   color: var(--blood);
 }
+
+/* 용사 원정(T118) */
+.hero-roster {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 4px;
+  margin: 2px 0 4px;
+  padding: 0;
+  list-style: none;
+}
+.hero-roster li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 60px;
+  text-align: center;
+}
+.hero-roster .portrait-sm {
+  width: 48px;
+  height: 64px;
+  margin: 0 0 2px;
+}
+.hero-cells {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 2px 12px;
+  margin: 6px 0;
+  padding: 0;
+  list-style: none;
+}
+.silo-heroes .silo-figs {
+  left: 26px;
+  top: 6px;
+}
+.silo-heroes .silo-name {
+  inset: auto -6px 2px;
+  text-align: center;
+  white-space: nowrap;
+}

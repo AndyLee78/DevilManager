@@ -3,6 +3,7 @@ import { foughtThisSeason, shortestPath } from "./expedition";
 import { familyUpkeep, homeIncome } from "./family";
 import { finaleBlocked } from "./finale";
 import { activeGenerals } from "./generals";
+import { knownRaid } from "./heroParty";
 import { canWar, frontierOpen, kingdomSizeOpen } from "./levels";
 import { isAdjacent, isOccupied, territoryIncome } from "./territory";
 import type { Clock, GameState, IntelReport, LedgerKind, PendingScout } from "./types";
@@ -131,6 +132,8 @@ export interface MapNodeView {
   remnantOf?: string;
   /** 연합군이 노리는 영지(T115). 방어전을 치르고 나면 없다. */
   coalitionTarget?: true;
+  /** 용사가 본거지로 온다(T118). */
+  heroTarget?: true;
   /** 빼앗긴 옛 멸망 영지를 쥔 나라(T114). */
   holder?: string;
 }
@@ -166,6 +169,7 @@ export function mapView(state: GameState, content: Content): MapView {
                 : undefined;
     const report = state.intel[n.id];
     const pending = state.pendingScouts.find((p) => p.kingdomId === n.id);
+    const heroes = n.kind === "home" && knownRaid(state) !== undefined;
     const dungeon = state.dungeons[n.id];
     return {
       id: n.id,
@@ -181,6 +185,7 @@ export function mapView(state: GameState, content: Content): MapView {
       ...(locked === undefined ? {} : { locked }),
       ...(territory === undefined ? {} : { territory }),
       ...(targeted === n.id && territory !== undefined ? { coalitionTarget: true as const } : {}),
+      ...(heroes ? { heroTarget: true as const } : {}),
       ...(state.occupied?.[n.id] === undefined ? {} : { holder: state.occupied[n.id]! }),
       ...(territory === "vassal"
         ? {

@@ -187,9 +187,13 @@ describe("예고", () => {
     addThreat(s, 1, content);
     expect(keys(s)).toHaveLength(1);
     addThreat(s, coalition.at, content);
-    expect(keys(s)).toEqual(["news.war.threat.wary", "news.war.threat.coalition"]);
+    expect(keys(s)).toEqual([
+      "news.war.threat.wary",
+      "news.war.threat.coalition",
+      "news.war.threat.hero",
+    ]);
     addThreat(s, -100, content);
-    expect(keys(s)).toHaveLength(2);
+    expect(keys(s)).toHaveLength(3);
   });
 
   it("본부의 확률은 다음 봄의 위협도로 셈하고, 연합이 있으면 0이다", () => {

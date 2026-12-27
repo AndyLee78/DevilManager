@@ -2882,5 +2882,101 @@
     "ageBand": "20s",
     "culture": ["mountain"],
     "race": "human"
+  },
+  {
+    "id": "portrait.hero.0001",
+    "pool": "hero",
+    "sex": "m",
+    "ageBand": "20s",
+    "culture": [],
+    "race": "human"
+  },
+  {
+    "id": "portrait.hero.0002",
+    "pool": "hero",
+    "sex": "f",
+    "ageBand": "20s",
+    "culture": [],
+    "race": "human"
+  },
+  {
+    "id": "portrait.hero.0003",
+    "pool": "hero",
+    "sex": "m",
+    "ageBand": "20s",
+    "culture": [],
+    "race": "human"
+  },
+  {
+    "id": "portrait.hero.0004",
+    "pool": "hero",
+    "sex": "f",
+    "ageBand": "20s",
+    "culture": [],
+    "race": "human"
+  },
+  {
+    "id": "portrait.hero.0005",
+    "pool": "hero",
+    "sex": "m",
+    "ageBand": "20s",
+    "culture": [],
+    "race": "human"
+  },
+  {
+    "id": "portrait.hero.0006",
+    "pool": "hero",
+    "sex": "f",
+    "ageBand": "20s",
+    "culture": [],
+    "race": "human"
+  },
+  {
+    "id": "portrait.hero.0007",
+    "pool": "hero",
+    "sex": "f",
+    "ageBand": "20s",
+    "culture": [],
+    "race": "human"
+  },
+  {
+    "id": "portrait.hero.0008",
+    "pool": "hero",
+    "sex": "m",
+    "ageBand": "20s",
+    "culture": [],
+    "race": "human"
+  },
+  {
+    "id": "portrait.hero.0009",
+    "pool": "hero",
+    "sex": "f",
+    "ageBand": "20s",
+    "culture": [],
+    "race": "human"
+  },
+  {
+    "id": "portrait.hero.0010",
+    "pool": "hero",
+    "sex": "m",
+    "ageBand": "20s",
+    "culture": [],
+    "race": "human"
+  },
+  {
+    "id": "portrait.hero.0011",
+    "pool": "hero",
+    "sex": "f",
+    "ageBand": "20s",
+    "culture": [],
+    "race": "human"
+  },
+  {
+    "id": "portrait.hero.0012",
+    "pool": "hero",
+    "sex": "m",
+    "ageBand": "20s",
+    "culture": [],
+    "race": "human"
   }
 ]

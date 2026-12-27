@@ -37,18 +37,21 @@ export function tacticAdvice(view: DeployView, content: Content): TacticAdvice {
   const ours = fielded.reduce((s, c) => s + c, 0) / Math.max(1, fielded.length);
   const e = view.enemy;
   const theirs = e.cohesion;
+  // 용사(T118)는 너덧 사람이라 전술이 없다. 상성 대신 겹침을 피하는 것이 답이다.
   const enemy =
-    e.kind === "silhouette"
-      ? {
-          tactic: classifyTactic(
-            { cells: e.cells as Partial<Record<CellId, never>>, reserves: [] },
-            content,
-          ),
-          seen: true,
-        }
-      : e.usualTactic === undefined
-        ? undefined
-        : { tactic: e.usualTactic, seen: false };
+    view.targetKind === "heroes"
+      ? undefined
+      : e.kind === "silhouette"
+        ? {
+            tactic: classifyTactic(
+              { cells: e.cells as Partial<Record<CellId, never>>, reserves: [] },
+              content,
+            ),
+            seen: true,
+          }
+        : e.usualTactic === undefined
+          ? undefined
+          : { tactic: e.usualTactic, seen: false };
   const counters = countersAt(Math.max(ours, theirs ?? ours), content);
   const good = enemy === undefined ? undefined : counters[enemy.tactic];
   return {

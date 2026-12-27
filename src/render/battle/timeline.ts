@@ -118,6 +118,8 @@ export interface UnitSnapshot {
   morale: number;
   alive: boolean;
   generalId?: string;
+  /** 장군이 없어도 이름난 한 사람이다. 지금은 결투 피해의 배율을 가진 용사(T118)뿐이다. */
+  hero?: true;
   /** 섞인 군대(T113)에서 그 부대의 나라. */
   origin?: string;
 }
@@ -146,6 +148,7 @@ export function snapshotUnits(units: readonly BattleUnit[]): UnitSnapshot[] {
     morale: u.morale,
     alive: u.alive,
     generalId: u.generalId,
+    ...(u.duelDamageMult === undefined ? {} : { hero: true as const }),
     ...(u.origin === undefined ? {} : { origin: u.origin }),
   }));
 }

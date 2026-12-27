@@ -31,6 +31,7 @@ import {
 import { placeName } from "./format";
 import { coatsOf, nationsOf } from "./nations";
 import { DuelStrip } from "./DuelStrip";
+import { HeroRoster } from "./HeroesPanels";
 import { FinaleBanner } from "./FinaleBanner";
 import { FormationKeep } from "./FormationKeep";
 import { RecommendNote } from "./RecommendNote";
@@ -92,6 +93,19 @@ function EnemyInfo({ view, advice }: { view: DeployView; advice: TacticAdvice })
         <div className="tiny dim">{t("ui.deploy.siegeNote")}</div>
       </div>
     );
+  if (view.heroes !== undefined) {
+    const known = e.kind === "silhouette" ? Object.values(e.cells).length : 0;
+    return (
+      <div className="small">
+        {siege}
+        <HeroRoster ids={view.heroes} />
+        <div className={known > 0 ? "gold" : "dim"}>
+          {known > 0 ? t("ui.heroes.cells", { n: e.level }) : t("ui.heroes.sumFog", { n: e.level })}
+        </div>
+        <div>{t("ui.heroes.tipText")}</div>
+      </div>
+    );
+  }
   if (e.kind === "silhouette") {
     return (
       <div className="small">
@@ -334,6 +348,9 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
           hover={hover}
           focus={focus}
           duelCells={duelCells}
+          {...(view.targetKind === "heroes"
+            ? { heroDuel: content.campaign.heroRaid.duelDamage }
+            : {})}
           onHover={(at) => {
             setHover(at);
             setLook(at?.cell);
@@ -374,6 +391,9 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
             cell={pointed}
             unitName={(id) => byId.get(id)?.name}
             stale={view.enemy.kind === "silhouette" && view.enemy.stale}
+            {...(view.targetKind === "heroes"
+              ? { heroDuel: content.campaign.heroRaid.duelDamage }
+              : {})}
           />
         )}
         {tab !== null && (

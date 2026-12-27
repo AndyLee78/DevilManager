@@ -7,6 +7,7 @@ import type { Coats } from "@render/art/flag";
 import type { CanvasUnit } from "@render/formation/FormationCanvas";
 import { campaignContent } from "./campaignStore";
 import { placeName } from "./format";
+import { heroLook } from "./heroLook";
 
 /** 배치 화면(T22)의 순수한 도움 함수. 화면은 deployView가 만든 값만 읽고 다시 계산하지 않는다. */
 
@@ -56,7 +57,12 @@ export function enemySummary(view: DeployView): string {
   } else if (view.targetKind === "coalition") {
     parts.push(t("ui.deploy.sum.coalition", { n: view.members?.length ?? 0 }));
   } else if (view.targetKind === "heroes") {
-    parts.push(t("ui.pill.heroes"));
+    // 용사(T118)는 전술도 예비대도 없다. 몇 명인지와 칸을 아는지만 적는다.
+    const { kind, level } = view.enemy;
+    return [
+      t("ui.heroes.sum", { n: view.heroes?.length ?? 0 }),
+      t(kind === "silhouette" ? "ui.heroes.sumCells" : "ui.heroes.sumFog", { n: level }),
+    ].join(" · ");
   } else if (view.targetKind === "rebellion") {
     parts.push(
       view.rebels === undefined
@@ -95,7 +101,8 @@ export function knownBossCell(view: DeployView): CellId | undefined {
 export function enemyUnits(enemy: DeployView["enemy"], coats?: Coats): CanvasUnit[] {
   if (enemy.kind !== "silhouette") return [];
   return (Object.keys(enemy.cells) as CellId[]).map((cell) => {
-    const { troop, hasGeneral, origin } = enemy.cells[cell]!;
+    const { troop, hasGeneral, origin, hero } = enemy.cells[cell]!;
+    const look = hero === undefined ? undefined : heroLook(hero, campaignContent());
     const coat = origin === undefined ? undefined : coats?.[origin];
     return {
       id: `${ENEMY_PREFIX}${cell}`,
@@ -104,6 +111,7 @@ export function enemyUnits(enemy: DeployView["enemy"], coats?: Coats): CanvasUni
       troop,
       hasGeneral,
       ...(coat === undefined ? {} : { coat }),
+      ...(look === undefined ? {} : { hero: look }),
     };
   });
 }
@@ -182,6 +190,9 @@ export function recommendText(rec: Recommendation): string {
   if (rec.moved === 0) return t("ui.deploy.recommend.same");
   if (rec.tactic !== undefined) {
     return t("ui.deploy.recommend.tactic", { tactic: t(`tactic.${rec.tactic}`) });
+  }
+  if (rec.basis === "heroes") {
+    return t("ui.deploy.recommend.heroes", { a: rec.before.length, b: rec.after.length });
   }
   if (rec.basis !== "cells") return t("ui.deploy.recommend.fit", { n: rec.moved });
   const { before, after } = rec;

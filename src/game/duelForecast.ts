@@ -4,6 +4,7 @@ import { expectedDuel } from "@engine/battle/duel";
 import type { ArmyInput, BattleUnit, CellId, Row, TroopId } from "@engine/battle/types";
 import type { DeployView } from "./deployView";
 import { armyFrom } from "./expedition";
+import { HEROES_ID } from "./heroParty";
 import type { Band, GameState, IntelReport, ReportL3, ReportL4 } from "./types";
 
 /**
@@ -23,6 +24,8 @@ export interface DuelForecast {
   ourUnitId: string;
   enemyTroop: TroopId;
   enemyHasGeneral: boolean;
+  /** 겹친 적이 용사다(T118). 결투에서 주는 피해가 크다. */
+  hero?: string;
 }
 
 /** 등급 3에서 부대마다의 능력이 평균에서 벗어나는 폭. 새 판의 왕국들을 재어 정했다(작업 지시서 T91). */
@@ -99,9 +102,31 @@ function exactArmy(snap: ReportL4, content: Content): ArmyInput {
   );
 }
 
+/** 등급 3 사진의 용사들. 능력은 한 사람씩 구간으로 알고, 체력과 결투 피해의 배율은 모든 용사가 같다(T118). */
+function heroGuess(snap: ReportL3 | ReportL4, t: number, content: Content): ArmyInput {
+  const h = content.campaign.heroRaid;
+  const ability = new Map(snap.generals.map((g) => [g.name, g.abilityBand]));
+  const band = new Map(snap.units.map((u) => [u.name, u.cohesionBand]));
+  const cells = Object.entries(snap.cells) as [CellId, NonNullable<ReportL3["cells"][CellId]>][];
+  return {
+    units: cells.map(([cell, u]) => ({
+      id: u.unitName,
+      troop: u.troop,
+      cell,
+      ability: bandAt(ability.get(u.unitName) ?? [0, 0], t),
+      cohesion: bandAt(band.get(u.unitName) ?? [0, 0], t),
+      duelDamageMult: h.duelDamage,
+      hpMult: h.hpMult,
+    })),
+  };
+}
+
 function armies(report: IntelReport | undefined, content: Content): ArmyInput[] {
   if (report === undefined || report.level < CELL_LEVEL) return [];
   const snap = report.snapshot;
+  if (report.kingdomId === HEROES_ID) {
+    return "cells" in snap ? [0, 0.5, 1].map((t) => heroGuess(snap, t, content)) : [];
+  }
   if (snap.level === EXACT_LEVEL && report.level === EXACT_LEVEL) return [exactArmy(snap, content)];
   if (snap.level === CELL_LEVEL || snap.level === EXACT_LEVEL) {
     return [0, 0.5, 1].map((t) => likelyArmy(snap, t, content));
@@ -137,7 +162,9 @@ export function duelForecaster(
     ? state.intel[view.targetId]
     : view.targetKind === "coalition"
       ? state.coalition?.report
-      : undefined;
+      : view.targetKind === "heroes"
+        ? state.heroRaid?.report
+        : undefined;
   const guesses = armies(report, content).map(
     (army) => new Map(buildArmy(army, "b", content).map((u) => [u.cell, u])),
   );
@@ -168,6 +195,7 @@ export function duelForecaster(
           ourUnitId: our.id,
           enemyTroop: foe.troop,
           enemyHasGeneral: foe.hasGeneral,
+          ...(foe.hero === undefined ? {} : { hero: foe.hero }),
         },
       ];
     });

@@ -222,6 +222,9 @@ function oneName(name: string, locale: Locale): string | undefined {
 export function nameText(name: string, locale?: Locale): string;
 export function nameText(name: string | undefined, locale?: Locale): string | undefined;
 export function nameText(name: string | undefined, locale: Locale = current): string | undefined {
+  // 용사(T118)는 상태에 id만 있고 이름은 문자열에 있다.
+  const hero = name === undefined ? undefined : tables[locale][`hero.${name}`];
+  if (hero !== undefined) return hero;
   if (name === undefined || locale === "ko" || !HANGUL.test(name)) return name;
   const whole = oneName(name, locale);
   if (whole !== undefined) return whole;

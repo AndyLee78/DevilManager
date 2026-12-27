@@ -165,6 +165,7 @@ export const devPresetsSchema = z.strictObject({
 
 /** 용사의 직업(T117). */
 const heroJobSchema = z.enum(["knight", "swordsman", "priest", "mage", "archer", "ranger"]);
+export type HeroJob = z.infer<typeof heroJobSchema>;
 
 const intRange = z
   .tuple([z.number().int(), z.number().int()])
@@ -749,9 +750,18 @@ export const campaignSchema = z.strictObject({
       .array(
         z.strictObject({
           id: z.string().min(1),
+          /** 밝은 겉옷과 파티의 색(T118). 부대와 달리 늘 밝은 바탕으로 가른다. */
+          coat: colorPairSchema,
+          accent: colorPairSchema,
           members: z
             .array(
-              z.strictObject({ id: z.string().min(1), job: heroJobSchema, ability: z.number() }),
+              z.strictObject({
+                id: z.string().min(1),
+                job: heroJobSchema,
+                ability: z.number(),
+                portrait: z.string(),
+                hair: colorPairSchema,
+              }),
             )
             .min(1),
         }),
@@ -969,7 +979,8 @@ export const portraitsSchema = z.array(
     pool: z.enum(["general", "demon", "princess", "prince", "hero"]),
     sex: z.enum(["m", "f"]),
     ageBand: z.enum(["20s", "30s", "40s"]),
-    culture: z.array(z.string()).min(1),
+    /** 용사는 왕국의 복식을 입지 않아 비어 있다. */
+    culture: z.array(z.string()),
     race: z.enum(["human", "half-demon", "demon"]),
     role: z.string().optional(),
   }),

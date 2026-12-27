@@ -10,11 +10,14 @@ import type {
   ReportL4,
   ReportView,
 } from "@game/types";
+import { HEROES_ID } from "@game/heroParty";
 import { COALITION_ID } from "@game/muster";
 import { NationSwatch } from "@ui/theme/NationTags";
 import { Portrait } from "@ui/theme/Portrait";
 import { Win } from "@ui/theme/Win";
 import { clockText } from "./format";
+import { heroBands, heroJobText } from "./heroLook";
+import { HeroRoster } from "./HeroesPanels";
 import { nationsOf } from "./nations";
 import { ReportCompare } from "./ReportCompare";
 import { Part } from "./Parts";
@@ -142,7 +145,7 @@ function Summary({ view }: { view: ReportView | undefined }) {
 }
 
 /** 옆모습 대치 격자. 아군 쪽은 비우고, 적 쪽은 안개(등급 0~1). */
-function FogGrid({ view }: { view: ReportView | undefined }) {
+function FogGrid({ view, note }: { view: ReportView | undefined; note?: string }) {
   const counts = view !== undefined && view.level === 1 ? view.troopCounts : undefined;
   return (
     <div className="fog-wrap">
@@ -167,7 +170,7 @@ function FogGrid({ view }: { view: ReportView | undefined }) {
         )}
       </div>
       <div className="small dim center">
-        {counts === undefined ? t("ui.report.fog0") : t("ui.report.fog1")}
+        {note ?? t(counts === undefined ? "ui.report.fog0" : "ui.report.fog1")}
       </div>
     </div>
   );
@@ -269,10 +272,14 @@ function RoyalList({ view, takenYear }: { view: AtLeast2; takenYear: number }) {
   );
 }
 
-/** 등급 3: 적 쪽 21칸의 실루엣 배치. */
-function SilhouetteGrid({ view }: { view: AtLeast3 }) {
+/** 등급 3: 적 쪽 21칸의 실루엣 배치. 용사(T118)는 한 사람이라 한 명만 세우고 이름을 적는다. */
+function SilhouetteGrid({ view, heroes = false }: { view: AtLeast3; heroes?: boolean }) {
   return (
-    <div className="silo-grid" role="img" aria-label={t("ui.report.formationGrid")}>
+    <div
+      className={`silo-grid${heroes ? " silo-heroes" : ""}`}
+      role="img"
+      aria-label={t("ui.report.formationGrid")}
+    >
       <div className="silo-head" />
       {ROWS.map((r) => (
         <div key={r} className="silo-head">
@@ -280,13 +287,13 @@ function SilhouetteGrid({ view }: { view: AtLeast3 }) {
         </div>
       ))}
       {LANES.map((lane) => (
-        <SiloLane key={lane} lane={lane} view={view} />
+        <SiloLane key={lane} lane={lane} view={view} heroes={heroes} />
       ))}
     </div>
   );
 }
 
-function SiloLane({ lane, view }: { lane: number; view: AtLeast3 }) {
+function SiloLane({ lane, view, heroes }: { lane: number; view: AtLeast3; heroes: boolean }) {
   return (
     <>
       <div className="silo-lane-no">{lane}</div>
@@ -298,12 +305,12 @@ function SiloLane({ lane, view }: { lane: number; view: AtLeast3 }) {
             {c !== undefined && (
               <>
                 <span className="silo-figs">
-                  {[0, 1, 2].map((k) => (
+                  {(heroes ? [0] : [0, 1, 2]).map((k) => (
                     <i key={k} style={{ borderBottomColor: troopColor(c.troop) }} />
                   ))}
                 </span>
                 {c.origin !== undefined && <NationSwatch coat={nationsOf([c.origin])[0]!.coat} />}
-                <span className="silo-name tiny">{cell}</span>
+                <span className="silo-name tiny">{heroes ? nameText(c.unitName) : cell}</span>
               </>
             )}
           </div>
@@ -365,17 +372,46 @@ function Formation({
   );
 }
 
+/** 용사 파티의 칸(T118). 등급 3이 아니면 안개다. 누가 오는지는 왼쪽에 있다. */
+function HeroCells({ report }: { report: IntelReport | undefined }) {
+  const view = report?.snapshot;
+  if (report === undefined || report.level < 3 || !hasL3(view)) {
+    return (
+      <Win title={t("ui.report.formation")} className="report-right">
+        <FogGrid view={undefined} note={t("ui.heroes.fog")} />
+      </Win>
+    );
+  }
+  return (
+    <Win title={t("ui.report.formationGrid")} className="report-right">
+      <SilhouetteGrid view={view} heroes />
+      <ul className="hero-cells small">
+        {(Object.entries(view.cells) as [CellId, { unitName: string }][]).map(([cell, c]) => (
+          <li key={cell}>
+            <span className="gold">{cell}</span> {nameText(c.unitName)}{" "}
+            <span className="dim">{heroJobText(c.unitName)}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="small dim">{t("ui.report.gridFresh")}</div>
+    </Win>
+  );
+}
+
 export function ReportPanel({
   title,
   report,
   prev,
   actions,
+  heroes,
 }: {
   title: string;
   report: IntelReport | undefined;
   /** 같은 왕국의 바로 앞 리포트(T64). */
   prev?: IntelReport;
   actions?: ReactNode;
+  /** 용사 파티의 리포트(T118)일 때 오는 용사의 id. */
+  heroes?: readonly string[];
 }) {
   const shown = report?.level ?? 0;
   return (
@@ -400,7 +436,7 @@ export function ReportPanel({
               {report.detected ? (
                 <div className="tiny red">
                   {t(
-                    report.kingdomId === COALITION_ID
+                    report.kingdomId === COALITION_ID || report.kingdomId === HEROES_ID
                       ? "ui.coalition.detectedNote"
                       : "ui.report.detectedNote",
                   )}
@@ -411,14 +447,21 @@ export function ReportPanel({
               {report.detected && <div className="stamp">{t("ui.report.detected")}</div>}
             </div>
           )}
-          <Summary view={report?.snapshot} />
+          {heroes === undefined ? (
+            <Summary view={report?.snapshot} />
+          ) : (
+            <div className="report-block">
+              <HeroRoster ids={heroes} bands={heroBands(report)} />
+              <div className="tiny dim">{t("ui.heroes.reportNote")}</div>
+            </div>
+          )}
           {actions}
         </Win>
       </Part>
       <Part id="formation">
-        <Formation report={report} />
+        {heroes === undefined ? <Formation report={report} /> : <HeroCells report={report} />}
       </Part>
-      {report !== undefined && (
+      {report !== undefined && heroes === undefined && (
         <Part id="compare">
           <ReportCompare
             prev={prev}
