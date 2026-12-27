@@ -283,7 +283,7 @@ export function buildRoundTimeline(
   let idx = 0;
   for (const ev of roundEvents) {
     if (ev.t === "phase") sound(ev, 0);
-    if (ev.t === "phase" || ev.t === "sub" || ev.t === "end" || ev.t === "duel") {
+    if (["phase", "sub", "power", "end", "duel"].includes(ev.t)) {
       continue;
     }
     let phase: Phase = "middle";

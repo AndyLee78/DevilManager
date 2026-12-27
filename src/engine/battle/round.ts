@@ -55,8 +55,8 @@ export function runRound(state: RoundState, orders: RoundOrders, balance: Balanc
   const units = state.units;
   const taken = new Map<BattleUnit, number>();
 
-  runInitiativeFire(units, balance, rng, events, round, taken, state.siege, state.foreignCoverMult);
-  runRangedFire(units, balance, rng, events, round, taken, state.siege, state.foreignCoverMult);
+  runInitiativeFire(units, balance, rng, events, round, taken, state);
+  runRangedFire(units, balance, rng, events, round, taken, state);
   runFrontClash(units, balance, rng, events, round, taken);
   runMiddle(units, orders, balance, rng, events, round, taken);
   runMorale(units, balance, events, round, taken);
@@ -69,8 +69,7 @@ function runInitiativeFire(
   events: BattleEvent[] | undefined,
   round: number,
   taken: Map<BattleUnit, number>,
-  siege?: SiegeState,
-  foreignCoverMult?: RoundState["foreignCoverMult"],
+  state: RoundState,
 ): void {
   record(events, { t: "phase", round, phase: "initiativeFire" });
   const hits: PendingHit[] = [];
@@ -94,11 +93,12 @@ function runInitiativeFire(
       }
       const shot = planShot(unit, own, enemy, balance, rng, "initiativeFire");
       if (shot) {
+        shot.amount *= veilMult(unit, state, balance);
         hits.push(shot);
       }
     }
   }
-  applyHits(hits, units, balance, events, round, taken, siege, foreignCoverMult);
+  applyHits(hits, units, balance, events, round, taken, state.siege, state.foreignCoverMult);
 }
 
 function runRangedFire(
@@ -108,8 +108,7 @@ function runRangedFire(
   events: BattleEvent[] | undefined,
   round: number,
   taken: Map<BattleUnit, number>,
-  siege?: SiegeState,
-  foreignCoverMult?: RoundState["foreignCoverMult"],
+  state: RoundState,
 ): void {
   record(events, { t: "phase", round, phase: "rangedFire" });
   const hits: PendingHit[] = [];
@@ -122,11 +121,18 @@ function runRangedFire(
       }
       const shot = planShot(unit, own, enemy, balance, rng, "rangedFire");
       if (shot) {
+        shot.amount *= veilMult(unit, state, balance);
         hits.push(shot);
       }
     }
   }
-  applyHits(hits, units, balance, events, round, taken, siege, foreignCoverMult);
+  applyHits(hits, units, balance, events, round, taken, state.siege, state.foreignCoverMult);
+}
+
+/** 그림자 장막(5.5)에 덮인 레인의 후열이 쏘면 줄어든다. 성문에 드는 피해도 이 값에서 나온다. */
+function veilMult(unit: BattleUnit, state: RoundState, balance: Balance): number {
+  const veiled = state.powers?.veiledLanes[unit.side].includes(laneOf(unit.cell)) === true;
+  return veiled ? balance.powers.shadowVeil.rangedMult : 1;
 }
 
 function planShot(

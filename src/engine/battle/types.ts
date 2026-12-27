@@ -44,7 +44,12 @@ export interface ArmyInput {
   foreignCoverMult?: number;
   /** 데이터 명세 9.2.1: 이 진영의 패주 기준. 없으면 balance의 값. */
   routAtOrBelow?: number;
+  /** 데이터 명세 5.5: 장전한 권능과 이 전투에서 쓸 수 있는 횟수. 없으면 쓰지 못한다. */
+  powers?: { loaded: PowerId[]; uses: number };
 }
+
+/** 군주의 권능(기획서 5.2). */
+export type PowerId = "dreadCry" | "bloodPact" | "shadowVeil" | "dominion";
 
 /** 데이터 명세 9.2: 공성 입력. 수비 측은 항상 a다. */
 export interface SiegeOptions {
@@ -106,9 +111,50 @@ export interface Substitution {
   inReserveId: string;
 }
 
+/** 다음 라운드 앞에 쓸 권능. 레인을 고르는 권능은 lane, 부대를 고르는 권능은 unitId만 싣는다. */
+export interface PowerOrder {
+  side: Side;
+  power: PowerId;
+  lane?: number;
+  unitId?: string;
+}
+
+/** 전투에서 실제로 쓴 권능. */
+export interface PowerUse extends PowerOrder {
+  round: number;
+}
+
+export type PowerError =
+  | "notLoaded"
+  | "alreadyUsed"
+  | "noUsesLeft"
+  | "invalidTarget"
+  | "emptyLane"
+  | "unitMissing"
+  | "unitNotAlive"
+  | "unitUnhurt";
+
+export interface PowerFailure {
+  order: PowerOrder;
+  reason: PowerError;
+}
+
+/** 권능이 든 부대의 적용 뒤 값. 화면이 다시 계산하지 않는다. */
+export interface PowerTarget {
+  unit: string;
+  hp: number;
+  morale: number;
+}
+
+/** 이번 라운드에만 듣는 권능. veiledLanes: 그림자 장막에 덮인 진영의 레인. */
+export interface RoundPowers {
+  veiledLanes: Record<Side, number[]>;
+}
+
 export interface RoundOrders {
   substitutions?: Substitution[];
   middleDirectives?: Partial<Record<CellId, MiddleDirective>>;
+  powers?: PowerOrder[];
 }
 
 export type BattleEvent =
@@ -157,6 +203,15 @@ export type BattleEvent =
       maxHp: number;
       morale: number;
     }
+  /** 데이터 명세 5.5: 교체 뒤, 첫 단계 앞. lanes는 레인에 드는 권능만 채운다. */
+  | {
+      t: "power";
+      round: number;
+      side: Side;
+      power: PowerId;
+      lanes: number[];
+      targets: PowerTarget[];
+    }
   | { t: "end"; round: number; winner: Side; reason: EndReason };
 
 export interface RoundState {
@@ -167,6 +222,7 @@ export interface RoundState {
   siege?: SiegeState;
   /** 진영마다 나라가 다른 이웃이 주는 커버의 배율. 없으면 1. */
   foreignCoverMult?: Partial<Record<Side, number>>;
+  powers?: RoundPowers;
 }
 
 export interface DuelSummary {
@@ -193,6 +249,8 @@ export interface BattleResult {
    */
   outUnits: Record<Side, string[]>;
   fallenGenerals: FallenGeneral[];
+  /** 쓴 권능. 하나도 쓰지 않았으면 없다. recordEvents와 상관없이 채운다. */
+  powersUsed?: PowerUse[];
   events: BattleEvent[];
 }
 
@@ -213,6 +271,8 @@ export interface BattleSession {
   duels: DuelSummary[];
   fallenGenerals: FallenGeneral[];
   lastSubstitutionFailures: SubstitutionFailure[];
+  powersUsed: PowerUse[];
+  lastPowerFailures: PowerFailure[];
   /** 공성이면 성문 상태. */
   siege?: SiegeState;
 }

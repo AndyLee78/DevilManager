@@ -59,6 +59,9 @@ export function soundsForEvent(
       return [{ id: e.cause === "hp" ? "sfx.unit.fall" : "sfx.unit.rout", when: "start" }];
     case "sub":
       return [{ id: "sfx.sub", when: "start" }];
+    case "power":
+      // 소리와 그림은 T122에서 넣는다.
+      return [];
     case "end":
       return [{ id: e.winner === "a" ? "jingle.victory" : "jingle.defeat", when: "start" }];
   }

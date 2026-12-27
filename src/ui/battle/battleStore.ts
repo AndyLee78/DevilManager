@@ -176,6 +176,7 @@ function viewEvents(events: BattleEvent[], mirror: boolean): BattleEvent[] {
           result: e.result === "aWin" ? "bWin" : e.result === "bWin" ? "aWin" : "draw",
         };
       case "sub":
+      case "power":
         return { ...e, side: flipSide(e.side) };
       case "end":
         return { ...e, winner: flipSide(e.winner) };

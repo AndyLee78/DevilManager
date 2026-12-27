@@ -14,6 +14,7 @@ import {
   shouldStopForEqualRout,
   type OutcomeDecision,
 } from "./outcome";
+import { applyPowers } from "./powers";
 import { runRound } from "./round";
 import { applySubstitutions } from "./substitution";
 import type {
@@ -66,6 +67,8 @@ export function startBattle(input: BattleInput, content: Content, rng: Rng): Bat
     duels,
     fallenGenerals: [],
     lastSubstitutionFailures: [],
+    powersUsed: [],
+    lastPowerFailures: [],
     ...(input.siege === undefined
       ? {}
       : {
@@ -97,6 +100,10 @@ export function stepRound(session: BattleSession, orders: RoundOrders = {}): Bat
     eventSink,
   );
 
+  // 5.5: 권능은 교체 뒤, 첫 단계 앞.
+  const powers = applyPowers(session, orders.powers, nextRound, eventSink);
+  session.lastPowerFailures = powers.failures;
+
   const aliveGenerals = session.units.filter((unit) => unit.alive && unit.generalId !== undefined);
 
   const roundState: RoundState = {
@@ -109,6 +116,7 @@ export function stepRound(session: BattleSession, orders: RoundOrders = {}): Bat
       a: session.input.a.foreignCoverMult ?? 1,
       b: session.input.b.foreignCoverMult ?? 1,
     },
+    powers: powers.active,
   };
   runRound(roundState, orders, session.balance, rng);
   session.round = roundState.round;
@@ -227,6 +235,7 @@ function finalize(
     survivors: decision.survivors,
     outUnits: outUnits(session),
     fallenGenerals: session.fallenGenerals,
+    ...(session.powersUsed.length === 0 ? {} : { powersUsed: session.powersUsed }),
     events: session.input.recordEvents === false ? [] : session.events,
   };
 }
