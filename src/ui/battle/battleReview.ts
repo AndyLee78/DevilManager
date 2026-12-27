@@ -3,6 +3,7 @@ import type {
   BattleSession,
   BattleUnit,
   CellId,
+  PowerUse,
   Side,
   TroopId,
 } from "@engine/battle/types";
@@ -63,6 +64,8 @@ export interface RoundRecord {
   /** 아군이 맞은 우회 사격 수와, 그 사격이 나온 레인(같은 레인에 아군이 없던 레인). */
   bypassed: number;
   bypassLanes: number[];
+  /** 이 라운드에 쓴 권능(T122). 적은 권능이 없다. */
+  powers: PowerUse[];
 }
 
 export type ReviewNote =
@@ -75,7 +78,7 @@ export interface BattleReview {
   wings: WingDuels[];
   /** 첫 이탈 라운드의 아군 부대 모두. 같은 라운드 안의 앞뒤는 규칙에 없어 매기지 않는다. */
   firstOut?: { round: number; units: OutRecord[] };
-  /** 이탈·교체·우회 사격이 있던 라운드만. */
+  /** 권능·이탈·교체·우회 사격이 있던 라운드만. */
   rounds: RoundRecord[];
   notes: ReviewNote[];
 }
@@ -125,7 +128,7 @@ export function battleReview(session: BattleSession, playerSide: Side): BattleRe
   const at = (round: number): RoundRecord => {
     let r = rounds.get(round);
     if (r === undefined) {
-      r = { round, outs: [], subs: [], bypassed: 0, bypassLanes: [] };
+      r = { round, outs: [], subs: [], bypassed: 0, bypassLanes: [], powers: [] };
       rounds.set(round, r);
     }
     return r;
@@ -162,6 +165,7 @@ export function battleReview(session: BattleSession, playerSide: Side): BattleRe
       openHits.set(lane, (openHits.get(lane) ?? 0) + 1);
     }
   }
+  for (const p of session.powersUsed) if (p.side === playerSide) at(p.round).powers.push(p);
   for (const r of rounds.values()) r.bypassLanes.sort((x, y) => x - y);
 
   const wings = WINGS.map((w): WingDuels => {

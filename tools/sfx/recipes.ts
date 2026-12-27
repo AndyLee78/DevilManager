@@ -734,6 +734,139 @@ export const RECIPES: Record<SfxId, Recipe> = {
       },
     ],
   },
+  // 권능 넷(T122). 목소리는 쓰지 않는다. 외침도 뿔나팔과 북이다.
+  "sfx.power.dreadCry": {
+    where: "권능 「공포의 외침」. 레인 하나의 적이 떤다",
+    seconds: 1.4,
+    level: BIG,
+    takes: [
+      {
+        note: "낮은 뿔나팔이 땅을 울린다",
+        make: (s) => {
+          s.thump(0, 95, 34, 0.3, 1.2).brass(0.02, 65, 0.55).brass(0.02, 69, 0.55, 0.7);
+          s.room(0.4, 0.4);
+        },
+      },
+      {
+        note: "큰북 셋이 빨라진다",
+        make: (s) => {
+          for (const [t, g] of [
+            [0, 0.8],
+            [0.24, 0.9],
+            [0.4, 1.3],
+          ] as const)
+            s.thump(t, 110, 38, 0.2, g);
+          s.room(0.4, 0.4);
+        },
+      },
+      {
+        note: "바람이 휩쓸고 북이 때린다",
+        make: (s) => {
+          s.thump(0, 70, 45, 0.12, 0.5);
+          whoosh(s, 0, 300, 1500, 0.4);
+          s.thump(0.3, 120, 36, 0.3, 1.3).clang(0.3, 98, 0.35, 0.4).room(0.35, 0.35);
+        },
+      },
+    ],
+  },
+  "sfx.power.bloodPact": {
+    where: "권능 「핏빛 계약」. 아군 부대 하나가 낫는다",
+    seconds: 1.3,
+    level: HIT,
+    takes: [
+      {
+        note: "심장이 두 번 뛰고 낮은 벨이 오른다",
+        make: (s) => {
+          s.thump(0, 80, 42, 0.09, 1).thump(0.17, 74, 40, 0.11, 0.8);
+          s.bell(0.32, 196, 0.3, 0.6).bell(0.44, 233, 0.35, 0.6).room(0.35, 0.3);
+        },
+      },
+      {
+        note: "어두운 두 음이 부푼다",
+        make: (s) => {
+          for (const f of [147, 175])
+            s.fm(0, { f, ratio: 2, index: 1.2, attack: 0.25, hold: 0.2, decay: 0.2, gain: 0.6 });
+          s.thump(0, 90, 45, 0.1, 0.7).room(0.35, 0.3);
+        },
+      },
+      {
+        note: "인장을 찍고 벨이 남는다",
+        make: (s) => void s.thump(0, 170, 60, 0.07, 1.1).bell(0.06, 220, 0.4, 0.8).room(0.3, 0.3),
+      },
+    ],
+  },
+  "sfx.power.shadowVeil": {
+    where: "권능 「그림자 장막」. 적 후열이 어둠에 덮인다",
+    seconds: 1.4,
+    level: HIT,
+    takes: [
+      {
+        note: "큰 천이 내려앉는다",
+        make: (s) => {
+          s.thump(0, 70, 40, 0.16, 0.5);
+          whoosh(s, 0, 1800, 220, 0.7);
+          whoosh(s, 0.12, 900, 160, 0.6, 0.8);
+        },
+      },
+      {
+        note: "낮은 숨과 어긋난 두 음",
+        make: (s) => {
+          whoosh(s, 0, 700, 180, 0.8);
+          for (const f of [110, 116.5])
+            s.fm(0, {
+              f,
+              to: f * 0.8,
+              glide: 0.5,
+              index: 0.8,
+              attack: 0.1,
+              hold: 0.3,
+              decay: 0.2,
+              gain: 0.35,
+            });
+        },
+      },
+      {
+        note: "먼 종이 꺼진다",
+        make: (s) => {
+          s.bell(0, 165, 0.4, 0.8).bell(0.1, 156, 0.4, 0.6);
+          whoosh(s, 0.05, 1200, 200, 0.6, 0.7);
+          s.room(0.4, 0.4);
+        },
+      },
+    ],
+  },
+  "sfx.power.dominion": {
+    where: "권능 「군림」. 아군 모두의 사기가 오른다",
+    seconds: 1.4,
+    level: BIG,
+    takes: [
+      {
+        note: "브라스 셋이 쌓인다",
+        make: (s) => {
+          s.thump(0, 110, 45, 0.2, 1);
+          s.brass(0, 110, 0.7, 0.7).brass(0.14, 165, 0.56, 0.6).brass(0.28, 220, 0.42, 0.6);
+          s.room(0.35, 0.35);
+        },
+      },
+      {
+        note: "북 두 번과 브라스 화음",
+        make: (s) => {
+          s.thump(0, 120, 48, 0.12, 0.9).thump(0.18, 120, 44, 0.2, 1.2);
+          for (const f of [131, 165, 196]) s.brass(0.18, f, 0.5, 0.5);
+          s.room(0.35, 0.35);
+        },
+      },
+      {
+        note: "큰 종 하나",
+        make: (s) =>
+          void s
+            .thump(0, 100, 45, 0.2, 0.8)
+            .bell(0, 147, 0.5)
+            .bell(0, 220, 0.4, 0.5)
+            .room(0.4, 0.4),
+      },
+    ],
+  },
   "sfx.deploy.pick": {
     where: "배치에서 부대를 집을 때",
     seconds: 0.25,

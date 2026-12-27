@@ -1,4 +1,4 @@
-import type { BattleEvent, BattleUnit, CellId, Phase, Side } from "@engine/battle/types";
+import type { BattleEvent, BattleUnit, CellId, Phase, PowerId, Side } from "@engine/battle/types";
 import { duelTiming, isGeneralDuel } from "@render/duel/plan";
 import { parseCell } from "@render/layout";
 import { hitGroup, soundsForEvent, type SoundCue } from "./battleSounds";
@@ -32,6 +32,11 @@ const HEAL_DUR = 480;
 const LUNGE_DUR = 360;
 const OUT_DUR = 700;
 const SUB_DUR = 900;
+/** 권능 하나의 장면과, 권능이 둘일 때의 간격(ms). 그만큼 라운드의 단계가 늦게 시작한다. */
+const POWER_DUR = 1300;
+const POWER_GAP = 700;
+/** 권능이 듣는 순간(장면 시작부터). 막대와 숫자가 바뀐다. */
+const POWER_IMPACT = 450;
 /** 이긴 쪽이 가려지고 결과 소리가 나기까지(ms). */
 const DUEL_VERDICT_MS = 280;
 const SCATTER_MAX = 600;
@@ -92,12 +97,22 @@ export type TimelineCue =
       inUnit: string;
       cell: CellId;
       dur: number;
+    }
+  | {
+      kind: "power";
+      at: number;
+      side: Side;
+      power: PowerId;
+      lanes: number[];
+      /** 사기나 체력이 바뀐 부대. */
+      units: string[];
+      dur: number;
     };
 
 export interface HighlightSpan {
   start: number;
   end: number;
-  reason: "duel" | "generalOut" | "frontCollapse" | "sub";
+  reason: "duel" | "generalOut" | "frontCollapse" | "sub" | "power";
 }
 
 export interface BattleTimeline {
@@ -277,6 +292,41 @@ export function buildRoundTimeline(
     subIndex += 1;
   }
 
+  // 권능은 교체 뒤, 첫 단계 앞에 듣는다(데이터 명세 5.5). 장면이 보일 만큼 단계를 미룬다.
+  const powers = roundEvents.filter(
+    (e): e is Extract<BattleEvent, { t: "power" }> => e.t === "power",
+  );
+  const lead = powers.length === 0 ? 0 : (powers.length - 1) * POWER_GAP + POWER_DUR;
+  powers.forEach((ev, i) => {
+    const at = 40 + subIndex * 80 + i * POWER_GAP;
+    cues.push({
+      kind: "power",
+      at,
+      side: ev.side,
+      power: ev.power,
+      lanes: ev.lanes,
+      units: ev.targets.map((x) => x.unit),
+      // 장막은 후열 사격이 끝날 때까지 걸려 있다.
+      dur: ev.power === "shadowVeil" ? lead + PHASE_START_MS.frontClash - at : POWER_DUR,
+    });
+    highlightSpans.push({ start: at, end: at + POWER_DUR, reason: "power" });
+    sound(ev, at);
+    const impact = at + POWER_IMPACT;
+    for (const x of ev.targets) {
+      const u = live.get(x.unit);
+      if (u === undefined) continue;
+      if (x.hp !== u.hp) {
+        cues.push({ kind: "healNum", at: impact, unitId: u.id, amount: x.hp - u.hp });
+        cues.push({ kind: "hp", at: impact, unitId: u.id, hp: x.hp, maxHp: u.maxHp });
+        u.hp = x.hp;
+      }
+      if (x.morale !== u.morale) {
+        u.morale = Math.max(0, x.morale);
+        cues.push({ kind: "moraleBar", at: impact, unitId: u.id, morale: u.morale });
+      }
+    }
+  });
+
   // Group actionable events by phase for ordering
   type Timed = { ev: BattleEvent; at: number; idx: number };
   const timed: Timed[] = [];
@@ -302,7 +352,7 @@ export function buildRoundTimeline(
       continue;
     }
     const scatter = hashScatter(`${round}:${ev.t}:${idx}:${JSON.stringify(ev)}`);
-    const base = PHASE_START_MS[phase];
+    const base = PHASE_START_MS[phase] + lead;
     timed.push({ ev, at: base + scatter, idx });
     idx += 1;
   }
@@ -342,6 +392,7 @@ export function buildRoundTimeline(
     return a.at - b.at || a.idx - b.idx;
   });
 
+  const strikesFrom = cues.length;
   let lastStrikeAt = 0;
   for (const { ev, at, idx } of timed) {
     if (ev.t === "hit") {
@@ -434,9 +485,22 @@ export function buildRoundTimeline(
     }
   }
 
+  // 장면은 단계 안에서 순서를 흩뜨린다. 막대의 값은 엔진의 순서대로 넣어 끝값이 엔진과 같게 한다.
+  const strikes = cues.slice(strikesFrom).sort((a, b) => a.at - b.at);
+  for (const id of live.keys()) {
+    const hps = [...hpAtImpact.values()].filter((x) => x.id === id);
+    const morales = [...moraleAt.values()].filter((x) => x.id === id);
+    for (const c of strikes) {
+      if (c.kind === "hp" && c.unitId === id) c.hp = hps.shift()?.hp ?? c.hp;
+      else if (c.kind === "moraleBar" && c.unitId === id) {
+        c.morale = morales.shift()?.morale ?? c.morale;
+      }
+    }
+  }
+
   // Outs after the last strike
   const outs = roundEvents.filter((e): e is Extract<BattleEvent, { t: "out" }> => e.t === "out");
-  let outAt = Math.max(lastStrikeAt + 200, PHASE_START_MS.morale + 400);
+  let outAt = Math.max(lastStrikeAt + 200, PHASE_START_MS.morale + lead + 400);
   const frontAliveBefore = countFrontAlive(unitsAtStart);
   for (const ev of outs) {
     const u = live.get(ev.unit);
@@ -460,7 +524,10 @@ export function buildRoundTimeline(
     const end = "dur" in c ? c.at + c.dur : c.at + 200;
     return Math.max(m, end);
   }, 0);
-  durationMs = Math.max(ROUND_MS_MIN, Math.min(ROUND_MS_MAX, Math.max(durationMs + 400, ROUND_MS)));
+  durationMs = Math.max(
+    ROUND_MS_MIN,
+    Math.min(ROUND_MS_MAX + lead, Math.max(durationMs + 400, ROUND_MS + lead)),
+  );
 
   cues.sort((a, b) => a.at - b.at || a.kind.localeCompare(b.kind));
   sounds.sort((a, b) => a.at - b.at || a.id.localeCompare(b.id));
@@ -519,6 +586,9 @@ export function unitsAt(
     } else if (shown && c.kind === "hp") {
       const u = live.get(c.unitId);
       if (u !== undefined) u.hp = c.hp;
+    } else if (shown && c.kind === "moraleBar") {
+      const u = live.get(c.unitId);
+      if (u !== undefined) u.morale = c.morale;
     } else if (shown && c.kind === "out") {
       const u = live.get(c.unitId);
       if (u !== undefined) u.alive = false;

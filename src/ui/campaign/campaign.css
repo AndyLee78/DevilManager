@@ -818,6 +818,19 @@
   grid-column: 1 / -1;
 }
 
+/* 휴대폰 세로: 권능을 고를 때는 칸을 볼 일이 없다. 서랍이 폭을 다 쓴다. */
+@media (max-width: 520px) {
+  .deploy-drawer:has(.power-load) {
+    width: 100%;
+  }
+}
+
+.power-load {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .tactic-panel {
   display: flex;
   flex-direction: column;
@@ -1015,7 +1028,12 @@
 .deploy-bar-tabs,
 .deploy-bar-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
+}
+
+.deploy-bar-tabs button {
+  white-space: nowrap;
 }
 
 .deploy-fight {
@@ -1038,9 +1056,14 @@
     gap: 4px;
   }
 
+  .deploy-bar-tabs,
+  .deploy-bar-actions {
+    flex-wrap: nowrap;
+  }
+
   .deploy-bar {
     flex-wrap: nowrap;
-    gap: 8px;
+    gap: 5px;
     padding: 2px 6px;
   }
 
@@ -1079,7 +1102,12 @@
   .deploy-bar-selected button,
   .deploy-bar-tabs button,
   .deploy-bar-actions button {
-    padding: 0 8px;
+    padding: 0 4px;
+  }
+
+  /* 영어의 적 요약은 한 줄에 들지 않는다. */
+  .deploy-bar-enemy {
+    white-space: normal;
   }
 
   .deploy-drawer {

@@ -17,6 +17,8 @@ import { BattleBoardPanel, JudgeRows } from "./BattleBoardPanel";
 import { battleBoard } from "./battleBoard";
 import { battleReview } from "./battleReview";
 import { BattleReviewPanel } from "./BattleReviewPanel";
+import { PowerPanel } from "./PowerPanel";
+import { hasAim, powerOptions, powerOrderText, powersLeft, powerTarget } from "./powerMenu";
 import { duelText } from "./duelText";
 import { useBattleStore, type PlaybackSpeed, type WatchMode } from "./battleStore";
 
@@ -36,6 +38,7 @@ function parseCellRow(cell: CellId): string {
   return cell[0] ?? "";
 }
 
+const NO_CELLS: readonly { side: Side; cell: CellId }[] = [];
 const NO_NATIONS: readonly { id: string; name: string; coat: Coat }[] = [];
 
 export function BattleScreen({
@@ -48,6 +51,7 @@ export function BattleScreen({
   enemyCoat,
   nations = NO_NATIONS,
   heroes,
+  powerCost,
 }: {
   onBack: () => void;
   onTitle?: () => void;
@@ -65,6 +69,8 @@ export function BattleScreen({
   nations?: readonly { id: string; name: string; coat: Coat }[];
   /** 용사(T118): 부대 id → 생김새. */
   heroes?: Readonly<Record<string, HeroLook>>;
+  /** 권능을 쓴 값(T121): 이겼을 때의 위협도와, 핏빛 계약을 받은 부대의 연대. 던전의 위협도는 0이다. */
+  powerCost?: { threat: number; cohesion: number };
 }) {
   const coats = useMemo(() => Object.fromEntries(nations.map((n) => [n.id, n.coat])), [nations]);
   const phase = useBattleStore((s) => s.phase);
@@ -87,6 +93,17 @@ export function BattleScreen({
   const setWatchMode = useBattleStore((s) => s.setWatchMode);
   const setSpeed = useBattleStore((s) => s.setSpeed);
   const togglePause = useBattleStore((s) => s.togglePause);
+  const pendingPowers = useBattleStore((s) => s.pendingPowers);
+  const powerOpen = useBattleStore((s) => s.powerOpen);
+  const powerPick = useBattleStore((s) => s.powerPick);
+  const lastPowerFailures = useBattleStore((s) => s.lastPowerFailures);
+  const openPowers = useBattleStore((s) => s.openPowers);
+  const closePowers = useBattleStore((s) => s.closePowers);
+  const pickPower = useBattleStore((s) => s.pickPower);
+  const aimPower = useBattleStore((s) => s.aimPower);
+  const aimPowerAt = useBattleStore((s) => s.aimPowerAt);
+  const queuePower = useBattleStore((s) => s.queuePower);
+  const cancelPower = useBattleStore((s) => s.cancelPower);
   const openIntervene = useBattleStore((s) => s.openIntervene);
   const closeIntervene = useBattleStore((s) => s.closeIntervene);
   const selectSubTarget = useBattleStore((s) => s.selectSubTarget);
@@ -135,17 +152,18 @@ export function BattleScreen({
     [finished, session, playerSide],
   );
   // 재생된 순간까지만 센다. 세션은 이미 이 라운드의 끝이다.
+  const shownUnits = unitsAt(displayUnits, timeline, timeMs);
   const board =
     session === null
       ? null
       : battleBoard({
-          units: unitsAt(displayUnits, timeline, timeMs),
+          units: shownUnits,
           gateHp: gateAt(gateHp, timeline, timeMs),
           session,
           playerSide,
         });
   const advice =
-    session === null || finished || intervening
+    session === null || finished || intervening || powerOpen
       ? undefined
       : battleAdvice({
           session,
@@ -182,7 +200,20 @@ export function BattleScreen({
     const name = unitName?.(id);
     return name === undefined ? troopText : `${name} · ${troopText}`;
   };
+  const powers = session === null ? [] : powerOptions(session, playerSide, pendingPowers);
+  const usedPowers = battleResult?.powersUsed?.filter((p) => p.side === playerSide) ?? [];
+  /** 권능을 받을 부대의 이름. 칸을 앞에 붙인다. */
+  const powerUnitName = (id: string): string => {
+    const unit = displayUnits.find((u) => u.id === id);
+    const troop = unit === undefined ? id : t(`troop.${unit.troop}`);
+    const name = unitName?.(id) ?? troop;
+    return unit === undefined ? name : `${unit.cell} ${name}`;
+  };
   const duel = duelAt(timeline, timeMs);
+  const aimed =
+    powerPick === null || session === null || !hasAim(powerPick)
+      ? NO_CELLS
+      : powerTarget(shownUnits, powerPick.power, powerPick, battleBalance).cells;
   const won = battleResult?.winner === playerSide;
   const shownSide = (side: Side): Side => (playerSide === "a" ? side : side === "a" ? "b" : "a");
 
@@ -243,6 +274,11 @@ export function BattleScreen({
           <button type="button" onClick={openIntervene}>
             {t("ui.battle.intervene")}
           </button>
+          {powers.length > 0 && (
+            <button type="button" disabled={finished} onClick={openPowers}>
+              {t("ui.power.button", { n: powersLeft(session!, playerSide, pendingPowers) })}
+            </button>
+          )}
           <label className="battle-shake-toggle">
             <input
               type="checkbox"
@@ -262,6 +298,31 @@ export function BattleScreen({
         </div>
         {(pendingSubs.length > 0 || Object.keys(pendingMiddle).length > 0) && (
           <p className="battle-pending">{t("ui.battle.pendingNext")}</p>
+        )}
+        {pendingPowers.map((p) => (
+          <p key={p.power} className="battle-pending battle-pending-power">
+            {t("ui.power.pending", { order: powerOrderText(p, powerUnitName) })}
+            <button
+              type="button"
+              onClick={() => {
+                cancelPower(p.power);
+              }}
+            >
+              {t("ui.power.cancel")}
+            </button>
+          </p>
+        ))}
+        {lastPowerFailures.length > 0 && (
+          <ul className="battle-sub-failures">
+            {lastPowerFailures.map((f) => (
+              <li key={f.order.power}>
+                {t("ui.power.failed", {
+                  power: t(`power.${f.order.power}`),
+                  why: t(`ui.power.fail.${f.reason}`),
+                })}
+              </li>
+            ))}
+          </ul>
         )}
         {lastSubFailures.length > 0 && (
           <ul className="battle-sub-failures">
@@ -304,7 +365,8 @@ export function BattleScreen({
         timeline={timeline}
         timeMs={timeMs}
         playing={phase === "playing"}
-        pickMode={intervening}
+        pickMode={intervening || powerPick !== null}
+        aimedCells={aimed}
         selectedCell={
           subTarget !== null
             ? { side: shownSide(subTarget.side), cell: subTarget.cell }
@@ -313,7 +375,8 @@ export function BattleScreen({
               : null
         }
         onPickCell={(side, cell) => {
-          selectSubTarget(side, cell);
+          if (powerOpen) aimPowerAt(side, cell);
+          else selectSubTarget(side, cell);
         }}
         onFrame={(dt) => {
           if (tick(dt)) {
@@ -331,7 +394,7 @@ export function BattleScreen({
           {...(heroes === undefined ? {} : { heroes })}
           screenShake={screenShake}
           reduceFlash={reduceFlash}
-          hidden={intervening}
+          hidden={intervening || powerOpen}
           textFor={(cue) =>
             duelText(cue, displayUnits, battleBalance.duel, {
               ...(generalName === undefined ? {} : { general: generalName }),
@@ -360,6 +423,21 @@ export function BattleScreen({
         </DuelStage>
       </BattleCanvas>
 
+      {powerOpen && session !== null && (
+        <PowerPanel
+          options={powers}
+          left={powersLeft(session, playerSide, pendingPowers)}
+          pick={powerPick}
+          units={shownUnits}
+          balance={battleBalance}
+          unitName={powerUnitName}
+          onPick={pickPower}
+          onAim={aimPower}
+          onUse={queuePower}
+          onCancel={cancelPower}
+          onClose={closePowers}
+        />
+      )}
       {intervening && session !== null && (
         <Win as="div" important className="battle-intervene" title={t("ui.battle.interveneTitle")}>
           <p>{t("ui.battle.interveneHint")}</p>
@@ -436,6 +514,26 @@ export function BattleScreen({
                   {t("ui.result.roundValue", { round: battleResult.endRound, max: maxRounds })}
                 </td>
               </tr>
+              {usedPowers.length > 0 && (
+                <tr>
+                  <th>{t("ui.power.used")}</th>
+                  <td>
+                    {usedPowers.map((p) => (
+                      <div key={p.power}>{powerOrderText(p, powerUnitName)}</div>
+                    ))}
+                    {powerCost !== undefined && usedPowers.some((p) => p.power === "bloodPact") && (
+                      <div className="tiny red">
+                        {t("ui.power.costCoh", { n: -powerCost.cohesion })}
+                      </div>
+                    )}
+                    {powerCost !== undefined && won && powerCost.threat > 0 && (
+                      <div className="tiny red">
+                        {t("ui.power.costThreat", { n: powerCost.threat })}
+                      </div>
+                    )}
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
           {board !== null && <JudgeRows board={board} reason={battleResult.reason} />}

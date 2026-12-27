@@ -36,7 +36,10 @@ describe("배치 화면 배치", () => {
     const html = renderToStaticMarkup(createElement(DeployScreen, { game: newGame(1, content) }));
     expect(html).toContain("deploy-bar");
     expect(html).toContain(t("ui.deploy.fight"));
-    for (const id of DEPLOY_TABS) expect(html).toContain(t(`ui.deploy.tab.${id}`));
+    for (const id of DEPLOY_TABS) {
+      // 권능 탭은 첫 권능이 열린 뒤에만 있다(T122).
+      expect(html.includes(t(`ui.deploy.tab.${id}`))).toBe(id !== "power");
+    }
     expect(html).not.toContain("deploy-drawer");
     expect(html).not.toContain("deploy-unit-name");
     // 탈환전은 돌아갈 곳이 없다.

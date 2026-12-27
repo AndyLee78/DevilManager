@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { loadContent } from "@content/load";
-import type { BattleResult, CellId, TroopId } from "@engine/battle/types";
+import type { BattleResult, CellId, PowerId, TroopId } from "@engine/battle/types";
 import { assignGeneral, swapSortie } from "@game/barracks";
 import { resolveDefense, setDefenseFormation, startDefenseBattle } from "@game/coalition";
 import { coalitionNotice, type CoalitionNotice } from "@game/coalitionView";
@@ -60,6 +60,7 @@ import { heroesNotice, type HeroesNotice } from "@game/heroesNotice";
 import { heroMember } from "@game/heroParty";
 import { resolveHeroes, setHomeDefense, startHeroBattle } from "@game/heroes";
 import { heroesPending, homeBattleError, invasionPending } from "@game/homeBattle";
+import { setPowers } from "@game/powers";
 import type { Result } from "@game/result";
 import { AUTO_SLOT, shouldAutosave } from "@game/save";
 import { applyDecision, endSeason, setDrill } from "@game/season";
@@ -224,6 +225,8 @@ interface CampaignStore {
   setDelegate: (role: StaffRole, on: boolean) => boolean;
   /** 평의회 연간 과제(5단계 T58). */
   chooseAnnual: (id: AnnualTaskId) => boolean;
+  /** 장전할 권능을 고른다(T122). */
+  setPowers: (powers: PowerId[]) => boolean;
 }
 
 export const useCampaignStore = create<CampaignStore>((set, get) => {
@@ -541,6 +544,7 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
     appointStaff: (role, generalId) => apply((g) => appointStaff(g, role, generalId)),
     setDelegate: (role, on) => apply((g) => setDelegate(g, role, on)),
     chooseAnnual: (id) => apply((g) => chooseAnnual(g, id)),
+    setPowers: (powers) => apply((g) => setPowers(g, powers, content)),
     resolveBattle: (result) => {
       const pending = get().game;
       if (pending !== null && prologuePending(pending)) {

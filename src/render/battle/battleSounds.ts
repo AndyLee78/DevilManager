@@ -60,8 +60,7 @@ export function soundsForEvent(
     case "sub":
       return [{ id: "sfx.sub", when: "start" }];
     case "power":
-      // 소리와 그림은 T122에서 넣는다.
-      return [];
+      return [{ id: `sfx.power.${e.power}`, when: "start" }];
     case "end":
       return [{ id: e.winner === "a" ? "jingle.victory" : "jingle.defeat", when: "start" }];
   }

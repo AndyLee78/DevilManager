@@ -134,6 +134,22 @@
       "channel": "sfx",
       "ready": true
     },
+    "sfx.power.dreadCry": {
+      "channel": "sfx",
+      "ready": true
+    },
+    "sfx.power.bloodPact": {
+      "channel": "sfx",
+      "ready": true
+    },
+    "sfx.power.shadowVeil": {
+      "channel": "sfx",
+      "ready": true
+    },
+    "sfx.power.dominion": {
+      "channel": "sfx",
+      "ready": true
+    },
     "sfx.deploy.pick": {
       "channel": "sfx",
       "ready": true

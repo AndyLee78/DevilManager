@@ -18,7 +18,7 @@ export function unlockedPowers(state: GameState, content: Content): PowerId[] {
     .map((p) => p.id);
 }
 
-/** 장전할 수 있는 권능의 수. 특전 「권능 한 번 더」가 있으면 한 칸 는다(TODO(Q-070)). */
+/** 장전할 수 있는 권능의 수. 특전 「권능 한 번 더」가 있으면 한 칸 는다(Q-070). */
 export function powerSlots(state: GameState, content: Content): number {
   const extra = perkReady(state, "extraPower") ? 1 : 0;
   return Math.min(content.campaign.powers.slots + extra, unlockedPowers(state, content).length);
