@@ -1,5 +1,5 @@
 import type { AnnualTaskId, CultureId } from "@content/schema";
-import type { CellId, EndReason, Row, StatBlock, TroopId } from "@engine/battle/types";
+import type { CellId, EndReason, PowerId, Row, StatBlock, TroopId } from "@engine/battle/types";
 
 /** 데이터 명세 8.4, 9.4 게임 상태. 순수 JSON이다(기술 설계서 8절). 3단계 T27까지 쓰는 부분만 둔다. */
 
@@ -406,6 +406,10 @@ export interface LordState {
   freeScout: boolean;
   /** 군주의 얼굴(T84). 혈족의 군주 초상 가운데 하나. 화면에만 쓰고 규칙은 읽지 않는다. */
   portraitId: string;
+  /** 마지막에 고른 권능의 장전(T121). 없으면 먼저 열린 순서로 채운다. */
+  powers?: PowerId[];
+  /** 용사에게 져서 권능이 봉인된 때의 끝(T121). 지난 때면 봉인이 풀린 것이다. */
+  powersSealedUntil?: Clock;
 }
 
 export type ConstructionKind = "training" | "barracks" | "wall" | "manor" | "tutor";
@@ -517,7 +521,7 @@ export interface CouncilState {
   last: { id: AnnualTaskId; done: boolean }[];
 }
 
-export type CouncilPerk = "blueprint" | "rareListing";
+export type CouncilPerk = "blueprint" | "rareListing" | "extraPower";
 export type CouncilMark = "middleWin";
 
 /** 연대기에 남는 사건(T70). 던전 반복, 정찰, 공물, 소문은 남기지 않는다. */
@@ -588,7 +592,7 @@ export interface ChronicleState {
 }
 
 export interface GameState {
-  saveVersion: 21;
+  saveVersion: 22;
   seed: number;
   rngState: number[];
   clock: Clock;

@@ -3,6 +3,7 @@ import type { Content } from "@content/schema";
 import {
   ANNUAL_TASKS,
   cellIdSchema,
+  powerIdSchema,
   cultureIdSchema,
   rowSchema,
   statIdSchema,
@@ -317,6 +318,8 @@ const gameStateSchema = z.object({
     lineage: z.enum(["ember", "ironhorn", "shadow", "windmane"]),
     freeScout: z.boolean(),
     portraitId: z.string(),
+    powers: z.array(powerIdSchema).optional(),
+    powersSealedUntil: clock.optional(),
   }),
   construction: z
     .object({ kind: z.enum(["training", "barracks", "wall", "manor", "tutor"]), doneAt: clock })
@@ -459,7 +462,7 @@ const gameStateSchema = z.object({
     annual: z.array(
       z.object({ id: z.enum(ANNUAL_TASKS), base: councilBase, failed: z.boolean().optional() }),
     ),
-    perks: z.array(z.enum(["blueprint", "rareListing"])),
+    perks: z.array(z.enum(["blueprint", "rareListing", "extraPower"])),
     marks: z.array(
       z.object({
         mark: z.enum(["middleWin"]),

@@ -697,6 +697,19 @@
     "perPoint": 0.005,
     "report": { "cohesionDrop": 10, "affinityDrop": 5, "unrest": 70 }
   },
+  "powers": {
+    "slots": 2,
+    "unlock": [
+      { "id": "dreadCry", "rank": "fiend" },
+      { "id": "bloodPact", "rank": "demon" },
+      { "id": "shadowVeil", "rank": "archdemon" },
+      { "id": "dominion", "rank": "overlord" }
+    ],
+    "uses": { "base": 1, "moreFrom": "overlord", "more": 2 },
+    "threat": 1,
+    "bloodPactCoh": -3,
+    "sealSeasons": 4
+  },
   "council": {
     "annual": {
       "xp": 300,
@@ -714,7 +727,7 @@
         "treasury"
       ]
     },
-    "perks": ["blueprint", "rareListing"],
+    "perks": ["blueprint", "rareListing", "extraPower"],
     "blueprintDiscount": 0.3,
     "rareListingOverCap": 5,
     "goals": {

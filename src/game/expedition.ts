@@ -52,6 +52,7 @@ import {
   withRankBonus,
 } from "./levels";
 import { homeBattleError } from "./homeBattle";
+import { settlePowers, withPowers } from "./powers";
 import { fail, ok, type Result } from "./result";
 import { endSeason } from "./season";
 import type {
@@ -662,16 +663,20 @@ export function startExpeditionBattle(
   }
   const tag = expeditionTag(state, exp);
   // 등급 오라(3단계 T28): 플레이어 부대만 시작 사기 보정을 받는다.
-  const a = withRankBonus(
-    armyFrom(
-      state.player.units,
-      state.player.generals,
-      exp.formation,
-      new Set(exp.units),
-      exp.reserves,
-      content,
+  const a = withPowers(
+    withRankBonus(
+      armyFrom(
+        state.player.units,
+        state.player.generals,
+        exp.formation,
+        new Set(exp.units),
+        exp.reserves,
+        content,
+      ),
+      startMoraleBonus(state, currentRank(state, content).moraleBonus, content),
     ),
-    startMoraleBonus(state, currentRank(state, content).moraleBonus, content),
+    state,
+    content,
   );
   const c = state.clock;
   if (exp.phase === "siege") {
@@ -952,6 +957,7 @@ export function resolveExpeditionBattle(
     content,
     side,
   );
+  settlePowers(next, result, { side, dungeon: exp.targetKind === "dungeon" }, content);
   // 각성: 플레이어가 패주로 지지 않았을 때만(Q-016). 게임 rng에서 갈라 쓰고 게임 rng는 그대로다.
   if (won || !routed) {
     const c = next.clock;
