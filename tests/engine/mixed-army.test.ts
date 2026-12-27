@@ -270,3 +270,20 @@ describe("교체로 들어온 부대", () => {
     });
   });
 });
+
+describe("체력 배율(T117 용사)", () => {
+  it("최대 체력에만 곱하고, 없으면 1과 같다", () => {
+    const at = (hpMult?: number) => {
+      const a = army("a", "bulwark");
+      const units = a.units.map((u, i) => (i === 0 && hpMult !== undefined ? { ...u, hpMult } : u));
+      return startBattle({ a: { ...a, units }, b: army("b", "wedge") }, content, createRng(1));
+    };
+    const plain = at().units;
+    const twice = at(2).units;
+    expect(at(1).units).toEqual(plain);
+    expect(twice[0]!.maxHp).toBeCloseTo(plain[0]!.maxHp * 2);
+    expect(twice[0]!.hp).toBeCloseTo(plain[0]!.hp * 2);
+    expect({ ...twice[0]!, hp: 0, maxHp: 0 }).toEqual({ ...plain[0]!, hp: 0, maxHp: 0 });
+    expect(twice.slice(1)).toEqual(plain.slice(1));
+  });
+});

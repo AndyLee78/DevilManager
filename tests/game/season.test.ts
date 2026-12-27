@@ -1,10 +1,10 @@
 import { createHash } from "node:crypto";
+import { drillLimit } from "@game/facilities";
 import { describe, expect, it } from "vitest";
 import { loadContent } from "@content/load";
 import { newGame } from "@game/newGame";
 import {
   applyDecision,
-  drillLimit,
   endSeason,
   isBankrupt,
   jointActive,

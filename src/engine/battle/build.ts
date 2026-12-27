@@ -118,7 +118,7 @@ export function buildUnit(
       duelEff[stat] = gStat * generalAptitude * coh;
     }
   }
-  const maxHp = eff.hp * balance.unit.hpPerVit;
+  const maxHp = eff.hp * balance.unit.hpPerVit * (unit.hpMult ?? 1);
   return {
     id: unit.id,
     side,

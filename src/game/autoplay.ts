@@ -38,6 +38,7 @@ import { bestAgainstSnapshot, bestDefense, counterTactic, tacticFormation } from
 import { activeGenerals, ageAllGenerals } from "./generals";
 import { canSiege, canWar, frontierOpen, kingdomSizeOpen } from "./levels";
 import type { Result } from "./result";
+import { defendersAt } from "./defense";
 import { homeBattleError } from "./homeBattle";
 import { defenders, resolveDefense, setDefenseFormation, startDefenseBattle } from "./coalition";
 import { COALITION_ID } from "./muster";
@@ -53,7 +54,9 @@ import {
   startRebellionBattle,
 } from "./vassal";
 import { seasonSettleTotal } from "./forecast";
-import { applyDecision, drillLimit, endSeason, setDrill } from "./season";
+import { applyDecision, endSeason, setDrill } from "./season";
+import { drillLimit } from "./facilities";
+import { resolveHeroes, setHomeDefense, startHeroBattle } from "./heroes";
 import type {
   Clock,
   FormationState,
@@ -191,6 +194,13 @@ export interface AutoCoalitionBattle {
   won: boolean;
 }
 
+/** 용사와의 방어전 하나(T117). */
+export interface AutoHeroBattle {
+  party: string;
+  heroes: number;
+  won: boolean;
+}
+
 /** 계절 끝 영지 하나. */
 export interface AutoTerritory {
   id: string;
@@ -237,6 +247,8 @@ export interface AutoSeasonSummary {
   rebellionBattles: AutoRebellionBattle[];
   /** 이 계절에 치른 연합군 방어전(T114). */
   coalitionBattles: AutoCoalitionBattle[];
+  /** 이 계절에 치른 용사와의 방어전(T117). */
+  heroBattles: AutoHeroBattle[];
 }
 
 export interface AutoRunResult {
@@ -251,6 +263,7 @@ interface Tally {
   battles: AutoBattle[];
   rebellionBattles: AutoRebellionBattle[];
   coalitionBattles: AutoCoalitionBattle[];
+  heroBattles: AutoHeroBattle[];
   retreats: string[];
   rebels: string[];
 }
@@ -805,7 +818,50 @@ export function fightRebellions(
   return next;
 }
 
-/** 기다리는 방어전을 모두 치른다: 반란의 주둔 전투, 그다음 연합군(T114). 연합군은 war.defend가 없으면 기본 배치로 막는다. */
+/** 용사와의 방어전의 배치. 배치 화면이 아는 것만 쓴다. */
+function arrangeHome(
+  state: GameState,
+  method: AutoWarOptions["formation"],
+  content: Content,
+): GameState {
+  const set = (f: FormationState) =>
+    orElse(setHomeDefense(state, f.cells, f.reserves, content), state);
+  if (method === "fixed") {
+    return set(assignFormation(defendersAt(state), DEFAULT_TACTIC, content, { allowShort: true }));
+  }
+  const view = deployView(state, content);
+  if (view === undefined) return state;
+  const r = recommendFormation(state, view, view.formation.cells, content);
+  return r === undefined ? state : set(r.formation);
+}
+
+/** 본거지에 온 용사를 막는다(T117). war.defend가 없으면 기본 배치로 막는다. */
+function fightHeroes(
+  state: GameState,
+  content: Content,
+  out: Tally,
+  war: AutoWarOptions,
+): GameState {
+  const raid = state.heroRaid;
+  if (raid === undefined || homeBattleError(state) !== "heroesPending") return state;
+  const next = war.defend === true ? arrangeHome(state, war.formation, content) : state;
+  const session = startHeroBattle(next, content, { recordEvents: false });
+  while (!isFinished(session)) stepRound(session);
+  const result = finishBattle(session);
+  const r = resolveHeroes(next, result, content);
+  if (!r.ok) return next;
+  out.heroBattles.push({
+    party: raid.party,
+    heroes: Object.keys(raid.cells).length,
+    won: result.winner === "a",
+  });
+  return r.state;
+}
+
+/**
+ * 기다리는 방어전을 모두 치른다: 반란의 주둔 전투, 연합군(T114), 용사(T117). 연합군은 war.defend가 없으면 기본
+ * 배치로 막는다.
+ */
 function fightHomeBattles(
   state: GameState,
   content: Content,
@@ -814,7 +870,9 @@ function fightHomeBattles(
 ): GameState {
   let next = fightRebellions(state, content, out.rebellionBattles);
   const c = next.coalition;
-  if (c === undefined || homeBattleError(next) !== "coalitionPending") return next;
+  if (c === undefined || homeBattleError(next) !== "coalitionPending") {
+    return fightHeroes(next, content, out, war);
+  }
   if (war.defend === true) next = arrangeDefense(next, war.formation, content);
   war.onDefense?.(next);
   const session = startDefenseBattle(next, content, { recordEvents: false });
@@ -827,7 +885,7 @@ function fightHomeBattles(
     members: [...c.members],
     won: result.winner === "a",
   });
-  return r.state;
+  return fightHeroes(r.state, content, out, war);
 }
 
 /** 원정을 끝까지 진행한다. 도착하면 싸우거나 회군한다. */
@@ -990,6 +1048,7 @@ function summarize(
     family: familyChange(start, state),
     rebellionBattles: out.rebellionBattles,
     coalitionBattles: out.coalitionBattles,
+    heroBattles: out.heroBattles,
   };
 }
 
@@ -1007,6 +1066,7 @@ export function autoSeason(
     battles: [],
     rebellionBattles: [],
     coalitionBattles: [],
+    heroBattles: [],
     retreats: [],
     rebels: [],
   };

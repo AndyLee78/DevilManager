@@ -367,6 +367,7 @@ export type LedgerKind =
   | "reward.kingdom"
   | "reward.dungeon"
   | "reward.vanguard"
+  | "reward.heroes"
   | "build.facility"
   | "found.unit"
   | "income.territory"
@@ -585,7 +586,7 @@ export interface ChronicleState {
 }
 
 export interface GameState {
-  saveVersion: 20;
+  saveVersion: 21;
   seed: number;
   rngState: number[];
   clock: Clock;
@@ -659,6 +660,10 @@ export interface GameState {
   coalition?: CoalitionState;
   /** 연합군에 빼앗긴 멸망 영지 → 쥐고 있는 나라(T114). 그 나라를 점령하면 되찾는다. 없으면 없다. */
   occupied?: Record<string, string>;
+  /** 용사 원정(T117). 떠난 봄부터 방어전이 끝날 때까지만 있다. */
+  heroRaid?: HeroRaidState;
+  /** 전투에서 쓰러져 다시 오지 않는 용사의 id(T117). 용사에 대해 남기는 것은 이것뿐이다. 없으면 없다. */
+  fallenHeroes?: string[];
   /** 엔딩(T108). 마지막 왕국을 점령했을 때 한 번만 정한다. 그 전에는 없다. */
   ending?: EndingState;
 }
@@ -682,6 +687,19 @@ export interface CoalitionState {
   /** 연합군을 정찰한 리포트와 그 앞의 것(T115). kingdomId는 COALITION_ID다. 다시 선전포고하면 사라진다. */
   report?: IntelReport;
   prevReport?: IntelReport;
+}
+
+/**
+ * 용사 원정(T117, 기획서 21.2절). 봄에 떠나고(hidden), 소식이 들리면 declared, 여름이 끝나면 invading.
+ * hidden은 플레이어가 아직 모르는 것이다. 화면은 읽지 않는다.
+ */
+export interface HeroRaidState {
+  party: string;
+  phase: "hidden" | "declared" | "invading";
+  /** 온 용사와 서는 칸. */
+  cells: Partial<Record<CellId, string>>;
+  /** 플레이어가 고른 방어 배치. 없으면 기본 배치. */
+  formation?: FormationState;
 }
 
 /** 엔딩 세 갈래(기획서 21장): 폐허의 마왕, 혈통의 마왕, 두 왕좌. */

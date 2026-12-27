@@ -1,6 +1,6 @@
 import type { Content } from "@content/schema";
 import { awayOnExpedition } from "./expeditionRoster";
-import { drillLimit } from "./season";
+import { drillLimit } from "./facilities";
 import type { GameState } from "./types";
 
 /**

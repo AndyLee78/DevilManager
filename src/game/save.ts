@@ -382,6 +382,16 @@ const gameStateSchema = z.object({
     })
     .optional(),
   occupied: z.record(z.string(), z.string()).optional(),
+  // 용사 원정(T117, 세이브 21).
+  heroRaid: z
+    .object({
+      party: z.string(),
+      phase: z.enum(["hidden", "declared", "invading"]),
+      cells: z.partialRecord(cellIdSchema, z.string()),
+      formation: formation.optional(),
+    })
+    .optional(),
+  fallenHeroes: z.array(z.string()).optional(),
   // 엔딩(T108). 최종전에서 이기기 전에는 없다.
   ending: z
     .object({
@@ -539,6 +549,10 @@ export function shouldAutosave(prev: GameState, next: GameState): boolean {
   }
   // 연합군과의 방어전을 치른 때(T114).
   if (prev.coalition?.phase === "invading" && next.coalition?.phase !== "invading") {
+    return true;
+  }
+  // 용사와의 방어전을 치른 때(T117).
+  if (prev.heroRaid?.phase === "invading" && next.heroRaid === undefined) {
     return true;
   }
   // 엔딩이 정해진 때(T108). 엔딩 화면에서 새로 고쳐도 이어진다.

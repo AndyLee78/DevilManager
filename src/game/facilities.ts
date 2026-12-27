@@ -33,6 +33,11 @@ function addSeasons(c: Clock, n: number): Clock {
   return { year: Math.floor(i / 4), season: (i % 4) as Season, week: 0 };
 }
 
+/** 훈련 방침을 받을 수 있는 부대 수. */
+export function drillLimit(state: GameState, content: Content): number {
+  return state.player.facilities.training * content.campaign.growth.unitsPerFacility;
+}
+
 function barracksLevelCount(content: Content): number {
   return content.campaign.facilities.barracksCapacity.length;
 }

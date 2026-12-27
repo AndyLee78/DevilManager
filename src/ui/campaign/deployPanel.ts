@@ -55,6 +55,8 @@ export function enemySummary(view: DeployView): string {
     parts.push(t("ui.deploy.sum.vanguard", { kingdom: placeName(view.targetId) }));
   } else if (view.targetKind === "coalition") {
     parts.push(t("ui.deploy.sum.coalition", { n: view.members?.length ?? 0 }));
+  } else if (view.targetKind === "heroes") {
+    parts.push(t("ui.pill.heroes"));
   } else if (view.targetKind === "rebellion") {
     parts.push(
       view.rebels === undefined

@@ -315,6 +315,7 @@
     "repeatDungeonMult": 0.25,
     "fieldWin": { "minor": 180, "middle": 210, "major": 330 },
     "conquest": { "minor": 120, "middle": 250, "major": 550 },
+    "heroRepel": 800,
     "veteranUnitPerSeason": 1,
     "veteranThreshold": 70
   },
@@ -380,6 +381,74 @@
     "cohesion": -20,
     "breakChance": 0.5,
     "brokenIntel": 1
+  },
+  "heroRaid": {
+    "parties": [
+      {
+        "id": "A",
+        "members": [
+          { "id": "heroA1", "job": "knight", "ability": 98 },
+          { "id": "heroA2", "job": "mage", "ability": 95 },
+          { "id": "heroA3", "job": "archer", "ability": 93 },
+          { "id": "heroA4", "job": "priest", "ability": 92 },
+          { "id": "heroA5", "job": "swordsman", "ability": 100 },
+          { "id": "heroA6", "job": "ranger", "ability": 90 }
+        ]
+      },
+      {
+        "id": "B",
+        "members": [
+          { "id": "heroB1", "job": "knight", "ability": 96 },
+          { "id": "heroB2", "job": "mage", "ability": 98 },
+          { "id": "heroB3", "job": "archer", "ability": 91 },
+          { "id": "heroB4", "job": "priest", "ability": 94 },
+          { "id": "heroB5", "job": "swordsman", "ability": 97 },
+          { "id": "heroB6", "job": "ranger", "ability": 95 }
+        ]
+      }
+    ],
+    "jobs": {
+      "knight": "shield",
+      "swordsman": "cavalry",
+      "priest": "priest",
+      "mage": "priest",
+      "archer": "archer",
+      "ranger": "archer"
+    },
+    "size": [4, 6],
+    "cohesion": 90,
+    "hpMult": 2.5,
+    "duelDamage": 1.5,
+    "routAtOrBelow": 2,
+    "gate": { "base": 250, "perWall": 5 },
+    "layouts": [
+      {
+        "knight": "F3",
+        "swordsman": "F6",
+        "priest": "M3",
+        "mage": "M5",
+        "archer": "B3",
+        "ranger": "B5"
+      },
+      {
+        "knight": "F5",
+        "swordsman": "F2",
+        "priest": "M4",
+        "mage": "M6",
+        "archer": "B5",
+        "ranger": "B3"
+      },
+      {
+        "knight": "F3",
+        "swordsman": "F2",
+        "priest": "M3",
+        "mage": "M4",
+        "archer": "B3",
+        "ranger": "B5"
+      }
+    ],
+    "easeThreat": 20,
+    "reward": { "tribute": 200 }
   },
   "unrest": {
     "base": 4,

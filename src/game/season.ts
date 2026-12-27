@@ -3,10 +3,11 @@ import type { Content } from "@content/schema";
 import type { StatId } from "@engine/battle/types";
 import { createRng } from "@engine/rng";
 import { springCoalition, startInvasion } from "./coalition";
+import { springHeroes, turnHeroes } from "./heroes";
 import { arriveScouts, decayReport, sendScout, type ScoutMode } from "./intel";
 import { kingdomContext, seasonTick } from "./kingdomAi";
 import { expeditionMembers, openExpeditions } from "./expeditionRoster";
-import { completeConstruction, startConstruction } from "./facilities";
+import { completeConstruction, drillLimit, startConstruction } from "./facilities";
 import { activeGenerals, ageAllGenerals, raiseLoyalty, tickAdaptation } from "./generals";
 import { applyLevel, settleLevels } from "./levels";
 import { judgeCouncil, openCouncilYear } from "./council";
@@ -70,10 +71,6 @@ const DRILL_STATS: Record<DrillPolicy, readonly StatId[]> = {
 
 function clone(state: GameState): GameState {
   return structuredClone(state);
-}
-
-export function drillLimit(state: GameState, content: Content): number {
-  return state.player.facilities.training * content.campaign.growth.unitsPerFacility;
 }
 
 export function applyDecision(
@@ -426,6 +423,8 @@ export function endSeason(state: GameState, content: Content): GameState {
     settleThreat(next, content);
     // 연합군(T114): 정산한 위협도로 결성하거나, 있던 연합이 깨지거나 다시 선전포고한다.
     springCoalition(next, content);
+    // 용사 원정(T117): 연합군이 있는 해에는 오지 않는다.
+    springHeroes(next, content);
     // 잔당(T33): 멸망 영지마다 해마다 한 번.
     rollRemnants(next, content);
     // 왕족 명부(4단계 T38): 나이, 떠남, 성년, 출생. 게임 rng에서 갈라 쓰고 게임 rng는 그대로다.
@@ -447,6 +446,8 @@ export function endSeason(state: GameState, content: Content): GameState {
   }
   // 가을이 끝나면 연합군이 온다(T114). 겨울 첫머리에 방어전을 기다린다.
   if (next.clock.season === 3) startInvasion(next, content);
+  // 용사 원정(T117): 여름 첫머리에 소식이 들리고, 여름이 끝나면 본거지에 온다.
+  turnHeroes(next, content);
   // 시설 완공(3단계 T30): 새 계절 0주에 올라간다.
   completeConstruction(next, content);
   // 평의회(T58): 봄이면 연간 과제 셋.

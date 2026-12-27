@@ -10,6 +10,8 @@ import { clockText, money, signed } from "./format";
 
 /** 연합군은 가을이 끝나면 온다(기획서 21.1절, season.ts와 같은 구조 상수). */
 const AUTUMN = 2;
+/** 용사는 여름이 끝나면 온다(기획서 21.2절). */
+const SUMMER = 1;
 
 /**
  * 위 띠: 날짜, 공물, 남은 결정, 「계절 끝내기」(T99). 화면을 내려도 위에 붙어 있다.
@@ -34,6 +36,7 @@ export function CampBand({
   const blocked = home !== undefined || openExpeditions(game).length > 0;
   const vanguard = vanguardPending(game);
   const coming = game.coalition?.phase === "declared" && game.clock.season === AUTUMN;
+  const heroes = game.heroRaid?.phase === "declared" && game.clock.season === SUMMER;
   const end = () => {
     setNotice(false);
     endSeason();
@@ -64,7 +67,8 @@ export function CampBand({
               aria-disabled={blocked}
               aria-expanded={notice}
               onClick={() => {
-                if (blocked || game.decisionsLeft > 0 || vanguard || coming) setNotice(!notice);
+                if (blocked || game.decisionsLeft > 0 || vanguard || coming || heroes)
+                  setNotice(!notice);
                 else end();
               }}
             >
@@ -101,7 +105,9 @@ export function CampBand({
                     ? "ui.hq.endSeasonRebellion"
                     : home === "coalitionPending"
                       ? "error.coalitionPending"
-                      : "ui.hq.endSeasonBlocked",
+                      : home === "heroesPending"
+                        ? "error.heroesPending"
+                        : "ui.hq.endSeasonBlocked",
                 )}
               </div>
             )}
@@ -109,6 +115,7 @@ export function CampBand({
               <div>{t("ui.hq.endSeasonLeft", { n: game.decisionsLeft })}</div>
             )}
             {!blocked && coming && <div>{t("ui.hq.endSeasonCoalition")}</div>}
+            {!blocked && heroes && <div>{t("ui.hq.endSeasonHeroes")}</div>}
             {!blocked && vanguard && <div>{t("ui.hq.endSeasonVanguard")}</div>}
           </div>
           <div className="season-notice-actions">
