@@ -41,6 +41,7 @@ import type { Result } from "./result";
 import { defendersAt } from "./defense";
 import { homeBattleError } from "./homeBattle";
 import { defenders, resolveDefense, setDefenseFormation, startDefenseBattle } from "./coalition";
+import { HEROES_ID } from "./heroParty";
 import { COALITION_ID } from "./muster";
 import { isAdjacent } from "./territory";
 import {
@@ -155,10 +156,13 @@ export interface AutoWarOptions {
    * 연합군 방어전을 formation과 같은 방법으로 치른다(T116 측정). 없으면 정찰 없이 본거지 편성으로 막는다.
    * - fixed: 정찰하지 않고 방벽. advice: 정찰대를 보내고 추천 배치. confirm: 정찰을 강행하고 보이는 배치에 맞춘다.
    * 셋 다 침공 직전의 가을에는 원정을 내지 않는다(계절 끝내기 창이 알리는 그대로).
+   * 용사도 같다(T119). 추천 배치가 정찰로 안 칸을 비키고, 쳐들어오기 직전의 여름에 원정을 쉰다.
    */
   defend?: boolean;
   /** 방어전 배치를 마치고 싸우기 직전의 상태를 본다(측정용). 상태를 바꾸지 않는다. */
   onDefense?: (state: GameState) => void;
+  /** 용사와의 방어전에서 같은 것(T119 측정). */
+  onHeroes?: (state: GameState) => void;
 }
 export const NO_WAR: AutoWarOptions = { formation: "fixed" };
 
@@ -610,21 +614,24 @@ function assignIdleGenerals(state: GameState, content: Content): GameState {
   return next;
 }
 
-/** 연합군이 오는 계절의 바로 앞(season.ts와 같은 구조 상수). */
+/** 용사와 연합군이 오는 계절의 바로 앞(season.ts와 같은 구조 상수). */
+const SUMMER = 1;
 const AUTUMN = 2;
 
-/** 선전포고한 연합군을 방법에 맞게 정찰한다. 들켜서 등급이 모자라면 다음 계절에 다시 보낸다. */
-function scoutCoalition(state: GameState, content: Content, war: AutoWarOptions): GameState {
-  const c = state.coalition;
+/** 소식을 들은 연합군이나 용사를 방법에 맞게 정찰한다. 들켜서 등급이 모자라면 다음 계절에 다시 보낸다. */
+function scoutInvader(
+  state: GameState,
+  id: typeof COALITION_ID | typeof HEROES_ID,
+  content: Content,
+  war: AutoWarOptions,
+): GameState {
+  const c = id === COALITION_ID ? state.coalition : state.heroRaid;
   if (war.defend !== true || war.formation === "fixed" || c?.phase !== "declared") return state;
   const mode = war.formation === "confirm" ? "force" : "scout";
   const want = mode === "force" ? 3 : FIGHT_LEVEL;
   if ((c.report?.level ?? 0) >= want) return state;
-  if (state.pendingScouts.some((p) => p.kingdomId === COALITION_ID)) return state;
-  return orElse(
-    applyDecision(state, { kind: "scout", kingdomId: COALITION_ID, mode }, content),
-    state,
-  );
+  if (state.pendingScouts.some((p) => p.kingdomId === id)) return state;
+  return orElse(applyDecision(state, { kind: "scout", kingdomId: id, mode }, content), state);
 }
 
 /** 방어전의 배치를 방법대로 정한다. 배치 화면이 아는 것만 쓴다. */
@@ -668,7 +675,8 @@ function decide(
   if (policy === "idle") return state;
   if (isConquestPolicy(policy)) {
     let next = assignIdleGenerals(state, content);
-    next = scoutCoalition(next, content, war);
+    next = scoutInvader(next, COALITION_ID, content, war);
+    next = scoutInvader(next, HEROES_ID, content, war);
     next = arrangeGarrisons(next, policy, content, world.garrison, world.guard);
     if (policy === "conquestVassal") next = fillSortie(next, content);
     next = trainArmy(next, content, war.train);
@@ -677,6 +685,13 @@ function decide(
       war.defend === true &&
       next.coalition?.phase === "declared" &&
       next.clock.season === AUTUMN
+    ) {
+      return next;
+    }
+    if (
+      war.defend === true &&
+      next.heroRaid?.phase === "declared" &&
+      next.clock.season === SUMMER
     ) {
       return next;
     }
@@ -819,7 +834,7 @@ export function fightRebellions(
 }
 
 /** 용사와의 방어전의 배치. 배치 화면이 아는 것만 쓴다. */
-function arrangeHome(
+export function arrangeHome(
   state: GameState,
   method: AutoWarOptions["formation"],
   content: Content,
@@ -845,6 +860,7 @@ function fightHeroes(
   const raid = state.heroRaid;
   if (raid === undefined || homeBattleError(state) !== "heroesPending") return state;
   const next = war.defend === true ? arrangeHome(state, war.formation, content) : state;
+  war.onHeroes?.(next);
   const session = startHeroBattle(next, content, { recordEvents: false });
   while (!isFinished(session)) stepRound(session);
   const result = finishBattle(session);

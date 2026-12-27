@@ -3,7 +3,7 @@ import { loadContent } from "@content/load";
 import { finishBattle, isFinished, simulateBattle, stepRound } from "@engine/battle/simulate";
 import type { BattleResult, CellId } from "@engine/battle/types";
 import { createRng } from "@engine/rng";
-import { autoSeason } from "@game/autoplay";
+import { autoSeason, type AutoWarOptions } from "@game/autoplay";
 import { defendersAt } from "@game/defense";
 import { deployView } from "@game/deployView";
 import { declareExpedition, defaultSortie } from "@game/expedition";
@@ -395,5 +395,38 @@ describe("전투", () => {
     const r = autoSeason(s, "conquestVassal", content);
     expect(r.summary.heroBattles).toHaveLength(1);
     expect(r.state.heroRaid).toBeUndefined();
+  });
+
+  it("자동 진행은 소식을 들으면 정찰하고 여름 원정을 쉬고 안 칸을 비킨다(T119)", () => {
+    const s = game();
+    s.tribute = 1000;
+    springHeroes(s, sure);
+    s.clock = { ...s.clock, season: 1, week: 0 };
+    s.heroRaid!.phase = "declared";
+    const foe = Object.keys(s.heroRaid!.cells);
+    const seen: { level: number; overlap: number }[] = [];
+    const war: AutoWarOptions = {
+      formation: "confirm",
+      defend: true,
+      onHeroes: (x) => {
+        const { cells } = homeDefense(x, content);
+        const overlap = foe.filter((c) => c in cells).length;
+        seen.push({ level: x.heroRaid!.report?.level ?? 0, overlap });
+      },
+    };
+    const n = 12;
+    for (let i = 0; i < n; i += 1) {
+      const start = { ...s, rngState: createRng(i).getState() };
+      const summer = autoSeason(start, "conquestVassal", content, undefined, undefined, war);
+      expect(summer.summary.battles).toHaveLength(0);
+      expect(summer.summary.retreats).toHaveLength(0);
+      if (summer.state.heroRaid !== undefined) {
+        autoSeason(summer.state, "conquestVassal", content, undefined, undefined, war);
+      }
+    }
+    expect(seen).toHaveLength(n);
+    const known = seen.filter((x) => x.level >= 3);
+    expect(known.length).toBeGreaterThan(0);
+    for (const x of known) expect(x.overlap).toBe(0);
   });
 });
