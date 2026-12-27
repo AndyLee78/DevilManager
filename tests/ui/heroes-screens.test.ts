@@ -69,6 +69,18 @@ describe("용사 원정의 화면", () => {
     for (const id of four) expect(map).toContain(nameText(id));
   });
 
+  it("문턱을 넘었어도 연합군이 생길 수 없으면 본부가 생길 수 있다고 적지 않는다(T119)", () => {
+    const { at } = content.campaign.threat.coalition;
+    const line = t("ui.hq.threatCoalitionAt", { at });
+    const s = heroSummer("hidden");
+    delete s.coalition;
+    s.lord.threat = 0;
+    expect(html(HqScreen, s)).toContain(line);
+    // 영지가 없어 노릴 땅이 없다.
+    s.lord.threat = 80;
+    expect(html(HqScreen, s)).not.toContain(line);
+  });
+
   it("정찰하지 않은 용사의 칸은 리포트, 지도, 배치 화면에 없다", () => {
     const s = heroSummer("declared");
     for (const blind of [s, heroScouted(s, "scout"), heroScouted(s, "force", true)]) {

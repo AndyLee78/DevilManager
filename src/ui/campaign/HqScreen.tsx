@@ -56,14 +56,16 @@ function Threat({ game }: { game: GameState }) {
       <div className={`tiny ${o.wary ? "red" : "dim"}`}>
         {o.wary ? t("ui.hq.threatWary", { p }) : t("ui.hq.threatWaryAt", { at, p })}
       </div>
-      {/* 연합군의 문턱(T115). 이미 결성되었으면 기다리는 일에 있다. */}
-      {game.coalition === undefined && game.ending === undefined && (
-        <div className={`tiny ${o.coalition > 0 ? "red" : "dim"}`}>
-          {o.coalition > 0
-            ? t("ui.hq.threatCoalition", { p: Math.round(o.coalition * 100) })
-            : t("ui.hq.threatCoalitionAt", { at: coalition.at })}
-        </div>
-      )}
+      {/* 연합군의 문턱(T115). 이미 결성되었으면 기다리는 일에 있다. 문턱을 넘고도 생길 수 없으면(남은 나라가 하나) 적지 않는다. */}
+      {game.coalition === undefined &&
+        game.ending === undefined &&
+        (o.coalition > 0 || o.next < coalition.at) && (
+          <div className={`tiny ${o.coalition > 0 ? "red" : "dim"}`}>
+            {o.coalition > 0
+              ? t("ui.hq.threatCoalition", { p: Math.round(o.coalition * 100) })
+              : t("ui.hq.threatCoalitionAt", { at: coalition.at })}
+          </div>
+        )}
       {/* 용사의 문턱(T118). 소식을 들었으면 기다리는 일에 있다. 모르는 원정은 적지 않는다. */}
       {knownRaid(game) === undefined && (o.heroes > 0 || o.next < hero.at) && (
         <div className={`tiny ${o.heroes > 0 ? "red" : "dim"}`}>

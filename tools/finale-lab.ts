@@ -8,8 +8,9 @@ import { finishBattle, isFinished, simulateBattle, stepRound } from "@engine/bat
 import type { ArmyInput } from "@engine/battle/types";
 import { createRng } from "@engine/rng";
 import { NO_FAMILY } from "@game/autoFamily";
-import { arrangeDefense, autoSeason, type AutoWarOptions } from "@game/autoplay";
+import { arrangeDefense, arrangeHome, autoSeason, type AutoWarOptions } from "@game/autoplay";
 import { defenders, defenseFormation, startDefenseBattle } from "@game/coalition";
+import { homeDefense, startHeroBattle } from "@game/heroes";
 import { coalitionMuster } from "@game/muster";
 import { effectiveAbility } from "@game/autoWorld";
 import { awayOnExpedition } from "@game/expeditionRoster";
@@ -38,7 +39,7 @@ import { garrisonOf } from "@game/vassal";
  * 최종전 측정(작업 지시서-최종전 T106). 같은 시드의 새 게임을 싸우는 방법마다 40년씩 돌린다.
  *
  *   pnpm finale-lab [--n 24] [--years 40] [--seed 1] [--jobs 6] [--dare 0] [--train potential] [--troops mixed] [--only fixed,confirm]
- *                   [--keep vassal|ruin|mixed] [--guard strong] [--coalition off] [--brief 1] [--saves 폴더]
+ *                   [--keep vassal|ruin|mixed] [--guard strong] [--coalition off] [--wall 20] [--brief 1] [--saves 폴더]
  *
  * - 방법: fixed 늘 방벽 / advice 등급 2 조언(추천 배치) / confirm 확인 정찰 뒤 등급 3 배치에 맞춤.
  * - keep: 점령한 나라를 vassal 속국으로(기본), ruin 멸망으로, mixed 둘 중 적은 쪽으로 둔다(세 엔딩 확인, T110).
@@ -46,6 +47,8 @@ import { garrisonOf } from "@game/vassal";
  * - 연합군(T116): 방어전도 같은 방법으로 치른다. 1은 정찰 없이 방벽, 2는 정찰대와 추천 배치, 3은 정찰 강행과 맞춤.
  *   「같은 군대」는 방어전마다 같은 부대로 세 방법의 배치를 12번씩 싸워 본 승률이다. 방법 3의 판에서만 잰다.
  *   coalition off는 연합군이 없는 세계다. 연합군이 엔딩을 얼마나 늦추는지 견줄 때 쓴다.
+ * - 용사(T119): 연합군처럼 같은 방법으로 막는다. 용사가 없는 세계는 --set threat.hero.at=999 로 견준다.
+ * - wall: 위협도가 연합군 문턱을 넘으면 본거지 성벽을 이 수치까지 쌓는다. 없으면 쌓지 않는다.
  * - brief: 엔딩에서 멈추고 맞대결을 재지 않는다. 연차별 표는 나오지 않는다. 많은 판을 짧게 잴 때 쓴다.
  * - set: 표를 만들 때 campaign.json의 값을 잠깐 바꾼다(coalition.breakChance=1,threat.coalition.at=50). 파일은 그대로다.
  * - saves: 첫 강국 전투와 최종전이 난 계절의 첫머리를 저장 파일로 남긴다(화면에서 이어 확인할 때).
@@ -99,6 +102,8 @@ interface Options {
   strong: boolean;
   /** 연합군이 오는가. */
   coalition: boolean;
+  /** 위협도가 오르면 쌓아 둘 본거지 성벽(T119). 0이면 쌓지 않는다. */
+  wall: number;
   /** 엔딩에서 멈추고 맞대결을 재지 않는다. */
   brief: boolean;
   /** campaign.json에서 이번 측정에만 바꿀 값. */
@@ -162,7 +167,26 @@ interface Defense {
   paired?: Record<Method, number>;
 }
 
+/** 용사와의 방어전 하나(T119). */
+interface HeroFight {
+  year: number;
+  won: boolean;
+  heroes: number;
+  wall: number;
+  /** 용사와 겹친 채 싸운 칸 수. */
+  overlap: number;
+  level: number;
+  mine: Force;
+  /** 방법마다 같은 군대로 싸워 본 이긴 수(방법 3의 판에서만). */
+  paired?: Record<Method, number>;
+}
+
 interface Game {
+  heroFights: HeroFight[];
+  /** 용사가 온다는 소식이 들린 해의 수, 쓰러진 용사, 싸우지 못하고 진 수. */
+  heroRaids: number;
+  heroesFallen: number;
+  heroesUnfought: number;
   leagues: League[];
   defenses: Defense[];
   /** 싸우지 않고 잃은 침공. */
@@ -208,6 +232,7 @@ function parseArgs(argv: string[]): Options {
     keep: KEEPS.find((k) => k === get("--keep")) ?? "vassal",
     strong: get("--guard") === "strong",
     coalition: get("--coalition") !== "off",
+    wall: Number(get("--wall") ?? 0),
     brief: get("--brief") !== undefined,
     ...(saves === undefined ? {} : { saves }),
     ...(set === undefined ? {} : { set }),
@@ -397,6 +422,49 @@ function inspectDefense(state: GameState, year: number, method: Method, content:
   };
 }
 
+/** 싸우기 직전의 용사 방어전을 적는다. state는 바꾸지 않는다. */
+function inspectHeroes(
+  state: GameState,
+  year: number,
+  method: Method,
+  content: Content,
+): HeroFight {
+  const raid = state.heroRaid!;
+  const { cells } = homeDefense(state, content);
+  const ids = new Set(Object.values(cells));
+  const base = createRng(state.rngState);
+  const wins = (as: Method): number => {
+    let seen = structuredClone(state);
+    const report = seen.heroRaid!.report;
+    if (as === "advice" && report !== undefined && report.level > 2) report.level = 2;
+    delete seen.heroRaid!.formation;
+    seen = arrangeHome(seen, as, content);
+    let w = 0;
+    for (let i = 0; i < DUEL_SIMS; i += 1) {
+      seen.rngState = base.fork(`pair:${i}`).getState();
+      const session = startHeroBattle(seen, content, { recordEvents: false });
+      while (!isFinished(session)) stepRound(session);
+      if (finishBattle(session).winner === "a") w += 1;
+    }
+    return w;
+  };
+  return {
+    year,
+    won: false,
+    heroes: Object.keys(raid.cells).length,
+    wall: state.player.facilities.wall,
+    overlap: Object.keys(raid.cells).filter((c) => c in cells).length,
+    level: raid.report?.level ?? 0,
+    mine: force(
+      state.player.units.filter((u) => ids.has(u.id)),
+      content,
+    ),
+    ...(method === "confirm"
+      ? { paired: { fixed: wins("fixed"), advice: wins("advice"), confirm: wins("confirm") } }
+      : {}),
+  };
+}
+
 /** 한 계절 동안 연합이 생기고, 다시 선전포고하고, 끝난 것을 적는다. */
 function trackLeague(g: Game, before: GameState, after: GameState, year: number): void {
   const was = before.coalition;
@@ -461,6 +529,10 @@ function play(method: Method, seed: number, o: Options, content: Content): Game 
   const rest = new Map<string, number>();
   let now = 0;
   const g: Game = {
+    heroFights: [],
+    heroRaids: 0,
+    heroesFallen: 0,
+    heroesUnfought: 0,
     leagues: [],
     defenses: [],
     unfought: 0,
@@ -479,6 +551,9 @@ function play(method: Method, seed: number, o: Options, content: Content): Game 
     defend: true,
     onDefense: (s) => {
       g.defenses.push(inspectDefense(s, now / SEASONS_PER_YEAR, method, content));
+    },
+    onHeroes: (s) => {
+      g.heroFights.push(inspectHeroes(s, now / SEASONS_PER_YEAR, method, content));
     },
     train: o.train,
     attack: (s, id) => {
@@ -515,6 +590,7 @@ function play(method: Method, seed: number, o: Options, content: Content): Game 
         growth: "barracks",
         council: "follow",
         exiles: true,
+        ...(o.wall > 0 ? { wall: o.wall } : {}),
         ...(o.strong ? { guard: "strong" as const } : {}),
         ...(o.troops === "mixed" ? { troops: "balanced" as const } : {}),
       },
@@ -523,6 +599,11 @@ function play(method: Method, seed: number, o: Options, content: Content): Game 
     state = r.state;
     for (const [k, b] of r.summary.coalitionBattles.entries()) {
       g.defenses[g.defenses.length - r.summary.coalitionBattles.length + k]!.won = b.won;
+    }
+    for (const b of r.summary.heroBattles) g.heroFights.at(-1)!.won = b.won;
+    if (start.heroRaid === undefined && state.heroRaid !== undefined) g.heroRaids += 1;
+    if (start.heroRaid !== undefined && state.heroRaid === undefined) {
+      if (r.summary.heroBattles.length === 0) g.heroesUnfought += 1;
     }
     trackLeague(g, start, state, year);
     if (o.trace) {
@@ -571,6 +652,7 @@ function play(method: Method, seed: number, o: Options, content: Content): Game 
     if (!o.brief && (MARKS as readonly number[]).includes(year))
       g.marks[year] = takeMark(state, content);
   }
+  g.heroesFallen = state.fallenHeroes?.length ?? 0;
   g.saveBytes = Buffer.byteLength(serializeGame(state), "utf8");
   g.ms = performance.now() - t0;
   return g;
@@ -608,6 +690,8 @@ function runWorker(dir: string, spec: string, o: Options): Promise<Game[]> {
         o.troops,
         "--keep",
         o.keep,
+        "--wall",
+        String(o.wall),
         ...(o.strong ? ["--guard", "strong"] : []),
         ...(o.coalition ? [] : ["--coalition", "off"]),
         ...(o.brief ? ["--brief", "1"] : []),
@@ -947,6 +1031,72 @@ function coalitionReport(o: Options, games: readonly Game[]): void {
   );
 }
 
+/** 용사 표(T119). 엔딩이 난 판은 엔딩까지만 센다. */
+function heroReport(o: Options, games: readonly Game[]): void {
+  const of = (m: Method) => games.filter((g) => g.method === m);
+  const row = (name: string, f: (gs: Game[]) => string) => [name, ...o.only.map((m) => f(of(m)))];
+  const fights = (gs: readonly Game[]) =>
+    gs.flatMap((g) => g.heroFights.filter((x) => x.year <= (g.ending?.year ?? Infinity)));
+  const won = (hs: readonly HeroFight[]) => rate(hs.filter((h) => h.won).length, hs.length);
+  const perGame = (gs: Game[], f: (g: Game) => number) => num(average(gs.map(f)), 2);
+  const walls = [0, 10, 20, 30, 40];
+  process.stdout.write("용사\n\n");
+  table(
+    ["항목", ...o.only.map((m) => LABEL[m])],
+    [
+      row("원정(판마다)", (gs) => perGame(gs, (g) => g.heroRaids)),
+      row("용사가 온 판", (gs) => rate(gs.filter((g) => g.heroRaids > 0).length, gs.length)),
+      row("첫 방어전 연차: 가장 이른 / 중앙값", (gs) => {
+        const ys = gs.map((g) => g.heroFights[0]?.year).filter((y) => y !== undefined);
+        return ys.length === 0 ? "—" : `${num(Math.min(...ys))} / ${num(median(ys))}`;
+      }),
+      row("방어 승률", (gs) => won(fights(gs))),
+      row("방어 승률, 겹친 칸 없음", (gs) => won(fights(gs).filter((h) => h.overlap === 0))),
+      row("방어 승률, 겹친 칸 있음", (gs) => won(fights(gs).filter((h) => h.overlap > 0))),
+      ...walls.map((w) =>
+        row(`방어 승률, 성벽 ${w}`, (gs) => won(fights(gs).filter((h) => h.wall === w))),
+      ),
+      row("싸울 때 정보 등급 3", (gs) => {
+        const hs = fights(gs);
+        return rate(hs.filter((h) => h.level >= 3).length, hs.length);
+      }),
+      row("방어전의 힘: 나(능력, 연대, 유효 능력)", (gs) =>
+        (["ability", "cohesion", "power"] as const)
+          .map((k) => num(average(fights(gs).map((h) => h.mine[k]))))
+          .join(", "),
+      ),
+      row("싸우지 못하고 진 수", (gs) => String(gs.reduce((s, g) => s + g.heroesUnfought, 0))),
+      row("쓰러진 용사(판마다)", (gs) => perGame(gs, (g) => g.heroesFallen)),
+    ],
+  );
+  const pairs = fights(games).filter((h) => h.paired !== undefined);
+  if (pairs.length === 0) return;
+  process.stdout.write("같은 군대로 견준 용사 방어 승률(방법 3의 판)\n\n");
+  table(
+    ["방어전", "수", ...METHODS.map((m) => LABEL[m])],
+    (
+      [
+        ["모두", () => true],
+        ["칸을 앎(등급 3)", (h: HeroFight) => h.level >= 3],
+        ...walls.map((w) => [`성벽 ${w}`, (h: HeroFight) => h.wall === w] as const),
+      ] as (readonly [string, (h: HeroFight) => boolean])[]
+    ).map(([name, f]) => {
+      const hs = pairs.filter(f);
+      const all = hs.length * DUEL_SIMS;
+      return [
+        name,
+        String(hs.length),
+        ...METHODS.map((m) =>
+          rate(
+            hs.reduce((s, h) => s + h.paired![m], 0),
+            all,
+          ),
+        ),
+      ];
+    }),
+  );
+}
+
 async function main(): Promise<void> {
   const o = parseArgs(process.argv.slice(2));
   if (o.worker !== undefined) {
@@ -961,11 +1111,12 @@ async function main(): Promise<void> {
     return;
   }
   process.stdout.write(
-    `최종전 측정: 시드 ${o.seed}~${o.seed + o.n - 1}, ${o.years}년, dare ${o.dare}, 훈련 ${o.train}, 병종 ${o.troops}, 점령 ${o.keep}${o.strong ? ", 강한 주둔" : ""}${o.coalition ? "" : ", 연합군 없음"}${o.set === undefined ? "" : `, ${o.set}`}\n`,
+    `최종전 측정: 시드 ${o.seed}~${o.seed + o.n - 1}, ${o.years}년, dare ${o.dare}, 훈련 ${o.train}, 병종 ${o.troops}, 점령 ${o.keep}${o.strong ? ", 강한 주둔" : ""}${o.coalition ? "" : ", 연합군 없음"}, 성벽 ${o.wall}${o.set === undefined ? "" : `, ${o.set}`}\n`,
   );
   const games = await measure(o);
   report(o, games);
   if (o.coalition) coalitionReport(o, games);
+  heroReport(o, games);
 }
 
 void main();

@@ -41,6 +41,7 @@ import { garrisonOf } from "./vassal";
  * - garrison: 속국마다 주둔 부대 수(측정용). 없으면 자동 방침 기본.
  * - guard: strong이면 속국마다 주둔 전력 눈금이 왕국군을 넘는 가장 약한 부대 하나를 둔다(불만이 줄어든다).
  *   넘는 부대가 없으면 garrison만큼 채운다(T110 측정용).
+ * - wall: 위협도가 연합군 문턱을 넘으면 본거지 성벽을 이 수치까지 쌓는다. 병영보다 먼저다(T119 측정용). 없으면 쌓지 않는다.
  * 공물은 예비금(RESERVE_MIN과 다음 정산 적자의 두 배 중 큰 값) 위만 쓴다.
  */
 
@@ -56,6 +57,8 @@ export interface AutoWorldOptions {
   /** strong이면 왕국군보다 센 부대 하나를 주둔시킨다. 없으면 약한 부대로 수만 채운다. */
   guard?: "strong";
   troops?: "balanced";
+  /** 쌓아 둘 본거지 성벽 수치. 없으면 쌓지 않는다. */
+  wall?: number;
 }
 
 /** 4단계까지의 세월 넘기기와 같은 결과. */
@@ -160,6 +163,15 @@ function growBarracks(state: GameState, opts: AutoWorldOptions, content: Content
     next = orElse(applyDecision(next, { kind: "build", facility: "barracks" }, content), next);
   }
   return next;
+}
+
+/** 용사가 올 만큼 위협도가 오르기 전에 성벽을 쌓는다. */
+function growWall(state: GameState, target: number, content: Content): GameState {
+  if (state.player.facilities.wall >= target) return state;
+  if (state.lord.threat < content.campaign.threat.coalition.at || state.decisionsLeft <= 0) {
+    return state;
+  }
+  return orElse(applyDecision(state, { kind: "build", facility: "wall" }, content), state);
 }
 
 /** 매물을 산 뒤의 유효 능력(연대는 cohesionKeep만큼, 용병은 그대로). */
@@ -328,6 +340,7 @@ export function worldDecide(state: GameState, opts: AutoWorldOptions, content: C
   let next = state;
   if (opts.council === "follow") next = chooseCouncil(next, content);
   if (opts.exiles) next = hireExiles(next, content);
+  if (opts.wall !== undefined) next = growWall(next, opts.wall, content);
   if (opts.growth === "barracks") next = growBarracks(next, opts, content);
   if (opts.growth === "market") next = growMarket(next, content);
   if (opts.growth !== "default") {
