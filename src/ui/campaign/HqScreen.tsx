@@ -13,7 +13,7 @@ import { HelpButton } from "@ui/theme/Help";
 import { Bar, MenuItem, Win } from "@ui/theme/Win";
 import { PortraitZoom } from "./PortraitZoom";
 import { coalitionWaiting } from "@game/coalitionView";
-import { homeBattleError } from "@game/homeBattle";
+import { heroesPending, homeBattleError } from "@game/homeBattle";
 import { CoalitionBox } from "./CoalitionPanels";
 import { CourtshipBox } from "./FamilyPanels";
 import { campaignContent, useCampaignStore } from "./campaignStore";
@@ -412,6 +412,34 @@ function VanguardBox({ game }: { game: GameState }) {
   );
 }
 
+/** 다가오는 용사 원정, 또는 지금 치를 방어전(T117). 떠난 것을 아직 모르면 보이지 않는다. */
+function HeroesBox({ game }: { game: GameState }) {
+  const setScreen = useCampaignStore((s) => s.setScreen);
+  const here = heroesPending(game);
+  if (!here && game.heroRaid?.phase !== "declared") return null;
+  const first = homeBattleError(game) === "heroesPending";
+  return (
+    <div className="rebellion-box">
+      <span className="pill red">{t("ui.pill.heroes")}</span>{" "}
+      <span className={here ? "red" : undefined}>
+        {t(here ? "ui.heroes.hqInvading" : "ui.heroes.hqDeclared")}
+      </span>
+      {here && (
+        <button
+          type="button"
+          autoFocus={first}
+          disabled={!first}
+          onClick={() => {
+            setScreen("deploy");
+          }}
+        >
+          {t("ui.coalition.fight")}
+        </button>
+      )}
+    </div>
+  );
+}
+
 function Waiting({ game }: { game: GameState }) {
   const rebellion = game.rebellions.length > 0;
   const empty =
@@ -421,6 +449,7 @@ function Waiting({ game }: { game: GameState }) {
     game.courtship === null &&
     !vanguardPending(game) &&
     coalitionWaiting(game) === undefined &&
+    (game.heroRaid === undefined || game.heroRaid.phase === "hidden") &&
     !rebellion;
   return (
     <Win title={t("ui.hq.waiting")} className="hq-waiting">
@@ -428,6 +457,7 @@ function Waiting({ game }: { game: GameState }) {
         {empty && <div className="dim">{t("ui.hq.nothingWaiting")}</div>}
         <RebellionBox game={game} />
         <CoalitionBox game={game} />
+        <HeroesBox game={game} />
         <VanguardBox game={game} />
         {game.pendingScouts.map((p) => (
           <div key={p.kingdomId}>

@@ -12,7 +12,7 @@ import { NO_FAMILY } from "@game/autoFamily";
 import { NO_WORLD } from "@game/autoWorld";
 import { advanceWeek, declareExpedition, startExpeditionBattle } from "@game/expedition";
 import { atRank, xpForLevel } from "@game/levels";
-import { drillLimit } from "@game/season";
+import { drillLimit } from "@game/facilities";
 import { unitAbility } from "@game/units";
 import { newGame as freshGame } from "@game/newGame";
 import type { Result } from "@game/result";

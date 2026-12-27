@@ -163,6 +163,9 @@ export const devPresetsSchema = z.strictObject({
 
 // ---- 2단계 캠페인 콘텐츠 (데이터 명세 8.3) ----
 
+/** 용사의 직업(T117). */
+const heroJobSchema = z.enum(["knight", "swordsman", "priest", "mage", "archer", "ranger"]);
+
 const intRange = z
   .tuple([z.number().int(), z.number().int()])
   .refine(([lo, hi]) => lo <= hi, "lo > hi");
@@ -549,6 +552,8 @@ export const campaignSchema = z.strictObject({
     repeatDungeonMult: z.number(),
     fieldWin: z.strictObject({ minor: z.number(), middle: z.number(), major: z.number() }),
     conquest: z.strictObject({ minor: z.number(), middle: z.number(), major: z.number() }),
+    /** 용사 격퇴(T117). */
+    heroRepel: z.number(),
     veteranUnitPerSeason: z.number(),
     veteranThreshold: z.number(),
   }),
@@ -711,7 +716,7 @@ export const campaignSchema = z.strictObject({
    * 위협도(기획서 21.1절, T32·T112, Q-053). 해마다 봄에 yearlyDecay만큼 줄고, 속국 불만의 평균이 한 해 내내
    * calm.unrestBelow 아래였으면 calm.amount만큼 더 준다. 가진 땅의 floor 아래로는 내려가지 않는다.
    * wary: 문턱부터 정찰 발각 확률에 detect를 더한다.
-   * coalition, hero: 문턱 at부터 해마다 봄 판정 확률 (위협도 − base) × mult. T114와 T117이 읽는다.
+   * coalition, hero: 문턱 at부터 해마다 봄 판정 확률 (위협도 − base) × mult.
    */
   threat: z.strictObject({
     yearlyDecay: z.number(),
@@ -732,6 +737,36 @@ export const campaignSchema = z.strictObject({
     cohesion: z.number().max(0),
     breakChance: z.number().min(0).max(1),
     brokenIntel: z.number().int().min(0).max(4),
+  }),
+  /**
+   * 용사 원정(T117, 기획서 21.2절, Q-055·Q-056). 문턱과 확률은 threat.hero, 격퇴 경험은 xp.heroRepel.
+   * parties 파티와 사람(id, 직업, 능력), jobs 직업 → 병종, size 오는 인원, layouts 직업마다 서는 칸(좌우는 뒤집힐 수 있다).
+   * hpMult 체력 배율, duelDamage 결투에서 주는 피해의 배율, routAtOrBelow 이 수 이하로 줄면 물러난다.
+   * gate 본거지 성문: base + 성벽 수치 × perWall(TODO(Q-062)). easeThreat 격퇴하면 내려가는 위협도.
+   */
+  heroRaid: z.strictObject({
+    parties: z
+      .array(
+        z.strictObject({
+          id: z.string().min(1),
+          members: z
+            .array(
+              z.strictObject({ id: z.string().min(1), job: heroJobSchema, ability: z.number() }),
+            )
+            .min(1),
+        }),
+      )
+      .min(1),
+    jobs: z.record(heroJobSchema, troopIdSchema),
+    size: intRange,
+    cohesion: z.number(),
+    hpMult: z.number().positive(),
+    duelDamage: z.number().positive(),
+    routAtOrBelow: z.number().int().min(0),
+    gate: z.strictObject({ base: z.number().positive(), perWall: z.number().min(0) }),
+    layouts: z.array(z.record(heroJobSchema, cellIdSchema)).min(1),
+    easeThreat: z.number().min(0),
+    reward: z.strictObject({ tribute: z.number() }),
   }),
   kingdomSizes: z.strictObject({
     minor: kingdomSizeSchema,

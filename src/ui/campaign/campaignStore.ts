@@ -56,7 +56,8 @@ import {
   startVanguardBattle,
   vanguardError,
 } from "@game/vanguard";
-import { homeBattleError, invasionPending } from "@game/homeBattle";
+import { resolveHeroes, setHomeDefense, startHeroBattle } from "@game/heroes";
+import { heroesPending, homeBattleError, invasionPending } from "@game/homeBattle";
 import type { Result } from "@game/result";
 import { AUTO_SLOT, shouldAutosave } from "@game/save";
 import { applyDecision, endSeason, setDrill } from "@game/season";
@@ -446,6 +447,15 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
         set({ screen: "battle" });
         return true;
       }
+      // 용사와의 방어전(T117): 우리가 본거지 성벽 안의 a다.
+      if (pending !== null && heroesPending(pending)) {
+        if (!apply((g) => setHomeDefense(g, cells, reserves, content))) return false;
+        const game = get().game!;
+        setPortraitFiles(portraitFiles(game));
+        useBattleStore.getState().beginFromSession(startHeroBattle(game, content), "a");
+        set({ screen: "battle" });
+        return true;
+      }
       // 이웃 왕국의 선발대(T75): 원정 없이 본거지 편성으로.
       if (pending !== null && vanguardError(pending) === undefined) {
         if (!apply((g) => setVanguardFormation(g, cells, reserves, content))) return false;
@@ -533,6 +543,13 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
         apply((g) => resolveDefense(g, result, content));
         useBattleStore.getState().reset();
         set({ screen: "keep" });
+        return;
+      }
+      if (pending !== null && heroesPending(pending)) {
+        // 지킨 것과 무너진 것은 본부의 소식이 알린다. 결과 창은 T118에서 넣는다.
+        apply((g) => resolveHeroes(g, result, content));
+        useBattleStore.getState().reset();
+        set({ screen: "hq" });
         return;
       }
       if (pending !== null && vanguardError(pending) === undefined) {

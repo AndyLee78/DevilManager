@@ -9,8 +9,9 @@ import {
   CONSTRUCTION_KINDS,
   foundAbility,
   foundCost,
+  drillLimit,
 } from "@game/facilities";
-import { drillLimit, jointActive } from "@game/season";
+import { jointActive } from "@game/season";
 import type { DrillPolicy, GameState, UnitState } from "@game/types";
 import { activeGenerals } from "@game/generals";
 import { unitNeeds } from "@game/unitNeeds";

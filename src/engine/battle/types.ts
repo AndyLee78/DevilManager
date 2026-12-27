@@ -31,6 +31,8 @@ export interface UnitInput {
   origin?: string;
   /** 데이터 명세 9.2.1: 결투에서 주는 피해의 배율. 없으면 1. */
   duelDamageMult?: number;
+  /** 데이터 명세 9.2.1: 최대 체력의 배율. 없으면 1. */
+  hpMult?: number;
 }
 
 export interface ArmyInput {

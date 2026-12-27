@@ -14,7 +14,9 @@ import { defenders, defenseFormation } from "./coalition";
 import { battleExpedition, classifyTactic, siegeOptions } from "./expedition";
 import { defaultRebellionFormation, rebelFormation } from "./vassal";
 import { activeGenerals } from "./generals";
-import { invasionPending } from "./homeBattle";
+import { defendersAt } from "./defense";
+import { homeDefense, homeSiege } from "./heroes";
+import { heroesPending, invasionPending } from "./homeBattle";
 import { BAND_WIDE, band } from "./intel";
 import { KEEP_ID, prologueFieldSize } from "./prologue";
 import { vanguardError } from "./vanguard";
@@ -70,8 +72,10 @@ export interface DeployView {
    * prologue: 본거지 탈환전(4단계 T49). targetId는 KEEP_ID.
    * vanguard: 이웃 왕국의 선발대(T75). targetId는 그 왕국.
    * coalition: 연합군 방어전(T115). targetId는 지킬 영지.
+   * heroes: 용사와의 방어전(T117). targetId는 KEEP_ID.
    */
-  targetKind: "kingdom" | "dungeon" | "rebellion" | "prologue" | "vanguard" | "coalition";
+  targetKind:
+    "kingdom" | "dungeon" | "rebellion" | "prologue" | "vanguard" | "coalition" | "heroes";
   targetId: string;
   /** 칸에 세울 부대 수. 야전은 11, 공성은 남은 부대가 적으면 그만큼(3단계 T31). */
   fieldSize: number;
@@ -153,6 +157,7 @@ export function deployView(state: GameState, content: Content): DeployView | und
   const rebellion = state.rebellions[0];
   if (rebellion !== undefined) return rebellionView(state, rebellion.kingdomId, content);
   if (invasionPending(state)) return coalitionView(state, content);
+  if (heroesPending(state)) return heroesView(state, content);
   // 원정이 둘이면 선포 순서가 앞선 원정의 전투부터(5단계 T52).
   const exp = battleExpedition(state);
   if (exp === undefined) {
@@ -259,6 +264,28 @@ function coalitionView(state: GameState, content: Content): DeployView {
         ? { ...enemy, stale: enemy.stale || !sameSeason(c.report.takenAt, state.clock) }
         : enemy,
     members: [...c.members],
+  };
+}
+
+/** 용사와의 방어전 배치(T117). 용사의 정찰은 T118에서 넣는다. 그 전에는 안개다. */
+function heroesView(state: GameState, content: Content): DeployView {
+  const units = defendersAt(state);
+  const f = homeDefense(state, content);
+  const { gateHp, wall } = homeSiege(state.player.facilities.wall, content);
+  return {
+    targetKind: "heroes",
+    targetId: KEEP_ID,
+    fieldSize: Math.min(SORTIE, units.length),
+    maxReserves: content.balance.substitution.maxReserves,
+    siege: { gateHp, wall },
+    pool: units.map((u) => deployUnit(u, unitAbility(u, content))),
+    formation: { cells: { ...f.cells }, reserves: [...f.reserves] },
+    generals: activeGenerals(state.player.generals).map((g) => ({
+      id: g.id,
+      name: g.name,
+      ability: generalAbility(g, content),
+    })),
+    enemy: { kind: "fog", level: 0 },
   };
 }
 

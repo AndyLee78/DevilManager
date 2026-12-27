@@ -3,19 +3,19 @@ import { startBattle } from "@engine/battle/simulate";
 import type { ArmyInput, BattleResult, BattleSession, CellId } from "@engine/battle/types";
 import { createRng, type Rng } from "@engine/rng";
 import { chronicle, chronicleBattle, chronicleFirstWins, syncChronicle } from "./chronicle";
+import { defaultDefense, defendersAt, defenseError } from "./defense";
 import {
   applyAftermath,
   armyFrom,
-  classifyTactic,
   marchedWeeks,
   shortestPath,
   siegeOptions,
   startReturn,
 } from "./expedition";
-import { awayOnExpedition, openExpeditions } from "./expeditionRoster";
+import { openExpeditions } from "./expeditionRoster";
 import { familyAuras, startMoraleBonus } from "./family";
 import { finaleOut, independentKingdoms } from "./finale";
-import { pickTactic, unitAptitude } from "./formation";
+import { pickTactic } from "./formation";
 import { applyGeneralDeaths, loyaltyFromWin } from "./generals";
 import { invasionPending } from "./homeBattle";
 import { currentLevel, openReport } from "./intel";
@@ -26,7 +26,7 @@ import { addNews } from "./news";
 import { fail, ok, type Result } from "./result";
 import { holdings, isTerritory } from "./territory";
 import type { CoalitionState, FormationState, GameState, IntelLevel, UnitState } from "./types";
-import { garrisonOf, independence } from "./vassal";
+import { independence } from "./vassal";
 
 /**
  * 연합군(T114, 기획서 21.1절, Q-053·Q-054).
@@ -36,8 +36,6 @@ import { garrisonOf, independence } from "./vassal";
  * 무작위는 게임 rng에서 갈라 쓰고 게임 rng는 그대로 둔다. 연합이 없는 판의 흐름은 바뀌지 않는다.
  */
 
-/** 출전 부대 수(구조 상수, 기획서 6장). */
-const SORTIE = 11;
 /** 독립국이 이만큼은 있어야 연합이다(구조 상수). */
 const MIN_MEMBERS = 2;
 
@@ -229,48 +227,12 @@ export function coalitionArmy(state: GameState, c: CoalitionState, content: Cont
 
 /** 막으러 나올 수 있는 부대: 원정에 나갔거나 다른 영지에 주둔한 부대를 뺀 전부. */
 export function defenders(state: GameState): UnitState[] {
-  const target = state.coalition?.target;
-  return state.player.units.filter((u) => {
-    if (awayOnExpedition(state, u.id)) return false;
-    const post = garrisonOf(state, u.id);
-    return post === undefined || post === target;
-  });
+  return defendersAt(state, state.coalition?.target);
 }
 
-/**
- * 방어전의 기본 배치: 본거지 편성에서 나올 수 있는 부대는 그 자리에 두고, 빈 칸은 남은 부대 가운데 그 칸 적성이
- * 가장 높은 부대(같으면 연대가 높은 부대)로 채운다. 예비대는 본거지 예비대, 그 영지의 주둔, 나머지 순이다.
- */
+/** 방어전의 기본 배치(defense.ts). */
 export function defaultDefenseFormation(state: GameState, content: Content): FormationState {
-  const free = new Map(defenders(state).map((u) => [u.id, u]));
-  const f = state.player.formation;
-  const need = Math.min(SORTIE, free.size);
-  const cells: Partial<Record<CellId, string>> = {};
-  const empty: CellId[] = [];
-  for (const [cell, id] of Object.entries(f.cells) as [CellId, string][]) {
-    if (free.delete(id)) cells[cell] = id;
-    else empty.push(cell);
-  }
-  for (const slot of content.tactics[classifyTactic(f, content)]) {
-    const cell = slot.cell as CellId;
-    if (cells[cell] === undefined && !empty.includes(cell)) empty.push(cell);
-  }
-  const rank = (u: UnitState) =>
-    f.reserves.includes(u.id) ? 0 : garrisonOf(state, u.id) !== undefined ? 1 : 2;
-  const bench = [...free.values()].sort((a, b) => rank(a) - rank(b));
-  for (const cell of empty) {
-    if (Object.keys(cells).length >= need) break;
-    const best = bench.reduce((p, q) => {
-      const d = unitAptitude(q, cell, content) - unitAptitude(p, cell, content);
-      return d > 0 || (d === 0 && q.cohesion > p.cohesion) ? q : p;
-    });
-    cells[cell] = best.id;
-    bench.splice(bench.indexOf(best), 1);
-  }
-  return {
-    cells,
-    reserves: bench.slice(0, content.balance.substitution.maxReserves).map((u) => u.id),
-  };
+  return defaultDefense(state, defenders(state), content);
 }
 
 /** 방어전의 배치: 고른 것이 있으면 그것, 없으면 기본 배치. */
@@ -286,16 +248,8 @@ export function setDefenseFormation(
   content: Content,
 ): Result<GameState> {
   if (!invasionPending(state)) return fail("noInvasion");
-  const pool = new Set(defenders(state).map((u) => u.id));
-  const fielded = Object.values(cells).filter((id): id is string => id !== undefined);
-  if (fielded.length !== Math.min(SORTIE, pool.size)) return fail("sortieCount");
-  if (reserves.length > content.balance.substitution.maxReserves) return fail("reserveCount");
-  const all = [...fielded, ...reserves];
-  if (new Set(all).size !== all.length) return fail("duplicateUnit");
-  if (!all.every((id) => pool.has(id))) return fail("unknownUnit");
-  for (const cell of Object.keys(cells)) {
-    if (!/^[FMB][1-7]$/.test(cell)) return fail("badCell");
-  }
+  const error = defenseError(cells, reserves, defenders(state), content);
+  if (error !== undefined) return fail(error);
   const next = structuredClone(state);
   next.coalition!.formation = { cells: { ...cells }, reserves: [...reserves] };
   return ok(next);

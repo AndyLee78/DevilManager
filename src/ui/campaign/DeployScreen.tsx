@@ -69,6 +69,11 @@ function EnemyInfo({ view, advice }: { view: DeployView; advice: TacticAdvice })
         <NationTags nations={nations} />
         <div className="tiny dim">{t("ui.deploy.coalitionNote")}</div>
       </div>
+    ) : view.targetKind === "heroes" && view.siege !== undefined ? (
+      <div className="small gold">
+        {t("ui.deploy.heroes", { gate: view.siege.gateHp, wall: view.siege.wall })}
+        <div className="tiny dim">{t("ui.deploy.coalitionNote")}</div>
+      </div>
     ) : view.targetKind === "rebellion" ? (
       <div className="small red">
         {t("ui.deploy.rebellion")}
@@ -140,7 +145,8 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
   const atHome =
     view.targetKind === "rebellion" ||
     view.targetKind === "vanguard" ||
-    view.targetKind === "coalition";
+    view.targetKind === "coalition" ||
+    view.targetKind === "heroes";
   // 편성의 이력. 마지막이 지금 편성이고 첫째가 화면을 연 때의 편성이다(되돌리기, T63).
   const [history, setHistory] = useState<Draft[]>([
     { cells: view.formation.cells, reserves: view.formation.reserves },
@@ -454,7 +460,9 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
                   ? "ui.finale.title"
                   : view.targetKind === "coalition"
                     ? "ui.coalition.defense"
-                    : "ui.deploy.title",
+                    : view.targetKind === "heroes"
+                      ? "ui.heroes.defense"
+                      : "ui.deploy.title",
               )}{" "}
               · {placeName(view.targetId)}
             </span>
