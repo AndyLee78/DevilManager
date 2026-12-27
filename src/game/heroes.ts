@@ -20,6 +20,7 @@ import { heroesPending } from "./homeBattle";
 import { currentRank, gainXp, withRankBonus } from "./levels";
 import { addNews } from "./news";
 import { KEEP_ID } from "./prologue";
+import { sealPowers, settlePowers, withPowers } from "./powers";
 import { fail, ok, type Result } from "./result";
 import { staffMember } from "./staffCore";
 import { easeThreat } from "./threat";
@@ -126,6 +127,7 @@ export function turnHeroes(state: GameState, content: Content): void {
   if (defendersAt(state).length > 0) return;
   delete state.heroRaid;
   loseFacility(state, content);
+  sealPowers(state, content);
   chronicle(state, "heroesLost", { place: KEEP_ID });
 }
 
@@ -187,9 +189,13 @@ export function startHeroBattle(
   const raid = state.heroRaid;
   if (raid === undefined || !heroesPending(state)) throw new Error("no heroes waiting");
   const f = homeDefense(state, content);
-  const a = withRankBonus(
-    armyFrom(state.player.units, state.player.generals, f, undefined, f.reserves, content),
-    startMoraleBonus(state, currentRank(state, content).moraleBonus, content),
+  const a = withPowers(
+    withRankBonus(
+      armyFrom(state.player.units, state.player.generals, f, undefined, f.reserves, content),
+      startMoraleBonus(state, currentRank(state, content).moraleBonus, content),
+    ),
+    state,
+    content,
   );
   const input = {
     a,
@@ -243,7 +249,9 @@ export function resolveHeroes(
     tell(next, "won");
   } else {
     loseFacility(next, content);
+    sealPowers(next, content);
   }
+  settlePowers(next, result, { side: "a" }, content);
   syncChronicle(next);
   return ok(next);
 }

@@ -23,6 +23,7 @@ import { kingdomContext, tacticWeights } from "./kingdomAi";
 import { currentRank, withRankBonus } from "./levels";
 import { coalitionMuster } from "./muster";
 import { addNews } from "./news";
+import { settlePowers, withPowers } from "./powers";
 import { fail, ok, type Result } from "./result";
 import { holdings, isTerritory } from "./territory";
 import type { CoalitionState, FormationState, GameState, IntelLevel, UnitState } from "./types";
@@ -264,9 +265,13 @@ export function startDefenseBattle(
   const c = state.coalition;
   if (c === undefined || !invasionPending(state)) throw new Error("no invasion waiting");
   const f = defenseFormation(state, content);
-  const a = withRankBonus(
-    armyFrom(state.player.units, state.player.generals, f, undefined, f.reserves, content),
-    startMoraleBonus(state, currentRank(state, content).moraleBonus, content),
+  const a = withPowers(
+    withRankBonus(
+      armyFrom(state.player.units, state.player.generals, f, undefined, f.reserves, content),
+      startMoraleBonus(state, currentRank(state, content).moraleBonus, content),
+    ),
+    state,
+    content,
   );
   const input = {
     a,
@@ -329,6 +334,7 @@ export function resolveDefense(
     applyGeneralDeaths(next, result.fallenGenerals, id, content, "a");
   }
 
+  settlePowers(next, result, { side: "a" }, content);
   if (won) {
     c.phase = "fought";
     delete c.formation;

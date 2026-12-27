@@ -171,6 +171,8 @@ export const devPresetsSchema = z.strictObject({
 // ---- 2단계 캠페인 콘텐츠 (데이터 명세 8.3) ----
 
 /** 용사의 직업(T117). */
+/** 군주의 권능(기획서 5.2). */
+export const powerIdSchema = z.enum(["dreadCry", "bloodPact", "shadowVeil", "dominion"]);
 const heroJobSchema = z.enum(["knight", "swordsman", "priest", "mage", "archer", "ranger"]);
 export type HeroJob = z.infer<typeof heroJobSchema>;
 
@@ -848,7 +850,7 @@ export const campaignSchema = z.strictObject({
       pair: z.tuple([z.enum(ANNUAL_TASKS), z.enum(ANNUAL_TASKS)]),
       tasks: z.array(z.enum(ANNUAL_TASKS)).min(1),
     }),
-    perks: z.array(z.enum(["blueprint", "rareListing"])).min(1),
+    perks: z.array(z.enum(["blueprint", "rareListing", "extraPower"])).min(1),
     blueprintDiscount: z.number().min(0).max(1),
     rareListingOverCap: z.number(),
     goals: z.strictObject({
@@ -858,6 +860,20 @@ export const campaignSchema = z.strictObject({
       treasury: z.number(),
       seaCulture: cultureIdSchema,
     }),
+  }),
+  /** 군주의 권능(T121). 기획서 5.2절. 효과의 세기는 balance.powers. */
+  powers: z.strictObject({
+    slots: z.number().int().min(1),
+    /** 열리는 순서. */
+    unlock: z.array(z.strictObject({ id: powerIdSchema, rank: rankIdSchema })).min(1),
+    uses: z.strictObject({
+      base: z.number().int().min(1),
+      moreFrom: rankIdSchema,
+      more: z.number().int().min(1),
+    }),
+    threat: z.number().min(0),
+    bloodPactCoh: z.number().max(0),
+    sealSeasons: z.number().int().min(1),
   }),
   /** 참모와 위임(T57). 기획서 4.2절. */
   staff: z.strictObject({

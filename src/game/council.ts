@@ -1,6 +1,6 @@
 import type { AnnualTaskId, Content } from "@content/schema";
 import { createRng, type Rng } from "@engine/rng";
-import { gainXp, generalSlots } from "./levels";
+import { gainXp, generalSlots, rankAtLeast } from "./levels";
 import { fail, ok, type Result } from "./result";
 import type {
   Clock,
@@ -29,6 +29,13 @@ const LAST_SEASON = 3;
 /** 가지고 있는 특전인가. */
 export function perkReady(state: GameState, perk: CouncilPerk): boolean {
   return state.council.perks.includes(perk);
+}
+
+/** 받을 수 있는 특전. 「권능 한 번 더」(T121)는 하나 더 쓸 권능이 열린 뒤에만 나온다. */
+function perkPool(state: GameState, content: Content): CouncilPerk[] {
+  const { unlock, uses } = content.campaign.powers;
+  const open = unlock.filter((p) => rankAtLeast(state.lord.rank, p.rank, content)).length;
+  return content.campaign.council.perks.filter((p) => p !== "extraPower" || open > uses.base);
 }
 
 /** 특전 하나를 쓴다(있으면 하나 지운다). state를 직접 바꾼다. */
@@ -203,7 +210,7 @@ export function judgeCouncil(before: GameState, after: GameState, content: Conte
     co.last.push({ id: a.id, done });
     if (!done) continue;
     gainXp(after, cc.annual.xp);
-    co.perks.push(pick(rng, cc.perks));
+    co.perks.push(pick(rng, perkPool(after, content)));
   }
   co.annual = [];
   co.offer = [];

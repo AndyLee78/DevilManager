@@ -12,6 +12,7 @@ import { GAUGE_MAX, unitsGauge } from "./intel";
 import { familyAuras, plannedEventKingdoms, startMoraleBonus } from "./family";
 import { canHarshTax, currentRank, withRankBonus } from "./levels";
 import { homeBattleError } from "./homeBattle";
+import { settlePowers, withPowers } from "./powers";
 import { fail, ok, type Result } from "./result";
 import { remnantId } from "./territory";
 import { hostageRebelMult } from "./hostageEffects";
@@ -477,9 +478,13 @@ export function startRebellionBattle(
 ): BattleSession {
   const r = currentRebellion(state);
   if (r === undefined || r.formation === null) throw new Error("no rebellion formation");
-  const a = withRankBonus(
-    armyFrom(state.player.units, state.player.generals, r.formation, undefined, [], content),
-    startMoraleBonus(state, currentRank(state, content).moraleBonus, content),
+  const a = withPowers(
+    withRankBonus(
+      armyFrom(state.player.units, state.player.generals, r.formation, undefined, [], content),
+      startMoraleBonus(state, currentRank(state, content).moraleBonus, content),
+    ),
+    state,
+    content,
   );
   const k = state.kingdoms[r.kingdomId]!;
   const rebels = rebelFormation(state, r.kingdomId, content);
@@ -537,6 +542,7 @@ export function resolveRebellion(
     content,
   );
   applyGeneralDeaths(next, result.fallenGenerals, r.kingdomId, content, "a");
+  settlePowers(next, result, { side: "a" }, content);
   if (won) {
     const t = next.territories[r.kingdomId]!;
     t.unrest = clampUnrest((t.unrest ?? 0) + u.suppressedUnrest);
