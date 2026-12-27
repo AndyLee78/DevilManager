@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { nameText, t } from "@content/text";
-import { invasionPending } from "@game/homeBattle";
+import { heroesPending, invasionPending } from "@game/homeBattle";
+import { HEROES_ID, heroesComing, knownRaid } from "@game/heroParty";
 import { COALITION_ID } from "@game/muster";
 import { prologuePending } from "@game/prologue";
 import { vanguardError } from "@game/vanguard";
@@ -25,6 +26,8 @@ import { KeepScreen } from "./KeepScreen";
 import { MapScreen } from "./MapScreen";
 import { MarketScreen } from "./MarketScreen";
 import { CoalitionWindow } from "./CoalitionPanels";
+import { HeroesWindow } from "./HeroesPanels";
+import { heroLooks } from "./heroLook";
 import { nationsOf } from "./nations";
 import { CouncilScreen } from "./CouncilScreen";
 import { StaffScreen } from "./StaffScreen";
@@ -48,12 +51,15 @@ function ReportScreen({ game }: { game: GameState }) {
   const select = useCampaignStore((s) => s.select);
   // 연합군(T115)도 왕국과 같은 리포트로 본다.
   const coalition = game.coalition;
+  const raid = knownRaid(game);
   const targets = [
+    ...(raid === undefined ? [] : [HEROES_ID]),
     ...(coalition === undefined || coalition.phase === "fought" ? [] : [COALITION_ID]),
     ...campaignContent().kingdoms.map((k) => k.id),
   ];
   const id = selected !== null && targets.includes(selected) ? selected : targets[0]!;
-  const report = id === COALITION_ID ? coalition?.report : game.intel[id];
+  const heroes = id === HEROES_ID && raid !== undefined;
+  const report = heroes ? raid.report : id === COALITION_ID ? coalition?.report : game.intel[id];
   const prev = id === COALITION_ID ? coalition?.prevReport : game.prevIntel[id];
   return (
     <div className="report-screen">
@@ -77,16 +83,19 @@ function ReportScreen({ game }: { game: GameState }) {
         tabs={[
           { id: "photo", label: t("ui.report.photo") },
           { id: "formation", label: t("ui.report.formation") },
-          ...(report === undefined ? [] : [{ id: "compare", label: t("ui.part.compare") }]),
+          ...(report === undefined || heroes
+            ? []
+            : [{ id: "compare", label: t("ui.part.compare") }]),
         ]}
       >
         <ReportPanel
           title={placeName(id)}
           report={report}
           {...(prev === undefined ? {} : { prev })}
+          {...(heroes ? { heroes: heroesComing(raid, campaignContent()).map((m) => m.id) } : {})}
         />
         <Part id="photo">
-          {id !== COALITION_ID && <CourtshipPanel game={game} kingdomId={id} />}
+          {id !== COALITION_ID && !heroes && <CourtshipPanel game={game} kingdomId={id} />}
         </Part>
       </Parts>
     </div>
@@ -209,14 +218,10 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
   const screen = useCampaignStore((s) => s.screen);
   const rankUp = useCampaignStore((s) => s.rankUp);
   const ceremonies = useCampaignStore((s) => s.ceremonies);
-  const notice = useCampaignStore((s) => s.coalitionNotice);
+  const notice = useCampaignStore((s) => s.coalitionNotice !== null || s.heroesNotice !== null);
   useEscToKeep(
     screen,
-    game === null ||
-      prologuePending(game) ||
-      rankUp !== null ||
-      ceremonies.length > 0 ||
-      notice !== null,
+    game === null || prologuePending(game) || rankUp !== null || ceremonies.length > 0 || notice,
   );
   // 화면이나 계절이 바뀌면 맨 위부터 보인다. 앞 화면에서 내린 만큼 내려가 있지 않게 한다(T99).
   const rootRef = useRef<HTMLDivElement>(null);
@@ -231,6 +236,13 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
   const enemyCoat = useCampaignStore((s) => s.enemyCoat);
   const enemyIds = useCampaignStore((s) => s.enemyNations);
   const nations = useMemo(() => nationsOf(enemyIds), [enemyIds]);
+  // 용사와의 방어전(T118)이면 부대 하나하나가 이름난 한 사람이다.
+  const heroCells = game?.heroRaid?.cells;
+  const heroes = useMemo(
+    () =>
+      heroCells === undefined ? undefined : heroLooks(Object.values(heroCells), campaignContent()),
+    [heroCells],
+  );
   const resolveBattle = useCampaignStore((s) => s.resolveBattle);
   if (game === null) return null;
   // 탈환전(T49)에 이기기 전에는 본부와 다른 화면으로 가지 않는다. 장면, 배치, 전투만(개발 도구는 예외).
@@ -244,12 +256,13 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
         backdrop={backdrop}
         {...(enemyCoat === undefined ? {} : { enemyCoat })}
         nations={nations}
+        {...(heroes === undefined ? {} : { heroes })}
         backLabel={t(
           prologue
             ? "ui.result.applyPrologue"
             : game.rebellions.length > 0
               ? "ui.result.applyRebellion"
-              : invasionPending(game)
+              : invasionPending(game) || heroesPending(game)
                 ? "ui.result.applyRebellion"
                 : vanguardError(game) === undefined
                   ? "ui.result.applyVanguard"
@@ -259,7 +272,11 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
           nameText(game.player.generals.find((g) => g.id === id)?.name) ??
           t("ui.result.enemyGeneral")
         }
-        unitName={(id) => nameText(game.player.units.find((u) => u.id === id)?.name)}
+        unitName={(id) =>
+          nameText(
+            heroes?.[id] === undefined ? game.player.units.find((u) => u.id === id)?.name : id,
+          )
+        }
         onBack={() => {
           const result = useBattleStore.getState().result();
           if (result !== undefined) resolveBattle(result);
@@ -324,6 +341,7 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
       <RankUpCeremony />
       <ComingOfAgeCeremony />
       <CoalitionWindow />
+      <HeroesWindow />
     </div>
   );
 }

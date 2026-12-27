@@ -21,6 +21,7 @@ import type { Raster } from "@render/art/raster";
 import { Win } from "@ui/theme/Win";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 import { CoalitionDetail } from "./CoalitionPanels";
+import { HeroesDetail } from "./HeroesPanels";
 import { declareBlock } from "./declareBlock";
 import { placeName } from "./format";
 import { FinaleBanner } from "./FinaleBanner";
@@ -74,6 +75,12 @@ function NodeButton({
           <span className="map-node-war" title={t("ui.map.coalitionTarget")}>
             {" "}
             ⚑ {t("ui.pill.coalition")}
+          </span>
+        )}
+        {node.heroTarget === true && (
+          <span className="map-node-war" title={t("ui.heroes.mapTarget")}>
+            {" "}
+            ⚑ {t("ui.pill.heroes")}
           </span>
         )}
         {node.pending !== undefined && <span className="map-node-flag"> ◎</span>}
@@ -215,7 +222,12 @@ function Detail({ node, game }: { node: MapNodeView; game: GameState }) {
   };
 
   if (node.kind === "home") {
-    return <div className="small dim">{t("ui.map.home")}</div>;
+    return (
+      <div className="map-detail">
+        <div className="small dim">{t("ui.map.home")}</div>
+        {node.heroTarget === true && <HeroesDetail game={game} />}
+      </div>
+    );
   }
 
   const kdef = content.kingdoms.find((k) => k.id === node.id);

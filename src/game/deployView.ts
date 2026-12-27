@@ -15,6 +15,7 @@ import { battleExpedition, classifyTactic, siegeOptions } from "./expedition";
 import { defaultRebellionFormation, rebelFormation } from "./vassal";
 import { activeGenerals } from "./generals";
 import { defendersAt } from "./defense";
+import { heroesComing } from "./heroParty";
 import { homeDefense, homeSiege } from "./heroes";
 import { heroesPending, invasionPending } from "./homeBattle";
 import { BAND_WIDE, band } from "./intel";
@@ -45,6 +46,8 @@ export interface EnemyCell {
   troop: TroopId;
   hasGeneral: boolean;
   origin?: string;
+  /** 용사(T118)의 id. 부대가 아니라 한 사람이다. */
+  hero?: string;
 }
 
 export type EnemyView =
@@ -92,6 +95,8 @@ export interface DeployView {
   rebels?: { units: number; unrest: number };
   /** 연합군의 가맹국(T115). 선전포고로 알려진 것이다. */
   members?: string[];
+  /** 오는 용사의 id(T118). 소식으로 알려진 것이고 파티의 순서다. 칸은 enemy에만 있다. */
+  heroes?: string[];
 }
 
 /** 출전 부대 수. 구조 상수다. */
@@ -267,7 +272,21 @@ function coalitionView(state: GameState, content: Content): DeployView {
   };
 }
 
-/** 용사와의 방어전 배치(T117). 용사의 정찰은 T118에서 넣는다. 그 전에는 안개다. */
+/** 용사의 리포트에서 만든 적(T118). 한 사람씩이라 전술과 예비대는 없다. */
+function heroEnemy(report: IntelReport | undefined): EnemyView {
+  const view = enemyView(report);
+  const snap = report?.snapshot;
+  if (view.kind === "fog" || snap === undefined || !("cells" in snap)) {
+    return { kind: "fog", level: view.level };
+  }
+  const cells: Partial<Record<CellId, EnemyCell>> = {};
+  for (const [cell, c] of Object.entries(snap.cells) as [CellId, { unitName: string }][]) {
+    cells[cell] = { ...view.cells[cell]!, hero: c.unitName };
+  }
+  return { ...view, cells };
+}
+
+/** 용사와의 방어전 배치(T117). 용사의 칸은 정찰한 리포트로만 보인다(T118). */
 function heroesView(state: GameState, content: Content): DeployView {
   const units = defendersAt(state);
   const f = homeDefense(state, content);
@@ -285,7 +304,8 @@ function heroesView(state: GameState, content: Content): DeployView {
       name: g.name,
       ability: generalAbility(g, content),
     })),
-    enemy: { kind: "fog", level: 0 },
+    enemy: heroEnemy(state.heroRaid!.report),
+    heroes: heroesComing(state.heroRaid!, content).map((m) => m.id),
   };
 }
 

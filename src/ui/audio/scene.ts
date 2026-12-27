@@ -55,6 +55,7 @@ export type HeardGame = Pick<
   | "decisionsLeft"
   | "pendingScouts"
   | "coalition"
+  | "heroRaid"
   | "intel"
   | "news"
   | "children"
@@ -88,9 +89,11 @@ export function campaignSounds(prev: HeardGame | null, next: HeardGame | null): 
   }
   if (next.pendingScouts.length > prev.pendingScouts.length) out.push("sfx.scout.depart");
   const shot = next.coalition?.report;
+  const seen = next.heroRaid?.report;
   if (
     Object.entries(next.intel).some(([id, r]) => prev.intel[id] !== r) ||
-    (shot !== undefined && shot !== prev.coalition?.report)
+    (shot !== undefined && shot !== prev.coalition?.report) ||
+    (seen !== undefined && seen !== prev.heroRaid?.report)
   ) {
     out.push("sfx.report.arrive");
   }

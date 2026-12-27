@@ -14,15 +14,17 @@ import { drillLimit } from "./facilities";
 import { familyAuras, startMoraleBonus } from "./family";
 import { finaleOut } from "./finale";
 import { mirrorFormation } from "./formation";
+import { heroMember } from "./heroParty";
 import { applyGeneralDeaths, loyaltyFromWin } from "./generals";
 import { heroesPending } from "./homeBattle";
 import { currentRank, gainXp, withRankBonus } from "./levels";
 import { addNews } from "./news";
+import { KEEP_ID } from "./prologue";
 import { fail, ok, type Result } from "./result";
 import { staffMember } from "./staffCore";
 import { easeThreat } from "./threat";
 import type { FormationState, GameState, HeroRaidState, UnitState } from "./types";
-import { chronicleFirstWins, syncChronicle } from "./chronicle";
+import { chronicle, chronicleBattle, chronicleFirstWins, syncChronicle } from "./chronicle";
 
 /**
  * 용사 원정(T117, 기획서 21.2절, Q-055·Q-056).
@@ -124,6 +126,7 @@ export function turnHeroes(state: GameState, content: Content): void {
   if (defendersAt(state).length > 0) return;
   delete state.heroRaid;
   loseFacility(state, content);
+  chronicle(state, "heroesLost", { place: KEEP_ID });
 }
 
 // ── 전투 ────────────────────────────────────────────────────
@@ -131,12 +134,9 @@ export function turnHeroes(state: GameState, content: Content): void {
 /** 용사의 전투 입력. 부대가 아니라 한 사람씩이다(데이터 명세 9.2.1). */
 export function heroArmy(raid: HeroRaidState, content: Content): ArmyInput {
   const h = content.campaign.heroRaid;
-  const members = new Map(
-    h.parties.find((p) => p.id === raid.party)!.members.map((m) => [m.id, m]),
-  );
   return {
     units: (Object.entries(raid.cells) as [CellId, string][]).map(([cell, id]) => {
-      const m = members.get(id)!;
+      const m = heroMember(id, content)!;
       return {
         id,
         troop: h.jobs[m.job],
@@ -226,6 +226,7 @@ export function resolveHeroes(
     content,
     familyAuras(state, content).command,
   );
+  chronicleBattle(next, state, won ? "heroesWon" : "heroesLost", KEEP_ID, sortie);
   applyGeneralDeaths(next, result.fallenGenerals, undefined, content, "a");
   if (result.outUnits.b.length > 0) {
     next.fallenHeroes = [...(next.fallenHeroes ?? []), ...result.outUnits.b];
@@ -234,7 +235,7 @@ export function resolveHeroes(
   if (won) {
     const h = content.campaign.heroRaid;
     loyaltyFromWin(next, sortie, content);
-    chronicleFirstWins(next, sortie);
+    chronicleFirstWins(next, sortie, KEEP_ID);
     easeThreat(next, h.easeThreat, content);
     next.tribute += h.reward.tribute;
     next.log.push({ when: { ...next.clock }, kind: "reward.heroes", amount: h.reward.tribute });

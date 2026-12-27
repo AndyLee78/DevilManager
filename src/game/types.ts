@@ -534,6 +534,8 @@ export type ChronicleKind =
   | "independence"
   | "coalitionWon"
   | "coalitionLost"
+  | "heroesWon"
+  | "heroesLost"
   | "landLost"
   | "landRegained"
   | "married"
@@ -700,6 +702,8 @@ export interface HeroRaidState {
   cells: Partial<Record<CellId, string>>;
   /** 플레이어가 고른 방어 배치. 없으면 기본 배치. */
   formation?: FormationState;
+  /** 용사를 정찰한 리포트(T118). kingdomId는 HEROES_ID다. 원정이 끝나면 사라진다. */
+  report?: IntelReport;
 }
 
 /** 엔딩 세 갈래(기획서 21장): 폐허의 마왕, 혈통의 마왕, 두 왕좌. */

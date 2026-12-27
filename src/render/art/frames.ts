@@ -204,6 +204,33 @@ function buildFrames(key: SprKey): Record<Anim, Grid[]> {
   };
 }
 
+/** 걷는 사람 한 명의 동작(용사, T118). held는 늘 든 것, strike는 내지르는 순간에만 덧그리는 것, leg는 다리의 첫 줄. */
+export function footFrames(
+  rows: readonly string[],
+  held: readonly string[],
+  strike: readonly string[],
+  leg: number,
+): Record<Anim, string[][]> {
+  const body = pad(rows);
+  const base = overlay(body, held);
+  const split = FRAME_SIZE / 2;
+  const bob = shiftRows(base, 0, leg, 0, 1);
+  // 발을 벌리는 것은 다리뿐이다. 땅에 닿은 지팡이와 방패는 그대로 둔다.
+  const step = (dir: 1 | -1, dy: number) =>
+    overlay(shiftRows(stride(body, leg, FRAME_SIZE, split, dir), 0, leg, 0, dy), held);
+  const lean = (dx: number) => shiftRows(base, 0, leg, dx, 0);
+  const built: Record<Anim, Grid[]> = {
+    idle: [base, bob],
+    walk: [step(1, 0), step(-1, 1)],
+    attack: [lean(-1), overlay(lean(2), strike), lean(1)],
+    hit: [shiftRows(shiftRows(base, 0, FRAME_SIZE, -1, 0), 0, leg, -1, 0)],
+    fall: [tiltBack(base, leg, 4), lieDown(base)],
+  };
+  return Object.fromEntries(
+    ANIMS.map((a) => [a, built[a].map((g) => g.map((r) => r.join("")))]),
+  ) as Record<Anim, string[][]>;
+}
+
 const frameCache = new Map<SprKey, Record<Anim, string[][]>>();
 
 /** 동작 프레임의 픽셀 지도(오른쪽을 본다). 문자열 한 줄이 한 행이다. */
@@ -232,14 +259,26 @@ export function frameCanvas(
   const ck = `${spriteKey(troop)}:${side}:${anim}:${index}:${coat?.join() ?? ""}`;
   const hit = canvasCache.get(ck);
   if (hit !== undefined) return hit;
-  const rows = frameMaps(troop)[anim][index]!;
-  const pal = resolvePalette(troop, side, coat);
+  const cv = bakeFrame(
+    frameMaps(troop)[anim][index]!,
+    resolvePalette(troop, side, coat),
+    side === "b",
+  );
+  canvasCache.set(ck, cv);
+  return cv;
+}
+
+/** 픽셀 지도 하나를 팔레트로 칠한다. flip이면 왼쪽을 본다. */
+export function bakeFrame(
+  rows: readonly string[],
+  pal: Readonly<Record<string, string>>,
+  flip: boolean,
+): HTMLCanvasElement {
   const cv = document.createElement("canvas");
   cv.width = FRAME_SIZE;
   cv.height = FRAME_SIZE;
   const ctx = cv.getContext("2d");
   if (ctx === null) throw new Error("2d context unavailable");
-  const flip = side === "b";
   rows.forEach((row, y) => {
     for (let x = 0; x < row.length; x++) {
       const ch = row[x]!;
@@ -248,6 +287,5 @@ export function frameCanvas(
       ctx.fillRect(flip ? FRAME_SIZE - 1 - x : x, y, 1, 1);
     }
   });
-  canvasCache.set(ck, cv);
   return cv;
 }

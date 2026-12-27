@@ -10,6 +10,7 @@ import type { FormationState, GameState, TacticId, UnitState } from "./types";
 /**
  * 추천 배치(T95). 배치 화면에서 단추를 눌렀을 때만 부른다. 배치 화면이 아는 것(DeployView와 리포트)만 쓴다.
  * - 적의 칸을 알면: 지금 칸 모양 그대로 두고 부대끼리 자리를 바꾼다. 결투의 유불리를 함께 본다.
+ *   용사(T118)의 칸을 알면 겹친 부대를 먼저 빈칸으로 비킨다(기획서 21.2절).
  * - 적의 전술만 알면: 그 전술에 유리한 전술로 세운다. 이미 유리한 모양이면 그대로 둔다.
  * - 아무것도 모르면: 지금 칸 모양 그대로, 부대가 제 힘을 내는 칸에 세운다.
  * 모의 전투는 하지 않는다. 승률은 셈하지도 보이지도 않는다.
@@ -20,7 +21,7 @@ type Cells = Partial<Record<CellId, string>>;
 export interface Recommendation {
   formation: FormationState;
   /** 무엇을 알고 골랐는가. */
-  basis: "cells" | "tactic" | "none";
+  basis: "cells" | "heroes" | "tactic" | "none";
   /** 유리한 전술로 모양을 바꿨으면 그 전술. */
   tactic?: TacticId;
   /** 바꾸기 전과 뒤의 결투 예상. 적의 칸을 모르면 비어 있다. */
@@ -46,9 +47,14 @@ export function recommendFormation(
   const full = Object.keys(current).length === view.fieldSize;
   // 모양을 그대로 둘 수 있으면 그 칸들, 아니면(전술을 바꾸거나 빈칸이 있으면) 전술의 칸들이다.
   const keeps = good === undefined && full;
-  const shape = Object.keys(
+  const plain = Object.keys(
     keeps ? current : assignFormation(units, good ?? now, content, { allowShort: true }).cells,
   ) as CellId[];
+  const avoids = view.targetKind === "heroes" && view.enemy.kind === "silhouette";
+  const shape =
+    avoids && view.enemy.kind === "silhouette"
+      ? stepAside(plain, new Set(Object.keys(view.enemy.cells) as CellId[]))
+      : plain;
 
   const mains = new Map(content.troops.map((t) => [t.id, t.mainStats]));
   const strength = (u: BattleUnit): number => {
@@ -72,7 +78,7 @@ export function recommendFormation(
 
   const starts = [assignCells(units, shape, content).cells];
   // 직접 짠 배치가 더 나을 수 있다. 거기서도 출발해 나은 쪽을 고른다.
-  if (keeps) starts.push({ ...current });
+  if (keeps && shape.every((c) => c in current)) starts.push({ ...current });
   let best: { cells: Cells; score: number } | undefined;
   for (const start of starts) {
     const top = climb(start, units, score);
@@ -87,12 +93,31 @@ export function recommendFormation(
     .map((u) => u.id);
   return {
     formation: { cells, reserves },
-    basis: seesCells ? "cells" : good === undefined ? "none" : "tactic",
+    basis: avoids ? "heroes" : seesCells ? "cells" : good === undefined ? "none" : "tactic",
     ...(good === undefined ? {} : { tactic: good }),
     before: forecast(fieldUnits(state, current, content)),
     after: forecast(fieldUnits(state, cells, content)),
     moved: (Object.keys(cells) as CellId[]).filter((c) => cells[c] !== current[c]).length,
   };
+}
+
+const LANES = [1, 2, 3, 4, 5, 6, 7] as const;
+const ROWS = ["M", "B", "F"] as const;
+
+/** 상대와 겹친 칸을 같은 열의 가장 가까운 빈칸으로 옮긴다. 같은 열이 차면 다른 열로 간다. */
+function stepAside(shape: readonly CellId[], foe: ReadonlySet<CellId>): CellId[] {
+  const taken = new Set<CellId>([...foe, ...shape]);
+  return shape.map((cell) => {
+    if (!foe.has(cell)) return cell;
+    const lane = Number(cell.slice(1));
+    const near = [...LANES].sort((a, b) => Math.abs(a - lane) - Math.abs(b - lane));
+    const to = [cell[0]!, ...ROWS]
+      .flatMap((row) => near.map((l) => `${row}${l}` as CellId))
+      .find((c) => !taken.has(c));
+    if (to === undefined) return cell;
+    taken.add(to);
+    return to;
+  });
 }
 
 /** 모양을 바꿀 만한 유리한 전술. 지금 모양이 이미 유리하면(그 전술이거나, 고루 선 적 앞의 사선) 없다. */

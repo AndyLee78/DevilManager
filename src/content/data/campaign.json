@@ -386,24 +386,100 @@
     "parties": [
       {
         "id": "A",
+        "coat": ["#eef4fa", "#93aac6"],
+        "accent": ["#5fa8dc", "#2f6ca0"],
         "members": [
-          { "id": "heroA1", "job": "knight", "ability": 98 },
-          { "id": "heroA2", "job": "mage", "ability": 95 },
-          { "id": "heroA3", "job": "archer", "ability": 93 },
-          { "id": "heroA4", "job": "priest", "ability": 92 },
-          { "id": "heroA5", "job": "swordsman", "ability": 100 },
-          { "id": "heroA6", "job": "ranger", "ability": 90 }
+          {
+            "id": "heroA1",
+            "job": "knight",
+            "ability": 98,
+            "portrait": "portrait.hero.0001",
+            "hair": ["#2b2a33", "#15141b"]
+          },
+          {
+            "id": "heroA2",
+            "job": "mage",
+            "ability": 95,
+            "portrait": "portrait.hero.0002",
+            "hair": ["#7a5438", "#4e3422"]
+          },
+          {
+            "id": "heroA3",
+            "job": "archer",
+            "ability": 93,
+            "portrait": "portrait.hero.0003",
+            "hair": ["#d9b25a", "#957332"]
+          },
+          {
+            "id": "heroA4",
+            "job": "priest",
+            "ability": 92,
+            "portrait": "portrait.hero.0004",
+            "hair": ["#a8322c", "#661c1c"]
+          },
+          {
+            "id": "heroA5",
+            "job": "swordsman",
+            "ability": 100,
+            "portrait": "portrait.hero.0005",
+            "hair": ["#b9bdc8", "#7b808e"]
+          },
+          {
+            "id": "heroA6",
+            "job": "ranger",
+            "ability": 90,
+            "portrait": "portrait.hero.0006",
+            "hair": ["#c9bfa6", "#8b826c"]
+          }
         ]
       },
       {
         "id": "B",
+        "coat": ["#f6ecd8", "#b59c74"],
+        "accent": ["#c23a42", "#74202a"],
         "members": [
-          { "id": "heroB1", "job": "knight", "ability": 96 },
-          { "id": "heroB2", "job": "mage", "ability": 98 },
-          { "id": "heroB3", "job": "archer", "ability": 91 },
-          { "id": "heroB4", "job": "priest", "ability": 94 },
-          { "id": "heroB5", "job": "swordsman", "ability": 97 },
-          { "id": "heroB6", "job": "ranger", "ability": 95 }
+          {
+            "id": "heroB1",
+            "job": "knight",
+            "ability": 96,
+            "portrait": "portrait.hero.0007",
+            "hair": ["#2b2a33", "#15141b"]
+          },
+          {
+            "id": "heroB2",
+            "job": "mage",
+            "ability": 98,
+            "portrait": "portrait.hero.0008",
+            "hair": ["#6b4a30", "#432d1d"]
+          },
+          {
+            "id": "heroB3",
+            "job": "archer",
+            "ability": 91,
+            "portrait": "portrait.hero.0009",
+            "hair": ["#d9b25a", "#957332"]
+          },
+          {
+            "id": "heroB4",
+            "job": "priest",
+            "ability": 94,
+            "portrait": "portrait.hero.0010",
+            "hair": ["#a8322c", "#661c1c"]
+          },
+          {
+            "id": "heroB5",
+            "job": "swordsman",
+            "ability": 97,
+            "portrait": "portrait.hero.0011",
+            "hair": ["#b9bdc8", "#7b808e"]
+          },
+          {
+            "id": "heroB6",
+            "job": "ranger",
+            "ability": 95,
+            "portrait": "portrait.hero.0012",
+            "hair": ["#d2b068", "#907440"]
+          }
         ]
       }
     ],

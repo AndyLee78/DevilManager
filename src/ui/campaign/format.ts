@@ -1,5 +1,6 @@
 import type { currentGoal } from "@game/guide";
 import { COALITION_ID } from "@game/muster";
+import { HEROES_ID } from "@game/heroParty";
 import { remnantKingdom } from "@game/territory";
 import { t } from "@content/text";
 import type { Clock } from "@game/types";
@@ -15,9 +16,10 @@ export function seasonText(c: Clock): string {
   return t("ui.chronicle.when", { year: c.year, season: t(`season.${c.season}`) });
 }
 
-/** 왕국·던전·본거지 이름. 정찰 대상인 연합군(T115)도 여기서 부른다. */
+/** 왕국·던전·본거지 이름. 정찰 대상인 연합군(T115)과 용사(T118)도 여기서 부른다. */
 export function placeName(id: string): string {
   if (id === COALITION_ID) return t("ui.pill.coalition");
+  if (id === HEROES_ID) return t("ui.pill.heroes");
   const remnant = remnantKingdom(id);
   if (remnant !== undefined) return t("dungeon.remnant", { kingdom: t(`kingdom.${remnant}`) });
   const kind = campaignContent().map.nodes.find((n) => n.id === id)?.kind;

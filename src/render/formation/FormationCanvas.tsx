@@ -21,6 +21,8 @@ import {
   FOG_FILL,
 } from "@render/palette";
 import { glyphDots, type DuelGlyph } from "./duelGlyph";
+import { digitsWidth, drawDigits } from "@render/art/digits";
+import { heroBase, heroCanvas, heroKey, type HeroLook } from "@render/art/hero";
 import { drawCrown } from "@render/art/crown";
 import { drawFlag, flagRects, type Coat } from "@render/art/flag";
 import { cachedSpriteCanvas, squadCount, squadStep } from "@render/sprites";
@@ -36,6 +38,8 @@ export interface CanvasUnit {
   hasGeneral: boolean;
   /** 그 부대만의 소속색(연합군, T115). 없으면 진영의 색이다. */
   coat?: Coat;
+  /** 용사(T118). 실루엣이 아니라 한 사람의 그림으로 선다. */
+  hero?: HeroLook;
 }
 
 export interface FormationCanvasProps {
@@ -54,6 +58,8 @@ export interface FormationCanvasProps {
   focus: { side: Side; cell: CellId };
   /** 겹침 칸과 그 표시. */
   duelCells: ReadonlyMap<CellId, DuelGlyph>;
+  /** 용사가 결투에서 주는 피해의 배율(T118). 용사와 겹친 칸에 적는다. */
+  heroDuel?: number;
   onHover: (target: { side: Side; cell: CellId } | null) => void;
   onSelectUnit: (id: string) => void;
   onPlace: (side: Side, cell: CellId) => void;
@@ -72,6 +78,23 @@ function buildToken(
   const root = new Container();
   root.eventMode = "static";
   root.cursor = "pointer";
+
+  if (unit.hero !== undefined) {
+    const ring = new Graphics();
+    for (const r of heroBase(unit.hero)) {
+      ring.rect(r.x, r.y, r.w, 1).fill({ color: r.color, alpha: r.alpha });
+    }
+    const heroId = `hero:${heroKey(unit.hero)}:${unit.side}`;
+    let art = textures.get(heroId);
+    if (art === undefined) {
+      art = textureFromCanvas(heroCanvas(unit.hero, unit.side, "idle", 0));
+      textures.set(heroId, art);
+    }
+    const sprite = new Sprite(art);
+    sprite.position.set(-art.width / 2, -art.height);
+    root.addChild(ring, sprite);
+    return root;
+  }
 
   const key = `${unit.troop}:${unit.side}:${silhouette ? "s" : (coat?.join() ?? "c")}`;
   let tex = textures.get(key);
@@ -270,6 +293,12 @@ export function FormationCanvas(props: FormationCanvasProps) {
         // 부대 그림에 묻히지 않게 검은 테를 먼저 깐다.
         for (const d of dots) overlays.rect(x + d.x - 1, y - 28 + d.y - 1, 3, 3).fill(PAL_BASE.k);
         for (const d of dots) overlays.rect(x + d.x, y - 28 + d.y, 1, 1).fill(d.color);
+      }
+      const hero = p.units.some((u) => u.side === "b" && u.cell === cell && u.hero !== undefined);
+      if (hero && p.heroDuel !== undefined) {
+        const label = `x${p.heroDuel}`;
+        const { x, y } = cellAnchor("b", cell);
+        drawDigits(overlays, x + 38 - digitsWidth(label), y - 16, label, DUEL_MARK, PAL_BASE.k);
       }
     }
   };

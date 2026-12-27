@@ -269,6 +269,8 @@ const gameStateSchema = z.object({
           "independence",
           "coalitionWon",
           "coalitionLost",
+          "heroesWon",
+          "heroesLost",
           "landLost",
           "landRegained",
           "married",
@@ -389,6 +391,7 @@ const gameStateSchema = z.object({
       phase: z.enum(["hidden", "declared", "invading"]),
       cells: z.partialRecord(cellIdSchema, z.string()),
       formation: formation.optional(),
+      report: intelReport.optional(),
     })
     .optional(),
   fallenHeroes: z.array(z.string()).optional(),

@@ -109,7 +109,11 @@ export function KeepScreen({ game }: { game: GameState }) {
   // 처음 들어오면 첫 장소에 초점을 둔다(키보드만으로 바로 움직이게).
   // 위에 창이 떠 있으면 초점은 창의 것이다. 창이 닫히면 그때 받는다.
   const veiled = useCampaignStore(
-    (s) => s.coalitionNotice !== null || s.rankUp !== null || s.ceremonies.length > 0,
+    (s) =>
+      s.coalitionNotice !== null ||
+      s.heroesNotice !== null ||
+      s.rankUp !== null ||
+      s.ceremonies.length > 0,
   );
   useEffect(() => {
     if (!veiled) focusPlace(places[0]?.id);

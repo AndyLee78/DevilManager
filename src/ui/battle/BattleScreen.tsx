@@ -4,6 +4,7 @@ import { t } from "@content/text";
 import type { CellId, EndReason, MiddleDirective, Side } from "@engine/battle/types";
 import type { BackdropId } from "@render/art/backdrop";
 import type { Coat } from "@render/art/flag";
+import type { HeroLook } from "@render/art/hero";
 import { BattleCanvas } from "@render/battle/BattleCanvas";
 import { useSettings } from "@ui/theme/settings";
 import { NationTags } from "@ui/theme/NationTags";
@@ -46,6 +47,7 @@ export function BattleScreen({
   backdrop: place,
   enemyCoat,
   nations = NO_NATIONS,
+  heroes,
 }: {
   onBack: () => void;
   onTitle?: () => void;
@@ -61,6 +63,8 @@ export function BattleScreen({
   enemyCoat?: Coat;
   /** 섞인 군대(연합군, T115)의 나라들. 부대마다 제 나라의 색을 입는다. */
   nations?: readonly { id: string; name: string; coat: Coat }[];
+  /** 용사(T118): 부대 id → 생김새. */
+  heroes?: Readonly<Record<string, HeroLook>>;
 }) {
   const coats = useMemo(() => Object.fromEntries(nations.map((n) => [n.id, n.coat])), [nations]);
   const phase = useBattleStore((s) => s.phase);
@@ -293,6 +297,7 @@ export function BattleScreen({
         backdrop={backdrop}
         {...(enemyCoat === undefined ? {} : { enemyCoat })}
         coats={coats}
+        {...(heroes === undefined ? {} : { heroes })}
         {...(bossId === undefined ? {} : { bossId })}
         screenShake={screenShake}
         reduceFlash={reduceFlash}
@@ -323,6 +328,7 @@ export function BattleScreen({
           backdrop={backdrop}
           {...(enemyCoat === undefined ? {} : { enemyCoat })}
           coats={coats}
+          {...(heroes === undefined ? {} : { heroes })}
           screenShake={screenShake}
           reduceFlash={reduceFlash}
           hidden={intervening}

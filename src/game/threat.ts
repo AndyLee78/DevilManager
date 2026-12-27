@@ -1,5 +1,7 @@
 import type { Content } from "@content/schema";
 import { coalitionChance } from "./coalition";
+import { knownRaid } from "./heroParty";
+import { heroChance } from "./heroes";
 import { isWary } from "./intel";
 import { addNews } from "./news";
 import type { GameState } from "./types";
@@ -33,11 +35,12 @@ export function easeThreat(state: GameState, amount: number, content: Content): 
 function setThreat(state: GameState, next: number, content: Content): void {
   const before = state.lord.threat;
   state.lord.threat = next;
-  const { wary, coalition } = content.campaign.threat;
+  const { wary, coalition, hero } = content.campaign.threat;
   const c = state.clock;
   for (const [key, at] of [
     ["wary", wary.at],
     ["coalition", coalition.at],
+    ["hero", hero.at],
   ] as const) {
     if (before >= at || next < at) continue;
     addNews(
@@ -110,6 +113,8 @@ export interface ThreatOutlook {
   wary: boolean;
   /** 지금대로면 다음 봄에 연합군이 생길 확률. 이미 있거나 생길 수 없으면 0(T115). */
   coalition: number;
+  /** 지금대로면 다음 봄에 용사가 떠날 확률(T118). 연합군이 생기면 그해에는 오지 않는다. */
+  heroes: number;
 }
 
 /** 본부에 보이는 위협도의 내역. */
@@ -126,5 +131,7 @@ export function threatOutlook(state: GameState, content: Content): ThreatOutlook
     floor: threatFloor(state, content),
     wary: isWary(state.lord, content),
     coalition: coalitionChance(state, content, next),
+    // 떠난 것을 아직 모르는 원정이 있어도 없는 것처럼 센다. 확률이 0이 되면 그것으로 들킨다.
+    heroes: heroChance({ ...state, heroRaid: knownRaid(state) }, content, next),
   };
 }

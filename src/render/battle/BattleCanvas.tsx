@@ -12,6 +12,7 @@ import {
 import { CELL_SELECTED, DUEL_MARK, FX, PAL_BASE } from "@render/palette";
 import { squadCount, squadStep } from "@render/sprites";
 import { FRAME_COUNTS, FRAME_SIZE, frameCanvas, type Anim } from "@render/art/frames";
+import { heroBase, heroCanvas, heroKey, type HeroLook } from "@render/art/hero";
 import { drawCrown } from "@render/art/crown";
 import { coatOf, drawFlag, flagRects, type Coat, type Coats } from "@render/art/flag";
 import { drawDigits, digitsWidth } from "@render/art/digits";
@@ -31,6 +32,8 @@ export interface BattleCanvasProps {
   enemyCoat?: Coat;
   /** 연합군(T115): 나라 → 소속색. 부대의 origin으로 찾고, 없으면 enemyCoat다. */
   coats?: Coats;
+  /** 용사(T118): 부대 id → 생김새. 셋이 아니라 한 사람으로 서고 깃발이 없다. */
+  heroes?: Readonly<Record<string, HeroLook>>;
   /** 우두머리 부대의 id. 부대 옆에 왕관이 뜬다(T102). */
   bossId?: string;
   /** 장군 부대 이탈·레인 붕괴 때 화면을 짧게 흔든다(설정에서 끌 수 있다). */
@@ -57,13 +60,19 @@ function frameTexture(
   index: number,
   coat: Coat | undefined,
   place: BackdropId,
+  hero: HeroLook | undefined,
 ): Texture {
-  const key = `frame:${place}:${troop}:${side}:${anim}:${index}:${coat?.join() ?? ""}`;
+  const who = hero === undefined ? troop : `hero:${heroKey(hero)}`;
+  const key = `frame:${place}:${who}:${side}:${anim}:${index}:${coat?.join() ?? ""}`;
   let tex = textures.get(key);
   if (tex === undefined) {
     // 맞는 프레임은 부딪힌 쪽이 불빛을 받은 그림이다.
     const light = rimLight(place, side, anim === "hit");
-    tex = textureFromCanvas(litCanvas(frameCanvas(troop, side, anim, index, coat), light));
+    const art =
+      hero === undefined
+        ? frameCanvas(troop, side, anim, index, coat)
+        : heroCanvas(hero, side, anim, index);
+    tex = textureFromCanvas(litCanvas(art, light));
     textures.set(key, tex);
   }
   return tex;
@@ -76,29 +85,40 @@ function buildToken(
   general: boolean,
   coat: Coat | undefined,
   place: BackdropId,
+  hero: HeroLook | undefined,
 ): { root: Container; soldiers: Sprite[]; shadow: Sprite } {
   const root = new Container();
-  const n = squadCount(troop);
+  const n = hero === undefined ? squadCount(troop) : 1;
   const step = squadStep(troop);
   const base = -((n - 1) * step) / 2;
   const soldiers: Sprite[] = [];
+  if (hero !== undefined) {
+    const ring = new Graphics();
+    for (const r of heroBase(hero)) {
+      ring.rect(r.x, r.y, r.w, 1).fill({ color: r.color, alpha: r.alpha });
+    }
+    root.addChild(ring);
+  }
   for (const i of [1, 0, 2]) {
     if (i >= n) continue;
-    const sprite = new Sprite(frameTexture(textures, troop, side, "idle", 0, coat, place));
+    const sprite = new Sprite(frameTexture(textures, troop, side, "idle", 0, coat, place, hero));
     sprite.x = Math.round(base + i * step - FRAME_SIZE / 2);
     sprite.y = -(i === 1 ? 3 : 0) + (i === 2 ? 1 : 0) - FRAME_SIZE;
     root.addChild(sprite);
     soldiers[i] = sprite;
   }
-  const flag = new Graphics();
-  drawFlag(flag, flagRects(side, troop, { general, ...(coat === undefined ? {} : { coat }) }));
-  root.addChild(flag);
-  const key = `shadow:${n}`;
+  if (hero === undefined) {
+    const flag = new Graphics();
+    drawFlag(flag, flagRects(side, troop, { general, ...(coat === undefined ? {} : { coat }) }));
+    root.addChild(flag);
+  }
+  const wide = troop === "cavalry" && hero === undefined;
+  const key = `shadow:${n}${wide ? "w" : ""}`;
   let tex = textures.get(key);
   if (tex === undefined) {
     const offsets = Array.from({ length: n }, (_, i) => base + i * step);
     // 말은 사람보다 넓다.
-    tex = textureFromCanvas(shadowCanvas(offsets, troop === "cavalry" ? 11 : 8));
+    tex = textureFromCanvas(shadowCanvas(offsets, wide ? 11 : 8));
     tex.source.scaleMode = "linear";
     textures.set(key, tex);
   }
@@ -114,6 +134,7 @@ interface Tok {
   shadow: Sprite;
   troop: TroopId;
   coat: Coat | undefined;
+  hero: HeroLook | undefined;
   /** 이번 프레임에 정해진 동작. 없으면 대기. */
   anim: { kind: Anim; index: number } | null;
   bars: Graphics;
@@ -307,7 +328,7 @@ export function BattleCanvas(props: BattleCanvasProps) {
   useEffect(() => {
     rebuildTokens(ctxRef.current, props);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- rebuild when unit ids/cells change
-  }, [unitKey, props.enemyCoat, props.coats, props.backdrop]);
+  }, [unitKey, props.enemyCoat, props.coats, props.heroes, props.backdrop]);
 
   return (
     <div ref={slotRef} className="formation-canvas-slot">
@@ -336,6 +357,7 @@ function rebuildTokens(ctx: PaintContext, props: BattleCanvasProps): void {
     if (!u.alive && props.timeline === null) continue;
     const troop = u.troop as TroopId;
     const coat = u.side === "b" ? coatOf(u.origin, props.coats, props.enemyCoat) : undefined;
+    const hero = props.heroes?.[u.id];
     const { root, soldiers, shadow } = buildToken(
       troop,
       u.side,
@@ -343,6 +365,7 @@ function rebuildTokens(ctx: PaintContext, props: BattleCanvasProps): void {
       u.generalId !== undefined,
       coat,
       props.backdrop,
+      hero,
     );
     const bars = new Graphics();
     layers.bars.addChild(bars);
@@ -357,6 +380,7 @@ function rebuildTokens(ctx: PaintContext, props: BattleCanvasProps): void {
       shadow,
       troop,
       coat,
+      hero,
       anim: null,
       bars,
       unit: { ...u },
@@ -568,6 +592,7 @@ function paint(ctx: PaintContext, p: BattleCanvasProps, now: number) {
         frame.index,
         tok.coat,
         p.backdrop,
+        tok.hero,
       );
     });
 

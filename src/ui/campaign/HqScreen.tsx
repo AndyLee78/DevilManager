@@ -13,8 +13,10 @@ import { HelpButton } from "@ui/theme/Help";
 import { Bar, MenuItem, Win } from "@ui/theme/Win";
 import { PortraitZoom } from "./PortraitZoom";
 import { coalitionWaiting } from "@game/coalitionView";
-import { heroesPending, homeBattleError } from "@game/homeBattle";
+import { knownRaid } from "@game/heroParty";
+import { homeBattleError } from "@game/homeBattle";
 import { CoalitionBox } from "./CoalitionPanels";
+import { HeroesBox } from "./HeroesPanels";
 import { CourtshipBox } from "./FamilyPanels";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 import { clockText, money, placeName, signed } from "./format";
@@ -34,7 +36,7 @@ function Threat({ game }: { game: GameState }) {
   const id = useId();
   const content = campaignContent();
   const o = threatOutlook(game, content);
-  const { wary, coalition } = content.campaign.threat;
+  const { wary, coalition, hero } = content.campaign.threat;
   const { at, detect } = wary;
   const p = Math.round(detect * 100);
   return (
@@ -60,6 +62,14 @@ function Threat({ game }: { game: GameState }) {
           {o.coalition > 0
             ? t("ui.hq.threatCoalition", { p: Math.round(o.coalition * 100) })
             : t("ui.hq.threatCoalitionAt", { at: coalition.at })}
+        </div>
+      )}
+      {/* 용사의 문턱(T118). 소식을 들었으면 기다리는 일에 있다. 모르는 원정은 적지 않는다. */}
+      {knownRaid(game) === undefined && (o.heroes > 0 || o.next < hero.at) && (
+        <div className={`tiny ${o.heroes > 0 ? "red" : "dim"}`}>
+          {o.heroes > 0
+            ? t("ui.hq.threatHeroes", { p: Math.round(o.heroes * 100) })
+            : t("ui.hq.threatHeroesAt", { at: hero.at })}
         </div>
       )}
       {open && (
@@ -412,34 +422,6 @@ function VanguardBox({ game }: { game: GameState }) {
   );
 }
 
-/** 다가오는 용사 원정, 또는 지금 치를 방어전(T117). 떠난 것을 아직 모르면 보이지 않는다. */
-function HeroesBox({ game }: { game: GameState }) {
-  const setScreen = useCampaignStore((s) => s.setScreen);
-  const here = heroesPending(game);
-  if (!here && game.heroRaid?.phase !== "declared") return null;
-  const first = homeBattleError(game) === "heroesPending";
-  return (
-    <div className="rebellion-box">
-      <span className="pill red">{t("ui.pill.heroes")}</span>{" "}
-      <span className={here ? "red" : undefined}>
-        {t(here ? "ui.heroes.hqInvading" : "ui.heroes.hqDeclared")}
-      </span>
-      {here && (
-        <button
-          type="button"
-          autoFocus={first}
-          disabled={!first}
-          onClick={() => {
-            setScreen("deploy");
-          }}
-        >
-          {t("ui.coalition.fight")}
-        </button>
-      )}
-    </div>
-  );
-}
-
 function Waiting({ game }: { game: GameState }) {
   const rebellion = game.rebellions.length > 0;
   const empty =
@@ -449,7 +431,7 @@ function Waiting({ game }: { game: GameState }) {
     game.courtship === null &&
     !vanguardPending(game) &&
     coalitionWaiting(game) === undefined &&
-    (game.heroRaid === undefined || game.heroRaid.phase === "hidden") &&
+    knownRaid(game) === undefined &&
     !rebellion;
   return (
     <Win title={t("ui.hq.waiting")} className="hq-waiting">

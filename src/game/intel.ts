@@ -2,6 +2,7 @@ import type { Content } from "@content/schema";
 import type { CellId, TroopId } from "@engine/battle/types";
 import { createRng, type Rng } from "@engine/rng";
 import { TACTIC_IDS } from "./formation";
+import { HEROES_ID, heroCamp } from "./heroParty";
 import { kingdomContext, onDetected } from "./kingdomAi";
 import { cultureWeights } from "./kingdomGen";
 import { activeGenerals } from "./generals";
@@ -227,6 +228,7 @@ export function detectChance(
 
 export function currentLevel(state: GameState, kingdomId: string): IntelLevel {
   if (kingdomId === COALITION_ID) return state.coalition?.report?.level ?? 0;
+  if (kingdomId === HEROES_ID) return state.heroRaid?.report?.level ?? 0;
   return state.intel[kingdomId]?.level ?? 0;
 }
 
@@ -252,6 +254,9 @@ export function sendScout(
   if (kingdomId === COALITION_ID) {
     // 연합군(T115)은 선전포고한 뒤 쳐들어오기 전까지만 정찰한다.
     if (state.coalition?.phase !== "declared") return "noCoalition";
+  } else if (kingdomId === HEROES_ID) {
+    // 용사(T118)도 소식을 들은 뒤 쳐들어오기 전까지만 정찰한다.
+    if (state.heroRaid?.phase !== "declared") return "noHeroScout";
   } else if (state.kingdoms[kingdomId] === undefined) {
     return "unknownKingdom";
   }
@@ -360,6 +365,29 @@ function shootCoalition(
   };
 }
 
+/** 용사 파티의 사진(T118). 칸이 봄에 정해져 바뀌지 않으므로 낡지 않는다. 들키면 연합군처럼 등급 2까지만 보인다(Q-059). */
+function shootHeroes(
+  state: GameState,
+  takenLevel: IntelLevel,
+  detected: boolean,
+  content: Content,
+  rng: Rng,
+): void {
+  const raid = state.heroRaid;
+  if (raid === undefined) return;
+  raid.report = {
+    kingdomId: HEROES_ID,
+    level: detected ? (Math.min(takenLevel, DETECTED_LEVEL_CAP) as IntelLevel) : takenLevel,
+    takenAt: { ...state.clock },
+    takenLevel,
+    detected,
+    snapshot: projectReport(heroCamp(raid, content), takenLevel, content, rng, {
+      tactic: TACTIC_IDS[0]!,
+      origin: new Map(),
+    }),
+  };
+}
+
 /** 정찰 없이 열린 리포트(T114: 연합이 깨지면 가맹국의 사정이 샌다). state를 직접 바꾼다. */
 export function openReport(
   state: GameState,
@@ -376,14 +404,9 @@ export function arriveScouts(state: GameState, uptoWeek: number, content: Conten
   const due = state.pendingScouts.filter((p) => p.arriveWeek <= uptoWeek);
   state.pendingScouts = state.pendingScouts.filter((p) => p.arriveWeek > uptoWeek);
   for (const p of due) {
-    if (p.kingdomId === COALITION_ID) {
-      shootCoalition(
-        state,
-        takenLevelFor(state, p.kingdomId, p.kind, content),
-        p.detected,
-        content,
-        rng,
-      );
+    if (p.kingdomId === COALITION_ID || p.kingdomId === HEROES_ID) {
+      const shoot = p.kingdomId === COALITION_ID ? shootCoalition : shootHeroes;
+      shoot(state, takenLevelFor(state, p.kingdomId, p.kind, content), p.detected, content, rng);
       continue;
     }
     // 가는 동안 멸망시킨 왕국은 찍을 것이 없다. 리포트는 등급 4 그대로 둔다(T32). 정찰비는 돌려주지 않는다.

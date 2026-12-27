@@ -3,6 +3,7 @@ import { DUEL_BAR } from "@engine/battle/duel";
 import type { Side, TroopId } from "@engine/battle/types";
 import type { BackdropId } from "@render/art/backdrop";
 import { coatOf, type Coat, type Coats } from "@render/art/flag";
+import type { HeroLook } from "@render/art/hero";
 import { portraitFor } from "@render/art/portrait";
 import {
   duelAt,
@@ -28,6 +29,8 @@ export interface DuelStageProps {
   enemyCoat?: Coat;
   /** 연합군(T115): 나라 → 소속색. */
   coats?: Coats;
+  /** 용사(T118): 부대 id → 생김새. */
+  heroes?: Readonly<Record<string, HeroLook>>;
   screenShake: boolean;
   reduceFlash: boolean;
   /** 개입 창에서 칸을 고를 때는 전장을 가리지 않는다. */
@@ -49,12 +52,19 @@ async function loadFace(url: string): Promise<{ image: HTMLImageElement; colors:
   return { image, colors: readFaceColors(data, canvas.width, canvas.height) };
 }
 
+/** 얼굴을 찾는 id. 장군이 이끌면 장군, 용사(T118)면 그 사람이다. */
+function faceId(units: readonly UnitSnapshot[], id: string): string | undefined {
+  const u = units.find((x) => x.id === id);
+  return u?.hero === true ? id : u?.generalId;
+}
+
 /**
  * 겹침 결투의 큰 장면(T94, 기획서 24.1.3절). 전장 캔버스 위에 따로 얹은 캔버스에 그린다.
  * 시각과 시간표만 읽으므로 일시정지하면 그대로 멈추고, 같은 결투는 늘 같은 장면이다.
  */
 export function DuelStage(props: DuelStageProps) {
-  const { timeline, timeMs, units, backdrop, enemyCoat, coats, screenShake, reduceFlash } = props;
+  const { timeline, timeMs, units, backdrop, enemyCoat, coats, heroes, screenShake, reduceFlash } =
+    props;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const painterRef = useRef<DuelPainter | null>(null);
   const facesRef = useRef(new Map<string, Face>());
@@ -70,7 +80,7 @@ export function DuelStage(props: DuelStageProps) {
     for (const c of timeline?.cues ?? []) {
       if (c.kind !== "duel") continue;
       for (const side of ["a", "b"] as const) {
-        const id = units.find((u) => u.id === c[side])?.generalId;
+        const id = faceId(units, c[side]);
         if (id === undefined || faces.has(`${side}:${id}`)) continue;
         const key = `${side}:${id}`;
         const portrait = portraitFor(id, side);
@@ -107,19 +117,21 @@ export function DuelStage(props: DuelStageProps) {
     const painter = painterRef.current;
     if (!visible || cue === undefined || text === undefined || !g || painter === null) return;
     const face = (side: Side): Face | undefined => {
-      const id = units.find((u) => u.id === cue[side])?.generalId;
+      const id = faceId(units, cue[side]);
       return id === undefined ? undefined : facesRef.current.get(`${side}:${id}`);
     };
     const look = (side: Side): FighterLook => {
       const unit = units.find((u) => u.id === cue[side]);
       const traits = face(side)?.traits;
       const coat = side === "b" ? coatOf(unit?.origin, coats, enemyCoat) : undefined;
+      const hero = heroes?.[cue[side]];
       return fighterLook({
         id: unit?.generalId ?? cue[side],
         side,
         troop: (unit?.troop ?? "shield") as TroopId,
         general: unit?.generalId !== undefined,
         ...(coat === undefined ? {} : { coat }),
+        ...(hero === undefined ? {} : { hero }),
         ...(traits === undefined ? {} : { face: traits }),
       });
     };
@@ -134,7 +146,19 @@ export function DuelStage(props: DuelStageProps) {
     painter.paint(g, scene, timeMs - cue.at, where, { shake: screenShake && !calm, calm });
     // text는 부를 때마다 새로 만들지만 내용은 cue가 정한다.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 위와 같은 까닭
-  }, [visible, cue, timeMs, units, backdrop, enemyCoat, coats, screenShake, reduceFlash, loaded]);
+  }, [
+    visible,
+    cue,
+    timeMs,
+    units,
+    backdrop,
+    enemyCoat,
+    coats,
+    heroes,
+    screenShake,
+    reduceFlash,
+    loaded,
+  ]);
 
   if (!hasDuel) return null;
   return (

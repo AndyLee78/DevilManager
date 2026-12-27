@@ -52,10 +52,10 @@ export function GoalLine({ game }: { game: GameState }) {
 export function Advisor({ game }: { game: GameState }) {
   const screen = useCampaignStore((s) => s.screen);
   const rankUp = useCampaignStore((s) => s.rankUp);
-  const notice = useCampaignStore((s) => s.coalitionNotice !== null);
+  const notice = useCampaignStore((s) => s.coalitionNotice !== null || s.heroesNotice !== null);
   const seeGuide = useCampaignStore((s) => s.seeGuide);
   const setGuideOff = useCampaignStore((s) => s.setGuideOff);
-  // 등급 의식이나 연합군의 창이 떠 있는 동안에는 기다린다.
+  // 등급 의식이나 연합군, 용사의 창이 떠 있는 동안에는 기다린다.
   if (rankUp !== null || notice) return null;
   const id = nextGuide(game, viewOf(screen), campaignContent());
   if (id === undefined) return null;

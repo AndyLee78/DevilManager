@@ -56,6 +56,8 @@ import {
   startVanguardBattle,
   vanguardError,
 } from "@game/vanguard";
+import { heroesNotice, type HeroesNotice } from "@game/heroesNotice";
+import { heroMember } from "@game/heroParty";
 import { resolveHeroes, setHomeDefense, startHeroBattle } from "@game/heroes";
 import { heroesPending, homeBattleError, invasionPending } from "@game/homeBattle";
 import type { Result } from "@game/result";
@@ -144,6 +146,9 @@ interface CampaignStore {
   /** 연합군의 선전포고나 방어전 결과를 알리는 창(T115). 보고 닫으면 비운다. */
   coalitionNotice: CoalitionNotice | null;
   dismissCoalitionNotice: () => void;
+  /** 용사가 온다는 소식이나 방어전 결과를 알리는 창(T118). */
+  heroesNotice: HeroesNotice | null;
+  dismissHeroesNotice: () => void;
   /** 탈환 프롤로그 장면(T49). screen이 "prologue"일 때 무엇을 보일지. */
   prologueScene: PrologueScene;
   /** 지금 전투가 벌어지는 곳의 배경(T82). 전투를 열 때 정한다. */
@@ -248,6 +253,8 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
     else if (next.coalition === undefined && get().coalitionNotice?.kind === "declared") {
       set({ coalitionNotice: null });
     }
+    const heroes = prev === null ? undefined : heroesNotice(prev, next, content);
+    if (heroes !== undefined) set({ heroesNotice: heroes });
     if (prev !== null && prev.ending === undefined && next.ending !== undefined) {
       set({ screen: "ending", endingBack: "keep" });
     }
@@ -285,6 +292,10 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
     dismissCoalitionNotice: () => {
       set({ coalitionNotice: null });
     },
+    heroesNotice: null,
+    dismissHeroesNotice: () => {
+      set({ heroesNotice: null });
+    },
     prologueScene: "intro",
     backdrop: "field",
     enemyCoat: undefined,
@@ -308,10 +319,18 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
         rankUp: null,
         ceremonies: [],
         coalitionNotice: null,
+        heroesNotice: null,
       });
     },
     replaceGame: (game) => {
-      set({ game, keptFormation: null, error: null, rankUp: null, coalitionNotice: null });
+      set({
+        game,
+        keptFormation: null,
+        error: null,
+        rankUp: null,
+        coalitionNotice: null,
+        heroesNotice: null,
+      });
     },
     continueAuto: async () => {
       const loaded = await useSaveStore.getState().load(AUTO_SLOT, content);
@@ -338,6 +357,7 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
         error: null,
         rankUp: null,
         coalitionNotice: null,
+        heroesNotice: null,
       });
       return true;
     },
@@ -546,10 +566,10 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
         return;
       }
       if (pending !== null && heroesPending(pending)) {
-        // 지킨 것과 무너진 것은 본부의 소식이 알린다. 결과 창은 T118에서 넣는다.
+        // 얻은 것과 무너진 것은 heroesNotice의 창이 알린다.
         apply((g) => resolveHeroes(g, result, content));
         useBattleStore.getState().reset();
-        set({ screen: "hq" });
+        set({ screen: "keep" });
         return;
       }
       if (pending !== null && vanguardError(pending) === undefined) {
@@ -584,6 +604,13 @@ function portraitFiles(game: GameState): Record<string, PortraitFile> {
       horns: def?.race === "demon",
       longHair: def?.sex === "f",
     };
+  }
+  // 용사(T118)는 장군이 아니라 부대 하나가 한 사람이다. 부대의 id로 얼굴을 찾는다.
+  for (const id of Object.values(game.heroRaid?.cells ?? {})) {
+    const portrait = heroMember(id, content)?.portrait;
+    if (portrait === undefined) continue;
+    const sex = defs.get(portrait)?.sex;
+    files[id] = { url: portraitUrl(portrait), horns: false, longHair: sex === "f" };
   }
   return files;
 }
