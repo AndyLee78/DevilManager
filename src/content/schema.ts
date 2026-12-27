@@ -69,6 +69,13 @@ export const balanceSchema = z.strictObject({
     drawHpRatio: z.number(),
     initiativeBonus: z.number(),
   }),
+  /** 권능(기획서 5.2, 데이터 명세 5.5). 기준 시뮬레이터에는 없다. */
+  powers: z.strictObject({
+    dreadCry: z.strictObject({ morale: z.number().positive() }),
+    bloodPact: z.strictObject({ hpRatio: z.number().positive().max(1) }),
+    shadowVeil: z.strictObject({ rangedMult: z.number().min(0).max(1) }),
+    dominion: z.strictObject({ morale: z.number().positive() }),
+  }),
   morale: z.strictObject({
     k: z.number(),
     mindDivisor: z.number(),
