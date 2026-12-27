@@ -1,6 +1,7 @@
 import type { Content } from "@content/schema";
 import { heroesComing, knownRaid } from "./heroParty";
-import type { GameState } from "./types";
+import { powersSealedUntil, unlockedPowers } from "./powers";
+import type { Clock, GameState } from "./types";
 
 /** 용사 원정의 창(T118)이 읽는 요약. 소식으로 알려진 것과 이미 일어난 일만 담는다. 칸은 담지 않는다. */
 export type HeroesNotice =
@@ -15,6 +16,8 @@ export type HeroesNotice =
       left: string[];
       /** 진 값으로 무너진 시설. 무너질 것이 없었으면 "none". */
       ruined?: "wall" | "training" | "barracks" | "none";
+      /** 져서 봉인된 권능이 풀리는 때(T121). 열린 권능이 없으면 없다. */
+      sealedUntil?: Clock;
     };
 
 const RESULT = /^news\.war\.heroes\.(won|lost)(?:\.(wall|training|barracks|none))?$/;
@@ -47,6 +50,7 @@ export function heroesNotice(
   const dead = new Set((next.fallenHeroes ?? []).filter((id) => !before.has(id)));
   const came = heroesComing(old, content).map((m) => m.id);
   const ruined = end[2] as Extract<HeroesNotice, { kind: "result" }>["ruined"];
+  const sealed = unlockedPowers(next, content).length > 0 ? powersSealedUntil(next) : undefined;
   return {
     kind: "result",
     party: old.party,
@@ -54,5 +58,6 @@ export function heroesNotice(
     fallen: came.filter((id) => dead.has(id)),
     left: came.filter((id) => !dead.has(id)),
     ...(ruined === undefined ? {} : { ruined }),
+    ...(end[1] === "won" || sealed === undefined ? {} : { sealedUntil: sealed }),
   };
 }

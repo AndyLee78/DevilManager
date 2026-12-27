@@ -1,4 +1,5 @@
 import { t } from "@content/text";
+import { powerOrderText } from "./powerMenu";
 import type { BattleReview, DuelRecord, OutRecord, SubRecord } from "./battleReview";
 
 /**
@@ -105,6 +106,11 @@ export function BattleReviewPanel({
                   {r.subs.map((s) => (
                     <li key={`sub-${String(s.ours)}-${s.cell}`}>
                       {sideText(s.ours)} {subText(s, name)}
+                    </li>
+                  ))}
+                  {r.powers.map((p) => (
+                    <li key={p.power} className="gold">
+                      {t("ui.power.title")}: {powerOrderText(p, (id) => name(id, id))}
                     </li>
                   ))}
                   {r.bypassed > 0 && (

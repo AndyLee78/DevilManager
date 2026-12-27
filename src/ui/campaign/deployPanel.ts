@@ -43,7 +43,7 @@ export function place(
 }
 
 /** 아래 띠의 탭. 한 번에 하나만 전장 오른쪽(적 진영 위)에 겹쳐 연다. */
-export const DEPLOY_TABS = ["units", "enemy", "tactic"] as const;
+export const DEPLOY_TABS = ["units", "enemy", "tactic", "power"] as const;
 export type DeployTab = (typeof DEPLOY_TABS)[number];
 
 /** 아래 띠에 두는 적 요약 한 줄. 화면은 deployView가 만든 값만 읽는다. */

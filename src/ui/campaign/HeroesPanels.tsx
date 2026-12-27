@@ -10,6 +10,7 @@ import type { Band, GameState } from "@game/types";
 import { Portrait } from "@ui/theme/Portrait";
 import { Win } from "@ui/theme/Win";
 import { campaignContent, useCampaignStore } from "./campaignStore";
+import { seasonText } from "./format";
 import { heroBands, heroJobText } from "./heroLook";
 import { GradeBoxes } from "./ReportPanel";
 import { ScoutConfirm } from "./ScoutConfirm";
@@ -80,6 +81,14 @@ function Outcome({ notice }: { notice: Extract<HeroesNotice, { kind: "result" }>
         <>
           <dt>{t("ui.coalition.lost")}</dt>
           <dd className="red">{t(`ui.heroes.ruin.${notice.ruined ?? "none"}`)}</dd>
+          {notice.sealedUntil !== undefined && (
+            <>
+              <dt>{t("ui.power.title")}</dt>
+              <dd className="red">
+                {t("ui.power.sealed", { when: seasonText(notice.sealedUntil) })}
+              </dd>
+            </>
+          )}
         </>
       )}
       {notice.fallen.length > 0 && (

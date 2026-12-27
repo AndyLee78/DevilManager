@@ -257,6 +257,10 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
         {...(enemyCoat === undefined ? {} : { enemyCoat })}
         nations={nations}
         {...(heroes === undefined ? {} : { heroes })}
+        powerCost={{
+          threat: backdrop === "dungeon" ? 0 : campaignContent().campaign.powers.threat,
+          cohesion: campaignContent().campaign.powers.bloodPactCoh,
+        }}
         backLabel={t(
           prologue
             ? "ui.result.applyPrologue"

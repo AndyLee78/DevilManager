@@ -168,6 +168,15 @@ export const FX = {
   border: "#c2383a",
 } as const;
 
+/** 권능의 색(T122). 뜻은 모양으로도 나뉜다(powerFx.ts). */
+export const POWER_FX = {
+  dreadCry: "#e8505a",
+  bloodPact: "#d8203c",
+  shadowVeil: "#8a68c8",
+  veil: "#140c22",
+  dominion: "#f4d060",
+} as const;
+
 /** 초상이 없는 장군의 결투 흉상 색(mockup.html bust()와 같은 계열). 악마 군단은 붉은 피부와 뿔, 왕국군은 사람. */
 export const BUST = {
   bg: "#1d1430",

@@ -13,6 +13,7 @@ import { campaignContent, useCampaignStore } from "./campaignStore";
 function unlockText(u: RankUnlock): string {
   if ("from" in u) return t(`unlock.${u.kind}`, { from: u.from, to: u.to });
   if (u.kind === "kingdomSize") return t("unlock.kingdomSize", { size: t(`size.${u.size}`) });
+  if (u.kind === "power") return t("unlock.power", { power: t(`power.${u.power}`) });
   return t(`unlock.${u.kind}`);
 }
 
@@ -48,7 +49,7 @@ export function RankUpCeremony() {
         <h3 className="win-sub-title">{t("rankup.opened")}</h3>
         <ul className="rankup-list">
           {list.map((u) => (
-            <li key={u.kind} className={"from" in u ? undefined : "gold"}>
+            <li key={unlockText(u)} className={"from" in u ? undefined : "gold"}>
               {unlockText(u)}
             </li>
           ))}

@@ -1,7 +1,7 @@
 import type { BackdropId } from "@render/art/backdrop";
 import { noise } from "@render/duel/gfx";
 import { LOGICAL_H, LOGICAL_W } from "@render/layout";
-import { BATTLE_LIGHT, STRIKE_LIGHT } from "@render/palette";
+import { BATTLE_LIGHT, POWER_FX, STRIKE_LIGHT } from "@render/palette";
 import { projectileAt, type Point } from "../effects";
 import type { TimelineCue } from "../timeline";
 
@@ -70,6 +70,22 @@ export function strikeGlows(
           alpha: 0.5 * (1 - age / POP_MS),
           squash: 1,
           layer: "air",
+        });
+      }
+    } else if (c.kind === "power" && c.power !== "shadowVeil" && age < c.dur) {
+      // 천천히 밝았다가 식는다. 깜박이지 않는다.
+      const swell = Math.sin((age / c.dur) * Math.PI);
+      for (const id of c.units) {
+        const at = where(id);
+        if (at === undefined) continue;
+        out.push({
+          x: at.x,
+          y: at.y - 3,
+          r: 60,
+          color: POWER_FX[c.power],
+          alpha: 0.45 * swell * k,
+          squash: 0.5,
+          layer: "ground",
         });
       }
     } else if (c.kind === "projectile" && age < c.dur) {

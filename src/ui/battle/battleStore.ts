@@ -8,6 +8,9 @@ import type {
   BattleSession,
   CellId,
   MiddleDirective,
+  PowerFailure,
+  PowerId,
+  PowerOrder,
   RoundOrders,
   Side,
   Substitution,
@@ -20,10 +23,13 @@ import {
   buildRoundTimeline,
   duelSkipTo,
   snapshotUnits,
+  unitsAt,
   type BattleTimeline,
   type UnitSnapshot,
 } from "@render/battle/timeline";
+import { parseCell } from "@render/layout";
 import type { FormationUnit, GeneralSlot } from "@ui/formation/store";
+import { needsLane, powerOptions, powerTargets, type PowerAim, type PowerPick } from "./powerMenu";
 
 export type WatchMode = "full" | "highlight" | "result";
 export type PlaybackSpeed = 1 | 2 | 4;
@@ -61,6 +67,13 @@ interface BattleState {
   intervening: boolean;
   subTarget: SubTarget | null;
   lastSubFailures: SubstitutionFailure[];
+  /** 다음 라운드에 쓸 권능(T122). 엔진 진영이다. */
+  pendingPowers: PowerOrder[];
+  /** 권능 창이 열려 있는가. */
+  powerOpen: boolean;
+  /** 권능 창에서 고르는 중인 것. */
+  powerPick: PowerPick | null;
+  lastPowerFailures: PowerFailure[];
   /** 거절한 참모 제안(T93). 쓰러진 부대의 id. 전투마다 비운다. */
   dismissedAdvice: string[];
   /** 제안 때문에 마지막으로 멈춘 제안의 id. 같은 제안으로 두 번 멈추지 않는다. */
@@ -95,6 +108,15 @@ interface BattleState {
   queueMiddle: (cell: CellId, directive: MiddleDirective) => void;
   openIntervene: () => void;
   closeIntervene: () => void;
+  openPowers: () => void;
+  closePowers: () => void;
+  pickPower: (power: PowerId) => void;
+  aimPower: (aim: PowerAim) => void;
+  /** 전장의 칸으로 겨눈다(화면 진영). 쓸 수 없는 칸이면 그대로다. */
+  aimPowerAt: (side: Side, cell: CellId) => void;
+  /** 고른 권능을 다음 라운드에 쓰기로 한다. */
+  queuePower: () => void;
+  cancelPower: (power: PowerId) => void;
   tick: (deltaMs: number) => boolean;
   onSceneEnded: () => void;
   result: () => BattleResult | undefined;
@@ -246,8 +268,16 @@ function drainOrders(state: BattleState): RoundOrders {
     substitutions: state.pendingSubs.length > 0 ? [...state.pendingSubs] : undefined,
     middleDirectives:
       Object.keys(state.pendingMiddle).length > 0 ? { ...state.pendingMiddle } : undefined,
+    powers: state.pendingPowers.length > 0 ? [...state.pendingPowers] : undefined,
   };
 }
+
+/** 권능의 예약과 창을 비운다. */
+const NO_POWERS = {
+  pendingPowers: [],
+  powerOpen: false,
+  powerPick: null,
+} satisfies Partial<BattleState>;
 
 function highlightRate(t: number, timeline: BattleTimeline): number {
   for (const s of timeline.highlightSpans) {
@@ -318,6 +348,7 @@ function finishNow(
     phase: "finished",
     pendingSubs: [],
     pendingMiddle: {},
+    ...NO_POWERS,
     intervening: false,
     subTarget: null,
     dismissedAdvice: [],
@@ -343,6 +374,8 @@ export const useBattleStore = create<BattleState>((set, get) => ({
   intervening: false,
   subTarget: null,
   lastSubFailures: [],
+  ...NO_POWERS,
+  lastPowerFailures: [],
   dismissedAdvice: [],
   pausedFor: null,
   advicePaused: false,
@@ -366,7 +399,12 @@ export const useBattleStore = create<BattleState>((set, get) => ({
     const units = snapshotUnits(session.units);
 
     if (get().watchMode === "result") {
-      set({ playerSide, lastSubFailures: [], ...finishNow(session, {}, mirror) });
+      set({
+        playerSide,
+        lastSubFailures: [],
+        lastPowerFailures: [],
+        ...finishNow(session, {}, mirror),
+      });
       return;
     }
 
@@ -389,6 +427,8 @@ export const useBattleStore = create<BattleState>((set, get) => ({
       intervening: false,
       subTarget: null,
       lastSubFailures: [],
+      ...NO_POWERS,
+      lastPowerFailures: [],
       dismissedAdvice: [],
       pausedFor: null,
       advicePaused: false,
@@ -411,7 +451,14 @@ export const useBattleStore = create<BattleState>((set, get) => ({
     if (phase === "playing") {
       set({ phase: "paused", advicePaused: false });
     } else if (phase === "paused" || phase === "intervening") {
-      set({ phase: "playing", intervening: false, subTarget: null, advicePaused: false });
+      set({
+        phase: "playing",
+        intervening: false,
+        powerOpen: false,
+        powerPick: null,
+        subTarget: null,
+        advicePaused: false,
+      });
     }
   },
   skipDuel(all) {
@@ -420,14 +467,85 @@ export const useBattleStore = create<BattleState>((set, get) => ({
     if (to !== undefined) set({ timeMs: to, skips: skips + 1 });
   },
   openIntervene() {
-    if (get().phase === "playing" || get().phase === "paused") {
-      set({ phase: "intervening", intervening: true, subTarget: null, advicePaused: false });
+    if (get().phase === "playing" || get().phase === "paused" || get().powerOpen) {
+      set({
+        phase: "intervening",
+        intervening: true,
+        powerOpen: false,
+        powerPick: null,
+        subTarget: null,
+        advicePaused: false,
+      });
     }
   },
   closeIntervene() {
     if (get().intervening) {
       set({ phase: "paused", intervening: false, subTarget: null });
     }
+  },
+  openPowers() {
+    const { phase, intervening } = get();
+    if (phase === "playing" || phase === "paused" || intervening) {
+      set({
+        phase: "intervening",
+        powerOpen: true,
+        powerPick: null,
+        intervening: false,
+        subTarget: null,
+        advicePaused: false,
+      });
+    }
+  },
+  closePowers() {
+    if (get().powerOpen) set({ phase: "paused", powerOpen: false, powerPick: null });
+  },
+  pickPower(power) {
+    const { session, playerSide, pendingPowers, powerOpen, powerPick } = get();
+    if (!powerOpen || session === null) return;
+    // 고른 것을 다시 누르면 푼다.
+    if (powerPick?.power === power) {
+      set({ powerPick: null });
+      return;
+    }
+    const option = powerOptions(session, playerSide, pendingPowers).find((o) => o.power === power);
+    if (option?.state === "ready") set({ powerPick: { power } });
+  },
+  aimPower(aim) {
+    const { powerPick } = get();
+    if (powerPick !== null) set({ powerPick: { power: powerPick.power, ...aim } });
+  },
+  aimPowerAt(side, cell) {
+    const state = get();
+    const { powerPick, session } = state;
+    if (powerPick === null || session === null) return;
+    const shown = unitsAt(state.displayUnits, state.timeline, state.timeMs);
+    const lane = needsLane(powerPick.power);
+    if (side !== (lane ? "b" : "a")) return;
+    const hit = powerTargets(shown, powerPick.power, session.balance).find(({ aim }) =>
+      lane
+        ? aim.lane === parseCell(cell).lane
+        : shown.some((u) => u.id === aim.unitId && u.cell === cell && u.alive),
+    );
+    if (hit !== undefined) get().aimPower(hit.aim);
+  },
+  queuePower() {
+    const state = get();
+    const { powerPick, session, playerSide, pendingPowers } = state;
+    if (powerPick === null || session === null) return;
+    const shown = unitsAt(state.displayUnits, state.timeline, state.timeMs);
+    const aimed = powerTargets(shown, powerPick.power, session.balance).some(
+      ({ aim }) => aim.lane === powerPick.lane && aim.unitId === powerPick.unitId,
+    );
+    if (!aimed) return;
+    set({
+      pendingPowers: [...pendingPowers, { side: playerSide, ...powerPick }],
+      powerOpen: false,
+      powerPick: null,
+      phase: "paused",
+    });
+  },
+  cancelPower(power) {
+    set((s) => ({ pendingPowers: s.pendingPowers.filter((p) => p.power !== power) }));
   },
   selectSubTarget(shownSide, cell) {
     const playerSide = get().playerSide;
@@ -554,6 +672,8 @@ export const useBattleStore = create<BattleState>((set, get) => ({
         pendingSubs: [],
         pendingMiddle: {},
         lastSubFailures: [...session.lastSubstitutionFailures],
+        ...NO_POWERS,
+        lastPowerFailures: [...session.lastPowerFailures],
       });
       if (isFinished(session)) {
         // Still show the last round scene; finish after it via next onSceneEnded.
@@ -592,6 +712,8 @@ export const useBattleStore = create<BattleState>((set, get) => ({
       pendingSubs: [],
       pendingMiddle: {},
       lastSubFailures: [...session.lastSubstitutionFailures],
+      ...NO_POWERS,
+      lastPowerFailures: [...session.lastPowerFailures],
     });
   },
 
@@ -623,6 +745,8 @@ export const useBattleStore = create<BattleState>((set, get) => ({
       intervening: false,
       subTarget: null,
       lastSubFailures: [],
+      ...NO_POWERS,
+      lastPowerFailures: [],
       dismissedAdvice: [],
       pausedFor: null,
       advicePaused: false,

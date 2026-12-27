@@ -382,6 +382,109 @@ main.app-shell {
   min-height: 44px;
 }
 
+/* 권능 창(T122)은 우리 쪽에 선다. 겨눌 적을 가리지 않는다. */
+.battle-intervene.battle-powers {
+  right: auto;
+  left: 16px;
+  top: 96px;
+  max-height: calc(100% - 112px);
+}
+
+/* 아군을 겨눌 때는 적 쪽으로 비켜선다. */
+.battle-intervene.battle-powers.aims-ally {
+  right: 16px;
+  left: auto;
+}
+
+/* 권능(T122). 전투의 권능 창과 배치의 권능 탭이 함께 쓴다. */
+.power-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.power-list li {
+  display: flex;
+  gap: 4px;
+}
+
+.power-card,
+.power-targets button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  text-align: left;
+  white-space: normal;
+}
+
+.power-card {
+  flex: 1 1 auto;
+}
+
+.power-list li > button:not(.power-card) {
+  flex: 0 0 auto;
+}
+
+/* 이름 앞의 표식. 전장의 효과와 색이 같다(POWER_FX). */
+.power-name::before {
+  display: inline-block;
+  width: 1.4em;
+}
+
+.power-name.dreadCry::before {
+  content: "▼";
+  color: #e8505a;
+}
+
+.power-name.bloodPact::before {
+  content: "●";
+  color: #d8203c;
+}
+
+.power-name.shadowVeil::before {
+  content: "▒";
+  color: #8a68c8;
+}
+
+.power-name.dominion::before {
+  content: "▲";
+  color: #f4d060;
+}
+
+/* 창이 길어도 쓰기 단추는 늘 보인다. */
+.power-actions {
+  position: sticky;
+  bottom: -14px;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 6px 0 14px;
+  margin-bottom: -14px;
+  background: var(--panel);
+}
+
+.power-actions button {
+  flex: 1 1 0;
+}
+
+.power-actions .power-chosen {
+  flex: 1 0 100%;
+  margin: 0;
+}
+
+.battle-pending-power button {
+  margin-left: 8px;
+}
+
 /* 좁은 화면·휴대폰 가로: 전장이 화면을 다 쓰고 패널은 서랍이 된다. */
 @media (max-width: 1100px), (max-height: 520px) {
   .formation-screen,
@@ -463,9 +566,22 @@ main.app-shell {
   }
 
   /* 펼친 진행 줄이 교체·지시 창의 제목을 가리지 않게 아래로 내린다. */
+  /* 단추 줄이 몇 줄이든 창의 머리가 가리지 않게 그 위에 뜬다. 오른쪽 위의 서랍 단추만 비켜 간다. */
   .battle-screen.drawer-open .battle-intervene {
-    top: 92px;
-    max-height: calc(100% - 100px);
+    top: 8px;
+    left: 8px;
+    right: auto;
+    width: min(340px, calc(100% - 92px));
+    max-height: calc(100% - 16px);
+    z-index: 3;
+  }
+  .battle-screen.drawer-open .battle-powers.aims-ally {
+    right: 72px;
+    left: auto;
+  }
+  /* 권능을 고르면 그것만 남겨 레인이 바로 보이게 한다. 다시 누르면 목록으로 돌아간다. */
+  .battle-powers .power-list:has(.power-card.active) li:not(:has(.power-card.active)) {
+    display: none;
   }
 
   .battle-screen:not(.drawer-open) .battle-hud {
@@ -475,6 +591,18 @@ main.app-shell {
 
   .battle-screen:not(.drawer-open) .battle-hud > :not(:first-child) {
     display: none;
+  }
+}
+
+/* 휴대폰 세로: 전장 아래에 붙어 겨눌 칸을 모두 남긴다. */
+@media (max-width: 520px) and (orientation: portrait) {
+  .battle-screen.drawer-open .battle-intervene.battle-powers {
+    top: auto;
+    right: 8px;
+    bottom: 8px;
+    left: 8px;
+    width: auto;
+    max-height: 36%;
   }
 }
 

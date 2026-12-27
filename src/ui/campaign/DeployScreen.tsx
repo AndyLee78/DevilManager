@@ -7,6 +7,7 @@ import { isFinale } from "@game/finale";
 import { assignFormation, TACTIC_IDS } from "@game/formation";
 import { recommendFormation, type Recommendation } from "@game/recommendFormation";
 import { tacticAdvice, type TacticAdvice } from "@game/tacticAdvice";
+import { unlockedPowers } from "@game/powers";
 import type { GameState, TacticId } from "@game/types";
 import { FormationCanvas, type CanvasUnit } from "@render/formation/FormationCanvas";
 import { moveFocus } from "@render/layout";
@@ -34,6 +35,7 @@ import { DuelStrip } from "./DuelStrip";
 import { HeroRoster } from "./HeroesPanels";
 import { FinaleBanner } from "./FinaleBanner";
 import { FormationKeep } from "./FormationKeep";
+import { PowerLoad } from "./PowerLoad";
 import { RecommendNote } from "./RecommendNote";
 import { PlanStep, TacticAdviceLines, TacticPanel, type TacticOption } from "./TacticPanel";
 
@@ -271,6 +273,11 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
     });
   }, [tab, game, view, content, byId, cells, seesCells]);
 
+  // 권능 탭은 첫 권능이 열린 뒤에만 있다(T122).
+  const tabs = DEPLOY_TABS.filter(
+    (id) => id !== "power" || unlockedPowers(game, content).length > 0,
+  );
+
   const applyTactic = (tactic: TacticId) => {
     const units = game.player.units.filter((u) => byId.has(u.id));
     if (units.length < view.fieldSize) return;
@@ -450,6 +457,7 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
                 </button>
               </>
             )}
+            {tab === "power" && <PowerLoad game={game} />}
             {tab === "enemy" && <EnemyInfo view={view} advice={advice} />}
             {tab === "tactic" && (
               <>
@@ -516,7 +524,7 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
           >
             {t("ui.deploy.recommend")}
           </button>
-          {DEPLOY_TABS.map((id) => (
+          {tabs.map((id) => (
             <button
               key={id}
               type="button"

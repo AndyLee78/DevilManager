@@ -4,6 +4,7 @@ import { independentKingdoms, isFinale, lastKingdom } from "./finale";
 import { seasonSettleTotal } from "./forecast";
 import { rankAtLeast, rankDef } from "./levels";
 import { heroesPending, invasionPending } from "./homeBattle";
+import { unlockedPowers } from "./powers";
 import { KEEP_ID, prologuePending } from "./prologue";
 import type { GameState, GeneralState, GuideState } from "./types";
 import { vanguardPending } from "./vanguard";
@@ -27,6 +28,7 @@ export const GUIDE_IDS = [
   "siegeFirst",
   "demonUp",
   "rankUp",
+  "powerFirst",
   "deployColumns",
   "deployBoss",
   "deployOverlap",
@@ -66,6 +68,7 @@ const SPEAKER: Record<GuideId, GuideSpeaker> = {
   siegeFirst: "front",
   demonUp: "back",
   rankUp: "back",
+  powerFirst: "front",
   deployColumns: "front",
   deployBoss: "front",
   deployOverlap: "front",
@@ -140,6 +143,8 @@ function triggered(
       return rankAtLeast(state.lord.rank, "demon", content);
     case "rankUp":
       return rankAtLeast(state.lord.rank, "fiend", content);
+    case "powerFirst":
+      return view === "deploy" && unlockedPowers(state, content).length > 0;
     case "deployColumns":
       return view === "deploy";
     case "deployBoss":

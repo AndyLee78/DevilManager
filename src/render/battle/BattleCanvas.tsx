@@ -23,6 +23,7 @@ import { emberGlows, lampGlows, strikeGlows } from "./light/glows";
 import { LightRig, STAGE_RESOLUTION, canvasScaling } from "./light/LightRig";
 import { prefersCalm } from "@render/calm";
 import { amountLabel, projectileAt, showsMoraleBar, trailSteps } from "./effects";
+import { powerRects } from "./powerFx";
 import { type BattleTimeline, type TimelineCue, type UnitSnapshot } from "./timeline";
 
 export interface BattleCanvasProps {
@@ -47,6 +48,8 @@ export interface BattleCanvasProps {
   /** When true, taps pick a cell for intervene (substitution target). */
   pickMode?: boolean;
   selectedCell?: { side: Side; cell: CellId } | null;
+  /** 권능이 닿을 칸(T122). */
+  aimedCells?: readonly { side: Side; cell: CellId }[];
   onPickCell?: (side: Side, cell: CellId) => void;
   /** 전장 위에 꼭 맞게 얹는 것(결투 장면). */
   children?: ReactNode;
@@ -416,6 +419,11 @@ function paint(ctx: PaintContext, p: BattleCanvasProps, now: number) {
     highlights.rect(b.x, b.y, b.w, b.h).fill(CELL_SELECTED);
   }
 
+  for (const at of p.aimedCells ?? []) {
+    const b = cellBounds(at.side, at.cell);
+    highlights.rect(b.x, b.y, b.w, b.h).fill(CELL_SELECTED);
+  }
+
   // Reset offsets
   for (const tok of ctx.toks.values()) {
     tok.ox = 0;
@@ -428,6 +436,14 @@ function paint(ctx: PaintContext, p: BattleCanvasProps, now: number) {
   for (const u of p.units) {
     hpMap.set(u.id, { hp: u.hp, maxHp: u.maxHp, morale: u.morale });
   }
+
+  const calm = p.reduceFlash || prefersCalm();
+  const standing = (id: string) => {
+    const tok = ctx.toks.get(id);
+    return tok === undefined
+      ? undefined
+      : { ...cellAnchor(tok.unit.side, tok.unit.cell), side: tok.unit.side };
+  };
 
   if (p.timeline) {
     // 교체로 들어올 부대는 입장 연출이 시작되기 전까지 숨긴다.
@@ -505,6 +521,10 @@ function paint(ctx: PaintContext, p: BattleCanvasProps, now: number) {
             2,
           ).fill(s % 2 ? FX.heal : FX.healDark);
         }
+      } else if (c.kind === "power") {
+        for (const r of powerRects(c, local, standing, calm)) {
+          fx.rect(r.x, r.y, r.w, r.h).fill({ color: r.color, alpha: r.alpha });
+        }
       } else if (c.kind === "damageNum" || c.kind === "healNum") {
         const tok = ctx.toks.get(c.unitId);
         if (!tok) continue;
@@ -550,13 +570,6 @@ function paint(ctx: PaintContext, p: BattleCanvasProps, now: number) {
 
   applyShake(layers, p);
 
-  const calm = p.reduceFlash || prefersCalm();
-  const standing = (id: string) => {
-    const tok = ctx.toks.get(id);
-    return tok === undefined
-      ? undefined
-      : { ...cellAnchor(tok.unit.side, tok.unit.cell), side: tok.unit.side };
-  };
   layers.light.paint(
     [
       ...lampGlows(p.backdrop, now, calm),

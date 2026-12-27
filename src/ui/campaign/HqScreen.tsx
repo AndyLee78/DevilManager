@@ -15,11 +15,12 @@ import { PortraitZoom } from "./PortraitZoom";
 import { coalitionWaiting } from "@game/coalitionView";
 import { knownRaid } from "@game/heroParty";
 import { homeBattleError } from "@game/homeBattle";
+import { powersSealedUntil, unlockedPowers } from "@game/powers";
 import { CoalitionBox } from "./CoalitionPanels";
 import { HeroesBox } from "./HeroesPanels";
 import { CourtshipBox } from "./FamilyPanels";
 import { campaignContent, useCampaignStore } from "./campaignStore";
-import { clockText, money, placeName, signed } from "./format";
+import { clockText, money, placeName, seasonText, signed } from "./format";
 import { GuideToggles } from "./Guide";
 import { StaffAdvicePanel } from "./StaffAdvicePanel";
 import { StaffReport } from "./StaffScreen";
@@ -91,6 +92,7 @@ function Lord({ game }: { game: GameState }) {
   const select = useCampaignStore((s) => s.select);
   const content = campaignContent();
   const xp = xpProgress(game, content);
+  const sealed = powersSealedUntil(game);
   const income = new Map(territoryIncome(game, content));
   const territories = Object.values(game.territories).sort((a, b) =>
     a.kingdomId.localeCompare(b.kingdomId),
@@ -121,6 +123,9 @@ function Lord({ game }: { game: GameState }) {
               {xp.into >= xp.need && <span className="gold"> · {t("ui.hq.xpReady")}</span>}
             </div>
             <Threat game={game} />
+            {sealed !== undefined && unlockedPowers(game, content).length > 0 && (
+              <div className="tiny red">{t("ui.power.sealed", { when: seasonText(sealed) })}</div>
+            )}
             <div className="tiny dim">
               {t("ui.hq.lineage", {
                 lineage: t(`lineage.${game.lord.lineage}`),

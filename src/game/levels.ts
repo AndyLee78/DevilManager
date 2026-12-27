@@ -1,5 +1,5 @@
 import type { Content } from "@content/schema";
-import type { ArmyInput } from "@engine/battle/types";
+import type { ArmyInput, PowerId } from "@engine/battle/types";
 import type { GameState, RankId } from "./types";
 
 /**
@@ -97,7 +97,9 @@ export type RankUnlock =
     }
   | { kind: "kingdomWar" | "siege" | "frontierClosed" | "twoFronts" | "harshTax" }
   /** 그 규모의 왕국에 선포할 수 있게 됨(5단계 T50·T52). 첫 왕국 원정(kingdomWar)이 여는 규모는 빼고. */
-  | { kind: "kingdomSize"; size: "minor" | "middle" | "major" };
+  | { kind: "kingdomSize"; size: "minor" | "middle" | "major" }
+  /** 군주의 권능 하나(T122). */
+  | { kind: "power"; power: PowerId };
 
 const RANK_NUMBERS = ["generalSlots", "scouts", "wars", "barracksCap", "moraleBonus"] as const;
 
@@ -126,6 +128,9 @@ export function rankUnlocks(prev: RankId, next: RankId, content: Content): RankU
   const twoFronts = a.wars < 2 && b.wars >= 2;
   if (twoFronts) out.push({ kind: "twoFronts" });
   if (crossed(content.campaign.conquest.harshTax.rank)) out.push({ kind: "harshTax" });
+  for (const p of content.campaign.powers.unlock) {
+    if (crossed(p.rank)) out.push({ kind: "power", power: p.id });
+  }
   for (const kind of RANK_NUMBERS) {
     if (kind === "wars" && twoFronts && b.wars === 2) continue;
     if (b[kind] !== a[kind]) out.push({ kind, from: a[kind], to: b[kind] });
