@@ -243,8 +243,10 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
     }
     const notice = prev === null ? undefined : coalitionNotice(prev, next);
     if (notice !== undefined) set({ coalitionNotice: notice });
-    // 연합이 그사이 깨졌으면 묵은 선전포고는 접는다.
-    else if (next.coalition === undefined) set({ coalitionNotice: null });
+    // 연합이 그사이 깨졌으면 묵은 선전포고는 접는다. 땅을 잃은 결과는 연합이 흩어진 뒤에도 남는다.
+    else if (next.coalition === undefined && get().coalitionNotice?.kind === "declared") {
+      set({ coalitionNotice: null });
+    }
     if (prev !== null && prev.ending === undefined && next.ending !== undefined) {
       set({ screen: "ending", endingBack: "keep" });
     }

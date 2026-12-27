@@ -209,7 +209,6 @@ export function startInvasion(state: GameState, content: Content): void {
   c.phase = "invading";
   tell(state, "arrived", { kingdom: c.target });
   if (defenders(state).length > 0) return;
-  c.phase = "fought";
   loseLand(state, content);
 }
 
@@ -331,7 +330,7 @@ export function startDefenseBattle(
 /**
  * 방어전의 결과. 양쪽 뒤처리는 다른 왕국전과 같고(7장: 연대, 충원 대기, 장군 사망), 주둔 전투처럼 각성은 없다.
  * - 이기면 연합이 한 번 진 것으로 남아 다음 봄부터 깨질 수 있다.
- * - 지면 땅을 잃는다(loseLand).
+ * - 지면 땅을 잃고 연합은 흩어진다(loseLand).
  */
 export function resolveDefense(
   state: GameState,
@@ -376,9 +375,9 @@ export function resolveDefense(
     applyGeneralDeaths(next, result.fallenGenerals, id, content, "a");
   }
 
-  c.phase = "fought";
-  delete c.formation;
   if (won) {
+    c.phase = "fought";
+    delete c.formation;
     c.beaten = true;
     tell(next, "won", { kingdom: c.target });
   } else {
@@ -389,15 +388,18 @@ export function resolveDefense(
 }
 
 /**
- * 노리던 영지를 잃는다. state를 직접 바꾼다.
+ * 노리던 영지를 잃고, 뜻을 이룬 연합은 그 자리에서 흩어진다(Q-058). state를 직접 바꾼다.
+ * 이기고 흩어지는 것이라 서로를 탓하지 않는다. breakUp과 달리 정보가 열리지 않는다. 다음 봄에 새로 결성될 수 있다.
  * 속국은 독립한다(반란에서 진 것과 같다). 멸망 영지는 가장 가까운 가맹국의 땅이 되고, 그 나라를 점령하면 되찾는다.
  */
 function loseLand(state: GameState, content: Content): void {
   const { target, members } = state.coalition!;
+  delete state.coalition;
   const t = state.territories[target]!;
   if (t.status === "vassal") {
     independence(state, target, content);
     tell(state, "vassalLost", { kingdom: target });
+    tell(state, "done", {});
     return;
   }
   const holder = nearestFirst(state, members, target, content)[0]!;
@@ -414,6 +416,7 @@ function loseLand(state: GameState, content: Content): void {
   state.occupied = { ...state.occupied, [target]: holder };
   chronicle(state, "landLost", { place: target });
   tell(state, "landLost", { kingdom: target, other: holder });
+  tell(state, "done", {});
 }
 
 /** 점령한 나라가 쥐고 있던 옛 멸망 영지를 되찾는다. 위협도는 다시 오르지 않는다. state를 직접 바꾼다(conquer). */

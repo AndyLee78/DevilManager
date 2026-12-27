@@ -723,11 +723,13 @@ export const campaignSchema = z.strictObject({
   }),
   /**
    * 연합군(T114, 기획서 21.1절). members 가맹국 수, foreignCover 다른 나라 부대끼리의 연대 커버 배율,
+   * cohesion 섞인 군대의 부대마다 더하는 연대(Q-060. 나라에 남은 연대는 그대로다),
    * breakChance 한 번 진 연합이 봄마다 깨질 확률, brokenIntel 깨질 때 열리는 정보 등급. 결성 문턱은 threat.coalition.
    */
   coalition: z.strictObject({
     members: intRange,
     foreignCover: z.number().min(0).max(1),
+    cohesion: z.number().max(0),
     breakChance: z.number().min(0).max(1),
     brokenIntel: z.number().int().min(0).max(4),
   }),

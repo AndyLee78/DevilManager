@@ -82,11 +82,11 @@ export function CoalitionWindow() {
               {notice.holder !== undefined &&
                 ` · ${t("ui.map.holder", { kingdom: placeName(notice.holder) })}`}
             </dd>
-            <dt>{t("ui.coalition.remains")}</dt>
+            <dt>{t(notice.outcome === "won" ? "ui.coalition.remains" : "ui.coalition.gone")}</dt>
             <dd>
               {nations}
               <div className="small">
-                {t(notice.shaken ? "ui.coalition.shaken" : "ui.coalition.firm")}
+                {t(notice.outcome === "won" ? "ui.coalition.shaken" : "ui.coalition.goneText")}
               </div>
             </dd>
             {notice.outcome === "landLost" && (

@@ -218,14 +218,19 @@ describe("예고", () => {
     const won = structuredClone(at);
     won.coalition!.phase = "fought";
     won.coalition!.beaten = true;
-    expect(coalitionNotice(at, won)).toMatchObject({ outcome: "won", shaken: true });
+    expect(coalitionNotice(at, won)).toMatchObject({ outcome: "won" });
     expect(coalitionWaiting(won)).toBeUndefined();
     expect(coalitionNotice(won, won)).toBeUndefined();
 
     const vassal = structuredClone(at);
-    vassal.coalition!.phase = "fought";
+    delete vassal.coalition;
+    // 땅이 그대로인데 연합만 깨졌으면(가맹국 점령) 결과가 아니다.
+    expect(coalitionNotice(at, vassal)).toBeUndefined();
     delete vassal.territories.kron;
-    expect(coalitionNotice(at, vassal)).toMatchObject({ outcome: "vassalLost", shaken: false });
+    expect(coalitionNotice(at, vassal)).toMatchObject({
+      outcome: "vassalLost",
+      members: at.coalition!.members,
+    });
     vassal.occupied = { kron: "harmat" };
     expect(coalitionNotice(at, vassal)).toMatchObject({ outcome: "landLost", holder: "harmat" });
 
