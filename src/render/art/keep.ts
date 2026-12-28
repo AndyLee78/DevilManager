@@ -519,6 +519,33 @@ function barracks(r: Raster, level: number, snow: boolean): void {
   }
 }
 
+/** 공방(T129): 막사와 참모실 사이의 대장간. 굴뚝의 연기와 화덕의 불빛으로 알아본다. */
+const FORGE: Box = { x: 72, y: 84, z: 0, w: 26, d: 20, h: 12 };
+const CHIMNEY: Box = { x: 88, y: 86, z: 12, w: 6, d: 6, h: 20 };
+
+function workshop(r: Raster, snow: boolean): void {
+  box(r, FORGE);
+  gable(r, FORGE, 8, snow);
+  box(r, CHIMNEY);
+  // 화덕: 앞이 트인 아치 안의 불과 그 앞의 모루
+  faceRect(r, FORGE, "left", 4, 0, 11, 8, P.stone0);
+  faceRect(r, FORGE, "left", 6, 0, 7, 5, P.blood);
+  faceRect(r, FORGE, "left", 7, 0, 5, 3, P.window);
+  faceRect(r, FORGE, "left", 8, 0, 3, 1, P.gold);
+  lamp(r, FORGE, "left", 20, 4);
+  span(0, 5, (u) => span(2, 3, (z) => put(r, FORGE.x + 6 + u, FORGE.y + FORGE.d + 5, z, P.stone3)));
+  span(1, 4, (u) => span(0, 1, (z) => put(r, FORGE.x + 6 + u, FORGE.y + FORGE.d + 5, z, P.stone2)));
+  // 연기: 위로 갈수록 성기다
+  const x0 = Math.round(sxOf(CHIMNEY.x + 3, CHIMNEY.y + 3));
+  const y0 = Math.round(syOf(CHIMNEY.x + 3, CHIMNEY.y + 3, CHIMNEY.z + CHIMNEY.h));
+  for (let i = 1; i <= 22; i++) {
+    const w = 1 + Math.floor(i / 6);
+    const cx = x0 + Math.round(Math.sin(i / 4) * 2 + i / 5);
+    for (let dx = -w; dx <= w; dx++)
+      if (bayer(cx + dx, y0 - i) < 0.75 - i / 34) r.set(cx + dx, y0 - i, P.stone3);
+  }
+}
+
 /** 연병장: 흙 마당과 훈련 시설 수만큼의 허수아비. */
 const YARD: Box = { x: 14, y: 128, z: 0, w: 66, d: 38, h: 0 };
 
@@ -645,8 +672,8 @@ function buildingArea(v: KeepView): [number, number, number, number] | null {
       return screenRect(innerBox(v.manor), 10);
     case "tutor":
       return screenRect(LIBRARY, 6);
-    // 공방의 그림은 T129가 넣는다. 그때까지 자리가 없다.
     case "workshop":
+      return screenRect(FORGE, 8);
     case null:
       return null;
   }
@@ -664,6 +691,7 @@ export function bakeKeep(v: KeepView): Raster {
   cornerTower(r, -4, -4, v.wall, snow);
   throne(r, snow);
   barracks(r, v.barracks, snow);
+  if (v.workshop) workshop(r, snow);
   staffHall(r, snow);
   trainingYard(r, v.training);
   inner(r, v.manor, v.tutors, snow);

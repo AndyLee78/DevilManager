@@ -2,8 +2,9 @@ import type { Content } from "@content/schema";
 import type { TroopId } from "@engine/battle/types";
 import { addSeasons, clockIndex } from "./facilities";
 import { rankAtLeast } from "./levels";
+import { addNews } from "./news";
 import { fail, ok, type Result } from "./result";
-import type { GameState, UnitState } from "./types";
+import type { Clock, GameState, RankId, UnitState } from "./types";
 
 /**
  * 공방과 병종 장비(T128, 기획서 9.1절). 공방은 시설로 짓고(facilities.ts), 벼리기는 공물만 쓴다.
@@ -63,8 +64,73 @@ export function completeForge(state: GameState): void {
   const f = shop?.forging;
   if (shop === undefined || f === undefined) return;
   if (clockIndex(state.clock) < clockIndex(f.doneAt)) return;
-  shop.gear[f.troop] = gearStep(state, f.troop) + 1;
+  const step = gearStep(state, f.troop) + 1;
+  shop.gear[f.troop] = step;
   delete shop.forging;
+  const c = state.clock;
+  addNews(
+    state,
+    [
+      {
+        id: `news-${c.year}-${c.season}-${c.week}-forge-${f.troop}`,
+        when: { ...c },
+        kind: "forge",
+        textKey: "news.forge.done",
+        params: { troop: f.troop, gear: step },
+        confirmed: true,
+        wrong: false,
+      },
+    ],
+    c,
+  );
+}
+
+/** 공방 화면(T129)의 한 줄. 화면은 이것만 읽는다. */
+export interface GearRow {
+  troop: TroopId;
+  /** 그 병종의 우리 부대 수. */
+  units: number;
+  step: number;
+  /** 지금 장비가 주 능력마다 더하는 값. */
+  bonus: number;
+  /** 다음 단. 끝 단이면 없다. */
+  next?: { step: number; bonus: number; cost: number; rank: RankId };
+  /** 이 병종을 벼리는 중이면 끝나는 때. */
+  doneAt?: Clock;
+  /** 벼릴 수 없는 까닭. */
+  error?: string;
+}
+
+export function gearRows(state: GameState, content: Content): GearRow[] {
+  const { steps, gear } = content.campaign.workshop;
+  const forging = state.player.workshop?.forging;
+  return content.troops.flatMap(({ id: troop }) => {
+    const def = gear[troop];
+    if (def === undefined) return [];
+    const step = gearStep(state, troop);
+    const next = steps[step];
+    const error = forgeError(state, troop, content);
+    return [
+      {
+        troop,
+        units: state.player.units.filter((u) => u.troop === troop).length,
+        step,
+        bonus: gearBonus(state, troop, content),
+        ...(next === undefined
+          ? {}
+          : {
+              next: {
+                step: step + 1,
+                bonus: (step + 1) * def.stat,
+                cost: forgeCost(state, troop, content)!,
+                rank: next.rank,
+              },
+            }),
+        ...(forging?.troop === troop ? { doneAt: forging.doneAt } : {}),
+        ...(error === undefined ? {} : { error }),
+      },
+    ];
+  });
 }
 
 /**

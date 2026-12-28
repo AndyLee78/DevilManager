@@ -29,7 +29,7 @@ import {
   type DeployTab,
   type Draft,
 } from "./deployPanel";
-import { placeName } from "./format";
+import { abilityText, placeName } from "./format";
 import { coatsOf, nationsOf } from "./nations";
 import { traditionName, traditionShortText } from "./tradition";
 import { DuelStrip } from "./DuelStrip";
@@ -454,7 +454,8 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
                       <span className="deploy-where">{where(u.id)}</span>
                       <span className="deploy-unit-name">{nameText(u.name)}</span>
                       <span className="tiny dim deploy-unit-stats">
-                        {t(`troop.${u.troop}`)} · {Math.round(u.ability)} · {Math.round(u.cohesion)}
+                        {t(`troop.${u.troop}`)} · {abilityText(u.ability, u.gear)} ·{" "}
+                        {Math.round(u.cohesion)}
                         {generalName(u.generalId) !== undefined && (
                           <span className="gold"> · {generalName(u.generalId)}</span>
                         )}

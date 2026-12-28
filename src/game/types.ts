@@ -333,7 +333,7 @@ export interface PendingScout {
 export interface NewsItem {
   id: string;
   when: Clock;
-  kind: "transfer" | "trend" | "person" | "war" | "dungeon";
+  kind: "transfer" | "trend" | "person" | "war" | "dungeon" | "forge";
   textKey: string;
   params: Record<string, string | number>;
   confirmed: boolean;
