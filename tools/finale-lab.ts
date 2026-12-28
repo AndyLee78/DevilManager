@@ -5,7 +5,7 @@ import { join, resolve as absolute } from "node:path";
 import { loadContent } from "@content/load";
 import type { Content } from "@content/schema";
 import { finishBattle, simulateBattle } from "@engine/battle/simulate";
-import type { ArmyInput, PowerId } from "@engine/battle/types";
+import type { ArmyInput, PowerId, TroopId } from "@engine/battle/types";
 import { createRng } from "@engine/rng";
 import type { TraditionId } from "@content/schema";
 import { NO_FAMILY } from "@game/autoFamily";
@@ -16,6 +16,8 @@ import { coalitionMuster } from "@game/muster";
 import { effectiveAbility } from "@game/autoWorld";
 import { awayOnExpedition } from "@game/expeditionRoster";
 import { armyFrom } from "@game/expedition";
+import { buildError } from "@game/facilities";
+import { seasonSettleTotal } from "@game/forecast";
 import { setFamilyPolicy, startMoraleBonus } from "@game/family";
 import { assignFormation, MIRROR_TACTIC, mirrorFormation, TACTIC_IDS } from "@game/formation";
 import { activeGenerals } from "@game/generals";
@@ -25,6 +27,7 @@ import { currentRank, generalSlots, withRankBonus } from "@game/levels";
 import { newGame } from "@game/newGame";
 import { autoPrologue } from "@game/prologue";
 import { serializeGame } from "@game/save";
+import { applyDecision } from "@game/season";
 import type {
   EndingKind,
   FormationState,
@@ -37,6 +40,7 @@ import type {
 import { statsFromAbility, unitAbility } from "@game/units";
 import { awakeTraditions } from "@game/traditions";
 import { garrisonOf } from "@game/vassal";
+import { armedUnits, forgeCost, forgeError, forgeGear, gearStep } from "@game/workshop";
 import { powerSlots, setPowers, unlockedPowers } from "@game/powers";
 import {
   deceiveCell,
@@ -52,6 +56,7 @@ import {
  *   pnpm finale-lab [--n 24] [--years 40] [--seed 1] [--jobs 6] [--dare 0] [--train potential] [--troops mixed] [--only fixed,confirm]
  *                   [--keep vassal|ruin|mixed] [--guard strong] [--coalition off] [--wall 20] [--brief 1] [--saves 폴더]
  *                   [--power timed|first] [--load shadowVeil,dreadCry,dominion,bloodPact]
+ *                   [--gear most|archer|even]
  *
  * - 방법: fixed 늘 방벽 / advice 등급 2 조언(추천 배치) / confirm 확인 정찰 뒤 등급 3 배치에 맞춤.
  * - keep: 점령한 나라를 vassal 속국으로(기본), ruin 멸망으로, mixed 둘 중 적은 쪽으로 둔다(세 엔딩 확인, T110).
@@ -67,6 +72,9 @@ import {
  * - lineage: 출신(T127). power와 함께 쓰면 그 출신의 권능을 먼저 장전한다. 「기만」의 칸은 first면 질 것 같은 첫 결투,
  *   나머지는 칸마다 싸워 보고 고른다. 없으면 잿불이고 출신 권능은 장전하지 않는다(T123의 표와 같다).
  * - traditions off: 전통을 얻되 효과가 없는 세계다(T127). 「있을 때」와 견준다.
+ * - gear: 공방을 짓고 병종 장비를 벼린다(T130). most 부대가 많은 병종을 갈 수 있는 끝까지, archer 늘 궁대부터,
+ *   even 단이 낮은 병종부터. 부대가 없는 병종은 벼리지 않는다. 다음 정산을 치르고도 가문에 쓸 공물이 남을 때만 쓴다.
+ *   공방은 다른 시설처럼 큰 결정과 공사 자리를 쓴다. 게임의 자동 진행은 벼리지 않는다. 없으면 벼리지 않는다.
  * - set: 표를 만들 때 campaign.json의 값을 잠깐 바꾼다(coalition.breakChance=1,threat.coalition.at=50). 파일은 그대로다.
  * - saves: 첫 강국 전투와 최종전이 난 계절의 첫머리를 저장 파일로 남긴다(화면에서 이어 확인할 때).
  * - 셋 다 병영 위주, 평의회 따름, 망명 장군 영입, 구애85·교육 집중이다.
@@ -83,6 +91,8 @@ const METHODS = ["fixed", "advice", "confirm"] as const;
 type Method = (typeof METHODS)[number];
 const KEEPS = ["vassal", "ruin", "mixed"] as const;
 type Keep = (typeof KEEPS)[number];
+const GEARS = ["most", "archer", "even"] as const;
+type Gear = (typeof GEARS)[number];
 const LABEL: Record<Method, string> = {
   fixed: "1 늘 방벽",
   advice: "2 등급 2 조언",
@@ -147,6 +157,8 @@ interface Options {
   power?: PowerUseStyle;
   load: PowerId[];
   lineage?: LineageId;
+  /** 장비를 벼리는 차례(T130). */
+  gear?: Gear;
   /** 전통의 효과가 있는가(T127). */
   traditions: boolean;
   /** campaign.json에서 이번 측정에만 바꿀 값. */
@@ -225,6 +237,18 @@ interface HeroFight {
 }
 
 interface Game {
+  /** 엔딩까지 공물이 0보다 적은 채 끝난 계절 수. */
+  debtSeasons: number;
+  /** 처음 빚으로 끝난 연차. */
+  debtAt?: number;
+  /** 공방이 선 연차, 병종마다 단이 끝난 연차, 가진 병종을 모두 끝 단까지 갖춘 연차(T130). */
+  workshopAt?: number;
+  gearAt: Partial<Record<TroopId, number[]>>;
+  gearFull?: number;
+  /** 엔딩 때 갖춘 단과 갖출 수 있는 단(가진 병종마다). */
+  gearEnd: [number, number];
+  /** 공방과 벼리기에 쓴 공물. */
+  gearSpent: number;
   /** 권능마다 쓴 전투의 수와, 권능을 쓸 수 있었던 전투의 수(T123). */
   powers: Partial<Record<PowerId, number>>;
   powerBattles: number;
@@ -272,6 +296,7 @@ function parseArgs(argv: string[]): Options {
   const saves = get("--saves");
   const set = get("--set");
   const power = POWER_USES.find((p) => p === get("--power"));
+  const gear = GEARS.find((x) => x === get("--gear"));
   const lineage = (Object.keys(ORIGIN_POWER) as LineageId[]).find((l) => l === get("--lineage"));
   return {
     n: Number(get("--n") ?? 24),
@@ -296,6 +321,7 @@ function parseArgs(argv: string[]): Options {
       ...LOAD_ORDER,
     ],
     ...(lineage === undefined ? {} : { lineage }),
+    ...(gear === undefined ? {} : { gear }),
     traditions: get("--traditions") !== "off",
     ...(worker === undefined ? {} : { worker }),
   };
@@ -341,7 +367,8 @@ function duels(
   const enemy = kingdomArmy(state.kingdoms[id]!, content);
   const bonus = startMoraleBonus(state, currentRank(state, content).moraleBonus, content);
   const base = createRng(state.rngState);
-  const wins = (units: readonly UnitState[], f: FormationState, n: number, tag: string): number => {
+  const wins = (bare: readonly UnitState[], f: FormationState, n: number, tag: string): number => {
+    const units = armedUnits({ ...state, player: { ...state.player, units: [...bare] } }, content);
     const a = withRankBonus(
       armyFrom(units, state.player.generals, f, ids, f.reserves, content),
       bonus,
@@ -589,6 +616,54 @@ function load(state: GameState, order: readonly PowerId[], content: Content): Ga
   return r.ok ? r.state : state;
 }
 
+/** 공방을 짓고 장비를 벼린다. 다음 정산의 적자와 가문에 쓸 몫(FAMILY_MIN)은 남긴다. */
+function forge(state: GameState, how: Gear, content: Content): GameState {
+  const spare = state.tribute - FAMILY_MIN - Math.max(0, -seasonSettleTotal(state, content));
+  if (state.player.workshop === undefined) {
+    const { workshop } = content.campaign;
+    if (spare < workshop.cost || buildError(state, "workshop", content) !== undefined) return state;
+    const r = applyDecision(state, { kind: "build", facility: "workshop" }, content);
+    return r.ok ? r.state : state;
+  }
+  const count = (t: TroopId) => state.player.units.filter((u) => u.troop === t).length;
+  const troop = content.troops
+    .map((t) => t.id)
+    // 공물 말고 다른 까닭으로 못 벼리면 다음 병종을 본다. 공물이 모자라면 그 병종을 기다린다.
+    .filter((t) => count(t) > 0)
+    .filter((t) => [undefined, "notEnoughTribute"].includes(forgeError(state, t, content)))
+    .sort(
+      (a, b) =>
+        (how === "even" ? gearStep(state, a) - gearStep(state, b) : 0) ||
+        (how === "archer" ? Number(b === "archer") - Number(a === "archer") : 0) ||
+        count(b) - count(a) ||
+        a.localeCompare(b),
+    )[0];
+  if (troop === undefined || spare < forgeCost(state, troop, content)!) return state;
+  const r = forgeGear(state, troop, content);
+  return r.ok ? r.state : state;
+}
+
+/** 이번 계절에 끝난 장비를 적는다. 엔딩 뒤는 적지 않는다. */
+function trackGear(g: Game, state: GameState, year: number, content: Content): void {
+  if (state.tribute < 0) {
+    g.debtSeasons += 1;
+    g.debtAt ??= year;
+  }
+  if (state.player.workshop === undefined) return;
+  g.workshopAt ??= year;
+  const max = content.campaign.workshop.steps.length;
+  const has = new Set(state.player.units.map((u) => u.troop));
+  g.gearEnd = [0, 0];
+  for (const { id } of content.troops) {
+    const step = gearStep(state, id);
+    const at = (g.gearAt[id] ??= []);
+    while (at.length < step) at.push(year);
+    if (!has.has(id)) continue;
+    g.gearEnd = [g.gearEnd[0] + step, g.gearEnd[1] + max];
+  }
+  if (g.gearEnd[0] === g.gearEnd[1]) g.gearFull ??= year;
+}
+
 /** 이번 계절에 쓸 점령 방침. mixed는 멸망과 속국 중 적은 쪽을 고른다. */
 function keepPolicy(state: GameState, keep: Keep): "conquestVassal" | "conquestRuin" {
   if (keep !== "mixed") return keep === "ruin" ? "conquestRuin" : "conquestVassal";
@@ -630,6 +705,10 @@ function play(method: Method, seed: number, o: Options, content: Content): Game 
   /** 우리 군에 있던 부대. id는 다시 쓰일 수 있어 창설 연도와 함께 본다. */
   const seen = new Set<string>();
   const g: Game = {
+    debtSeasons: 0,
+    gearAt: {},
+    gearEnd: [0, 0],
+    gearSpent: 0,
     powers: {},
     powerBattles: 0,
     unitsEver: 0,
@@ -697,6 +776,9 @@ function play(method: Method, seed: number, o: Options, content: Content): Game 
     now = i;
     state = thrift(state);
     if (power !== undefined) state = load(state, o.load, content);
+    const purse = state.tribute;
+    if (o.gear !== undefined) state = forge(state, o.gear, content);
+    if (g.ending === undefined) g.gearSpent += purse - state.tribute;
     const start = state;
     const dump = (tag: string): void => {
       if (o.saves === undefined) return;
@@ -772,6 +854,7 @@ function play(method: Method, seed: number, o: Options, content: Content): Game 
     }
     if (!hadMajor && g.field.length > 0) dump("major");
     if (!hadFinale && g.finale !== undefined) dump("finale");
+    if (g.ending === undefined) trackGear(g, state, year, content);
     if (state.ending !== undefined) g.ending ??= { kind: state.ending.kind, year };
     const left = independentKingdoms(state, content).length;
     if (left <= 1) g.lastYear ??= year;
@@ -826,6 +909,7 @@ function runWorker(dir: string, spec: string, o: Options): Promise<Game[]> {
         ...(o.brief ? ["--brief", "1"] : []),
         ...(o.power === undefined ? [] : ["--power", o.power, "--load", o.load.join(",")]),
         ...(o.lineage === undefined ? [] : ["--lineage", o.lineage]),
+        ...(o.gear === undefined ? [] : ["--gear", o.gear]),
         ...(o.traditions ? [] : ["--traditions", "off"]),
         ...(o.set === undefined ? [] : ["--set", o.set]),
         ...(o.saves === undefined ? [] : ["--saves", o.saves]),
@@ -1272,6 +1356,54 @@ function powerReport(o: Options, games: readonly Game[]): void {
   );
 }
 
+/** 살림과 장비 표(T130). 엔딩이 난 판은 엔딩까지만 센다. */
+function gearReport(o: Options, games: readonly Game[], content: Content): void {
+  const of = (m: Method) => games.filter((g) => g.method === m);
+  const row = (name: string, f: (gs: Game[]) => string) => [name, ...o.only.map((m) => f(of(m)))];
+  const years = (gs: readonly Game[], f: (g: Game) => number | undefined) => {
+    const xs = gs.map(f).filter((x) => x !== undefined);
+    return `${num(median(xs))} (${xs.length}/${gs.length})`;
+  };
+  process.stdout.write(`살림과 장비: ${o.gear ?? "벼리지 않음"}\n\n`);
+  table(
+    ["항목", ...o.only.map((m) => LABEL[m])],
+    [
+      row("파산한 적이 있는 판", (gs) =>
+        rate(gs.filter((g) => g.debtSeasons > 0).length, gs.length),
+      ),
+      row("처음 파산한 때가 6년까지 / 그 뒤", (gs) => {
+        const at = gs.map((g) => g.debtAt).filter((x) => x !== undefined);
+        return `${at.filter((y) => y <= 6).length} / ${at.filter((y) => y > 6).length}`;
+      }),
+      row("빚으로 끝난 계절(판마다)", (gs) => num(average(gs.map((g) => g.debtSeasons)), 2)),
+      ...(o.gear === undefined
+        ? []
+        : [
+            row("공방이 선 연차", (gs) => years(gs, (g) => g.workshopAt)),
+            ...content.troops.flatMap(({ id }) =>
+              content.campaign.workshop.steps.map((_, i) =>
+                row(`${id} ${i + 1}단`, (gs) => years(gs, (g) => g.gearAt[id]?.[i])),
+              ),
+            ),
+            row("장비를 다 갖춘 연차", (gs) => years(gs, (g) => g.gearFull)),
+            row("엔딩 때 갖춘 몫", (gs) =>
+              rate(
+                gs.reduce((s, g) => s + g.gearEnd[0], 0),
+                gs.reduce((s, g) => s + g.gearEnd[1], 0),
+              ),
+            ),
+            row("엔딩 때 반 이상 갖춘 판", (gs) =>
+              rate(
+                gs.filter((g) => g.gearEnd[1] > 0 && g.gearEnd[0] * 2 >= g.gearEnd[1]).length,
+                gs.length,
+              ),
+            ),
+            row("장비에 쓴 공물(판마다)", (gs) => num(average(gs.map((g) => g.gearSpent)), 0)),
+          ]),
+    ],
+  );
+}
+
 /** 전통 표(T127): 얻은 부대의 몫과 연차, 마지막 출전 부대가 가진 것과 깨어 있는 것. */
 function traditionReport(o: Options, games: readonly Game[]): void {
   const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
@@ -1320,12 +1452,13 @@ async function main(): Promise<void> {
     return;
   }
   process.stdout.write(
-    `최종전 측정: 시드 ${o.seed}~${o.seed + o.n - 1}, ${o.years}년, dare ${o.dare}, 훈련 ${o.train}, 병종 ${o.troops}, 점령 ${o.keep}${o.strong ? ", 강한 주둔" : ""}${o.coalition ? "" : ", 연합군 없음"}, 성벽 ${o.wall}${o.lineage === undefined ? "" : `, 출신 ${o.lineage}`}${o.traditions ? "" : ", 전통 효과 없음"}${o.power === undefined ? "" : `, 권능 ${o.power}`}${o.set === undefined ? "" : `, ${o.set}`}\n`,
+    `최종전 측정: 시드 ${o.seed}~${o.seed + o.n - 1}, ${o.years}년, dare ${o.dare}, 훈련 ${o.train}, 병종 ${o.troops}, 점령 ${o.keep}${o.strong ? ", 강한 주둔" : ""}${o.coalition ? "" : ", 연합군 없음"}, 성벽 ${o.wall}${o.lineage === undefined ? "" : `, 출신 ${o.lineage}`}${o.traditions ? "" : ", 전통 효과 없음"}${o.power === undefined ? "" : `, 권능 ${o.power}`}${o.gear === undefined ? "" : `, 장비 ${o.gear}`}${o.set === undefined ? "" : `, ${o.set}`}\n`,
   );
   const games = await measure(o);
   report(o, games);
   if (o.coalition) coalitionReport(o, games);
   heroReport(o, games);
+  gearReport(o, games, withValues(loadContent(), o.set));
   traditionReport(o, games);
   if (o.power !== undefined) powerReport(o, games);
 }

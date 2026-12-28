@@ -5,7 +5,7 @@ import { join, resolve as absolute } from "node:path";
 import { loadContent } from "@content/load";
 import type { Content } from "@content/schema";
 import { finishBattle, startBattle } from "@engine/battle/simulate";
-import type { ArmyInput, BattleInput, PowerId } from "@engine/battle/types";
+import type { ArmyInput, BattleInput, PowerId, TroopId } from "@engine/battle/types";
 import { createRng } from "@engine/rng";
 import { autoSeason } from "@game/autoplay";
 import { armyFrom, siegeOptions } from "@game/expedition";
@@ -15,7 +15,8 @@ import { assignFormation, MIRROR_TACTIC, mirrorFormation, TACTIC_IDS } from "@ga
 import { currentRank, withRankBonus } from "@game/levels";
 import { newGame } from "@game/newGame";
 import { autoPrologue } from "@game/prologue";
-import type { FormationState, GameState } from "@game/types";
+import type { FormationState, GameState, UnitState } from "@game/types";
+import { statsFromAbility, unitAbility } from "@game/units";
 import { deceiveCell, fightOut, withDeceive, type PowerUseStyle } from "./power-policy.ts";
 
 /**
@@ -30,7 +31,10 @@ import { deceiveCell, fightOut, withDeceive, type PowerUseStyle } from "./power-
  * - only origin: 출신 권능 넷(T126)과 견줄 「공포의 외침」만 잰다. 기만의 칸은 맞수마다 40번씩 싸워 보고 고른다.
  * - only lane: 그 가운데 오래 걸리는 기만을 뺀다. 레인에 쓰는 셋의 값을 바꿔 볼 때 쓴다.
  * - only tradition: 전통의 힘(T127). 출전 부대와 예비대 모두가 가졌다고 치는 위쪽 끝이다. 연대 −10과 견준다.
- * - set: balance.json powers의 값을 이번 측정에만 바꾼다. 맞수는 바꾸지 않은 값으로 고른다(권능이 없는 전투다).
+ * - only gear: 병종 장비(T130). 출전 부대와 예비대의 주 능력에 단의 값을 더한다. 등급과 공물은 보지 않는다.
+ * - cavalry 3: 맞수를 고르기 전에 궁대와 방패대에서 번갈아(궁대부터) 약한 부대 셋을
+ *   능력이 같은 경기병으로 바꾼다. 자동 진행은 경기병을 쓰지 않는다.
+ * - set: gear.priest=5처럼 쓰면 병종 장비의 한 단 값을 바꾼다. 그 밖에는 balance.json powers의 값을 이번 측정에만 바꾼다. 맞수는 바꾸지 않은 값으로 고른다(권능이 없는 전투다).
  * - 등급과 상관없이 장전한다. 권능의 세기만 본다. 공성은 두 나라의 부대가 온전할 때다.
  * 계수는 바꾸지 않는다.
  */
@@ -41,7 +45,7 @@ const PICK_SIMS = 8;
 const EVEN = [0.2, 0.8] as const;
 const COHESION_DROP = 10;
 
-type Only = "all" | "1" | "patient" | "origin" | "lane" | "tradition";
+type Only = "all" | "1" | "patient" | "origin" | "lane" | "tradition" | "gear";
 
 interface Variant {
   id: string;
@@ -50,6 +54,8 @@ interface Variant {
   drop?: number;
   /** 모든 부대가 깨운 전통. 「성벽 아래」는 공성에서만 듣는다. */
   traditions?: readonly ("underWalls" | "unbroken" | "vengeance" | "grudge")[];
+  /** 병종마다 주 능력에 더하는 값(T130). */
+  gear?: Partial<Record<TroopId, number>>;
 }
 const VARIANTS: readonly Variant[] = [
   { id: "없음", powers: [] },
@@ -156,7 +162,82 @@ function withTraditions(input: BattleInput, v: Variant, content: Content): Battl
   };
 }
 
-function variants(only: Only): readonly Variant[] {
+const GEAR_NAME: Partial<Record<TroopId, string>> = {
+  shield: "방패대",
+  archer: "궁대",
+  priest: "사제대",
+  cavalry: "경기병",
+};
+
+/** 병종 하나씩과 모두를 단마다. 값은 campaign.json workshop에서 읽는다. */
+function gearVariants(content: Content): readonly Variant[] {
+  const { gear, steps } = content.campaign.workshop;
+  const troops = (Object.keys(GEAR_NAME) as TroopId[]).filter((t) => gear[t] !== undefined);
+  const all = (step: number) =>
+    Object.fromEntries(troops.map((t) => [t, gear[t]!.stat * step])) as Record<TroopId, number>;
+  const up = steps.map((_, i) => i + 1);
+  const full = all(steps.length);
+  const pair = { powers: ["shadowVeil", "dreadCry"] as PowerId[], style: "timed" as const };
+  return [
+    ...troops.flatMap((t) =>
+      up.map((s) => ({
+        id: `${GEAR_NAME[t]} ${s}단(+${gear[t]!.stat * s})`,
+        powers: [],
+        gear: { [t]: gear[t]!.stat * s },
+      })),
+    ),
+    ...up.map((s) => ({ id: `모두 ${s}단`, powers: [], gear: all(s) })),
+    { id: "장막+외침", ...pair },
+    { id: "장막+외침, 모두 끝 단", ...pair, gear: full },
+    { id: "연대 −10", powers: [], drop: COHESION_DROP },
+    { id: "연대 −10, 모두 끝 단", powers: [], drop: COHESION_DROP, gear: full },
+  ];
+}
+
+/** 장비의 값을 우리 부대에 더한다. 게임의 armedUnits와 같은 칸이다. */
+function withGear(input: BattleInput, v: Variant, content: Content): BattleInput {
+  const { gear } = v;
+  if (gear === undefined) return input;
+  const side = input.siege === undefined ? "a" : "b";
+  const give = (us: ArmyInput["units"]) =>
+    us.map((u) => {
+      const stats = { ...u.stats };
+      for (const m of content.troops.find((t) => t.id === u.troop)!.mainStats) {
+        stats[m] = (stats[m] ?? 0) + (gear[u.troop] ?? 0);
+      }
+      return { ...u, stats };
+    });
+  const army = input[side];
+  return {
+    ...input,
+    [side]: {
+      ...army,
+      units: give(army.units),
+      ...(army.reserves === undefined ? {} : { reserves: give(army.reserves) }),
+    },
+  };
+}
+
+/** 부대 n개를 능력이 같은 경기병으로 바꾼다. 궁대, 방패대, 궁대 순으로 약한 부대부터. */
+function withCavalry(pool: readonly UnitState[], n: number, content: Content): UnitState[] {
+  const out = [...pool];
+  for (let i = 0; i < n; i += 1) {
+    const from: TroopId = i % 2 === 0 ? "archer" : "shield";
+    const weak = out
+      .filter((u) => u.troop === from)
+      .sort((a, b) => unitAbility(a, content) - unitAbility(b, content))[0];
+    if (weak === undefined) continue;
+    out[out.indexOf(weak)] = {
+      ...weak,
+      troop: "cavalry",
+      stats: statsFromAbility("cavalry", unitAbility(weak, content), content),
+    };
+  }
+  return out;
+}
+
+function variants(only: Only, content: Content): readonly Variant[] {
+  if (only === "gear") return [VARIANTS[0]!, ...gearVariants(content)];
   if (only === "patient") return [VARIANTS[0]!, ...PATIENT];
   if (only === "origin") return [VARIANTS[0]!, ...ORIGIN];
   if (only === "tradition") return [VARIANTS[0]!, ...TRADITION];
@@ -166,11 +247,18 @@ function variants(only: Only): readonly Variant[] {
   return only === "1" ? VARIANTS.filter((v) => v.powers.length <= 1 && !v.drop) : VARIANTS;
 }
 
-/** powers의 수 하나를 바꾼 복사본. 없는 이름이면 멈춘다. */
+/** powers의 수 하나(또는 workshop.gear의 병종 값)를 바꾼 복사본. 없는 이름이면 멈춘다. */
 function withValue(content: Content, set: string | undefined): Content {
   if (set === undefined) return content;
   const [path, value] = set.split("=") as [string, string];
   const [power, key] = path.split(".") as [string, string];
+  if (power === "gear") {
+    const campaign = structuredClone(content.campaign);
+    const def = campaign.workshop.gear[key as TroopId];
+    if (def === undefined || Number.isNaN(Number(value))) throw new Error(`bad --set ${set}`);
+    def.stat = Number(value);
+    return { ...content, campaign };
+  }
   const powers = structuredClone(content.balance.powers) as Record<string, Record<string, number>>;
   if (powers[power]?.[key] === undefined || Number.isNaN(Number(value))) {
     throw new Error(`bad --set ${set}`);
@@ -204,7 +292,7 @@ function winRate(
   content: Content,
   state: GameState,
 ) {
-  let input = withTraditions(make(v.powers, v.drop ?? 0), v, content);
+  let input = withGear(withTraditions(make(v.powers, v.drop ?? 0), v, content), v, content);
   const side = input.siege === undefined ? "a" : "b";
   if (v.powers.includes("deception")) {
     const cell = deceiveCell(input, side, v.style!, DECEIVE_SIMS, content);
@@ -227,10 +315,15 @@ function pairsAt(
   content: Content,
   sims: number,
   only: Only,
+  cavalry: number,
 ): Pair[] {
   const f = state.player.formation;
   const ids = new Set([...Object.values(f.cells), ...f.reserves]);
-  const pool = state.player.units.filter((u) => ids.has(u.id));
+  const pool = withCavalry(
+    state.player.units.filter((u) => ids.has(u.id)),
+    cavalry,
+    content,
+  );
   if (pool.length < SORTIE) return [];
   const bonus = startMoraleBonus(state, currentRank(state, content).moraleBonus, content);
   const shapes = TACTIC_IDS.flatMap((t) => {
@@ -283,7 +376,7 @@ function pairsAt(
         kind,
         archers: foe.units.filter((u) => u.cell[0] === "B").length,
         rate: Object.fromEntries(
-          variants(only).map((v) => [
+          variants(only, content).map((v) => [
             v.id,
             winRate(best, v, sims, `${id}:${kind}:measure`, content, state),
           ]),
@@ -294,7 +387,7 @@ function pairsAt(
   return out;
 }
 
-function play(seed: number, content: Content, sims: number, only: Only): Pair[] {
+function play(seed: number, content: Content, sims: number, only: Only, cavalry: number): Pair[] {
   let state = autoPrologue(newGame(seed, content), content, 20);
   const out: Pair[] = [];
   for (let i = 1; i <= YEARS.at(-1)! * 4; i += 1) {
@@ -307,7 +400,7 @@ function play(seed: number, content: Content, sims: number, only: Only): Pair[] 
       { formation: "confirm", defend: true, train: "potential" },
     ).state;
     if ((YEARS as readonly number[]).includes(i / 4)) {
-      out.push(...pairsAt(seed, i / 4, state, content, sims, only));
+      out.push(...pairsAt(seed, i / 4, state, content, sims, only, cavalry));
     }
   }
   return out;
@@ -336,7 +429,7 @@ function table(head: readonly string[], rows: readonly (readonly string[])[]): v
   process.stdout.write(line(head) + line(head.map(() => "---")) + rows.map(line).join("") + "\n");
 }
 
-function report(pairs: readonly Pair[], only: Only): void {
+function report(pairs: readonly Pair[], only: Only, content: Content): void {
   const groups: [string, Pair[]][] = [
     ["모두", [...pairs]],
     ["야전", pairs.filter((p) => p.kind === "field")],
@@ -345,7 +438,7 @@ function report(pairs: readonly Pair[], only: Only): void {
   process.stdout.write("승률의 변화(%p, 권능 없음에 견줌)\n\n");
   table(
     ["방법", ...groups.map(([n, ps]) => `${n} (${ps.length}쌍)`)],
-    variants(only).map((v) => [
+    variants(only, content).map((v) => [
       v.id,
       ...groups.map(([, ps]) =>
         ps.length === 0
@@ -356,7 +449,7 @@ function report(pairs: readonly Pair[], only: Only): void {
       ),
     ]),
   );
-  if (only === "patient" || only === "tradition") return;
+  if (only === "patient" || only === "tradition" || only === "gear") return;
   const singles: readonly string[] =
     only === "origin"
       ? ORIGIN_SINGLES
@@ -412,15 +505,19 @@ async function main(): Promise<void> {
   const sims = get("--sims", 60);
   const text = (k: string) => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : undefined);
   const only: Only =
-    (["1", "patient", "origin", "lane", "tradition"] as const).find((x) => x === text("--only")) ??
-    "all";
+    (["1", "patient", "origin", "lane", "tradition", "gear"] as const).find(
+      (x) => x === text("--only"),
+    ) ?? "all";
   const set = text("--set");
+  const cavalry = get("--cavalry", 0);
   const at = argv.indexOf("--worker");
   if (at >= 0) {
     setPriority(constants.priority.PRIORITY_BELOW_NORMAL);
     const content = withValue(loadContent(), set);
     for (const s of argv[at + 1]!.split(",")) {
-      process.stdout.write(`@@PAIRS${JSON.stringify(play(Number(s), content, sims, only))}\n`);
+      process.stdout.write(
+        `@@PAIRS${JSON.stringify(play(Number(s), content, sims, only, cavalry))}\n`,
+      );
     }
     return;
   }
@@ -446,6 +543,8 @@ async function main(): Promise<void> {
           String(sims),
           "--only",
           only,
+          "--cavalry",
+          String(cavalry),
           ...(set === undefined ? [] : ["--set", set]),
         ],
         { stdio: ["ignore", "pipe", "inherit"] },
@@ -466,9 +565,9 @@ async function main(): Promise<void> {
       Array.from({ length: jobs }, (_, j) => run(all.filter((_, i) => i % jobs === j))),
     );
     process.stdout.write(
-      `권능 측정: 시드 ${seed}~${seed + n - 1}, 싸움마다 ${sims}번${set === undefined ? "" : `, ${set}`}, ${((performance.now() - t0) / 1000).toFixed(0)}초\n\n`,
+      `권능 측정: 시드 ${seed}~${seed + n - 1}, 싸움마다 ${sims}번${cavalry === 0 ? "" : `, 경기병 ${cavalry}`}${set === undefined ? "" : `, ${set}`}, ${((performance.now() - t0) / 1000).toFixed(0)}초\n\n`,
     );
-    report(parts.flat(), only);
+    report(parts.flat(), only, withValue(loadContent(), set));
   } finally {
     rmSync(outDir, { recursive: true, force: true });
   }
