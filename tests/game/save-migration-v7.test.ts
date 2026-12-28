@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { withoutTraditions } from "../helpers/traditions";
 import { loadContent } from "@content/load";
 import { noKingdomEval } from "../helpers/prototypeWorld";
 import { finishBattle, isFinished, stepRound } from "@engine/battle/simulate";
@@ -75,7 +76,9 @@ describe("세이브 6 → 7 (작업 지시서 T52)", () => {
     expect(home).toBe(true);
     expect(formation).toEqual(loaded.player.formation);
     // 원정 칸 말고는 그대로다.
-    const after = withoutPrincessPortraits(JSON.parse(serializeGame(loaded)) as Raw);
+    const after = withoutTraditions(
+      withoutPrincessPortraits(JSON.parse(serializeGame(loaded)) as Raw),
+    );
     // 군주 얼굴은 17 → 18이 더한다(tests/ui/lord-portrait.test.ts).
     delete (after.lord as Raw).portraitId;
     for (const key of Object.keys(raw)) {
@@ -104,7 +107,9 @@ describe("세이브 6 → 7 (작업 지시서 T52)", () => {
 
   it("옮긴 원정을 이어 가면 6의 코드와 같은 결과다(야전·공성·속국·회군)", () => {
     const want = JSON.parse(read("v6-expedition.next")) as Raw;
-    const got = withoutPrincessPortraits(JSON.parse(serializeGame(finish(loaded))) as Raw);
+    const got = withoutTraditions(
+      withoutPrincessPortraits(JSON.parse(serializeGame(finish(loaded))) as Raw),
+    );
     // 야전에서 이탈한 왕국 부대의 충원 대기(5단계 T55)는 6의 코드에 없던 칸이다.
     for (const k of Object.values(got.kingdoms as Record<string, Raw>)) delete k.routed;
     // 군주 얼굴(T84)도 6의 코드에 없던 칸이다.

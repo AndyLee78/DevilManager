@@ -6,6 +6,7 @@ import type {
   ChronicleTenure,
   Clock,
   GameState,
+  UnitTradition,
 } from "./types";
 
 /**
@@ -68,7 +69,12 @@ function sameClock(a: Clock | undefined, b: Clock): boolean {
 export function chronicle(
   state: GameState,
   kind: ChronicleKind,
-  opts: { place?: string; units?: readonly Named[]; people?: readonly Named[] } = {},
+  opts: {
+    place?: string;
+    units?: readonly Named[];
+    people?: readonly Named[];
+    tradition?: UnitTradition["id"];
+  } = {},
 ): void {
   const c = state.chronicle;
   const units = (opts.units ?? []).map((u) => register(c, "unit", u).no);
@@ -76,9 +82,11 @@ export function chronicle(
   const w = state.clock;
   // 곳이 있는 사건은 곳으로, 없는 사건은 첫 사람이나 부대로 가른다.
   const about = opts.place ?? `${people[0] ?? ""}/${units[0] ?? ""}`;
-  const id = `${kind}:${w.year}.${w.season}.${w.week}:${about}`;
+  const what = opts.tradition === undefined ? kind : `${kind}/${opts.tradition}`;
+  const id = `${what}:${w.year}.${w.season}.${w.week}:${about}`;
   if (c.events.some((e) => e.id === id)) return;
   const event: ChronicleEvent = { id, when: { ...w }, kind };
+  if (opts.tradition !== undefined) event.tradition = opts.tradition;
   if (opts.place !== undefined) event.place = opts.place;
   if (units.length > 0) event.units = units;
   if (people.length > 0) event.people = people;

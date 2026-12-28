@@ -6,6 +6,7 @@ import { startAdaptation } from "./generals";
 import { generalSlots } from "./levels";
 import { garrisonOf } from "./vassal";
 import type { GameState } from "./types";
+import { assignCohesion, shiftedCohesion } from "./traditions";
 
 /**
  * 병영 명령(2단계 T22). 기획서 7.1~7.2절.
@@ -68,10 +69,7 @@ export function assignGeneral(
       next.player.generals.find((g) => g.id === generalId)!,
       content,
     );
-    u.cohesion = Math.min(
-      COHESION_MAX,
-      Math.max(0, u.cohesion + content.campaign.roster.assignGeneralCoh),
-    );
+    u.cohesion = Math.min(COHESION_MAX, shiftedCohesion(u, assignCohesion(u, content), content));
   }
   syncChronicle(next);
   return ok(next);

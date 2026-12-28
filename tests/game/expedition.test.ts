@@ -103,6 +103,8 @@ function fakeResult(winner: Side, reason: EndReason): BattleResult {
     duels: [],
     survivors: { a: 5, b: 5 },
     outUnits: { a: [], b: [] },
+    fielded: { a: [], b: [] },
+    stood: { a: [], b: [] },
     fallenGenerals: [],
     events: [],
   };

@@ -172,6 +172,19 @@ export const devPresetsSchema = z.strictObject({
 
 /** 용사의 직업(T117). */
 /** 군주의 권능(기획서 5.2). */
+/** 부대 전통(기획서 7.3절). 「첫 피」(firstBlood)는 연대기의 첫 승리 기록으로만 있다. */
+export const traditionIdSchema = z.enum([
+  "firstBlood",
+  "underWalls",
+  "unbroken",
+  "heroHunter",
+  "threeGuards",
+  "oldFlag",
+  "grudge",
+  "vengeance",
+]);
+export type TraditionId = z.infer<typeof traditionIdSchema>;
+
 export const powerIdSchema = z.enum(["dreadCry", "bloodPact", "shadowVeil", "dominion"]);
 const heroJobSchema = z.enum(["knight", "swordsman", "priest", "mage", "archer", "ranger"]);
 export type HeroJob = z.infer<typeof heroJobSchema>;
@@ -874,6 +887,25 @@ export const campaignSchema = z.strictObject({
     threat: z.number().min(0),
     bloodPactCoh: z.number().max(0),
     sealSeasons: z.number().int().min(1),
+  }),
+  /** 부대 전통(T124). 기획서 7.3절. */
+  traditions: z.strictObject({
+    /** 힘을 하나씩 깨우는 연대. 낮은 것부터. */
+    wake: z.array(z.number().positive()).min(1),
+    underWalls: z.strictObject({ morale: z.number().positive() }),
+    unbroken: z.strictObject({ breakMorale: z.number().negative() }),
+    heroHunter: z.strictObject({ damage: z.number().positive() }),
+    threeGuards: z.strictObject({
+      generals: z.number().int().min(1),
+      assignGeneralCoh: z.number().max(0),
+    }),
+    oldFlag: z.strictObject({
+      years: z.number().int().min(1),
+      retireCohesion: z.number().positive(),
+      floor: z.number().positive(),
+    }),
+    grudge: z.strictObject({ routs: z.number().int().min(1), morale: z.number().negative() }),
+    vengeance: z.strictObject({ damage: z.number().positive() }),
   }),
   /** 참모와 위임(T57). 기획서 4.2절. */
   staff: z.strictObject({

@@ -14,6 +14,7 @@ import {
 import { jointActive } from "@game/season";
 import type { DrillPolicy, GameState, UnitState } from "@game/types";
 import { activeGenerals } from "@game/generals";
+import { assignCohesion } from "@game/traditions";
 import { unitNeeds } from "@game/unitNeeds";
 import { generalAbility, unitAbility } from "@game/units";
 import { Portrait } from "@ui/theme/Portrait";
@@ -172,7 +173,7 @@ function UnitDetail({ game, unit }: { game: GameState; unit: UnitState }) {
         </MenuItem>
       </div>
       <div className="tiny dim">
-        {t("ui.barracks.generalWarn", { n: content.campaign.roster.assignGeneralCoh })}
+        {t("ui.barracks.generalWarn", { n: assignCohesion(unit, content) })}
       </div>
       <SortieSwap game={game} unit={unit} />
       <details>

@@ -72,6 +72,8 @@ const LOST: BattleResult = {
   duels: [],
   survivors: { a: 0, b: 11 },
   outUnits: { a: [], b: [] },
+  fielded: { a: [], b: [] },
+  stood: { a: [], b: [] },
   fallenGenerals: [],
   events: [],
 };

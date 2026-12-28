@@ -33,6 +33,10 @@ export interface UnitInput {
   duelDamageMult?: number;
   /** 데이터 명세 9.2.1: 최대 체력의 배율. 없으면 1. */
   hpMult?: number;
+  /** 데이터 명세 4.1: 사기가 이 값 이하로 내려가면 이탈한다. 없으면 0. */
+  breakMorale?: number;
+  /** 데이터 명세 4.1: 라운드에서 주는 피해의 배율. 결투에는 들지 않는다. 없으면 1. */
+  damageMult?: number;
 }
 
 export interface ArmyInput {
@@ -97,6 +101,8 @@ export interface BattleUnit {
   enteredRound?: number;
   origin?: string;
   duelDamageMult?: number;
+  breakMorale?: number;
+  damageMult?: number;
 }
 
 export type Phase = "initiativeFire" | "rangedFire" | "frontClash" | "middle" | "morale";
@@ -244,10 +250,14 @@ export interface BattleResult {
   duels: DuelSummary[];
   survivors: Record<Side, number>;
   /**
-   * 3단계 T31: 이 전투에서 이탈한 부대(체력 또는 사기 0). 교체로 나간 부대는 들지 않는다.
+   * 3단계 T31: 이 전투에서 이탈한 부대(체력 0, 또는 사기가 이탈하는 선). 교체로 나간 부대는 들지 않는다.
    * 공성 출전 명단에서 뺀다(기획서 13.4.1). recordEvents와 상관없이 채운다.
    */
   outUnits: Record<Side, string[]>;
+  /** 전장에 선 부대. 교체로 들어온 예비대도 든다. */
+  fielded: Record<Side, string[]>;
+  /** 전투가 끝났을 때 전장에 남은 부대. */
+  stood: Record<Side, string[]>;
   fallenGenerals: FallenGeneral[];
   /** 쓴 권능. 하나도 쓰지 않았으면 없다. recordEvents와 상관없이 채운다. */
   powersUsed?: PowerUse[];

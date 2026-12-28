@@ -5,6 +5,7 @@ import { rankAtLeast } from "./levels";
 import { fail, ok, type Result } from "./result";
 import { addThreat } from "./threat";
 import type { Clock, GameState } from "./types";
+import { shiftedCohesion } from "./traditions";
 
 /**
  * 군주의 권능(T121, 기획서 5.2절). 효과는 엔진(engine/battle/powers.ts)이 낸다. 여기서는 무엇을 몇 번
@@ -100,7 +101,7 @@ export function settlePowers(
   for (const p of used) {
     if (p.power !== "bloodPact") continue;
     const unit = state.player.units.find((u) => u.id === p.unitId);
-    if (unit !== undefined) unit.cohesion = Math.max(0, unit.cohesion + k.bloodPactCoh);
+    if (unit !== undefined) unit.cohesion = shiftedCohesion(unit, k.bloodPactCoh, content);
   }
   if (result.winner === at.side && at.dungeon !== true) addThreat(state, k.threat, content);
   if (used.length > baseUses(state, content)) consumePerk(state, "extraPower");

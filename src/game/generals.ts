@@ -6,6 +6,7 @@ import { generalSlots } from "./levels";
 import { createNameBook, demonName } from "./names";
 import type { GameState, GeneralState, UnitState } from "./types";
 import { generalFromAbility, unitAbility } from "./units";
+import { shiftedCohesion } from "./traditions";
 
 /**
  * 장군 노화, 은퇴, 적응, 사망, 각성(3단계 T29). 기획서 6.1, 6.2, 7.1절, 데이터 명세 9.3 aging·attach·awakening.
@@ -119,7 +120,7 @@ export function applyGeneralDeaths(
     if (!side.generals.some((g) => g.id === f.generalId)) continue;
     for (const u of side.units) {
       if (u.generalId === f.generalId) {
-        u.cohesion = clampCohesion(u.cohesion + coh);
+        u.cohesion = clampCohesion(shiftedCohesion(u, coh, content));
         delete u.generalId;
       }
     }

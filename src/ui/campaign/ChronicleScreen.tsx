@@ -36,6 +36,7 @@ const GROUP_OF: Record<ChronicleKind, Group> = {
   born: "family",
   grown: "family",
   retired: "army",
+  tradition: "army",
   firstWin: "army",
   unitSold: "army",
   unitLeft: "army",
@@ -46,7 +47,8 @@ function EventLine({ e, game }: { e: ChronicleEvent; game: GameState }) {
     (list ?? []).map((no) => nameText(chronicleName(game.chronicle, no)));
   const people = names(e.people);
   const units = names(e.units);
-  const battle = e.place !== undefined && units.length > 0 && e.kind !== "firstWin";
+  const battle =
+    e.place !== undefined && units.length > 0 && e.kind !== "firstWin" && e.kind !== "tradition";
   return (
     <li>
       <span className="tiny dim chron-season">{t(`season.${e.when.season}`)}</span>
@@ -56,6 +58,7 @@ function EventLine({ e, game }: { e: ChronicleEvent; game: GameState }) {
           a: people[0] ?? "",
           b: people[1] ?? "",
           units: units.join(" · "),
+          tradition: e.tradition === undefined ? "" : t(`tradition.${e.tradition}`),
         })}
         {battle && (
           <div className="tiny dim">

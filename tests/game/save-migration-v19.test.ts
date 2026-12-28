@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { withoutTraditions } from "../helpers/traditions";
 import { loadContent } from "@content/load";
 import { autoRun } from "@game/autoplay";
 import { CURRENT_SAVE_VERSION, migrate } from "@game/migrations";
@@ -27,7 +28,10 @@ describe("세이브 18 → 19", () => {
     expect(raw.saveVersion).toBe(18);
     const s = load("v18-demon");
     expect(s.ending).toBeUndefined();
-    expect(JSON.parse(serializeGame(s))).toEqual({ ...raw, saveVersion: CURRENT_SAVE_VERSION });
+    expect(withoutTraditions(JSON.parse(serializeGame(s)))).toEqual({
+      ...raw,
+      saveVersion: CURRENT_SAVE_VERSION,
+    });
   });
 
   it("입력을 바꾸지 않고, 다시 올려도 같다", () => {

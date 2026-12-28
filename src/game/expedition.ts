@@ -87,6 +87,8 @@ const COHESION_MAX = 100;
 const HISTORY_KEEP = 10;
 const HOME = "home";
 
+import { earnTraditions, shiftedCohesion, withTraditions, type Foe } from "./traditions";
+
 export {
   battleExpedition,
   battlePending,
@@ -664,16 +666,21 @@ export function startExpeditionBattle(
   const tag = expeditionTag(state, exp);
   // 등급 오라(3단계 T28): 플레이어 부대만 시작 사기 보정을 받는다.
   const a = withPowers(
-    withRankBonus(
-      armyFrom(
-        state.player.units,
-        state.player.generals,
-        exp.formation,
-        new Set(exp.units),
-        exp.reserves,
-        content,
+    withTraditions(
+      withRankBonus(
+        armyFrom(
+          state.player.units,
+          state.player.generals,
+          exp.formation,
+          new Set(exp.units),
+          exp.reserves,
+          content,
+        ),
+        startMoraleBonus(state, currentRank(state, content).moraleBonus, content),
       ),
-      startMoraleBonus(state, currentRank(state, content).moraleBonus, content),
+      state,
+      expeditionFoe(exp),
+      content,
     ),
     state,
     content,
@@ -723,6 +730,13 @@ export function startExpeditionBattle(
   );
 }
 
+/** 원정에서 싸우는 상대(부대 전통, T124). 던전은 왕국도 용사도 아니다. */
+function expeditionFoe(exp: Expedition): Foe {
+  return exp.targetKind === "kingdom"
+    ? { kingdomId: exp.targetId, siege: exp.phase === "siege" }
+    : {};
+}
+
 /** 칸 배치가 가장 많이 겹치는 전술. 같으면 TACTIC_IDS 순서가 앞선 것. */
 export function classifyTactic(formation: FormationState, content: Content): TacticId {
   const used = new Set(Object.keys(formation.cells));
@@ -756,7 +770,7 @@ export function applyAftermath(
     // 용병(T54)은 승리로 연대가 오르지 않는다. 패주로 내리는 것은 같다.
     if (delta > 0 && unit.mercenary !== undefined) delta = 0;
     if (delta !== 0) {
-      unit.cohesion = Math.min(COHESION_MAX, Math.max(0, unit.cohesion + delta));
+      unit.cohesion = Math.min(COHESION_MAX, shiftedCohesion(unit, delta, content));
     }
   }
 }
@@ -958,6 +972,7 @@ export function resolveExpeditionBattle(
     side,
   );
   settlePowers(next, result, { side, dungeon: exp.targetKind === "dungeon" }, content);
+  earnTraditions(next, result, { side, place: exp.targetId, ...expeditionFoe(exp) }, content);
   // 각성: 플레이어가 패주로 지지 않았을 때만(Q-016). 게임 rng에서 갈라 쓰고 게임 rng는 그대로다.
   if (won || !routed) {
     const c = next.clock;

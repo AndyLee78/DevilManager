@@ -28,6 +28,8 @@ function fake(winner: Side, out: Record<Side, string[]> = { a: [], b: [] }): Bat
     duels: [],
     survivors: { a: 11, b: 11 },
     outUnits: out,
+    fielded: { a: [], b: [] },
+    stood: { a: [], b: [] },
     fallenGenerals: [],
     events: [],
   };

@@ -18,6 +18,7 @@ import { remnantId } from "./territory";
 import { hostageRebelMult } from "./hostageEffects";
 import type { FormationState, GameState, TacticId, UnitState } from "./types";
 import { unitPower } from "./units";
+import { earnTraditions, shiftedCohesion, withTraditions } from "./traditions";
 
 /**
  * 속국: 주둔, 불만, 반란, 잔당(3단계 T33). 기획서 18.1절 「주둔」, 19장, 19.1절.
@@ -376,7 +377,7 @@ export function independence(state: GameState, kingdomId: string, content: Conte
   const back = new Set(t.garrison);
   for (const u of state.player.units) {
     if (back.has(u.id)) {
-      u.cohesion = Math.max(0, u.cohesion + content.campaign.unrest.lostGarrisonCoh);
+      u.cohesion = shiftedCohesion(u, content.campaign.unrest.lostGarrisonCoh, content);
     }
   }
   delete state.territories[kingdomId];
@@ -479,9 +480,14 @@ export function startRebellionBattle(
   const r = currentRebellion(state);
   if (r === undefined || r.formation === null) throw new Error("no rebellion formation");
   const a = withPowers(
-    withRankBonus(
-      armyFrom(state.player.units, state.player.generals, r.formation, undefined, [], content),
-      startMoraleBonus(state, currentRank(state, content).moraleBonus, content),
+    withTraditions(
+      withRankBonus(
+        armyFrom(state.player.units, state.player.generals, r.formation, undefined, [], content),
+        startMoraleBonus(state, currentRank(state, content).moraleBonus, content),
+      ),
+      state,
+      { kingdomId: r.kingdomId },
+      content,
     ),
     state,
     content,
@@ -543,6 +549,7 @@ export function resolveRebellion(
   );
   applyGeneralDeaths(next, result.fallenGenerals, r.kingdomId, content, "a");
   settlePowers(next, result, { side: "a" }, content);
+  earnTraditions(next, result, { side: "a", place: r.kingdomId, kingdomId: r.kingdomId }, content);
   if (won) {
     const t = next.territories[r.kingdomId]!;
     t.unrest = clampUnrest((t.unrest ?? 0) + u.suppressedUnrest);

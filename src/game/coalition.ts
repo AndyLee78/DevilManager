@@ -28,6 +28,7 @@ import { fail, ok, type Result } from "./result";
 import { holdings, isTerritory } from "./territory";
 import type { CoalitionState, FormationState, GameState, IntelLevel, UnitState } from "./types";
 import { independence } from "./vassal";
+import { earnTraditions, withTraditions } from "./traditions";
 
 /**
  * 연합군(T114, 기획서 21.1절, Q-053·Q-054).
@@ -266,9 +267,14 @@ export function startDefenseBattle(
   if (c === undefined || !invasionPending(state)) throw new Error("no invasion waiting");
   const f = defenseFormation(state, content);
   const a = withPowers(
-    withRankBonus(
-      armyFrom(state.player.units, state.player.generals, f, undefined, f.reserves, content),
-      startMoraleBonus(state, currentRank(state, content).moraleBonus, content),
+    withTraditions(
+      withRankBonus(
+        armyFrom(state.player.units, state.player.generals, f, undefined, f.reserves, content),
+        startMoraleBonus(state, currentRank(state, content).moraleBonus, content),
+      ),
+      state,
+      {},
+      content,
     ),
     state,
     content,
@@ -335,6 +341,7 @@ export function resolveDefense(
   }
 
   settlePowers(next, result, { side: "a" }, content);
+  earnTraditions(next, result, { side: "a", place: c.target }, content);
   if (won) {
     c.phase = "fought";
     delete c.formation;

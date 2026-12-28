@@ -54,6 +54,8 @@ function result(winner: Side, powersUsed: PowerUse[] = [], over: Partial<BattleR
     survivors: { a: 6, b: 6 },
     fallenGenerals: [],
     outUnits: { a: [], b: [] },
+    fielded: { a: [], b: [] },
+    stood: { a: [], b: [] },
     events: [],
     ...(powersUsed.length === 0 ? {} : { powersUsed }),
     ...over,

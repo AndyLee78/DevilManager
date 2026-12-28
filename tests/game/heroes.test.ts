@@ -69,6 +69,8 @@ function result(winner: "a" | "b", outB: string[] = []): BattleResult {
     reason: "rout",
     fallenGenerals: [],
     outUnits: { a: [], b: outB },
+    fielded: { a: [], b: [] },
+    stood: { a: [], b: [] },
   } as unknown as BattleResult;
 }
 

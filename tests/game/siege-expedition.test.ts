@@ -56,6 +56,8 @@ function fake(winner: Side, reason: EndReason, outA: string[] = [], outB: string
     duels: [],
     survivors: { a: 11 - outA.length, b: 11 - outB.length },
     outUnits: { a: outA, b: outB },
+    fielded: { a: [], b: [] },
+    stood: { a: [], b: [] },
     fallenGenerals: [],
     events: [],
   };

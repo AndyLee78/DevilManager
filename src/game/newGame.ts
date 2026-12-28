@@ -66,6 +66,7 @@ export function newGame(
         cohesion: playerRng.int(start.cohesion[0], start.cohesion[1]),
         aptitudeBonus: {},
         drill: null,
+        since: start.year,
       });
     }
   }
@@ -96,6 +97,7 @@ export function newGame(
       cohesion: bonus.extraUnit.cohesion ?? lineageRng.int(start.cohesion[0], start.cohesion[1]),
       aptitudeBonus: {},
       drill: null,
+      since: start.year,
     });
   }
   const facilities = { ...start.facilities };
@@ -107,7 +109,7 @@ export function newGame(
   }
 
   const state: GameState = {
-    saveVersion: 22,
+    saveVersion: 23,
     seed,
     rngState: rng.getState(),
     clock: { year: start.year, season: 0, week: 0 },

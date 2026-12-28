@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { withoutTraditions } from "../helpers/traditions";
 import { loadContent } from "@content/load";
 import { autoSeason } from "@game/autoplay";
 import { CURRENT_SAVE_VERSION, migrate } from "@game/migrations";
@@ -38,7 +39,10 @@ describe("세이브 21 → 22", () => {
     expect(s.lord.powers).toBeUndefined();
     expect(loadedPowers(s, content)).toEqual(["dreadCry", "bloodPact"]);
     expect(powersSealedUntil(s)).toBeUndefined();
-    expect(JSON.parse(serializeGame(s))).toEqual({ ...raw, saveVersion: CURRENT_SAVE_VERSION });
+    expect(withoutTraditions(JSON.parse(serializeGame(s)))).toEqual({
+      ...raw,
+      saveVersion: CURRENT_SAVE_VERSION,
+    });
   });
 
   it("입력을 바꾸지 않고, 다시 올려도 같다", () => {
@@ -54,6 +58,6 @@ describe("세이브 21 → 22", () => {
     const a = step(load("v21-heroes"));
     const b = step(a.state);
     expect([...a.summary.heroBattles, ...b.summary.heroBattles].map((h) => h.won)).toEqual([true]);
-    expect(b.state).toEqual(load("v21-heroes.next"));
+    expect(withoutTraditions(b.state)).toEqual(withoutTraditions(load("v21-heroes.next")));
   });
 });
