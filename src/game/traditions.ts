@@ -36,6 +36,22 @@ export function awakeTraditions(unit: UnitState, content: Content): UnitTraditio
   return all.filter((t) => ALWAYS.has(t.id) || awake.has(t));
 }
 
+/** 화면에 보일 전통의 상태(T125), 얻은 차례. 잠든 것에는 깨어나는 연대가 붙고, 자리에서 밀려났으면 없다. */
+export function traditionStates(
+  unit: UnitState,
+  content: Content,
+): { tradition: UnitTradition; awake: boolean; wakesAt?: number }[] {
+  const all = unit.traditions ?? [];
+  const { wake } = content.campaign.traditions;
+  const awake = new Set(awakeTraditions(unit, content));
+  const latest = all.filter((t) => !ALWAYS.has(t.id)).reverse();
+  return all.map((tradition) => {
+    if (awake.has(tradition)) return { tradition, awake: true };
+    const wakesAt = wake[latest.indexOf(tradition)];
+    return { tradition, awake: false, ...(wakesAt === undefined ? {} : { wakesAt }) };
+  });
+}
+
 /** 이번 적에게 듣는 전투의 값. 듣는 것이 없으면 빈 객체다. */
 export interface TraditionEffects {
   /** 시작 사기 보정. */
@@ -44,18 +60,49 @@ export interface TraditionEffects {
   damageMult?: number;
 }
 
-export function traditionEffects(unit: UnitState, foe: Foe, content: Content): TraditionEffects {
+/** 전통 하나의 값: 사기, 이탈하는 사기, 피해의 비율, 배속할 때의 연대, 연대의 바닥. 화면의 글도 이 수를 쓴다. */
+export function traditionValue(id: TraditionId, content: Content): number {
   const k = content.campaign.traditions;
+  switch (id) {
+    case "firstBlood":
+      return 0;
+    case "underWalls":
+      return k.underWalls.morale;
+    case "unbroken":
+      return k.unbroken.breakMorale;
+    case "heroHunter":
+      return k.heroHunter.damage;
+    case "threeGuards":
+      return k.threeGuards.assignGeneralCoh;
+    case "oldFlag":
+      return k.oldFlag.floor;
+    case "grudge":
+      return k.grudge.morale;
+    case "vengeance":
+      return k.vengeance.damage;
+  }
+}
+
+/** 깨어난 전통 가운데 이번 적과의 전투에 듣는 것. 배치 화면의 부대 카드도 이것을 보인다. */
+export function heardTraditions(unit: UnitState, foe: Foe, content: Content): UnitTradition[] {
+  return awakeTraditions(unit, content).filter((t) => {
+    const here = t.kingdomId !== undefined && t.kingdomId === foe.kingdomId;
+    if (t.id === "underWalls") return foe.siege === true;
+    if (t.id === "heroHunter") return foe.heroes === true;
+    if (t.id === "grudge" || t.id === "vengeance") return here;
+    return t.id === "unbroken";
+  });
+}
+
+export function traditionEffects(unit: UnitState, foe: Foe, content: Content): TraditionEffects {
   let morale = 0;
   let damage = 0;
   let breakMorale: number | undefined;
-  for (const t of awakeTraditions(unit, content)) {
-    const here = t.kingdomId !== undefined && t.kingdomId === foe.kingdomId;
-    if (t.id === "underWalls" && foe.siege === true) morale += k.underWalls.morale;
-    else if (t.id === "unbroken") breakMorale = k.unbroken.breakMorale;
-    else if (t.id === "heroHunter" && foe.heroes === true) damage += k.heroHunter.damage;
-    else if (t.id === "grudge" && here) morale += k.grudge.morale;
-    else if (t.id === "vengeance" && here) damage += k.vengeance.damage;
+  for (const { id } of heardTraditions(unit, foe, content)) {
+    const value = traditionValue(id, content);
+    if (id === "unbroken") breakMorale = value;
+    else if (id === "underWalls" || id === "grudge") morale += value;
+    else damage += value;
   }
   return {
     ...(morale === 0 ? {} : { morale }),
@@ -106,6 +153,16 @@ export function assignCohesion(unit: UnitState, content: Content): number {
   return hasTradition(unit, "threeGuards")
     ? content.campaign.traditions.threeGuards.assignGeneralCoh
     : content.campaign.roster.assignGeneralCoh;
+}
+
+/** 새 장군을 붙인 뒤의 연대와, 그래서 잠들 전통(T125). */
+export function sleepingAfterAssign(
+  unit: UnitState,
+  content: Content,
+): { cohesion: number; sleeping: UnitTradition[] } {
+  const cohesion = shiftedCohesion(unit, assignCohesion(unit, content), content);
+  const left = new Set(awakeTraditions({ ...unit, cohesion }, content));
+  return { cohesion, sleeping: awakeTraditions(unit, content).filter((t) => !left.has(t)) };
 }
 
 // ── 판정 ────────────────────────────────────────────────────

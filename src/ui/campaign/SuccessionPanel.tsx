@@ -9,9 +9,12 @@ import {
   type Succession,
 } from "@game/succession";
 import type { ChronicleState, GameState, GeneralState } from "@game/types";
+import { assignCohesion, hasTradition } from "@game/traditions";
 import { Win } from "@ui/theme/Win";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 import { placeName, seasonText, signed } from "./format";
+import { traditionName } from "./tradition";
+import { AssignSleepNote } from "./TraditionList";
 
 /**
  * 계승(T69, 개선 기획서 I-09): 은퇴 예고, 후임 후보, 전임 장군과 부대의 공동 기록.
@@ -97,6 +100,15 @@ function SuccessionRow({ s, game }: { s: Succession; game: GameState }) {
         <div className="red">
           {t(`ui.succession.vacant.${vacant.end === "fell" ? "fell" : "retired"}`, {
             name: nameText(chronicleName(c, vacant.general)),
+          })}
+        </div>
+      )}
+      <AssignSleepNote unit={unit} />
+      {hasTradition(unit, "threeGuards") && (
+        <div className="tiny gold">
+          {t("ui.tradition.keepsCoh", {
+            name: traditionName("threeGuards"),
+            n: signed(assignCohesion(unit, content)),
           })}
         </div>
       )}

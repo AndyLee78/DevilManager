@@ -1,5 +1,6 @@
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { nameText, t } from "@content/text";
+import type { BattleResult } from "@engine/battle/types";
 import { heroesPending, invasionPending } from "@game/homeBattle";
 import { HEROES_ID, heroesComing, knownRaid } from "@game/heroParty";
 import { COALITION_ID } from "@game/muster";
@@ -29,6 +30,7 @@ import { CoalitionWindow } from "./CoalitionPanels";
 import { HeroesWindow } from "./HeroesPanels";
 import { heroLooks } from "./heroLook";
 import { nationsOf } from "./nations";
+import { earnedLines } from "./tradition";
 import { CouncilScreen } from "./CouncilScreen";
 import { StaffScreen } from "./StaffScreen";
 import { PrologueScene } from "./PrologueScene";
@@ -244,6 +246,10 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
     [heroCells],
   );
   const resolveBattle = useCampaignStore((s) => s.resolveBattle);
+  const newTraditions = useCallback(
+    (result: BattleResult) => (game === null ? [] : earnedLines(game, result, campaignContent())),
+    [game],
+  );
   if (game === null) return null;
   // 탈환전(T49)에 이기기 전에는 본부와 다른 화면으로 가지 않는다. 장면, 배치, 전투만(개발 도구는 예외).
   const prologue = prologuePending(game);
@@ -281,6 +287,7 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
             heroes?.[id] === undefined ? game.player.units.find((u) => u.id === id)?.name : id,
           )
         }
+        newTraditions={newTraditions}
         onBack={() => {
           const result = useBattleStore.getState().result();
           if (result !== undefined) resolveBattle(result);

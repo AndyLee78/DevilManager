@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { loadContent } from "@content/load";
 import type { BattleResult, CellId, PowerId, TroopId } from "@engine/battle/types";
 import { assignGeneral, swapSortie } from "@game/barracks";
-import { resolveDefense, setDefenseFormation, startDefenseBattle } from "@game/coalition";
+import { setDefenseFormation, startDefenseBattle } from "@game/coalition";
 import { coalitionNotice, type CoalitionNotice } from "@game/coalitionView";
 import { deployView } from "@game/deployView";
 import {
@@ -11,7 +11,6 @@ import {
   battleExpedition,
   defaultSortie,
   playerSide as expeditionPlayerSide,
-  resolveExpeditionBattle,
   setExpeditionFormation,
   startExpeditionBattle,
   type WeekChoice,
@@ -35,7 +34,6 @@ import { setFamilyPolicy, setFestival } from "@game/family";
 import { takeHostage } from "@game/hostage";
 import { markGuideSeen, resetGuide, setGuideOff, type GuideId } from "@game/guide";
 import {
-  resolveRebellion,
   setGarrison,
   setVassalTax,
   setRebellionFormation,
@@ -44,21 +42,12 @@ import {
 import type { ScoutMode } from "@game/intel";
 import { advanceToDecision, type Trip } from "@game/nextDecision";
 import { newGame } from "@game/newGame";
-import {
-  prologuePending,
-  resolvePrologue,
-  setPrologueFormation,
-  startPrologueBattle,
-} from "@game/prologue";
-import {
-  resolveVanguard,
-  setVanguardFormation,
-  startVanguardBattle,
-  vanguardError,
-} from "@game/vanguard";
+import { prologuePending, setPrologueFormation, startPrologueBattle } from "@game/prologue";
+import { setVanguardFormation, startVanguardBattle, vanguardError } from "@game/vanguard";
 import { heroesNotice, type HeroesNotice } from "@game/heroesNotice";
 import { heroMember } from "@game/heroParty";
-import { resolveHeroes, setHomeDefense, startHeroBattle } from "@game/heroes";
+import { setHomeDefense, startHeroBattle } from "@game/heroes";
+import { settleBattle } from "@game/battleOutcome";
 import { heroesPending, homeBattleError, invasionPending } from "@game/homeBattle";
 import { setPowers } from "@game/powers";
 import type { Result } from "@game/result";
@@ -548,7 +537,7 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
     resolveBattle: (result) => {
       const pending = get().game;
       if (pending !== null && prologuePending(pending)) {
-        apply((g) => resolvePrologue(g, result, content));
+        apply((g) => settleBattle(g, result, content));
         useBattleStore.getState().reset();
         // 지면 다시 배치로, 이기면 승리와 볼모 공주 장면.
         if (prologuePending(get().game!)) set({ screen: "deploy" });
@@ -556,7 +545,7 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
         return;
       }
       if (get().game?.rebellions.length) {
-        apply((g) => resolveRebellion(g, result, content));
+        apply((g) => settleBattle(g, result, content));
         useBattleStore.getState().reset();
         // 다음 반란이나 연합군 방어전이 남아 있으면 그 배치로, 아니면 거점으로.
         set({ screen: homeBattleError(get().game!) === undefined ? "keep" : "deploy" });
@@ -564,26 +553,26 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
       }
       if (pending !== null && invasionPending(pending)) {
         // 지킨 것과 잃은 것은 coalitionNotice의 창이 알린다.
-        apply((g) => resolveDefense(g, result, content));
+        apply((g) => settleBattle(g, result, content));
         useBattleStore.getState().reset();
         set({ screen: "keep" });
         return;
       }
       if (pending !== null && heroesPending(pending)) {
         // 얻은 것과 무너진 것은 heroesNotice의 창이 알린다.
-        apply((g) => resolveHeroes(g, result, content));
+        apply((g) => settleBattle(g, result, content));
         useBattleStore.getState().reset();
         set({ screen: "keep" });
         return;
       }
       if (pending !== null && vanguardError(pending) === undefined) {
-        apply((g) => resolveVanguard(g, result, content));
+        apply((g) => settleBattle(g, result, content));
         useBattleStore.getState().reset();
         // 지면 다시 배치로(그만두고 돌아갈 수 있다), 이기면 거점으로.
         set({ screen: get().game!.vanguard === undefined ? "keep" : "deploy" });
         return;
       }
-      apply((g) => resolveExpeditionBattle(g, result, content));
+      apply((g) => settleBattle(g, result, content));
       useBattleStore.getState().reset();
       set({ screen: "expedition" });
     },
