@@ -236,6 +236,8 @@ export interface UnitHistory {
   firstWin?: ChronicleEvent;
   commanders: ChronicleTenure[];
   battles: ChronicleEvent[];
+  /** 얻은 전통(T125). 원한처럼 나중에 사라진 것도 남는다. */
+  traditions: ChronicleEvent[];
 }
 
 export function unitHistory(c: ChronicleState, no: number): UnitHistory {
@@ -245,6 +247,7 @@ export function unitHistory(c: ChronicleState, no: number): UnitHistory {
     ...(firstWin === undefined ? {} : { firstWin }),
     commanders: c.tenures.filter((x) => x.unit === no),
     battles: own.filter((e) => BATTLE_KINDS.has(e.kind)),
+    traditions: own.filter((e) => e.kind === "tradition"),
   };
 }
 

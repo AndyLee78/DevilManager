@@ -19,6 +19,7 @@ import { unitNeeds } from "@game/unitNeeds";
 import { generalAbility, unitAbility } from "@game/units";
 import { Portrait } from "@ui/theme/Portrait";
 import { MenuItem, Win } from "@ui/theme/Win";
+import { AssignSleepNote, TraditionList } from "./TraditionList";
 import { UnitHistoryView } from "./UnitHistoryView";
 import { chronicleUnitNo } from "@game/chronicle";
 import { campaignContent, useCampaignStore } from "./campaignStore";
@@ -107,6 +108,16 @@ function UnitDetail({ game, unit }: { game: GameState; unit: UnitState }) {
       </table>
       <div className="tiny dim">{t("ui.barracks.mainNote")}</div>
 
+      {unit.mercenary === undefined && (
+        <>
+          <h3 className="win-sub-title">{t("ui.tradition.title")}</h3>
+          <TraditionList game={game} unit={unit} />
+          <div className="tiny dim">
+            {t("ui.tradition.note", { list: content.campaign.traditions.wake.join("·") })}
+          </div>
+        </>
+      )}
+
       <h3 className="win-sub-title">{t("ui.barracks.drill")}</h3>
       <div className="menu barracks-menu">
         {POLICIES.map((p) => (
@@ -136,6 +147,7 @@ function UnitDetail({ game, unit }: { game: GameState; unit: UnitState }) {
       )}
 
       <h3 className="win-sub-title">{t("ui.barracks.general")}</h3>
+      <AssignSleepNote unit={unit} />
       <div className="menu barracks-menu">
         {activeGenerals(game.player.generals).map((g) => {
           const holder = game.player.units.find((u) => u.generalId === g.id);

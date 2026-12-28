@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { loadContent } from "@content/load";
 import { t } from "@content/text";
-import type { CellId, EndReason, MiddleDirective, Side } from "@engine/battle/types";
+import type { BattleResult, CellId, EndReason, MiddleDirective, Side } from "@engine/battle/types";
 import type { BackdropId } from "@render/art/backdrop";
 import type { Coat } from "@render/art/flag";
 import type { HeroLook } from "@render/art/hero";
@@ -52,6 +52,7 @@ export function BattleScreen({
   nations = NO_NATIONS,
   heroes,
   powerCost,
+  newTraditions,
 }: {
   onBack: () => void;
   onTitle?: () => void;
@@ -71,6 +72,8 @@ export function BattleScreen({
   heroes?: Readonly<Record<string, HeroLook>>;
   /** 권능을 쓴 값(T121): 이겼을 때의 위협도와, 핏빛 계약을 받은 부대의 연대. 던전의 위협도는 0이다. */
   powerCost?: { threat: number; cohesion: number };
+  /** 이 결과로 새로 생기는 전통(T125): 전통마다 한 줄. */
+  newTraditions?: (result: BattleResult) => readonly { name: string; units: string }[];
 }) {
   const coats = useMemo(() => Object.fromEntries(nations.map((n) => [n.id, n.coat])), [nations]);
   const phase = useBattleStore((s) => s.phase);
@@ -146,6 +149,10 @@ export function BattleScreen({
   const finished = phase === "finished";
   const bossId = session?.input[enemySide].bossUnitId;
   const battleResult = result();
+  const earned = useMemo(
+    () => (battleResult === undefined ? [] : (newTraditions?.(battleResult) ?? [])),
+    [battleResult, newTraditions],
+  );
   // 세션은 라운드마다 제자리에서 바뀌므로 끝난 뒤에만 읽는다.
   const review = useMemo(
     () => (finished && session !== null ? battleReview(session, playerSide) : null),
@@ -531,6 +538,18 @@ export function BattleScreen({
                         {t("ui.power.costThreat", { n: powerCost.threat })}
                       </div>
                     )}
+                  </td>
+                </tr>
+              )}
+              {earned.length > 0 && (
+                <tr className="result-traditions">
+                  <th>{t("ui.tradition.earned")}</th>
+                  <td>
+                    {earned.map((x) => (
+                      <div key={x.name}>
+                        <b className="gold">{x.name}</b> <span className="tiny">{x.units}</span>
+                      </div>
+                    ))}
                   </td>
                 </tr>
               )}

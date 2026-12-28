@@ -798,9 +798,11 @@
 
 .deploy-unit {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
   gap: 0 6px;
   align-items: baseline;
+  align-content: start;
+  overflow-wrap: anywhere;
   padding: 4px 6px;
   min-height: 0;
   text-align: left;
@@ -2443,6 +2445,26 @@
   flex: none;
   min-width: 4em;
 }
+/* 부대 전통(T125). 잠든 것은 흐리게, 얻은 까닭은 아랫줄에. */
+.tradition-list {
+  list-style: none;
+  margin: 0 0 6px;
+  padding: 0;
+}
+
+.tradition-list li {
+  padding: 4px 0;
+  border-bottom: 1px solid var(--edge-lo);
+}
+
+.tradition-list .asleep {
+  color: var(--dim);
+}
+
+.tradition-list .tradition-wake {
+  color: var(--bone);
+}
+
 .unit-history ol,
 .unit-history ul {
   margin: 2px 0 6px;

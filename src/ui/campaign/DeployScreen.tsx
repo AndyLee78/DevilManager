@@ -31,6 +31,7 @@ import {
 } from "./deployPanel";
 import { placeName } from "./format";
 import { coatsOf, nationsOf } from "./nations";
+import { traditionName, traditionShortText } from "./tradition";
 import { DuelStrip } from "./DuelStrip";
 import { HeroRoster } from "./HeroesPanels";
 import { FinaleBanner } from "./FinaleBanner";
@@ -449,6 +450,14 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
                           <span className="gold"> · {generalName(u.generalId)}</span>
                         )}
                       </span>
+                      {u.traditions?.map((id, i) => (
+                        <span
+                          key={i}
+                          className={`tiny deploy-unit-stats ${id === "grudge" ? "red" : "gold"}`}
+                        >
+                          {traditionName(id)} {traditionShortText(id, content)}
+                        </span>
+                      ))}
                     </button>
                   ))}
                 </div>

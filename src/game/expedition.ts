@@ -731,7 +731,7 @@ export function startExpeditionBattle(
 }
 
 /** 원정에서 싸우는 상대(부대 전통, T124). 던전은 왕국도 용사도 아니다. */
-function expeditionFoe(exp: Expedition): Foe {
+export function expeditionFoe(exp: Expedition): Foe {
   return exp.targetKind === "kingdom"
     ? { kingdomId: exp.targetId, siege: exp.phase === "siege" }
     : {};
