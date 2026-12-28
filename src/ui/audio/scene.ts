@@ -97,6 +97,11 @@ export function campaignSounds(prev: HeardGame | null, next: HeardGame | null): 
   ) {
     out.push("sfx.report.arrive");
   }
+  // 공방(T129): 벼리기 시작과 끝. 끝나는 때는 계절이 바뀔 때뿐이다.
+  const was = prev.player.workshop?.forging;
+  const is = next.player.workshop?.forging;
+  if (was === undefined && is !== undefined) out.push("sfx.forge.start");
+  if (was !== undefined && is === undefined) out.push("sfx.forge.done");
   const known = new Set(prev.news.map((n) => n.id));
   if (next.news.some((n) => !known.has(n.id))) out.push("sfx.news");
   const jingle = jingleFor(prev, next, newSeason);

@@ -30,6 +30,7 @@ import { appointStaff, setDelegate } from "@game/staff";
 import type { AnnualTaskId } from "@content/schema";
 import { setEducation } from "@game/education";
 import { foundUnit } from "@game/facilities";
+import { forgeGear } from "@game/workshop";
 import { setFamilyPolicy, setFestival } from "@game/family";
 import { takeHostage } from "@game/hostage";
 import { markGuideSeen, resetGuide, setGuideOff, type GuideId } from "@game/guide";
@@ -166,6 +167,8 @@ interface CampaignStore {
   build: (facility: ConstructionKind) => void;
   /** 부대 창설(3단계 T30). 병영 행동이라 큰 결정을 쓰지 않는다. */
   found: (troop: TroopId) => void;
+  /** 장비 벼리기(T129). 공물만 쓴다. */
+  forge: (troop: TroopId) => void;
   declare: (kind: "kingdom" | "dungeon", id: string) => boolean;
   /** targetId가 없으면 끝나지 않은 원정 중 첫째(5단계 T52). */
   advance: (choice: WeekChoice, targetId?: string) => void;
@@ -374,6 +377,9 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
     },
     found: (troop) => {
       apply((g) => foundUnit(g, troop, content));
+    },
+    forge: (troop) => {
+      apply((g) => forgeGear(g, troop, content));
     },
     declare: (kind, id) => {
       // 둘째 전선(5단계 T52)은 본거지에 남은 부대에서 고른다(defaultSortie).

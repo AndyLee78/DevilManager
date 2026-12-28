@@ -19,6 +19,8 @@ export interface KeepView {
   manor: number;
   /** 가정교사 시설 수. 0..tutorMax. */
   tutors: number;
+  /** 공방(T129)이 섰는가. */
+  workshop: boolean;
   /** 지금 공사 중인 시설. 그 자리에 비계가 선다. */
   building: ConstructionKind | null;
   /** 끝나지 않은 원정이 있다. 성문 깃발이 내려간다. */
@@ -39,6 +41,7 @@ export function keepView(state: GameState, content: Content): KeepView {
     barracks: clamp(pf.barracks, 1, f.barracksCapacity.length),
     manor: clamp(manorLevel(state), 1, manorMax(content)),
     tutors: clamp(tutorCount(state), 0, content.campaign.manor.tutorMax),
+    workshop: state.player.workshop !== undefined,
     building: state.construction?.kind ?? null,
     away: openExpeditions(state).length > 0,
   };

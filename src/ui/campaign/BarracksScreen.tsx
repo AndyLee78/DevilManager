@@ -17,12 +17,15 @@ import { activeGenerals } from "@game/generals";
 import { assignCohesion } from "@game/traditions";
 import { unitNeeds } from "@game/unitNeeds";
 import { generalAbility, unitAbility } from "@game/units";
+import { gearBonus } from "@game/workshop";
 import { Portrait } from "@ui/theme/Portrait";
 import { MenuItem, Win } from "@ui/theme/Win";
 import { AssignSleepNote, TraditionList } from "./TraditionList";
 import { UnitHistoryView } from "./UnitHistoryView";
 import { chronicleUnitNo } from "@game/chronicle";
 import { campaignContent, useCampaignStore } from "./campaignStore";
+import { abilityText } from "./format";
+import { WorkshopPanel } from "./WorkshopPanel";
 import { Part, Parts } from "./Parts";
 
 /**
@@ -70,6 +73,7 @@ function UnitDetail({ game, unit }: { game: GameState; unit: UnitState }) {
   const max = drillLimit(game, content);
   const full = unit.drill === null && used >= max;
   const away = isAway(game, unit.id);
+  const gear = gearBonus(game, unit.troop, content);
   return (
     <Win title={nameText(unit.name)} className="barracks-detail">
       <div className="small barracks-meta">
@@ -79,7 +83,7 @@ function UnitDetail({ game, unit }: { game: GameState; unit: UnitState }) {
         </div>
         <div>
           {t("ui.barracks.display", {
-            n: Math.round(unitAbility(unit, content)),
+            n: abilityText(unitAbility(unit, content), gear),
             c: Math.round(unit.cohesion),
           })}
         </div>
@@ -101,12 +105,18 @@ function UnitDetail({ game, unit }: { game: GameState; unit: UnitState }) {
                   />
                 </span>
               </td>
-              <td className="num">{Math.round(unit.stats[s] * 10) / 10}</td>
+              <td className="num">
+                {Math.round(unit.stats[s] * 10) / 10}
+                {gear > 0 && mains.has(s) && <span className="gold"> +{gear}</span>}
+              </td>
             </tr>
           ))}
         </tbody>
       </table>
-      <div className="tiny dim">{t("ui.barracks.mainNote")}</div>
+      <div className="tiny dim">
+        {t("ui.barracks.mainNote")}
+        {gear > 0 && ` · ${t("ui.barracks.gearNote", { n: gear })}`}
+      </div>
 
       {unit.mercenary === undefined && (
         <>
@@ -489,6 +499,7 @@ export function BarracksScreen({ game }: { game: GameState }) {
             <FoundPanel game={game} />
             <FacilityPanel game={game} />
           </Win>
+          <WorkshopPanel game={game} />
         </Part>
       </Parts>
     </div>

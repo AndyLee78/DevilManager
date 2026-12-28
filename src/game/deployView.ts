@@ -24,6 +24,7 @@ import { KEEP_ID, prologueFieldSize } from "./prologue";
 import { heardTraditions, type Foe } from "./traditions";
 import { vanguardError } from "./vanguard";
 import { generalAbility, unitAbility } from "./units";
+import { gearBonus } from "./workshop";
 
 /**
  * 원정 배치 화면에 넘기는 요약(2단계 T22).
@@ -39,6 +40,8 @@ export interface DeployUnit {
   troop: TroopId;
   /** 표시 능력(주 능력 3개 평균). */
   ability: number;
+  /** 장비(T129)가 더하는 값. 능력에는 들어 있지 않다. 없으면 이 칸도 없다. */
+  gear?: number;
   cohesion: number;
   generalId?: string;
   /** 이번 적에게 듣는 전통(T125). 없으면 이 칸도 없다. */
@@ -109,13 +112,15 @@ const SILHOUETTE_LEVEL = 3;
 const LIST_LEVEL = 2;
 
 /** foe가 없으면 전통을 싣지 않는 전투다(탈환전, 선발대). */
-function deployUnit(u: UnitState, content: Content, foe?: Foe): DeployUnit {
+function deployUnit(state: GameState, u: UnitState, content: Content, foe?: Foe): DeployUnit {
+  const gear = gearBonus(state, u.troop, content);
   const heard = foe === undefined ? [] : heardTraditions(u, foe, content);
   return {
     id: u.id,
     name: u.name,
     troop: u.troop,
     ability: unitAbility(u, content),
+    ...(gear === 0 ? {} : { gear }),
     cohesion: u.cohesion,
     ...(u.generalId === undefined ? {} : { generalId: u.generalId }),
     ...(heard.length === 0 ? {} : { traditions: heard.map((x) => x.id) }),
@@ -191,7 +196,7 @@ export function deployView(state: GameState, content: Content): DeployView | und
     fieldSize: Math.min(SORTIE, pool.size),
     maxReserves: content.balance.substitution.maxReserves,
     ...(opts === undefined ? {} : { siege: { gateHp: opts.gateHp, wall: opts.wall } }),
-    pool: units.map((u) => deployUnit(u, content, expeditionFoe(exp))),
+    pool: units.map((u) => deployUnit(state, u, content, expeditionFoe(exp))),
     formation: { cells, reserves: exp!.reserves.filter((id) => pool.has(id)) },
     generals: activeGenerals(state.player.generals).map((g) => ({
       id: g.id,
@@ -221,7 +226,7 @@ function rebellionView(state: GameState, kingdomId: string, content: Content): D
     targetId: kingdomId,
     fieldSize: Math.min(SORTIE, units.length),
     maxReserves: 0,
-    pool: units.map((u) => deployUnit(u, content, { kingdomId })),
+    pool: units.map((u) => deployUnit(state, u, content, { kingdomId })),
     formation,
     generals: activeGenerals(state.player.generals).map((g) => ({
       id: g.id,
@@ -259,7 +264,7 @@ function coalitionView(state: GameState, content: Content): DeployView {
     fieldSize: Math.min(SORTIE, units.length),
     maxReserves: content.balance.substitution.maxReserves,
     siege: { gateHp, wall },
-    pool: units.map((u) => deployUnit(u, content, {})),
+    pool: units.map((u) => deployUnit(state, u, content, {})),
     formation: {
       cells: Object.fromEntries(
         Object.entries(f.cells).filter(([, id]) => pool.has(id)),
@@ -304,7 +309,7 @@ function heroesView(state: GameState, content: Content): DeployView {
     fieldSize: Math.min(SORTIE, units.length),
     maxReserves: content.balance.substitution.maxReserves,
     siege: { gateHp, wall },
-    pool: units.map((u) => deployUnit(u, content, { heroes: true })),
+    pool: units.map((u) => deployUnit(state, u, content, { heroes: true })),
     formation: { cells: { ...f.cells }, reserves: [...f.reserves] },
     generals: activeGenerals(state.player.generals).map((g) => ({
       id: g.id,
@@ -400,7 +405,7 @@ function homeBattleView(
   return {
     ...about,
     maxReserves: content.balance.substitution.maxReserves,
-    pool: units.map((u) => deployUnit(u, content)),
+    pool: units.map((u) => deployUnit(state, u, content)),
     formation: { cells, reserves: f.reserves.filter((id) => owned.has(id)) },
     generals: activeGenerals(state.player.generals).map((g) => ({
       id: g.id,

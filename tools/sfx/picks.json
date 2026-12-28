@@ -24,6 +24,8 @@
   "sfx.power.ironWall": 0,
   "sfx.power.deception": 0,
   "sfx.power.gale": 0,
+  "sfx.forge.start": 0,
+  "sfx.forge.done": 0,
   "sfx.deploy.pick": 2,
   "sfx.deploy.drop": 0,
   "sfx.deploy.overlap": 0,

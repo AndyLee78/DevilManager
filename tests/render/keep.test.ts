@@ -13,6 +13,7 @@ const base: KeepView = {
   barracks: 1,
   manor: 1,
   tutors: 0,
+  workshop: false,
   building: null,
   away: false,
 };
@@ -34,6 +35,8 @@ describe("거점 성채 그림", () => {
       { barracks: 2 },
       { manor: 2 },
       { tutors: 1 },
+      { workshop: true },
+      { building: "workshop" },
       { building: "training" },
       { building: "wall" },
       { away: true },
@@ -57,6 +60,7 @@ describe("거점 성채 그림", () => {
         barracks: 5,
         manor: 3,
         tutors: 3,
+        workshop: true,
         building: "manor",
         away: false,
       });

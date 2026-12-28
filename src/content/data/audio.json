@@ -166,6 +166,14 @@
       "channel": "sfx",
       "ready": true
     },
+    "sfx.forge.start": {
+      "channel": "sfx",
+      "ready": true
+    },
+    "sfx.forge.done": {
+      "channel": "sfx",
+      "ready": true
+    },
     "sfx.deploy.pick": {
       "channel": "sfx",
       "ready": true

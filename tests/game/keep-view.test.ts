@@ -23,6 +23,7 @@ describe("keepView", () => {
       barracks: 1,
       manor: 1,
       tutors: 0,
+      workshop: false,
       building: null,
       away: false,
     });

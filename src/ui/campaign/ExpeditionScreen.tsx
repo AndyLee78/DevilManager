@@ -6,11 +6,12 @@ import { canSiege } from "@game/levels";
 import type { Trip } from "@game/nextDecision";
 import type { Expedition, GameState } from "@game/types";
 import { unitAbility } from "@game/units";
+import { gearBonus } from "@game/workshop";
 import { Win } from "@ui/theme/Win";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 import { ConquestCards } from "./ConquestCards";
 import { HostageOffer } from "./FamilyPanels";
-import { clockText, placeName } from "./format";
+import { abilityText, clockText, placeName } from "./format";
 import { GradeBoxes } from "./ReportPanel";
 
 /**
@@ -132,7 +133,7 @@ function Sortie({ game, exp }: { game: GameState; exp: Expedition }) {
                   {out && <span className="tiny red"> · {t("ui.exp.outOfSiege")}</span>}
                 </td>
                 <td>{t(`troop.${u.troop}`)}</td>
-                <td>{Math.round(unitAbility(u, content))}</td>
+                <td>{abilityText(unitAbility(u, content), gearBonus(game, u.troop, content))}</td>
                 <td>{Math.round(u.cohesion)}</td>
                 <td className={u.generalId === undefined ? "faint" : "gold"}>
                   {general(u.generalId) ?? "—"}

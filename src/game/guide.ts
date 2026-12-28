@@ -1,5 +1,6 @@
 import type { Content } from "@content/schema";
 import { battleExpedition, openExpeditions } from "./expeditionRoster";
+import { buildError } from "./facilities";
 import { independentKingdoms, isFinale, lastKingdom } from "./finale";
 import { seasonSettleTotal } from "./forecast";
 import { rankAtLeast, rankDef } from "./levels";
@@ -29,6 +30,7 @@ export const GUIDE_IDS = [
   "demonUp",
   "rankUp",
   "powerFirst",
+  "workshopFirst",
   "deployColumns",
   "deployBoss",
   "deployOverlap",
@@ -69,6 +71,7 @@ const SPEAKER: Record<GuideId, GuideSpeaker> = {
   demonUp: "back",
   rankUp: "back",
   powerFirst: "front",
+  workshopFirst: "back",
   deployColumns: "front",
   deployBoss: "front",
   deployOverlap: "front",
@@ -145,6 +148,12 @@ function triggered(
       return rankAtLeast(state.lord.rank, "fiend", content);
     case "powerFirst":
       return view === "deploy" && unlockedPowers(state, content).length > 0;
+    case "workshopFirst":
+      // 지을 수 있게 된 뒤 처음으로. 공물이 모이거나 다른 공사가 끝나기를 기다린다.
+      return (
+        (view === "hq" || view === "barracks") &&
+        buildError(state, "workshop", content) === undefined
+      );
     case "deployColumns":
       return view === "deploy";
     case "deployBoss":

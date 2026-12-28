@@ -230,7 +230,11 @@ function News({ game }: { game: GameState }) {
                 ? t(`tactic.${v}`)
                 : k === "row"
                   ? t(`row.${v}`)
-                  : String(v);
+                  : k === "troop"
+                    ? t(`troop.${v}`)
+                    : k === "gear"
+                      ? t(`gear.step.${v}`)
+                      : String(v);
         }
         return (
           <div key={n.id} className="news-item">
@@ -435,6 +439,7 @@ function Waiting({ game }: { game: GameState }) {
     game.pendingScouts.length === 0 &&
     game.expeditions.length === 0 &&
     game.construction === null &&
+    game.player.workshop?.forging === undefined &&
     game.courtship === null &&
     !vanguardPending(game) &&
     coalitionWaiting(game) === undefined &&
@@ -462,6 +467,12 @@ function Waiting({ game }: { game: GameState }) {
           <div>
             <span className="pill">{t("ui.pill.build")}</span>{" "}
             {t("ui.hq.waitBuild", { facility: t(`facility.${game.construction.kind}`) })}
+          </div>
+        )}
+        {game.player.workshop?.forging !== undefined && (
+          <div>
+            <span className="pill">{t("facility.workshop")}</span>{" "}
+            {t("ui.hq.waitForge", { troop: t(`troop.${game.player.workshop.forging.troop}`) })}
           </div>
         )}
         <ExpeditionBoxes game={game} />

@@ -218,7 +218,7 @@ const gameStateSchema = z.object({
     z.object({
       id: z.string(),
       when: clock,
-      kind: z.enum(["transfer", "trend", "person", "war", "dungeon"]),
+      kind: z.enum(["transfer", "trend", "person", "war", "dungeon", "forge"]),
       textKey: z.string(),
       params: z.record(z.string(), z.union([z.string(), z.number()])),
       confirmed: z.boolean(),
