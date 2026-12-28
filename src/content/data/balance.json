@@ -50,6 +50,6 @@
     "dominion": { "morale": 10 },
     "fireRain": { "rangedMult": 1.3 },
     "ironWall": { "takenMult": 0.6 },
-    "gale": { "chargeMult": 1.4 }
+    "gale": { "chargeMult": 3 }
   }
 }

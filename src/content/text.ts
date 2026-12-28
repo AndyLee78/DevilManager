@@ -69,16 +69,19 @@ const PARTICLES: Record<string, readonly [string, string]> = {
   "과(와)": ["과", "와"],
   "(으)로": ["으로", "로"],
 };
-const PARTICLE = /([가-힣])(을\(를\)|이\(가\)|은\(는\)|과\(와\)|\(으\)로)/g;
+/** 숫자는 끝자리를 읽은 소리로 고른다(6은 「육」, 4는 「사」). 0으로 끝나면 영·십·백·천·만이라 늘 받침이 있다. */
+const DIGITS = "영일이삼사오육칠팔구";
+const PARTICLE = /([가-힣0-9])(을\(를\)|이\(가\)|은\(는\)|과\(와\)|\(으\)로)/g;
 const HANGUL_BASE = 0xac00;
 const FINALS = 28;
 /** 받침 ㄹ의 번호. 「(으)로」는 ㄹ 뒤에서 「로」다. */
 const FINAL_RIEUL = 8;
 
-/** 앞 글자의 받침을 보고 조사를 고른다. 한글이 아닌 글자 뒤의 표기는 그대로 둔다. */
+/** 앞 글자의 받침을 보고 조사를 고른다. 한글도 숫자도 아닌 글자 뒤의 표기는 그대로 둔다. */
 function resolveParticles(text: string): string {
   return text.replace(PARTICLE, (_, before: string, mark: string) => {
-    const final = (before.charCodeAt(0) - HANGUL_BASE) % FINALS;
+    const sound = DIGITS[Number(before)] ?? before;
+    const final = (sound.charCodeAt(0) - HANGUL_BASE) % FINALS;
     const closed = final !== 0 && !(mark === "(으)로" && final === FINAL_RIEUL);
     return before + PARTICLES[mark]![closed ? 0 : 1];
   });

@@ -102,9 +102,9 @@
 }
 
 .camp-error {
-  margin: 8px 18px 0;
-  padding: 4px 10px;
-  border: 1px solid var(--blood);
+  padding: 6px 18px;
+  border-bottom: 1px solid var(--blood);
+  background: var(--panel);
   color: #f2c0b0;
   font: var(--font-body);
 }

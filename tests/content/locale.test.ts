@@ -84,6 +84,27 @@ describe("문자열 리소스", () => {
     expect(t("staff.report.comingOfAge", { name: "벨엘" })).toContain("벨엘이 ");
   });
 
+  it("숫자 뒤의 조사는 읽은 소리에 맞춘다(T127)", () => {
+    const floor = (n: number) => t("ui.conquest.threatFloor", { n });
+    expect([4, 6, 8, 9, 10].map((n) => floor(n).match(/몫 (\S+)/)![1])).toEqual([
+      "4는",
+      "6은",
+      "8은",
+      "9는",
+      "10은",
+    ]);
+    const drop = (to: number) => t("staff.report.affinityDrop", { name: "린", from: 50, to });
+    expect(drop(38)).toContain("38로 ");
+    expect(drop(30)).toContain("30으로 ");
+  });
+
+  it("자리표시자 바로 뒤에 조사를 하나로 못박지 않는다(T127)", () => {
+    const fixed = Object.entries(stringsKo as Record<string, string>)
+      .filter(([, text]) => /\{\w+\}(?:이|가|을|를|은|는|과|와|으로|로)(?=[ ,."]|$)/.test(text))
+      .map(([key]) => key);
+    expect(fixed).toEqual([]);
+  });
+
   it("조사 표기는 모두 받침에 맞춰 풀리는 꼴이다", () => {
     const left = Object.keys(stringsKo).filter((key) => {
       const names = placeholders((stringsKo as Record<string, string>)[key]!);
