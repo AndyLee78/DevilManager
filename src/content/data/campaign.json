@@ -714,6 +714,22 @@
     "bloodPactCoh": -3,
     "sealSeasons": 4
   },
+  "workshop": {
+    "cost": 100,
+    "rank": "demon",
+    "forgeSeasons": 1,
+    "steps": [
+      { "rank": "demon", "cost": 100 },
+      { "rank": "archdemon", "cost": 200 },
+      { "rank": "greatDemon", "cost": 400 }
+    ],
+    "gear": {
+      "shield": { "stat": 1, "costMult": 1 },
+      "priest": { "stat": 3, "costMult": 0.5 },
+      "archer": { "stat": 1, "costMult": 1 },
+      "cavalry": { "stat": 1, "costMult": 1 }
+    }
+  },
   "traditions": {
     "wake": [40, 60, 80],
     "underWalls": { "morale": 5 },

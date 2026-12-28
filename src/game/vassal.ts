@@ -19,6 +19,7 @@ import { hostageRebelMult } from "./hostageEffects";
 import type { FormationState, GameState, TacticId, UnitState } from "./types";
 import { unitPower } from "./units";
 import { earnTraditions, shiftedCohesion, withTraditions } from "./traditions";
+import { armedUnits } from "./workshop";
 
 /**
  * 속국: 주둔, 불만, 반란, 잔당(3단계 T33). 기획서 18.1절 「주둔」, 19장, 19.1절.
@@ -482,7 +483,14 @@ export function startRebellionBattle(
   const a = withPowers(
     withTraditions(
       withRankBonus(
-        armyFrom(state.player.units, state.player.generals, r.formation, undefined, [], content),
+        armyFrom(
+          armedUnits(state, content),
+          state.player.generals,
+          r.formation,
+          undefined,
+          [],
+          content,
+        ),
         startMoraleBonus(state, currentRank(state, content).moraleBonus, content),
       ),
       state,

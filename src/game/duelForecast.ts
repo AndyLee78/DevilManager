@@ -7,6 +7,7 @@ import { armyFrom } from "./expedition";
 import { HEROES_ID } from "./heroParty";
 import { deceptionReady } from "./powers";
 import type { Band, GameState, IntelReport, ReportL3, ReportL4 } from "./types";
+import { armedUnits } from "./workshop";
 
 /**
  * 배치 화면의 결투 예상(T91). 적의 칸을 아는 때(정보 등급 3 이상)만 만든다.
@@ -141,8 +142,15 @@ export function fieldUnits(
   cells: Partial<Record<CellId, string>>,
   content: Content,
 ): BattleUnit[] {
-  const { units, generals } = state.player;
-  const army = armyFrom(units, generals, { cells, reserves: [] }, undefined, [], content);
+  const { generals } = state.player;
+  const army = armyFrom(
+    armedUnits(state, content),
+    generals,
+    { cells, reserves: [] },
+    undefined,
+    [],
+    content,
+  );
   return buildArmy(army, "a", content);
 }
 

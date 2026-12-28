@@ -38,8 +38,8 @@ function asV3(s: GameState): Raw {
 }
 
 describe("세이브 3 → 4 (작업 지시서 T38)", () => {
-  it("현재 버전은 23이다(부대 전통)", () => {
-    expect(CURRENT_SAVE_VERSION).toBe(23);
+  it("현재 버전은 24다(공방)", () => {
+    expect(CURRENT_SAVE_VERSION).toBe(24);
   });
 
   it("왕국마다 시작 명부를 만들고, 게임 rng와 다른 칸은 그대로다", () => {

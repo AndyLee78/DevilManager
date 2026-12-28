@@ -27,6 +27,7 @@ import { easeThreat } from "./threat";
 import type { FormationState, GameState, HeroRaidState, UnitState } from "./types";
 import { chronicle, chronicleBattle, chronicleFirstWins, syncChronicle } from "./chronicle";
 import { earnTraditions, withTraditions } from "./traditions";
+import { armedUnits } from "./workshop";
 
 /**
  * 용사 원정(T117, 기획서 21.2절, Q-055·Q-056).
@@ -193,7 +194,14 @@ export function startHeroBattle(
   const a = withPowers(
     withTraditions(
       withRankBonus(
-        armyFrom(state.player.units, state.player.generals, f, undefined, f.reserves, content),
+        armyFrom(
+          armedUnits(state, content),
+          state.player.generals,
+          f,
+          undefined,
+          f.reserves,
+          content,
+        ),
         startMoraleBonus(state, currentRank(state, content).moraleBonus, content),
       ),
       state,

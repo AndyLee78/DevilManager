@@ -645,6 +645,8 @@ function buildingArea(v: KeepView): [number, number, number, number] | null {
       return screenRect(innerBox(v.manor), 10);
     case "tutor":
       return screenRect(LIBRARY, 6);
+    // 공방의 그림은 T129가 넣는다. 그때까지 자리가 없다.
+    case "workshop":
     case null:
       return null;
   }

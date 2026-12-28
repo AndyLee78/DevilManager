@@ -11,6 +11,7 @@ import { addNews } from "./news";
 import { prologuePending } from "./prologue";
 import { fail, ok, type Result } from "./result";
 import type { Clock, GameState, NewsItem } from "./types";
+import { armedUnits } from "./workshop";
 
 /**
  * 이웃 왕국의 선발대(T75, Q-042, 기획서 15.6절). 첫 30분에 한 번 있는 이야기 야전이다.
@@ -87,7 +88,7 @@ export function startVanguardBattle(
   if (state.vanguard === undefined) throw new Error("no vanguard waiting");
   const f = state.player.formation;
   const a = withRankBonus(
-    armyFrom(state.player.units, state.player.generals, f, undefined, f.reserves, content),
+    armyFrom(armedUnits(state, content), state.player.generals, f, undefined, f.reserves, content),
     startMoraleBonus(state, currentRank(state, content).moraleBonus, content),
   );
   const c = state.clock;

@@ -88,6 +88,7 @@ const HISTORY_KEEP = 10;
 const HOME = "home";
 
 import { earnTraditions, shiftedCohesion, withTraditions, type Foe } from "./traditions";
+import { armedUnits } from "./workshop";
 
 export {
   battleExpedition,
@@ -669,7 +670,7 @@ export function startExpeditionBattle(
     withTraditions(
       withRankBonus(
         armyFrom(
-          state.player.units,
+          armedUnits(state, content),
           state.player.generals,
           exp.formation,
           new Set(exp.units),

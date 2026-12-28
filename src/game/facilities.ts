@@ -3,7 +3,7 @@ import type { TroopId } from "@engine/battle/types";
 import { createRng } from "@engine/rng";
 import { perkReady, consumePerk } from "./council";
 import { familyAuras, manorLevel, manorMax, tutorCount } from "./family";
-import { barracksCap } from "./levels";
+import { barracksCap, rankAtLeast } from "./levels";
 import { createNameBook, unitName } from "./names";
 import { fail, ok, type Result } from "./result";
 import type { Clock, ConstructionKind, GameState, Season, UnitState } from "./types";
@@ -24,11 +24,12 @@ export const CONSTRUCTION_KINDS = [
 /** 가문 시설(T45). 가문 화면(T46)이 쓴다. */
 export const FAMILY_CONSTRUCTION_KINDS: readonly ConstructionKind[] = ["manor", "tutor"];
 
-function clockIndex(c: Clock): number {
+export function clockIndex(c: Clock): number {
   return c.year * 4 + c.season;
 }
 
-function addSeasons(c: Clock, n: number): Clock {
+/** 그때에서 n계절 뒤의 첫 주. */
+export function addSeasons(c: Clock, n: number): Clock {
   const i = clockIndex(c) + n;
   return { year: Math.floor(i / 4), season: (i % 4) as Season, week: 0 };
 }
@@ -99,6 +100,9 @@ function baseBuildCost(state: GameState, kind: ConstructionKind, content: Conten
       return (manorLevel(state) + 1) * content.campaign.manor.expandCostPerLevel;
     case "tutor":
       return content.campaign.manor.tutorCost;
+    // 공방(T128).
+    case "workshop":
+      return content.campaign.workshop.cost;
   }
 }
 
@@ -118,6 +122,11 @@ function maxError(state: GameState, kind: ConstructionKind, content: Content): s
       return manorLevel(state) >= manorMax(content) ? "facilityMax" : undefined;
     case "tutor":
       return tutorCount(state) >= content.campaign.manor.tutorMax ? "facilityMax" : undefined;
+    case "workshop":
+      if (state.player.workshop !== undefined) return "facilityMax";
+      return rankAtLeast(state.lord.rank, content.campaign.workshop.rank, content)
+        ? undefined
+        : "workshopRank";
   }
 }
 
@@ -175,6 +184,9 @@ export function completeConstruction(state: GameState, content: Content): void {
       break;
     case "tutor":
       p.tutors = tutorCount(state) + 1;
+      break;
+    case "workshop":
+      state.player.workshop = { gear: {} };
       break;
   }
   state.construction = null;

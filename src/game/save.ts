@@ -180,6 +180,12 @@ const gameStateSchema = z.object({
       manor: z.number().int().min(1).optional(),
       tutors: z.number().int().min(0).optional(),
     }),
+    workshop: z
+      .object({
+        gear: z.partialRecord(troopIdSchema, z.number().int().min(0)),
+        forging: z.object({ troop: troopIdSchema, doneAt: clock }).optional(),
+      })
+      .optional(),
   }),
   kingdoms: z.record(
     z.string(),
@@ -338,7 +344,10 @@ const gameStateSchema = z.object({
     powersSealedUntil: clock.optional(),
   }),
   construction: z
-    .object({ kind: z.enum(["training", "barracks", "wall", "manor", "tutor"]), doneAt: clock })
+    .object({
+      kind: z.enum(["training", "barracks", "wall", "manor", "tutor", "workshop"]),
+      doneAt: clock,
+    })
     .nullable(),
   territories: z.record(
     z.string(),

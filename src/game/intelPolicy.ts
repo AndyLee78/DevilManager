@@ -11,6 +11,7 @@ import { startMoraleBonus } from "./family";
 import { currentRank, withRankBonus } from "./levels";
 import type { Band, FormationState, GameState, ReportL3, TacticId, UnitState } from "./types";
 import { unitAbility } from "./units";
+import { armedUnits } from "./workshop";
 
 /**
  * 정보 가치 측정(2단계 T24)의 배치 고르기. 모두 플레이어가 가진 리포트만 읽는다.
@@ -153,7 +154,8 @@ function bestOf(
   siege?: SiegeOptions,
   stronger: readonly number[] = [0],
 ): Candidate {
-  const ours = state.player.units.filter((u) => pool.has(u.id));
+  const armed = armedUnits(state, content);
+  const ours = armed.filter((u) => pool.has(u.id));
   const enemies = stronger.map((d) => estimateEnemy(snap, averageAbility(ours, content) + d));
   const base = createRng(state.rngState);
   let best: Candidate | undefined;
@@ -161,7 +163,7 @@ function bestOf(
   for (const cand of list) {
     const a = withRankBonus(
       armyFrom(
-        state.player.units,
+        armed,
         state.player.generals,
         cand.formation,
         pool,

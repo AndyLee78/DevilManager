@@ -20,6 +20,7 @@ import { assignPortraits } from "./portraits";
 import { fail, ok, type Result } from "./result";
 import { nameBookOf, traitStats } from "./royals";
 import type { FamilyMember, GameState, RoyalProfile, TraitId } from "./types";
+import { armedUnits } from "./workshop";
 
 /**
  * 본거지 탈환전과 첫 볼모(4단계 T49, 기획서 15.5절, 캠페인 도입 3절).
@@ -106,7 +107,7 @@ export function startPrologueBattle(
   if (state.prologue === undefined) throw new Error("no prologue waiting");
   const f = state.player.formation;
   const a = withRankBonus(
-    armyFrom(state.player.units, state.player.generals, f, undefined, f.reserves, content),
+    armyFrom(armedUnits(state, content), state.player.generals, f, undefined, f.reserves, content),
     startMoraleBonus(state, currentRank(state, content).moraleBonus, content),
   );
   const rng = createRng(state.rngState).fork(`prologue:${state.prologue.attempts}`);

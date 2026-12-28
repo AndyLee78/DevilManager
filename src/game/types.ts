@@ -105,6 +105,16 @@ export interface PlayerState {
     /** 가정교사 시설 수(T45). 없으면 0. */
     tutors?: number;
   };
+  /** 공방(T128). 짓기 전에는 없다. */
+  workshop?: WorkshopState;
+}
+
+/** 공방과 병종 장비(T128, 기획서 9.1절). */
+export interface WorkshopState {
+  /** 병종마다 벼린 단. 없으면 0. */
+  gear: Partial<Record<TroopId, number>>;
+  /** 지금 벼리는 병종. doneAt 계절 첫머리에 한 단 오른다. */
+  forging?: { troop: TroopId; doneAt: Clock };
 }
 
 export interface KingdomState {
@@ -389,6 +399,7 @@ export type LedgerKind =
   | "reward.heroes"
   | "build.facility"
   | "found.unit"
+  | "forge.gear"
   | "income.territory"
   | "conquest.loot"
   | "courtship.gift"
@@ -431,7 +442,7 @@ export interface LordState {
   powersSealedUntil?: Clock;
 }
 
-export type ConstructionKind = "training" | "barracks" | "wall" | "manor" | "tutor";
+export type ConstructionKind = "training" | "barracks" | "wall" | "manor" | "tutor" | "workshop";
 
 export interface ConstructionState {
   kind: ConstructionKind;
@@ -614,7 +625,7 @@ export interface ChronicleState {
 }
 
 export interface GameState {
-  saveVersion: 23;
+  saveVersion: 24;
   seed: number;
   rngState: number[];
   clock: Clock;
