@@ -21,6 +21,7 @@ import { currentRank, gainXp, withRankBonus } from "./levels";
 import { addNews } from "./news";
 import { KEEP_ID } from "./prologue";
 import { sealPowers, settlePowers, withPowers, type BattleOpts } from "./powers";
+import { takeRelic, withRelics } from "./relics";
 import { fail, ok, type Result } from "./result";
 import { staffMember } from "./staffCore";
 import { easeThreat } from "./threat";
@@ -192,20 +193,24 @@ export function startHeroBattle(
   if (raid === undefined || !heroesPending(state)) throw new Error("no heroes waiting");
   const f = homeDefense(state, content);
   const a = withPowers(
-    withTraditions(
-      withRankBonus(
-        armyFrom(
-          armedUnits(state, content),
-          state.player.generals,
-          f,
-          undefined,
-          f.reserves,
-          content,
+    withRelics(
+      withTraditions(
+        withRankBonus(
+          armyFrom(
+            armedUnits(state, content),
+            state.player.generals,
+            f,
+            undefined,
+            f.reserves,
+            content,
+          ),
+          startMoraleBonus(state, currentRank(state, content).moraleBonus, content),
         ),
-        startMoraleBonus(state, currentRank(state, content).moraleBonus, content),
+        state,
+        { heroes: true },
+        content,
       ),
       state,
-      { heroes: true },
       content,
     ),
     state,
@@ -262,6 +267,7 @@ export function resolveHeroes(
     next.log.push({ when: { ...next.clock }, kind: "reward.heroes", amount: h.reward.tribute });
     gainXp(next, content.campaign.xp.heroRepel);
     tell(next, "won");
+    takeRelic(next, state.heroRaid!.party);
   } else {
     loseFacility(next, content);
     sealPowers(next, content);

@@ -13,6 +13,7 @@ import { familyAuras, plannedEventKingdoms, startMoraleBonus } from "./family";
 import { canHarshTax, currentRank, withRankBonus } from "./levels";
 import { homeBattleError } from "./homeBattle";
 import { settlePowers, withPowers, type BattleOpts } from "./powers";
+import { withRelics } from "./relics";
 import { fail, ok, type Result } from "./result";
 import { remnantId } from "./territory";
 import { hostageRebelMult } from "./hostageEffects";
@@ -481,20 +482,24 @@ export function startRebellionBattle(
   const r = currentRebellion(state);
   if (r === undefined || r.formation === null) throw new Error("no rebellion formation");
   const a = withPowers(
-    withTraditions(
-      withRankBonus(
-        armyFrom(
-          armedUnits(state, content),
-          state.player.generals,
-          r.formation,
-          undefined,
-          [],
-          content,
+    withRelics(
+      withTraditions(
+        withRankBonus(
+          armyFrom(
+            armedUnits(state, content),
+            state.player.generals,
+            r.formation,
+            undefined,
+            [],
+            content,
+          ),
+          startMoraleBonus(state, currentRank(state, content).moraleBonus, content),
         ),
-        startMoraleBonus(state, currentRank(state, content).moraleBonus, content),
+        state,
+        { kingdomId: r.kingdomId },
+        content,
       ),
       state,
-      { kingdomId: r.kingdomId },
       content,
     ),
     state,

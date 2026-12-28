@@ -68,6 +68,7 @@ const unit = z.object({
     )
     .optional(),
   routs: z.record(z.string(), z.array(clock)).optional(),
+  relic: z.string().optional(),
 });
 const staffRole = z.enum(["drill", "steward", "spy", "governor"]);
 
@@ -186,6 +187,7 @@ const gameStateSchema = z.object({
         forging: z.object({ troop: troopIdSchema, doneAt: clock }).optional(),
       })
       .optional(),
+    relics: z.array(z.string()).optional(),
   }),
   kingdoms: z.record(
     z.string(),
@@ -299,12 +301,14 @@ const gameStateSchema = z.object({
           "grown",
           "retired",
           "tradition",
+          "relic",
           "firstWin",
           "unitSold",
           "unitLeft",
           "finale",
         ]),
         tradition: earnedTradition.optional(),
+        relic: z.string().optional(),
         place: z.string().optional(),
         units: z.array(z.number().int()).optional(),
         people: z.array(z.number().int()).optional(),

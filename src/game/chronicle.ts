@@ -74,6 +74,7 @@ export function chronicle(
     units?: readonly Named[];
     people?: readonly Named[];
     tradition?: UnitTradition["id"];
+    relic?: string;
   } = {},
 ): void {
   const c = state.chronicle;
@@ -87,6 +88,7 @@ export function chronicle(
   if (c.events.some((e) => e.id === id)) return;
   const event: ChronicleEvent = { id, when: { ...w }, kind };
   if (opts.tradition !== undefined) event.tradition = opts.tradition;
+  if (opts.relic !== undefined) event.relic = opts.relic;
   if (opts.place !== undefined) event.place = opts.place;
   if (units.length > 0) event.units = units;
   if (people.length > 0) event.people = people;

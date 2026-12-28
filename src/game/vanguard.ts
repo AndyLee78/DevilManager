@@ -11,6 +11,7 @@ import { addNews } from "./news";
 import { prologuePending } from "./prologue";
 import { fail, ok, type Result } from "./result";
 import type { Clock, GameState, NewsItem } from "./types";
+import { withRelics } from "./relics";
 import { armedUnits } from "./workshop";
 
 /**
@@ -87,9 +88,20 @@ export function startVanguardBattle(
 ): BattleSession {
   if (state.vanguard === undefined) throw new Error("no vanguard waiting");
   const f = state.player.formation;
-  const a = withRankBonus(
-    armyFrom(armedUnits(state, content), state.player.generals, f, undefined, f.reserves, content),
-    startMoraleBonus(state, currentRank(state, content).moraleBonus, content),
+  const a = withRelics(
+    withRankBonus(
+      armyFrom(
+        armedUnits(state, content),
+        state.player.generals,
+        f,
+        undefined,
+        f.reserves,
+        content,
+      ),
+      startMoraleBonus(state, currentRank(state, content).moraleBonus, content),
+    ),
+    state,
+    content,
   );
   const c = state.clock;
   const rng = createRng(state.rngState).fork(`vanguard:${c.year}:${state.vanguard.attempts}`);

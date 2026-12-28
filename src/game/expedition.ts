@@ -53,6 +53,7 @@ import {
 } from "./levels";
 import { homeBattleError } from "./homeBattle";
 import { settlePowers, withPowers, type BattleOpts } from "./powers";
+import { withRelics } from "./relics";
 import { fail, ok, type Result } from "./result";
 import { endSeason } from "./season";
 import type {
@@ -667,20 +668,24 @@ export function startExpeditionBattle(
   const tag = expeditionTag(state, exp);
   // 등급 오라(3단계 T28): 플레이어 부대만 시작 사기 보정을 받는다.
   const a = withPowers(
-    withTraditions(
-      withRankBonus(
-        armyFrom(
-          armedUnits(state, content),
-          state.player.generals,
-          exp.formation,
-          new Set(exp.units),
-          exp.reserves,
-          content,
+    withRelics(
+      withTraditions(
+        withRankBonus(
+          armyFrom(
+            armedUnits(state, content),
+            state.player.generals,
+            exp.formation,
+            new Set(exp.units),
+            exp.reserves,
+            content,
+          ),
+          startMoraleBonus(state, currentRank(state, content).moraleBonus, content),
         ),
-        startMoraleBonus(state, currentRank(state, content).moraleBonus, content),
+        state,
+        expeditionFoe(exp),
+        content,
       ),
       state,
-      expeditionFoe(exp),
       content,
     ),
     state,

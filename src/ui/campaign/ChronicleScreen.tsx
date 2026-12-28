@@ -37,6 +37,7 @@ const GROUP_OF: Record<ChronicleKind, Group> = {
   grown: "family",
   retired: "army",
   tradition: "army",
+  relic: "army",
   firstWin: "army",
   unitSold: "army",
   unitLeft: "army",
@@ -58,6 +59,7 @@ function EventLine({ e, game }: { e: ChronicleEvent; game: GameState }) {
           a: people[0] ?? "",
           b: people[1] ?? "",
           units: units.join(" · "),
+          relic: e.relic === undefined ? "" : t(`relic.${e.relic}`),
           tradition: e.tradition === undefined ? "" : t(`tradition.${e.tradition}`),
         })}
         {battle && (
