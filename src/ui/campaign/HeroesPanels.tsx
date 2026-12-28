@@ -12,6 +12,7 @@ import { Win } from "@ui/theme/Win";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 import { seasonText } from "./format";
 import { heroBands, heroJobText } from "./heroLook";
+import { relicEffectText, relicName } from "./relic";
 import { GradeBoxes } from "./ReportPanel";
 import { ScoutConfirm } from "./ScoutConfirm";
 
@@ -76,6 +77,17 @@ function Outcome({ notice }: { notice: Extract<HeroesNotice, { kind: "result" }>
         <>
           <dt>{t("ui.heroes.gain")}</dt>
           <dd>{t("ui.heroes.gainText", { n: reward.tribute, t: easeThreat })}</dd>
+          {notice.relic !== undefined && (
+            <>
+              <dt>{t("ui.relic.title")}</dt>
+              <dd>
+                <i className="relic-mark" aria-hidden="true" />{" "}
+                <b className="gold">{relicName(notice.relic)}</b>{" "}
+                {relicEffectText(notice.relic, campaignContent())}
+                <div className="small">{t("ui.relic.gained")}</div>
+              </dd>
+            </>
+          )}
         </>
       ) : (
         <>
@@ -151,6 +163,17 @@ export function HeroesWindow() {
           <button type="button" ref={ok} onClick={dismiss}>
             {t("ui.coalition.ok")}
           </button>
+          {notice.kind === "result" && notice.relic !== undefined && (
+            <button
+              type="button"
+              onClick={() => {
+                dismiss();
+                setScreen("barracks");
+              }}
+            >
+              {t("ui.relic.toBarracks")}
+            </button>
+          )}
           {notice.kind === "declared" && (
             <button
               type="button"

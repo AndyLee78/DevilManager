@@ -46,6 +46,8 @@ export interface DeployUnit {
   generalId?: string;
   /** 이번 적에게 듣는 전통(T125). 없으면 이 칸도 없다. */
   traditions?: UnitTradition["id"][];
+  /** 지닌 유물(T132). 적을 가리지 않고 듣는다. 없으면 이 칸도 없다. */
+  relic?: string;
 }
 
 /** 실루엣 한 칸. origin은 연합군(T115)에만 있다: 그 부대의 나라. */
@@ -124,6 +126,7 @@ function deployUnit(state: GameState, u: UnitState, content: Content, foe?: Foe)
     cohesion: u.cohesion,
     ...(u.generalId === undefined ? {} : { generalId: u.generalId }),
     ...(heard.length === 0 ? {} : { traditions: heard.map((x) => x.id) }),
+    ...(u.relic === undefined ? {} : { relic: u.relic }),
   };
 }
 

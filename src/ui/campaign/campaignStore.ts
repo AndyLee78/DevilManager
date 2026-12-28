@@ -52,6 +52,7 @@ import { settleBattle } from "@game/battleOutcome";
 import { heroesPending, homeBattleError, invasionPending } from "@game/homeBattle";
 import { setPowers, type BattleOpts } from "@game/powers";
 import { deceivableCells } from "@game/duelForecast";
+import { assignRelic } from "@game/relics";
 import type { Result } from "@game/result";
 import { AUTO_SLOT, shouldAutosave } from "@game/save";
 import { applyDecision, endSeason, setDrill } from "@game/season";
@@ -184,6 +185,8 @@ interface CampaignStore {
   setVassalTax: (kingdomId: string, rate: number) => boolean;
   setDrill: (unitId: string, policy: DrillPolicy | null) => void;
   assignGeneral: (unitId: string, generalId: string | null) => void;
+  /** 유물을 부대에 붙이거나(null이면) 창고에 둔다(T132). */
+  assignRelic: (relic: string, unitId: string | null) => void;
   /** 보관한 편성(T63). 실행 중에만 있고 세이브에 넣지 않는다. 다른 판을 열면 지운다. */
   keptFormation: KeptFormation | null;
   keepFormation: (kept: KeptFormation) => void;
@@ -428,6 +431,9 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
     },
     assignGeneral: (unitId, generalId) => {
       apply((g) => assignGeneral(g, unitId, generalId, content));
+    },
+    assignRelic: (relic, unitId) => {
+      apply((g) => assignRelic(g, relic, unitId));
     },
     fight: (cells, reserves, deceive) => {
       // 탈환전(T49): 원정 없이 가진 부대로.
