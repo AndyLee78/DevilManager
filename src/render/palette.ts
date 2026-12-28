@@ -175,6 +175,10 @@ export const POWER_FX = {
   shadowVeil: "#8a68c8",
   veil: "#140c22",
   dominion: "#f4d060",
+  fireRain: "#ff8c32",
+  ironWall: "#a9bccf",
+  deception: "#c77be0",
+  gale: "#7fe3bd",
 } as const;
 
 /** 초상이 없는 장군의 결투 흉상 색(mockup.html bust()와 같은 계열). 악마 군단은 붉은 피부와 뿔, 왕국군은 사람. */

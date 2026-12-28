@@ -8,6 +8,8 @@ import type {
   MiddleDirective,
   Phase,
   RoundOrders,
+  RoundPower,
+  RoundPowers,
   RoundState,
   Row,
   Side,
@@ -62,8 +64,8 @@ export function runRound(state: RoundState, orders: RoundOrders, balance: Balanc
 
   runInitiativeFire(units, balance, rng, events, round, taken, state);
   runRangedFire(units, balance, rng, events, round, taken, state);
-  runFrontClash(units, balance, rng, events, round, taken);
-  runMiddle(units, orders, balance, rng, events, round, taken);
+  runFrontClash(units, balance, rng, events, round, taken, state);
+  runMiddle(units, orders, balance, rng, events, round, taken, state);
   runMorale(units, balance, events, round, taken);
 }
 
@@ -98,12 +100,22 @@ function runInitiativeFire(
       }
       const shot = planShot(unit, own, enemy, balance, rng, "initiativeFire");
       if (shot) {
-        shot.amount *= veilMult(unit, state, balance);
+        shot.amount *= rangedMult(unit, state, balance);
         hits.push(shot);
       }
     }
   }
-  applyHits(hits, units, balance, events, round, taken, state.siege, state.foreignCoverMult);
+  applyHits(
+    hits,
+    units,
+    balance,
+    events,
+    round,
+    taken,
+    state.powers,
+    state.siege,
+    state.foreignCoverMult,
+  );
 }
 
 function runRangedFire(
@@ -126,18 +138,35 @@ function runRangedFire(
       }
       const shot = planShot(unit, own, enemy, balance, rng, "rangedFire");
       if (shot) {
-        shot.amount *= veilMult(unit, state, balance);
+        shot.amount *= rangedMult(unit, state, balance);
         hits.push(shot);
       }
     }
   }
-  applyHits(hits, units, balance, events, round, taken, state.siege, state.foreignCoverMult);
+  applyHits(
+    hits,
+    units,
+    balance,
+    events,
+    round,
+    taken,
+    state.powers,
+    state.siege,
+    state.foreignCoverMult,
+  );
 }
 
-/** 그림자 장막(5.5)에 덮인 레인의 후열이 쏘면 줄어든다. 성문에 드는 피해도 이 값에서 나온다. */
-function veilMult(unit: BattleUnit, state: RoundState, balance: Balance): number {
-  const veiled = state.powers?.veiledLanes[unit.side].includes(laneOf(unit.cell)) === true;
-  return veiled ? balance.powers.shadowVeil.rangedMult : 1;
+/** 이 라운드에 권능(5.5)이 이 부대의 레인에 듣는가. */
+function under(power: RoundPower, unit: BattleUnit, powers: RoundPowers | undefined): boolean {
+  return powers?.[power][unit.side].includes(laneOf(unit.cell)) === true;
+}
+
+/** 후열이 쏘는 피해: 장막에 덮이면 줄고 불비를 받으면 는다. 성문에 드는 피해도 이 값에서 나온다. */
+function rangedMult(unit: BattleUnit, { powers }: RoundState, { powers: k }: Balance): number {
+  return (
+    (under("shadowVeil", unit, powers) ? k.shadowVeil.rangedMult : 1) *
+    (under("fireRain", unit, powers) ? k.fireRain.rangedMult : 1)
+  );
 }
 
 function planShot(
@@ -216,6 +245,7 @@ function runFrontClash(
   events: BattleEvent[] | undefined,
   round: number,
   taken: Map<BattleUnit, number>,
+  state: RoundState,
 ): void {
   record(events, { t: "phase", round, phase: "frontClash" });
   const hits: PendingHit[] = [];
@@ -227,7 +257,9 @@ function runFrontClash(
         continue;
       }
       const lane = laneOf(unit.cell);
-      const mult = unit.initiative ? 1 + balance.duel.initiativeBonus : 1;
+      // TODO(Q-075): 「돌격 피해」를 전열 충돌에서 주는 피해로 읽었다. 값도 답을 기다린다.
+      const gale = under("gale", unit, state.powers) ? balance.powers.gale.chargeMult : 1;
+      const mult = (unit.initiative ? 1 + balance.duel.initiativeBonus : 1) * gale;
       const charge = isHybridLane(lane, balance) && !ROWS.some((row) => at(enemy, lane, row));
       const lanes = charge ? [lane + centerDelta(lane, balance.grid.lanes)] : [lane];
       for (const targetLane of lanes) {
@@ -269,7 +301,7 @@ function runFrontClash(
       }
     }
   }
-  applyHits(hits, units, balance, events, round, taken);
+  applyHits(hits, units, balance, events, round, taken, state.powers);
 }
 
 function runMiddle(
@@ -280,6 +312,7 @@ function runMiddle(
   events: BattleEvent[] | undefined,
   round: number,
   taken: Map<BattleUnit, number>,
+  state: RoundState,
 ): void {
   record(events, { t: "phase", round, phase: "middle" });
   const hits: PendingHit[] = [];
@@ -323,7 +356,7 @@ function runMiddle(
       }
     }
   }
-  applyHits(hits, units, balance, events, round, taken);
+  applyHits(hits, units, balance, events, round, taken, state.powers);
   for (const heal of heals) {
     // Q-001 B: 적용 시점에 hp가 0 이하면 치유하지 않는다.
     if (heal.dst.hp <= 0) {
@@ -481,6 +514,7 @@ function applyHits(
   events: BattleEvent[] | undefined,
   round: number,
   taken: Map<BattleUnit, number>,
+  powers: RoundPowers | undefined,
   siege?: SiegeState,
   foreignCoverMult?: RoundState["foreignCoverMult"],
 ): void {
@@ -518,6 +552,10 @@ function applyHits(
         amount *= 1 - cover;
         covered = reduced;
       }
+    }
+    // 철벽(5.5): 그 레인의 전열이 받는 모든 피해가 준다.
+    if (hit.dst.cell[0] === "F" && under("ironWall", hit.dst, powers)) {
+      amount *= balance.powers.ironWall.takenMult;
     }
     hit.dst.hp -= amount;
     taken.set(hit.dst, (taken.get(hit.dst) ?? 0) + amount);

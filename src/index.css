@@ -458,6 +458,45 @@ main.app-shell {
   color: #f4d060;
 }
 
+.power-name.fireRain::before {
+  content: "✦";
+  color: #ff8c32;
+}
+
+.power-name.ironWall::before {
+  content: "■";
+  color: #a9bccf;
+}
+
+.power-name.deception::before {
+  content: "◇";
+  color: #c77be0;
+}
+
+.power-name.gale::before {
+  content: "≫";
+  color: #7fe3bd;
+}
+
+/* 「기만」으로 고를 결투(T126). */
+.deceive-pick {
+  margin: 10px 0 14px;
+}
+
+.deceive-pick h4 {
+  margin: 0 0 4px;
+}
+
+.deceive-pick p {
+  margin: 0 0 6px;
+}
+
+.deceive-pick .power-targets {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 /* 창이 길어도 쓰기 단추는 늘 보인다. */
 .power-actions {
   position: sticky;

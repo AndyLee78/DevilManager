@@ -1,6 +1,6 @@
 import type { BackdropId } from "@render/art/backdrop";
 import type { Coat } from "@render/art/flag";
-import { DUEL_PAL, FX, PAL_BASE, STAGE_PAL, UI } from "@render/palette";
+import { DUEL_PAL, FX, PAL_BASE, POWER_FX, STAGE_PAL, UI } from "@render/palette";
 import {
   Bloom,
   H,
@@ -81,6 +81,9 @@ interface Fighter {
   pose: ReturnType<typeof sampleTrack>["pose"];
 }
 
+/** 「기만」의 허상이 흩어진 정도. since는 베인 뒤의 시각(ms)이다. */
+const ghostGone = (since: number): number => smooth(since / 520);
+
 export class DuelPainter {
   private readonly light = makeCanvas(W, H);
   private readonly frame = makeCanvas(W, H);
@@ -111,10 +114,13 @@ export class DuelPainter {
   ): void {
     const stage = this.prepare(where.place, where.coat);
     const plan = this.planOf(scene);
-    const { hits, timing } = plan;
+    const { timing } = plan;
+    const { deceived } = scene.facts;
+    // 「기만」은 맞부딪히지 않는다. 불꽃도 흔들림도 없이 허상만 흩어진다.
+    const hits = deceived === undefined ? plan.hits : [];
     const t = hitStop(hits, ms);
     const pal = STAGE_PAL[where.place];
-    const last = hits.at(-1)!;
+    const last = plan.hits.at(-1)!;
     const hit = [...hits].reverse().find((h) => ms >= h.at);
     const age = hit === undefined ? 9 : (ms - hit.at) / 1000;
     const { rout } = scene.facts;
@@ -130,7 +136,8 @@ export class DuelPainter {
     const toFinish = finisher === undefined ? 9999 : finisher.at - ms;
     const charge = toFinish > 190 && toFinish < 480 ? clamp((480 - toFinish) / 220) : 0;
     const hold = toFinish > 0 && toFinish <= 190;
-    const lock = last.kind === "clash" && ms > last.at && ms < last.at + 330;
+    const lock =
+      deceived === undefined && last.kind === "clash" && ms > last.at && ms < last.at + 330;
 
     const cam = camera({ ms, plan, age, hit, charge, spot, hold, lock, options });
     const [frame, q] = this.frame;
@@ -167,7 +174,8 @@ export class DuelPainter {
       glow(q, spot[0], FLOOR_Y, 560, big ? DUEL_PAL.ourRim : DUEL_PAL.spark, 0.75 * heat, 0.3);
     }
     for (const f of [b, a]) {
-      q.fillStyle = "rgba(3,1,8,.62)";
+      const gone = f.side === deceived ? ghostGone(ms - last.at) : 0;
+      q.fillStyle = `rgba(3,1,8,${0.62 * (1 - gone)})`;
       q.beginPath();
       q.ellipse(
         f.x,
@@ -183,6 +191,10 @@ export class DuelPainter {
     for (const f of [b, a]) {
       const struck = hit !== undefined && hit.kind !== "clash" && hit.kind !== f.side;
       const flash = struck ? clamp(1 - age / 0.12) * (options.calm ? 0.2 : 0.6) : 0;
+      if (f.side === deceived) {
+        this.drawPhantom(q, l, f, scene.looks[f.side], { time, since: ms - last.at });
+        continue;
+      }
       this.drawBody(q, f, scene.looks[f.side], { heat, flash, time, afterimage: !options.calm });
       this.drawTrail(l, plan, f.side, ms);
     }
@@ -245,7 +257,7 @@ export class DuelPainter {
     if (this.prepared?.scene.facts !== facts) {
       this.prepared = {
         scene,
-        timing: duelTiming(facts.exchanges.length, facts.general),
+        timing: duelTiming(facts.exchanges.length, facts.general, facts.deceived !== undefined),
         hits: duelHits(facts, this.full),
         tracks: { a: duelTrack(facts, "a", this.full), b: duelTrack(facts, "b", this.full) },
       };
@@ -286,7 +298,7 @@ export class DuelPainter {
     this.rig.copyTo(q);
     const stamp = (x: number, alpha: number) => {
       g.save();
-      g.globalAlpha = alpha;
+      g.globalAlpha *= alpha;
       g.translate(Math.round(x), FLOOR_Y);
       g.scale(f.dir * PX, PX);
       g.drawImage(canvas, -FOOT_X, -FOOT_Y);
@@ -296,6 +308,25 @@ export class DuelPainter {
       for (const k of [3, 2, 1]) stamp(f.x - f.dir * k * f.speed * 3.2, 0.2);
     }
     stamp(f.x, 1);
+  }
+
+  /** 「기만」의 허상(T126). 베이는 순간부터 둘로 갈라지며 흩어진다. */
+  private drawPhantom(
+    g: Ctx,
+    light: Ctx,
+    f: Fighter,
+    look: FighterLook,
+    { time, since }: { time: number; since: number },
+  ): void {
+    const gone = ghostGone(since);
+    glow(light, f.x, FLOOR_Y - 130, 210, POWER_FX.deception, 0.45 * (1 - gone * 0.6));
+    const body = { heat: 0, flash: 0, time, afterimage: false };
+    for (const dx of gone > 0 ? [-1, 1] : [0]) {
+      g.save();
+      g.globalAlpha = 0.85 * (1 - gone) * (dx === 0 ? 1 : 0.7);
+      this.drawBody(g, { ...f, x: f.x + dx * 70 * gone }, look, body);
+      g.restore();
+    }
   }
 
   /** 무기가 지나간 자리를 이은 빛띠. */

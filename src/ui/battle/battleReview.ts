@@ -1,3 +1,4 @@
+import { DUEL_BAR } from "@engine/battle/duel";
 import type {
   BattleEvent,
   BattleSession,
@@ -29,6 +30,8 @@ export interface DuelRecord {
   /** 마지막 교환 뒤 남은 값(100에서 시작). */
   ourLeft: number;
   enemyLeft: number;
+  /** 「기만」으로 겨루지 않은 결투. 적은 권능을 쓰지 않는다. */
+  deceived?: true;
 }
 
 export interface WingDuels {
@@ -109,8 +112,10 @@ function duelRecord(
     ourUnit,
     ourTroop: byId.get(ourUnit)!.troop,
     enemyTroop: byId.get(a ? e.b : e.a)!.troop,
-    ourLeft: (a ? last?.aHp : last?.bHp) ?? 0,
-    enemyLeft: (a ? last?.bHp : last?.aHp) ?? 0,
+    // 「기만」이면 겨루지 않아 둘 다 그대로다.
+    ourLeft: (a ? last?.aHp : last?.bHp) ?? DUEL_BAR,
+    enemyLeft: (a ? last?.bHp : last?.aHp) ?? DUEL_BAR,
+    ...(e.deceived === undefined ? {} : { deceived: true as const }),
   };
 }
 
@@ -165,7 +170,10 @@ export function battleReview(session: BattleSession, playerSide: Side): BattleRe
       openHits.set(lane, (openHits.get(lane) ?? 0) + 1);
     }
   }
-  for (const p of session.powersUsed) if (p.side === playerSide) at(p.round).powers.push(p);
+  for (const p of session.powersUsed) {
+    // 「기만」(0라운드)은 결투 줄에 적는다.
+    if (p.side === playerSide && p.round > 0) at(p.round).powers.push(p);
+  }
   for (const r of rounds.values()) r.bypassLanes.sort((x, y) => x - y);
 
   const wings = WINGS.map((w): WingDuels => {

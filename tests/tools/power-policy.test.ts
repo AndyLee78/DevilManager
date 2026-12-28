@@ -5,7 +5,13 @@ import type { ArmyInput, BattleSession, CellId, PowerId, PowerOrder } from "@eng
 import { createRng } from "@engine/rng";
 import { autoSeason, type AutoWarOptions } from "@game/autoplay";
 import { heroInvading, heroSummer } from "../helpers/heroes";
-import { fightOut, POWER_USES, powerOrders } from "../../tools/power-policy";
+import {
+  deceiveCell,
+  fightOut,
+  POWER_USES,
+  powerOrders,
+  withDeceive,
+} from "../../tools/power-policy";
 
 /** T123: 측정에서만 쓰는 권능의 방법. 게임의 자동 진행에는 들지 않는다. */
 
@@ -71,6 +77,33 @@ describe("권능을 쓰는 방법", () => {
     const late = battle(["shadowVeil", "dreadCry"]);
     fightOut(late, "a", "second");
     expect(late.powersUsed.map((p) => p.round)).toEqual([2, 2]);
+  });
+
+  it.each(["fireRain", "ironWall", "gale"] as const)("출신 권능 %s도 들을 레인에 쓴다", (power) => {
+    for (const style of ["first", "aimed"] as const) {
+      const s = battle([power]);
+      const orders = powerOrders(s, "a", style);
+      expect(orders).toHaveLength(1);
+      fightOneRound(s, orders);
+      expect(s.lastPowerFailures).toEqual([]);
+      expect(s.powersUsed).toMatchObject([{ power, round: 1 }]);
+    }
+  });
+
+  it("기만은 라운드가 아니라 전투 앞에서, 겹친 칸으로 고른다", () => {
+    const strong = army("b", "wedge", []);
+    for (const u of strong.units) u.ability = 95;
+    const input = { a: army("a", "bulwark", ["deception"]), b: strong, recordEvents: false };
+    const s = startBattle(input, content, createRng(5));
+    expect(powerOrders(s, "a", "first")).toEqual([]);
+    const cell = deceiveCell(input, "a", "first", 0, content)!;
+    expect(s.duels.map((d) => d.cell)).toContain(cell);
+    const used = startBattle(withDeceive(input, "a", cell), content, createRng(5));
+    expect(used.powersUsed).toMatchObject([{ power: "deception", cell, round: 0 }]);
+    // 이길 결투뿐이면 간단한 규칙은 쓰지 않는다.
+    const weak = army("b", "wedge", []);
+    for (const u of weak.units) u.ability = 30;
+    expect(deceiveCell({ ...input, b: weak }, "a", "first", 0, content)).toBeUndefined();
   });
 
   it("방법이 없으면 권능을 장전하지 않은 전투와 똑같다", () => {

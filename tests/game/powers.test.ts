@@ -11,7 +11,7 @@ import {
   startExpeditionBattle,
 } from "@game/expedition";
 import { resolveHeroes, startHeroBattle, turnHeroes } from "@game/heroes";
-import { atRank } from "@game/levels";
+import { atRank, rankUnlocks } from "@game/levels";
 import { newGame } from "@game/newGame";
 import {
   loadedPowers,
@@ -24,6 +24,10 @@ import {
   unlockedPowers,
   withPowers,
 } from "@game/powers";
+import { openReport } from "@game/intel";
+import { deployView } from "@game/deployView";
+import { deceivableCells } from "@game/duelForecast";
+import { createRng } from "@engine/rng";
 import { startPrologueBattle } from "@game/prologue";
 import type { Result } from "@game/result";
 import { parseSave, serializeGame } from "@game/save";
@@ -117,7 +121,7 @@ function rebelsHere(s: GameState): GameState {
 }
 
 describe("열림, 장전, 횟수", () => {
-  it("흉마귀, 악마, 상급 악마, 마왕에서 하나씩 열리고 마왕은 두 번 쓴다", () => {
+  it("흉마귀부터 등급마다 하나씩 열리고(대악마는 출신 권능) 마왕은 두 번 쓴다", () => {
     const table = (["ember", "fiend", "demon", "archdemon", "greatDemon", "overlord"] as const).map(
       (r) => {
         const s = game(r);
@@ -129,10 +133,37 @@ describe("열림, 장전, 횟수", () => {
       [1, 1, 1],
       [2, 2, 1],
       [3, 2, 1],
-      [3, 2, 1],
-      [4, 2, 2],
+      [4, 2, 1],
+      [5, 2, 2],
     ]);
-    expect(unlockedPowers(game("overlord"), content)).toEqual(ALL);
+  });
+
+  it.each([
+    ["ember", "fireRain"],
+    ["ironhorn", "ironWall"],
+    ["shadow", "deception"],
+    ["windmane", "gale"],
+  ] as const)("%s 출신은 대악마에서 제 권능 %s만 더 열린다(T126)", (lineage, own) => {
+    const at = (rank: RankId) => {
+      const s = game(rank);
+      s.lord.lineage = lineage;
+      return s;
+    };
+    const common = ALL.slice(0, 3);
+    expect(unlockedPowers(at("archdemon"), content)).toEqual(common);
+    expect(unlockedPowers(at("greatDemon"), content)).toEqual([...common, own]);
+    expect(unlockedPowers(at("overlord"), content)).toEqual([...common, own, "dominion"]);
+    const picked = must(setPowers(at("greatDemon"), [own, "dreadCry"], content));
+    expect(loadedPowers(must(parseSave(serializeGame(picked), content)), content)).toEqual([
+      own,
+      "dreadCry",
+    ]);
+    for (const other of ["fireRain", "ironWall", "deception", "gale"] as const) {
+      const r = setPowers(at("overlord"), [other, "dreadCry"], content);
+      expect(r.ok ? "" : r.error).toBe(other === own ? "" : "powerLocked");
+    }
+    const news = rankUnlocks("archdemon", "overlord", lineage, content);
+    expect(news.flatMap((u) => (u.kind === "power" ? [u.power] : []))).toEqual([own, "dominion"]);
   });
 
   it("고르지 않으면 먼저 열린 것부터, 고르면 그대로 남고 저장된다", () => {
@@ -249,6 +280,62 @@ describe("전투에 싣기", () => {
     delete without.powersUsed;
     const threat = (x: BattleResult) => must(resolveExpeditionBattle(s, x, content)).lord.threat;
     expect(threat(r) - threat(without)).toBe(r.winner === "a" ? rule.threat : 0);
+  });
+});
+
+describe("기만을 싣기(T126)", () => {
+  const shadow = (): GameState => {
+    const s = atBattle(game("greatDemon"), { kind: "kingdom", id: "edel" });
+    s.lord.lineage = "shadow";
+    s.lord.powers = ["deception", "dreadCry"];
+    return s;
+  };
+  const overlap = (s: GameState) => startExpeditionBattle(s, content).duels[0]!.cell;
+
+  it("고른 칸이 실려 결투 하나를 지우고, 이기면 소문도 난다", () => {
+    const s = shadow();
+    const cell = overlap(s);
+    const session = startExpeditionBattle(s, content, { deceive: cell });
+    expect(session.input.a.powers).toEqual({
+      loaded: ["deception", "dreadCry"],
+      uses: 1,
+      deceive: cell,
+    });
+    expect(session.powersUsed).toEqual([{ side: "a", power: "deception", cell, round: 0 }]);
+    const won = result("a", session.powersUsed);
+    const threat = (r: BattleResult) => must(resolveExpeditionBattle(s, r, content)).lord.threat;
+    expect(threat(won) - threat(result("a"))).toBe(rule.threat);
+  });
+
+  it("장전하지 않았거나 봉인 중이면 실리지 않는다", () => {
+    const s = shadow();
+    const cell = overlap(s);
+    s.lord.powers = ["dreadCry", "bloodPact"];
+    expect(startExpeditionBattle(s, content, { deceive: cell }).input.a.powers).not.toHaveProperty(
+      "deceive",
+    );
+    s.lord.powers = ["deception", "dreadCry"];
+    sealPowers(s, content);
+    expect(startExpeditionBattle(s, content, { deceive: cell }).input.a.powers).toBeUndefined();
+  });
+
+  it("적의 칸을 알아야 고를 수 있다: 등급 3부터, 겹친 칸만", () => {
+    const s = shadow();
+    const k = s.kingdoms.edel!;
+    const cellsAt = (level: 1 | 2 | 3 | 4) => {
+      const at = structuredClone(s);
+      openReport(at, "edel", level, content, createRng(1));
+      const view = deployView(at, content)!;
+      return deceivableCells(at, view, view.formation.cells, content);
+    };
+    expect(cellsAt(1)).toEqual([]);
+    expect(cellsAt(2)).toEqual([]);
+    const ours = Object.keys(s.expeditions[0]!.formation.cells);
+    const both = ours.filter((c) => c in k.formation.cells).sort();
+    expect(both.length).toBeGreaterThan(0);
+    for (const level of [3, 4] as const) expect([...cellsAt(level)].sort()).toEqual(both);
+    s.lord.powers = ["dreadCry", "bloodPact"];
+    expect(cellsAt(4)).toEqual([]);
   });
 });
 

@@ -12,7 +12,7 @@ import { GAUGE_MAX, unitsGauge } from "./intel";
 import { familyAuras, plannedEventKingdoms, startMoraleBonus } from "./family";
 import { canHarshTax, currentRank, withRankBonus } from "./levels";
 import { homeBattleError } from "./homeBattle";
-import { settlePowers, withPowers } from "./powers";
+import { settlePowers, withPowers, type BattleOpts } from "./powers";
 import { fail, ok, type Result } from "./result";
 import { remnantId } from "./territory";
 import { hostageRebelMult } from "./hostageEffects";
@@ -475,7 +475,7 @@ export function rebelFormation(
 export function startRebellionBattle(
   state: GameState,
   content: Content,
-  opts: { recordEvents?: boolean } = {},
+  opts: BattleOpts = {},
 ): BattleSession {
   const r = currentRebellion(state);
   if (r === undefined || r.formation === null) throw new Error("no rebellion formation");
@@ -491,6 +491,7 @@ export function startRebellionBattle(
     ),
     state,
     content,
+    opts,
   );
   const k = state.kingdoms[r.kingdomId]!;
   const rebels = rebelFormation(state, r.kingdomId, content);

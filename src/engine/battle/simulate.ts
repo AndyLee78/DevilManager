@@ -14,7 +14,7 @@ import {
   shouldStopForEqualRout,
   type OutcomeDecision,
 } from "./outcome";
-import { applyPowers } from "./powers";
+import { applyPowers, planDeceptions } from "./powers";
 import { moraleBroken, runRound } from "./round";
 import { applySubstitutions } from "./substitution";
 import type {
@@ -40,7 +40,9 @@ export function startBattle(input: BattleInput, content: Content, rng: Rng): Bat
   ];
   for (const unit of units) applySiegeThreat(unit, input.siege);
   units = applyCondition(units, content.balance, rng);
-  const duels = resolveDuels(units, content.balance, rng, eventSink);
+  // 5.5: 「기만」만 결투 앞에 듣는다.
+  const deceptions = planDeceptions(input, units);
+  const duels = resolveDuels(units, content.balance, rng, eventSink, deceptions.cells);
   const unitSources: Record<string, UnitInput> = {};
   for (const unit of input.a.units) {
     unitSources[unit.id] = unit;
@@ -67,8 +69,8 @@ export function startBattle(input: BattleInput, content: Content, rng: Rng): Bat
     duels,
     fallenGenerals: [],
     lastSubstitutionFailures: [],
-    powersUsed: [],
-    lastPowerFailures: [],
+    powersUsed: deceptions.used,
+    lastPowerFailures: deceptions.failures,
     ...(input.siege === undefined
       ? {}
       : {

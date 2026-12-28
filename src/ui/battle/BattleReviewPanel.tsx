@@ -18,6 +18,7 @@ function DuelRow({ d, name }: { d: DuelRecord; name: UnitName }) {
       <span className={DUEL_CLASS[d.result]}>
         {t(`ui.review.duel.${d.result}`)}
         {d.rout && ` · ${t("ui.review.duel.rout")}`}
+        {d.deceived && ` · ${t("power.deception")}`}
       </span>
       <div className="tiny dim">
         {t("ui.review.duelLine", {

@@ -52,7 +52,7 @@ import {
   withRankBonus,
 } from "./levels";
 import { homeBattleError } from "./homeBattle";
-import { settlePowers, withPowers } from "./powers";
+import { settlePowers, withPowers, type BattleOpts } from "./powers";
 import { fail, ok, type Result } from "./result";
 import { endSeason } from "./season";
 import type {
@@ -657,7 +657,7 @@ export function playerSide(exp: Expedition): Side {
 export function startExpeditionBattle(
   state: GameState,
   content: Content,
-  opts: { recordEvents?: boolean } = {},
+  opts: BattleOpts = {},
 ): BattleSession {
   const exp = battleExpedition(state);
   if (exp === undefined) {
@@ -684,6 +684,7 @@ export function startExpeditionBattle(
     ),
     state,
     content,
+    opts,
   );
   const c = state.clock;
   if (exp.phase === "siege") {

@@ -49,11 +49,21 @@ export interface ArmyInput {
   /** 데이터 명세 9.2.1: 이 진영의 패주 기준. 없으면 balance의 값. */
   routAtOrBelow?: number;
   /** 데이터 명세 5.5: 장전한 권능과 이 전투에서 쓸 수 있는 횟수. 없으면 쓰지 못한다. */
-  powers?: { loaded: PowerId[]; uses: number };
+  /** deceive: 「기만」으로 무승부로 만들 겹친 칸. 결투 전에 듣는 것은 이것뿐이라 라운드 지시가 아니라 여기에 싣는다. */
+  powers?: { loaded: PowerId[]; uses: number; deceive?: CellId };
 }
 
 /** 군주의 권능(기획서 5.2). */
-export type PowerId = "dreadCry" | "bloodPact" | "shadowVeil" | "dominion";
+export type PowerId =
+  | "dreadCry"
+  | "bloodPact"
+  | "shadowVeil"
+  | "dominion"
+  /** 출신 권능 넷(기획서 5.1): 불비, 철벽, 기만, 질풍. */
+  | "fireRain"
+  | "ironWall"
+  | "deception"
+  | "gale";
 
 /** 데이터 명세 9.2: 공성 입력. 수비 측은 항상 a다. */
 export interface SiegeOptions {
@@ -123,9 +133,11 @@ export interface PowerOrder {
   power: PowerId;
   lane?: number;
   unitId?: string;
+  /** 「기만」의 칸. */
+  cell?: CellId;
 }
 
-/** 전투에서 실제로 쓴 권능. */
+/** 전투에서 실제로 쓴 권능. 결투 전에 쓴 「기만」은 round가 0이다. */
 export interface PowerUse extends PowerOrder {
   round: number;
 }
@@ -136,6 +148,12 @@ export type PowerError =
   | "noUsesLeft"
   | "invalidTarget"
   | "emptyLane"
+  /** 그 레인에 힘을 받을 아군이 없다. */
+  | "noAlly"
+  /** 「기만」은 결투 전에만 듣는다. */
+  | "onlyBefore"
+  /** 그 칸에서 결투가 나지 않았다. */
+  | "noDuel"
   | "unitMissing"
   | "unitNotAlive"
   | "unitUnhurt";
@@ -152,10 +170,9 @@ export interface PowerTarget {
   morale: number;
 }
 
-/** 이번 라운드에만 듣는 권능. veiledLanes: 그림자 장막에 덮인 진영의 레인. */
-export interface RoundPowers {
-  veiledLanes: Record<Side, number[]>;
-}
+/** 이번 라운드에만 듣는 권능. 권능마다 힘이 미치는 부대의 진영과 레인이다. 장막만 상대 진영에 든다. */
+export type RoundPower = "shadowVeil" | "fireRain" | "ironWall" | "gale";
+export type RoundPowers = Record<RoundPower, Record<Side, number[]>>;
 
 export interface RoundOrders {
   substitutions?: Substitution[];
@@ -173,6 +190,8 @@ export type BattleEvent =
       exchanges: { aHp: number; bHp: number }[];
       result: "aWin" | "bWin" | "draw";
       rout: boolean;
+      /** 이 진영이 「기만」을 써서 겨루지 않았다. exchanges가 비고 result는 draw다. */
+      deceived?: Side;
     }
   | { t: "phase"; round: number; phase: Phase }
   | {

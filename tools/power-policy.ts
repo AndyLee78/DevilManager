@@ -1,8 +1,19 @@
-import { finishBattle, isFinished, stepRound } from "@engine/battle/simulate";
-import { powerError, powerReach, powerUsesLeft } from "@engine/battle/powers";
+import type { Content } from "@content/schema";
+import { buildArmy } from "@engine/battle/build";
+import { expectedDuel } from "@engine/battle/duel";
+import { finishBattle, isFinished, startBattle, stepRound } from "@engine/battle/simulate";
+import { needsLane, powerError, powerReach, powerUsesLeft } from "@engine/battle/powers";
 import { routLimits } from "@engine/battle/outcome";
 import { createRng } from "@engine/rng";
-import type { BattleSession, BattleUnit, PowerId, PowerOrder, Side } from "@engine/battle/types";
+import type {
+  BattleInput,
+  BattleSession,
+  BattleUnit,
+  CellId,
+  PowerId,
+  PowerOrder,
+  Side,
+} from "@engine/battle/types";
 
 /**
  * 권능을 쓰는 방법(T123 측정). 측정 도구만 쓴다. 게임의 자동 진행과 참모는 권능을 쓰지 않는다.
@@ -75,6 +86,14 @@ function aim(
       const lane = bestLane(session, (l) => broken(l) * 10 + reach(l).length);
       return broken(lane) > 0 || last ? { side, power, lane } : undefined;
     }
+    case "deception":
+      // 결투 전에만 듣는다. deceiveCell이 고른다.
+      return undefined;
+    case "fireRain":
+    case "ironWall":
+    case "gale":
+      // 레인마다 한 부대뿐이라 간단한 규칙으로는 가운데에 가까운 곳이다.
+      return { side, power, lane: bestLane(session, (l) => reach(l).length) };
     case "shadowVeil":
       // 적 후열은 처음에 가장 많다. 미룰 까닭이 없어 두 방법이 같다.
       return { side, power, lane: bestLane(session, (l) => reach(l).length) };
@@ -110,12 +129,11 @@ function copy(session: BattleSession, sim: number): BattleSession {
 
 /** 이 권능을 쓸 수 있는 모든 곳. */
 function everywhere(session: BattleSession, side: Side, power: PowerId): PowerOrder[] {
-  const all: PowerOrder[] =
-    power === "dominion"
-      ? [{ side, power }]
-      : power === "bloodPact"
-        ? session.units.filter((u) => u.side === side).map((u) => ({ side, power, unitId: u.id }))
-        : lanesOf(session).map((lane) => ({ side, power, lane }));
+  const all: PowerOrder[] = needsLane(power)
+    ? lanesOf(session).map((lane) => ({ side, power, lane }))
+    : power === "bloodPact"
+      ? session.units.filter((u) => u.side === side).map((u) => ({ side, power, unitId: u.id }))
+      : [{ side, power }];
   return all.filter((o) => powerError(session, o) === undefined);
 }
 
@@ -183,6 +201,51 @@ export function powerOrders(
     left -= 1;
   }
   return out;
+}
+
+/**
+ * 「기만」(T126)을 쓸 칸. 결투 전에 고르므로 전투마다가 아니라 맞수마다 한 번 정한다.
+ * first는 질 것 같은 첫 결투(없으면 쓰지 않는다), 나머지는 칸마다 sims번 싸워 보고 가장 많이 이긴 칸이다.
+ */
+export function deceiveCell(
+  input: BattleInput,
+  side: Side,
+  style: PowerUseStyle,
+  sims: number,
+  content: Content,
+): CellId | undefined {
+  const foes = new Map(buildArmy(input.b, "b", content).map((u) => [u.cell, u]));
+  const pairs = buildArmy(input.a, "a", content).flatMap((a) => {
+    const b = foes.get(a.cell);
+    return b === undefined ? [] : [{ cell: a.cell, a, b }];
+  });
+  if (style === "first") {
+    const lost = side === "a" ? "bWin" : "aWin";
+    return pairs.find((p) => expectedDuel(p.a, p.b, content.balance).result === lost)?.cell;
+  }
+  const wins = (cell: CellId | undefined): number => {
+    const tried = cell === undefined ? input : withDeceive(input, side, cell);
+    let w = 0;
+    for (let i = 0; i < sims; i += 1) {
+      const s = startBattle(tried, content, createRng(7000 + i));
+      fightOut(s, side);
+      if (finishBattle(s).winner === side) w += 1;
+    }
+    return w;
+  };
+  let best = wins(undefined);
+  let pick: CellId | undefined;
+  for (const { cell } of pairs) {
+    const w = wins(cell);
+    if (w > best) [best, pick] = [w, cell];
+  }
+  return pick;
+}
+
+export function withDeceive(input: BattleInput, side: Side, cell: CellId): BattleInput {
+  const army = input[side];
+  const { loaded, uses } = army.powers!;
+  return { ...input, [side]: { ...army, powers: { loaded, uses, deceive: cell } } };
 }
 
 /** 끝까지 싸운다. style이 없으면 권능을 쓰지 않는다. */

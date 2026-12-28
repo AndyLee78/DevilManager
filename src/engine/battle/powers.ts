@@ -2,14 +2,18 @@ import { record } from "./events";
 import type {
   Balance,
   BattleEvent,
+  BattleInput,
   BattleSession,
   BattleUnit,
+  CellId,
   PowerError,
   PowerFailure,
   PowerId,
   PowerOrder,
   PowerTarget,
+  PowerUse,
   RoundPowers,
+  Row,
   Side,
 } from "./types";
 
@@ -24,12 +28,55 @@ export function applyPowers(
   events: BattleEvent[] | undefined,
 ): { failures: PowerFailure[]; active: RoundPowers } {
   const failures: PowerFailure[] = [];
-  const active: RoundPowers = { veiledLanes: { a: [], b: [] } };
+  const active: RoundPowers = {
+    shadowVeil: { a: [], b: [] },
+    fireRain: { a: [], b: [] },
+    ironWall: { a: [], b: [] },
+    gale: { a: [], b: [] },
+  };
   for (const order of orders ?? []) {
     const reason = applyOne(session, order, nextRound, active, events);
     if (reason !== undefined) failures.push({ order, reason });
   }
   return { failures, active };
+}
+
+/**
+ * 「기만」: 입력에 실은 칸의 결투를 겨루지 않게 한다. 적의 배치를 잘못 알아 그 칸에서 결투가 나지 않으면
+ * 거절하고 횟수를 쓰지 않는다. 두 진영이 같은 칸을 고르면 a의 것만 듣는다.
+ */
+export function planDeceptions(
+  input: BattleInput,
+  units: readonly BattleUnit[],
+): { cells: Map<CellId, Side>; used: PowerUse[]; failures: PowerFailure[] } {
+  const cells = new Map<CellId, Side>();
+  const used: PowerUse[] = [];
+  const failures: PowerFailure[] = [];
+  for (const side of ["a", "b"] as const) {
+    const powers = input[side].powers;
+    const cell = powers?.deceive;
+    if (powers === undefined || cell === undefined) continue;
+    const order: PowerOrder = { side, power: "deception", cell };
+    const reason: PowerError | undefined = !powers.loaded.includes("deception")
+      ? "notLoaded"
+      : powers.uses < 1
+        ? "noUsesLeft"
+        : units.filter((u) => u.cell === cell).length < 2 || cells.has(cell)
+          ? "noDuel"
+          : undefined;
+    if (reason !== undefined) {
+      failures.push({ order, reason });
+      continue;
+    }
+    cells.set(cell, side);
+    used.push({ ...order, round: 0 });
+  }
+  return { cells, used, failures };
+}
+
+/** 레인을 고르는 권능. */
+export function needsLane(power: PowerId): boolean {
+  return power !== "bloodPact" && power !== "dominion" && power !== "deception";
 }
 
 /** 이 진영이 앞으로 쓸 수 있는 권능의 수. */
@@ -44,9 +91,14 @@ export function powerError(session: BattleSession, order: PowerOrder): PowerErro
   if (session.input[side].powers?.loaded.includes(power) !== true) return "notLoaded";
   if (session.powersUsed.some((p) => p.side === side && p.power === power)) return "alreadyUsed";
   if (powerUsesLeft(session, side) === 0) return "noUsesLeft";
-  const needsLane = power === "dreadCry" || power === "shadowVeil";
+  if (power === "deception") return "onlyBefore";
+  const byLane = needsLane(power);
   const needsUnit = power === "bloodPact";
-  if ((order.lane !== undefined) !== needsLane || (order.unitId !== undefined) !== needsUnit) {
+  if (
+    (order.lane !== undefined) !== byLane ||
+    (order.unitId !== undefined) !== needsUnit ||
+    order.cell !== undefined
+  ) {
     return "invalidTarget";
   }
   if (order.lane !== undefined) {
@@ -55,8 +107,10 @@ export function powerError(session: BattleSession, order: PowerOrder): PowerErro
       return "invalidTarget";
     }
   }
-  if (needsLane) {
-    return powerReach(session.units, order, session.balance).length === 0 ? "emptyLane" : undefined;
+  if (power === "gale" && !isFlank(order.lane!, session.balance)) return "invalidTarget";
+  if (byLane) {
+    if (powerReach(session.units, order, session.balance).length > 0) return undefined;
+    return power === "dreadCry" || power === "shadowVeil" ? "emptyLane" : "noAlly";
   }
   if (needsUnit) {
     const unit = session.units.find((u) => u.id === order.unitId && u.side === side);
@@ -70,7 +124,7 @@ export function powerError(session: BattleSession, order: PowerOrder): PowerErro
 /** 권능이 닿는지 보는 데 필요한 부대의 값. 화면의 스냅숏으로도 물을 수 있다(T122). */
 type PowerUnit = Pick<BattleUnit, "id" | "side" | "cell" | "alive" | "hp" | "maxHp" | "morale">;
 
-/** 권능이 닿는 부대. 장막은 사격이 약해질 적 후열이다. */
+/** 권능이 닿는 부대. 장막은 사격이 약해질 적 후열, 출신 권능은 힘을 받을 아군 전열이나 후열이다. */
 export function powerReach<U extends PowerUnit>(
   units: readonly U[],
   { side, power, lane, unitId }: PowerOrder,
@@ -78,7 +132,19 @@ export function powerReach<U extends PowerUnit>(
 ): U[] {
   const enemies = (lanes: readonly number[]) =>
     units.filter((u) => u.alive && u.side !== side && lanes.includes(Number(u.cell.slice(1))));
+  const allies = (row: Row) =>
+    units.filter(
+      (u) => u.alive && u.side === side && u.cell[0] === row && Number(u.cell.slice(1)) === lane,
+    );
   switch (power) {
+    case "fireRain":
+      return allies("B");
+    case "ironWall":
+      return allies("F");
+    case "gale":
+      return lane !== undefined && isFlank(lane, balance) ? allies("F") : [];
+    case "deception":
+      return [];
     case "dreadCry":
       return lane === undefined ? [] : enemies([lane]);
     case "shadowVeil":
@@ -105,6 +171,10 @@ export function powerAfter(
     case "bloodPact":
       return { hp: Math.min(maxHp, hp + maxHp * k.bloodPact.hpRatio), morale };
     case "shadowVeil":
+    case "fireRain":
+    case "ironWall":
+    case "gale":
+    case "deception":
       return { hp, morale };
     case "dominion":
       return { hp, morale: morale + k.dominion.morale };
@@ -125,7 +195,10 @@ function applyOne(
   let lanes: number[] = [];
   if (power === "shadowVeil") {
     lanes = veilLanes(order.lane!, session.balance);
-    active.veiledLanes[side === "a" ? "b" : "a"] = lanes;
+    active.shadowVeil[side === "a" ? "b" : "a"] = lanes;
+  } else if (power === "fireRain" || power === "ironWall" || power === "gale") {
+    lanes = [order.lane!];
+    active[power][side] = lanes;
   } else {
     if (order.lane !== undefined) lanes = [order.lane];
     changed = powerReach(session.units, order, session.balance);
@@ -142,6 +215,11 @@ function applyOne(
   const targets: PowerTarget[] = changed.map((u) => ({ unit: u.id, hp: u.hp, morale: u.morale }));
   record(events, { t: "power", round, side, power, lanes, targets });
   return undefined;
+}
+
+/** 측면 레인. 「질풍」은 여기에만 듣는다. */
+function isFlank(lane: number, { grid }: Balance): boolean {
+  return (grid.hybridLanes as readonly number[]).includes(lane);
 }
 
 /** 고른 레인과 인접 레인. */

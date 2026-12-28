@@ -17,6 +17,8 @@ export interface DuelFacts {
   rout: boolean;
   /** 어느 한쪽이라도 장군이 나선 결투. 맞붙기 전에 두 얼굴을 보인다. */
   general: boolean;
+  /** 이 진영이 「기만」을 썼다(T126). 서 있는 것은 허상이고 상대는 허공을 벤다. */
+  deceived?: "a" | "b";
 }
 
 export interface DuelTiming {
@@ -30,12 +32,15 @@ export interface DuelTiming {
 const FULL = { open: 800, first: 420, step: 620, last: 760, settle: 900 };
 const BRIEF = { open: 120, first: 380, step: 450, last: 520, settle: 600 };
 
-export function duelTiming(exchanges: number, general: boolean): DuelTiming {
+/** 「기만」은 한 번의 스침뿐이라, 허상이 흩어지고 까닭을 읽을 틈을 더 둔다. */
+const DECEIVED_MS = 800;
+
+export function duelTiming(exchanges: number, general: boolean, deceived = false): DuelTiming {
   const s = general ? FULL : BRIEF;
   const n = Math.max(1, exchanges);
   const hits = [s.open + (n === 1 ? s.last : s.first)];
   for (let i = 1; i < n; i++) hits.push(hits[i - 1]! + (i === n - 1 ? s.last : s.step));
-  return { open: s.open, hits, dur: hits[n - 1]! + s.settle };
+  return { open: s.open, hits, dur: hits[n - 1]! + s.settle + (deceived ? DECEIVED_MS : 0) };
 }
 
 /** 장군이나 용사(T118)가 한쪽이라도 나선 결투인가. */
@@ -91,14 +96,14 @@ export type Track = readonly Key[];
 const BASE = -128;
 const ENTER = -390;
 
-type Role = "strike" | "struck" | "clash";
+type Role = "strike" | "struck" | "clash" | "phantom";
 
 function role(kind: HitKind, side: "a" | "b"): Role {
   return kind === "clash" ? "clash" : kind === side ? "strike" : "struck";
 }
 
 export function duelTrack(d: DuelFacts, side: "a" | "b", full: number): Track {
-  const timing = duelTiming(d.exchanges.length, d.general);
+  const timing = duelTiming(d.exchanges.length, d.general, d.deceived !== undefined);
   const hits = duelHits(d, full);
   const keys: Key[] = [];
   const add = (t: number, pose: PoseId, x: number) => {
@@ -109,7 +114,8 @@ export function duelTrack(d: DuelFacts, side: "a" | "b", full: number): Track {
   add(Math.max(0, timing.open - 20), "guard", d.general ? ENTER : BASE - 120);
   add(timing.open + 80, "dash", BASE - 90);
   hits.forEach((h, i) => {
-    const r = role(h.kind, side);
+    const r =
+      d.deceived === undefined ? role(h.kind, side) : d.deceived === side ? "phantom" : "strike";
     if (h.last) {
       finish(add, h.at, r, d.rout, timing.dur);
       return;
@@ -148,6 +154,12 @@ function finish(
     add(at + 430, "recoil", BASE - 110);
     add(at + 570, "tired", BASE - 120);
     add(end, "tired", BASE - 120);
+    return;
+  }
+  if (r === "phantom") {
+    // 베여도 물러나지 않는다. 사라지는 모습은 DuelPainter가 그린다.
+    add(at - 200, "guard", BASE);
+    add(end, "guard", BASE);
     return;
   }
   if (r === "strike") {

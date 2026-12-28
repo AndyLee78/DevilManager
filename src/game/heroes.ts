@@ -20,7 +20,7 @@ import { heroesPending } from "./homeBattle";
 import { currentRank, gainXp, withRankBonus } from "./levels";
 import { addNews } from "./news";
 import { KEEP_ID } from "./prologue";
-import { sealPowers, settlePowers, withPowers } from "./powers";
+import { sealPowers, settlePowers, withPowers, type BattleOpts } from "./powers";
 import { fail, ok, type Result } from "./result";
 import { staffMember } from "./staffCore";
 import { easeThreat } from "./threat";
@@ -185,7 +185,7 @@ export function setHomeDefense(
 export function startHeroBattle(
   state: GameState,
   content: Content,
-  opts: { recordEvents?: boolean } = {},
+  opts: BattleOpts = {},
 ): BattleSession {
   const raid = state.heroRaid;
   if (raid === undefined || !heroesPending(state)) throw new Error("no heroes waiting");
@@ -202,6 +202,7 @@ export function startHeroBattle(
     ),
     state,
     content,
+    opts,
   );
   const input = {
     a,

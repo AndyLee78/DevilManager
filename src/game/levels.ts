@@ -1,6 +1,6 @@
 import type { Content } from "@content/schema";
 import type { ArmyInput, PowerId } from "@engine/battle/types";
-import type { GameState, RankId } from "./types";
+import type { GameState, LineageId, RankId } from "./types";
 
 /**
  * 레벨, 경험, 등급(3단계 T28). 기획서 5장, 데이터 명세 9.3 levels·xp.
@@ -101,13 +101,28 @@ export type RankUnlock =
   /** 군주의 권능 하나(T122). */
   | { kind: "power"; power: PowerId };
 
+/** 이 출신에게 언젠가 열리는 권능. 열리는 순서다. 출신 권능은 제 것 하나만 든다(T126). */
+export function powerUnlocks(
+  lineage: LineageId,
+  content: Content,
+): Content["campaign"]["powers"]["unlock"] {
+  return content.campaign.powers.unlock.filter(
+    (p) => p.lineage === undefined || p.lineage === lineage,
+  );
+}
+
 const RANK_NUMBERS = ["generalSlots", "scouts", "wars", "barracksCap", "moraleBonus"] as const;
 
 /**
  * prev 등급에서 next 등급으로 오를 때 열린 것(기획서 5장 표). 새 일을 먼저, 숫자를 뒤에.
  * 동시 전쟁이 2가 되면(2개 전선, 5단계 T52) 숫자 줄 대신 새 일로 보인다. 한 번에 3까지 오르면(T105) 둘 다 보인다.
  */
-export function rankUnlocks(prev: RankId, next: RankId, content: Content): RankUnlock[] {
+export function rankUnlocks(
+  prev: RankId,
+  next: RankId,
+  lineage: LineageId,
+  content: Content,
+): RankUnlock[] {
   const a = rankDef(prev, content);
   const b = rankDef(next, content);
   const out: RankUnlock[] = [];
@@ -128,7 +143,7 @@ export function rankUnlocks(prev: RankId, next: RankId, content: Content): RankU
   const twoFronts = a.wars < 2 && b.wars >= 2;
   if (twoFronts) out.push({ kind: "twoFronts" });
   if (crossed(content.campaign.conquest.harshTax.rank)) out.push({ kind: "harshTax" });
-  for (const p of content.campaign.powers.unlock) {
+  for (const p of powerUnlocks(lineage, content)) {
     if (crossed(p.rank)) out.push({ kind: "power", power: p.id });
   }
   for (const kind of RANK_NUMBERS) {

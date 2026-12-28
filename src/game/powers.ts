@@ -1,7 +1,7 @@
 import type { Content } from "@content/schema";
-import type { ArmyInput, BattleResult, PowerId, Side } from "@engine/battle/types";
+import type { ArmyInput, BattleResult, CellId, PowerId, Side } from "@engine/battle/types";
 import { consumePerk, perkReady } from "./council";
-import { rankAtLeast } from "./levels";
+import { powerUnlocks, rankAtLeast } from "./levels";
 import { fail, ok, type Result } from "./result";
 import { addThreat } from "./threat";
 import type { Clock, GameState } from "./types";
@@ -14,7 +14,7 @@ import { shiftedCohesion } from "./traditions";
 
 /** 지금 등급에서 열린 권능. 열리는 순서다. */
 export function unlockedPowers(state: GameState, content: Content): PowerId[] {
-  return content.campaign.powers.unlock
+  return powerUnlocks(state.lord.lineage, content)
     .filter((p) => rankAtLeast(state.lord.rank, p.rank, content))
     .map((p) => p.id);
 }
@@ -76,11 +76,37 @@ export function sealPowers(state: GameState, content: Content): void {
   };
 }
 
+/** 플레이어의 전투를 여는 함수들이 함께 받는 것. */
+export interface BattleOpts {
+  recordEvents?: boolean;
+  /** 「기만」으로 무승부로 만들 겹친 칸(T126). 배치 화면에서 고른다. */
+  deceive?: CellId;
+}
+
+/** 지금 「기만」을 쓸 수 있는가: 장전했고 봉인되지 않았다. 적의 칸을 아는지는 deceivableCells가 본다. */
+export function deceptionReady(state: GameState, content: Content): boolean {
+  return (
+    loadedPowers(state, content).includes("deception") && powersSealedUntil(state) === undefined
+  );
+}
+
 /** 플레이어 군대에 장전한 권능을 싣는다. 열린 것이 없거나 봉인 중이면 그대로다. */
-export function withPowers(army: ArmyInput, state: GameState, content: Content): ArmyInput {
+export function withPowers(
+  army: ArmyInput,
+  state: GameState,
+  content: Content,
+  { deceive }: BattleOpts = {},
+): ArmyInput {
   const loaded = loadedPowers(state, content);
   if (loaded.length === 0 || powersSealedUntil(state) !== undefined) return army;
-  return { ...army, powers: { loaded, uses: powerUses(state, content) } };
+  return {
+    ...army,
+    powers: {
+      loaded,
+      uses: powerUses(state, content),
+      ...(deceive !== undefined && loaded.includes("deception") ? { deceive } : {}),
+    },
+  };
 }
 
 /**

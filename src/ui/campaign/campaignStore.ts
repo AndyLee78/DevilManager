@@ -49,7 +49,8 @@ import { heroMember } from "@game/heroParty";
 import { setHomeDefense, startHeroBattle } from "@game/heroes";
 import { settleBattle } from "@game/battleOutcome";
 import { heroesPending, homeBattleError, invasionPending } from "@game/homeBattle";
-import { setPowers } from "@game/powers";
+import { setPowers, type BattleOpts } from "@game/powers";
+import { deceivableCells } from "@game/duelForecast";
 import type { Result } from "@game/result";
 import { AUTO_SLOT, shouldAutosave } from "@game/save";
 import { applyDecision, endSeason, setDrill } from "@game/season";
@@ -184,7 +185,8 @@ interface CampaignStore {
   keptFormation: KeptFormation | null;
   keepFormation: (kept: KeptFormation) => void;
   /** 배치를 확정하고 야전을 연다. 전투 화면으로 간다. */
-  fight: (cells: Partial<Record<CellId, string>>, reserves: string[]) => boolean;
+  /** deceive는 「기만」으로 무승부로 만들 칸(T126). 고를 수 없는 칸이면 없는 것으로 친다. */
+  fight: (cells: Partial<Record<CellId, string>>, reserves: string[], deceive?: CellId) => boolean;
   /** 끝난 전투의 결과를 반영하고 원정 화면(회군)으로 돌아간다. */
   resolveBattle: (result: BattleResult) => void;
   /** 진행 안내(캠페인 도입 4절): 본 것으로 남기기, 끄기·켜기, 다시 보기. 큰 결정을 쓰지 않는다. */
@@ -421,7 +423,7 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
     assignGeneral: (unitId, generalId) => {
       apply((g) => assignGeneral(g, unitId, generalId, content));
     },
-    fight: (cells, reserves) => {
+    fight: (cells, reserves, deceive) => {
       // 탈환전(T49): 원정 없이 가진 부대로.
       const pending = get().game;
       const view = pending === null ? undefined : deployView(pending, content);
@@ -432,6 +434,13 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
           enemyNations: view.members ?? [],
         });
       }
+      const opts: BattleOpts =
+        pending !== null &&
+        view !== undefined &&
+        deceive !== undefined &&
+        deceivableCells(pending, view, cells, content).includes(deceive)
+          ? { deceive }
+          : {};
       if (pending !== null && prologuePending(pending)) {
         if (!apply((g) => setPrologueFormation(g, cells, reserves, content))) return false;
         const game = get().game!;
@@ -444,7 +453,7 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
       if (get().game?.rebellions.length) {
         if (!apply((g) => setRebellionFormation(g, cells))) return false;
         const game = get().game!;
-        const session = startRebellionBattle(game, content);
+        const session = startRebellionBattle(game, content, opts);
         setPortraitFiles(portraitFiles(game));
         useBattleStore.getState().beginFromSession(session, "a");
         set({ screen: "battle" });
@@ -455,7 +464,7 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
         if (!apply((g) => setDefenseFormation(g, cells, reserves, content))) return false;
         const game = get().game!;
         setPortraitFiles(portraitFiles(game));
-        useBattleStore.getState().beginFromSession(startDefenseBattle(game, content), "a");
+        useBattleStore.getState().beginFromSession(startDefenseBattle(game, content, opts), "a");
         set({ screen: "battle" });
         return true;
       }
@@ -464,7 +473,7 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
         if (!apply((g) => setHomeDefense(g, cells, reserves, content))) return false;
         const game = get().game!;
         setPortraitFiles(portraitFiles(game));
-        useBattleStore.getState().beginFromSession(startHeroBattle(game, content), "a");
+        useBattleStore.getState().beginFromSession(startHeroBattle(game, content, opts), "a");
         set({ screen: "battle" });
         return true;
       }
@@ -480,7 +489,7 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
       const done = apply((g) => setExpeditionFormation(g, cells, reserves, content));
       if (!done) return false;
       const game = get().game!;
-      const session = startExpeditionBattle(game, content);
+      const session = startExpeditionBattle(game, content, opts);
       setPortraitFiles(portraitFiles(game));
       // 공성(3단계 T31)은 플레이어가 b다. 전투 화면이 좌우를 뒤집어 보인다.
       useBattleStore

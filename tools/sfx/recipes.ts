@@ -867,6 +867,135 @@ export const RECIPES: Record<SfxId, Recipe> = {
       },
     ],
   },
+  // 출신 권능 넷(T126).
+  "sfx.power.fireRain": {
+    where: "권능 「불비」. 아군 후열의 화살에 불이 붙는다",
+    seconds: 1.4,
+    level: HIT,
+    takes: [
+      {
+        note: "불이 확 붙고 불똥이 튄다",
+        make: (s) => {
+          s.thump(0, 90, 48, 0.12, 0.7);
+          whoosh(s, 0, 300, 2200, 0.5, 1.1);
+          for (let i = 0; i < 7; i += 1)
+            s.noise(0.3 + i * 0.09, { kind: "high", f: 3200, decay: 0.012, gain: 0.35 });
+          s.room(0.25, 0.25);
+        },
+      },
+      {
+        note: "불화살 셋이 잇따라 오른다",
+        make: (s) => {
+          for (const t of [0, 0.16, 0.32]) whoosh(s, t, 500, 2600, 0.36, 0.9);
+          s.thump(0, 80, 45, 0.1, 0.6).room(0.3, 0.3);
+        },
+      },
+      {
+        note: "낮게 타오르는 불",
+        make: (s) => {
+          whoosh(s, 0, 200, 700, 0.9, 1.2);
+          s.thump(0, 70, 40, 0.2, 0.8).room(0.3, 0.3);
+        },
+      },
+    ],
+  },
+  "sfx.power.ironWall": {
+    where: "권능 「철벽」. 아군 전열 앞에 벽이 선다",
+    seconds: 1.3,
+    level: HIT,
+    takes: [
+      {
+        note: "돌벽 셋이 쌓이고 쇠가 울린다",
+        make: (s) => {
+          for (const [t, g] of [
+            [0, 0.8],
+            [0.13, 0.9],
+            [0.26, 1.2],
+          ] as const)
+            s.thump(t, 130, 60, 0.08, g);
+          s.clang(0.26, 180, 0.35, 0.5).room(0.3, 0.3);
+        },
+      },
+      {
+        note: "큰 방패를 땅에 박는다",
+        make: (s) => void s.thump(0, 150, 55, 0.14, 1.2).clang(0, 240, 0.25, 0.6).room(0.35, 0.3),
+      },
+      {
+        note: "성문이 닫힌다",
+        make: (s) => void s.rub(0, 120, 80, 0.3, 0.6).thump(0.3, 110, 42, 0.2, 1.3).room(0.4, 0.35),
+      },
+    ],
+  },
+  "sfx.power.deception": {
+    where: "권능 「기만」. 결투에 나선 것은 허상이다",
+    seconds: 1.4,
+    level: HIT,
+    takes: [
+      {
+        note: "어긋난 벨 둘과 거꾸로 부는 숨",
+        make: (s) => {
+          s.bell(0, 311, 0.35, 0.6).bell(0.07, 330, 0.35, 0.5);
+          whoosh(s, 0.1, 1600, 400, 0.6, 0.6);
+          s.room(0.45, 0.4);
+        },
+      },
+      {
+        note: "흔들리며 내려앉는 음",
+        make: (s) => {
+          for (const f of [392, 401])
+            s.fm(0, {
+              f,
+              to: f * 0.7,
+              glide: 0.4,
+              index: 1,
+              attack: 0.05,
+              hold: 0.2,
+              decay: 0.25,
+              gain: 0.4,
+            });
+          s.room(0.4, 0.4);
+        },
+      },
+      {
+        note: "천이 스치고 사라진다",
+        make: (s) => {
+          whoosh(s, 0, 900, 2400, 0.3, 0.8);
+          whoosh(s, 0.22, 2400, 500, 0.5, 0.6);
+          s.bell(0.25, 262, 0.3, 0.3).room(0.4, 0.4);
+        },
+      },
+    ],
+  },
+  "sfx.power.gale": {
+    where: "권능 「질풍」. 측면의 전열이 바람을 타고 돌격한다",
+    seconds: 1.4,
+    level: HIT,
+    takes: [
+      {
+        note: "돌풍과 빨라지는 말발굽",
+        make: (s) => {
+          whoosh(s, 0, 500, 1900, 0.7, 1.1);
+          [0, 0.16, 0.29, 0.4, 0.49].forEach((t, i) => s.thump(t, 140, 70, 0.04, 0.5 + i * 0.12));
+          s.room(0.2, 0.25);
+        },
+      },
+      {
+        note: "바람 두 줄기가 지나간다",
+        make: (s) => {
+          whoosh(s, 0, 700, 2600, 0.45, 1);
+          whoosh(s, 0.25, 500, 1700, 0.6, 0.9);
+          s.thump(0, 80, 50, 0.08, 0.5);
+        },
+      },
+      {
+        note: "높은 휘파람 같은 바람",
+        make: (s) => {
+          whoosh(s, 0, 1200, 3200, 0.7, 0.9);
+          s.thump(0, 100, 55, 0.1, 0.7).room(0.25, 0.3);
+        },
+      },
+    ],
+  },
   "sfx.deploy.pick": {
     where: "배치에서 부대를 집을 때",
     seconds: 0.25,
