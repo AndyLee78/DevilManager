@@ -75,6 +75,10 @@ export const balanceSchema = z.strictObject({
     bloodPact: z.strictObject({ hpRatio: z.number().positive().max(1) }),
     shadowVeil: z.strictObject({ rangedMult: z.number().min(0).max(1) }),
     dominion: z.strictObject({ morale: z.number().positive() }),
+    /** 출신 권능(T126, 기획서 5.1). 「기만」은 세기가 없다. */
+    fireRain: z.strictObject({ rangedMult: z.number().min(1) }),
+    ironWall: z.strictObject({ takenMult: z.number().min(0).max(1) }),
+    gale: z.strictObject({ chargeMult: z.number().min(1) }),
   }),
   morale: z.strictObject({
     k: z.number(),
@@ -185,7 +189,17 @@ export const traditionIdSchema = z.enum([
 ]);
 export type TraditionId = z.infer<typeof traditionIdSchema>;
 
-export const powerIdSchema = z.enum(["dreadCry", "bloodPact", "shadowVeil", "dominion"]);
+export const powerIdSchema = z.enum([
+  "dreadCry",
+  "bloodPact",
+  "shadowVeil",
+  "dominion",
+  "fireRain",
+  "ironWall",
+  "deception",
+  "gale",
+]);
+const lineageIdSchema = z.enum(["ember", "ironhorn", "shadow", "windmane"]);
 const heroJobSchema = z.enum(["knight", "swordsman", "priest", "mage", "archer", "ranger"]);
 export type HeroJob = z.infer<typeof heroJobSchema>;
 
@@ -352,7 +366,7 @@ export const campaignSchema = z.strictObject({
   lineages: z
     .array(
       z.strictObject({
-        id: z.enum(["ember", "ironhorn", "shadow", "windmane"]),
+        id: lineageIdSchema,
         trait: z.enum(["spear", "fortress", "arcana", "riding"]),
         /** 같은 혈통 특성을 가진 문화(5.1절 표). 출신 카드의 「이 피를 나눈 땅」. */
         culture: cultureIdSchema,
@@ -369,8 +383,8 @@ export const campaignSchema = z.strictObject({
     )
     .length(4),
   /** 새 게임의 기본 출신(캠페인 도입 3절)과 출신이 없던 세이브의 출신(T37). */
-  lineageDefault: z.enum(["ember", "ironhorn", "shadow", "windmane"]),
-  lineageLegacy: z.enum(["ember", "ironhorn", "shadow", "windmane"]),
+  lineageDefault: lineageIdSchema,
+  lineageLegacy: lineageIdSchema,
   /**
    * 왕족 명부(4단계 T38, 기획서 15.2절). 나이는 해마다 봄에 1씩 먹는다.
    * mainAbility: 규모별 성년 공주 주 능력 구간. 나머지 능력과 통솔·교섭은 balance.unit.offStatMult배.
@@ -877,8 +891,16 @@ export const campaignSchema = z.strictObject({
   /** 군주의 권능(T121). 기획서 5.2절. 효과의 세기는 balance.powers. */
   powers: z.strictObject({
     slots: z.number().int().min(1),
-    /** 열리는 순서. */
-    unlock: z.array(z.strictObject({ id: powerIdSchema, rank: rankIdSchema })).min(1),
+    /** 열리는 순서. lineage가 있으면 그 출신에게만 열린다(T126). */
+    unlock: z
+      .array(
+        z.strictObject({
+          id: powerIdSchema,
+          rank: rankIdSchema,
+          lineage: lineageIdSchema.optional(),
+        }),
+      )
+      .min(1),
     uses: z.strictObject({
       base: z.number().int().min(1),
       moreFrom: rankIdSchema,

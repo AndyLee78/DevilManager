@@ -23,7 +23,7 @@ import { kingdomContext, tacticWeights } from "./kingdomAi";
 import { currentRank, withRankBonus } from "./levels";
 import { coalitionMuster } from "./muster";
 import { addNews } from "./news";
-import { settlePowers, withPowers } from "./powers";
+import { settlePowers, withPowers, type BattleOpts } from "./powers";
 import { fail, ok, type Result } from "./result";
 import { holdings, isTerritory } from "./territory";
 import type { CoalitionState, FormationState, GameState, IntelLevel, UnitState } from "./types";
@@ -261,7 +261,7 @@ export function setDefenseFormation(
 export function startDefenseBattle(
   state: GameState,
   content: Content,
-  opts: { recordEvents?: boolean } = {},
+  opts: BattleOpts = {},
 ): BattleSession {
   const c = state.coalition;
   if (c === undefined || !invasionPending(state)) throw new Error("no invasion waiting");
@@ -278,6 +278,7 @@ export function startDefenseBattle(
     ),
     state,
     content,
+    opts,
   );
   const input = {
     a,

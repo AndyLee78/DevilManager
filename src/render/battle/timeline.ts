@@ -1,4 +1,5 @@
 import type { BattleEvent, BattleUnit, CellId, Phase, PowerId, Side } from "@engine/battle/types";
+import { DUEL_BAR } from "@engine/battle/duel";
 import { duelTiming, isGeneralDuel } from "@render/duel/plan";
 import { parseCell } from "@render/layout";
 import { hitGroup, soundsForEvent, type SoundCue } from "./battleSounds";
@@ -35,6 +36,13 @@ const SUB_DUR = 900;
 /** 권능 하나의 장면과, 권능이 둘일 때의 간격(ms). 그만큼 라운드의 단계가 늦게 시작한다. */
 const POWER_DUR = 1300;
 const POWER_GAP = 700;
+/** 이 단계가 시작할 때까지 걸려 있는 권능. */
+const POWER_UNTIL: Partial<Record<PowerId, Phase>> = {
+  shadowVeil: "frontClash",
+  fireRain: "frontClash",
+  gale: "middle",
+  ironWall: "morale",
+};
 /** 권능이 듣는 순간(장면 시작부터). 막대와 숫자가 바뀐다. */
 const POWER_IMPACT = 450;
 /** 이긴 쪽이 가려지고 결과 소리가 나기까지(ms). */
@@ -53,6 +61,8 @@ export type TimelineCue =
       exchanges: { aHp: number; bHp: number }[];
       result: "aWin" | "bWin" | "draw";
       rout: boolean;
+      /** 이 진영이 「기만」을 써서 겨루지 않았다(T126). */
+      deceived?: Side;
       /** 한쪽이라도 장군이 나선 결투. 얼굴을 보이는 장면이 앞에 붙는다. */
       general: boolean;
       dur: number;
@@ -239,24 +249,28 @@ export function buildRoundTimeline(
     );
     for (const duel of duels) {
       const general = isGeneralDuel(troopOf.get(duel.a), troopOf.get(duel.b));
-      const { hits, dur } = duelTiming(duel.exchanges.length, general);
+      const { hits, dur } = duelTiming(duel.exchanges.length, general, duel.deceived !== undefined);
       cues.push({
         kind: "duel",
         at: t,
         cell: duel.cell,
         a: duel.a,
         b: duel.b,
-        exchanges: duel.exchanges,
+        // 「기만」은 주고받은 것이 없다. 막대가 그대로인 한 번의 스침으로 보인다.
+        exchanges: duel.exchanges.length > 0 ? duel.exchanges : [{ aHp: DUEL_BAR, bHp: DUEL_BAR }],
         result: duel.result,
         rout: duel.rout,
+        ...(duel.deceived === undefined ? {} : { deceived: duel.deceived }),
         general,
         dur,
       });
       highlightSpans.push({ start: t, end: t + dur, reason: "duel" });
-      const [start, clash, end] = soundsForEvent(duel);
-      sounds.push({ at: t, id: start!.id });
-      for (const hit of hits) sounds.push({ at: t + hit, id: clash!.id });
-      sounds.push({ at: t + hits.at(-1)! + DUEL_VERDICT_MS, id: end!.id });
+      const heard = soundsForEvent(duel);
+      sounds.push({ at: t, id: heard[0]!.id });
+      for (const clash of heard.slice(1, -1)) {
+        for (const hit of hits) sounds.push({ at: t + hit, id: clash.id });
+      }
+      sounds.push({ at: t + hits.at(-1)! + DUEL_VERDICT_MS, id: heard.at(-1)!.id });
       // 다음 결투로 바로 이어진다. 사이에 전장이 잠깐 비치면 번쩍여 보인다.
       t += dur;
     }
@@ -299,6 +313,7 @@ export function buildRoundTimeline(
   const lead = powers.length === 0 ? 0 : (powers.length - 1) * POWER_GAP + POWER_DUR;
   powers.forEach((ev, i) => {
     const at = 40 + subIndex * 80 + i * POWER_GAP;
+    const until = POWER_UNTIL[ev.power];
     cues.push({
       kind: "power",
       at,
@@ -306,8 +321,8 @@ export function buildRoundTimeline(
       power: ev.power,
       lanes: ev.lanes,
       units: ev.targets.map((x) => x.unit),
-      // 장막은 후열 사격이 끝날 때까지 걸려 있다.
-      dur: ev.power === "shadowVeil" ? lead + PHASE_START_MS.frontClash - at : POWER_DUR,
+      // 한 라운드 동안 듣는 권능은 힘이 드는 단계가 끝날 때까지 걸려 있다.
+      dur: until === undefined ? POWER_DUR : lead + PHASE_START_MS[until] - at,
     });
     highlightSpans.push({ start: at, end: at + POWER_DUR, reason: "power" });
     sound(ev, at);

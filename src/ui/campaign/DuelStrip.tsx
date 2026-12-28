@@ -1,17 +1,34 @@
-import { nameText, t } from "@content/text";
+import { t } from "@content/text";
 import type { CellId } from "@engine/battle/types";
-import type { DuelForecast, DuelMark } from "@game/duelForecast";
-import { heroJobText } from "./heroLook";
+import { POWER_FX } from "@render/palette";
+import { duelPairText, type ShownDuel } from "./duelPair";
 
 /** 배치 화면 아래쪽 땅 위의 결투 줄(T91). 칸을 가리키면 그 결투를, 아니면 몇 곳인지를 적는다. */
 
-const MARKS: readonly DuelMark[] = ["good", "even", "bad", "unknown"];
-const MARK_SIGN: Record<DuelMark, string> = { good: "▲", even: "■", bad: "▼", unknown: "?" };
-const MARK_CLASS: Record<DuelMark, string> = { good: "gold", even: "", bad: "red", unknown: "dim" };
+type ShownMark = ShownDuel["mark"];
 
-function MarkText({ mark, n }: { mark: DuelMark; n?: number }) {
+const MARKS: readonly ShownMark[] = ["good", "even", "bad", "unknown", "deceived"];
+const MARK_SIGN: Record<ShownMark, string> = {
+  good: "▲",
+  even: "■",
+  bad: "▼",
+  unknown: "?",
+  deceived: "◇",
+};
+const MARK_CLASS: Record<ShownMark, string> = {
+  good: "gold",
+  even: "",
+  bad: "red",
+  unknown: "dim",
+  deceived: "",
+};
+
+export function MarkText({ mark, n }: { mark: ShownMark; n?: number }) {
   return (
-    <b className={MARK_CLASS[mark]}>
+    <b
+      className={MARK_CLASS[mark]}
+      style={mark === "deceived" ? { color: POWER_FX.deception } : undefined}
+    >
       {MARK_SIGN[mark]} {t(`ui.duel.mark.${mark}`)}
       {n !== undefined && ` ${n}`}
     </b>
@@ -25,7 +42,7 @@ export function DuelStrip({
   stale,
   heroDuel,
 }: {
-  duels: readonly DuelForecast[];
+  duels: readonly ShownDuel[];
   /** 가리키거나 고른 칸. */
   cell: CellId | undefined;
   unitName: (id: string) => string | undefined;
@@ -59,29 +76,20 @@ export function DuelStrip({
         )
       ) : (
         <>
-          <span>
-            {t("ui.duel.pair", {
-              cell: at.cell,
-              our: nameText(unitName(at.ourUnitId) ?? at.ourUnitId),
-              enemy:
-                at.hero === undefined
-                  ? t(at.enemyHasGeneral ? "ui.duel.withGeneral" : "ui.duel.noGeneral", {
-                      troop: t(`troop.${at.enemyTroop}`),
-                    })
-                  : `${heroJobText(at.hero)} ${nameText(at.hero)}`,
-            })}
-          </span>
+          <span>{duelPairText(at, unitName)}</span>
           <MarkText mark={at.mark} />
-          {at.hero !== undefined && heroDuel !== undefined && (
+          {at.hero !== undefined && heroDuel !== undefined && at.mark !== "deceived" && (
             <b className="red">{t("ui.heroes.duel", { n: heroDuel })}</b>
           )}
           <span className="dim">
             {t(
-              at.mark === "unknown"
-                ? at.enemyHasGeneral
-                  ? "ui.duel.why.general"
-                  : "ui.duel.why.force"
-                : `ui.duel.row.${at.cell[0]!}`,
+              at.mark === "deceived"
+                ? "ui.duel.why.deceived"
+                : at.mark === "unknown"
+                  ? at.enemyHasGeneral
+                    ? "ui.duel.why.general"
+                    : "ui.duel.why.force"
+                  : `ui.duel.row.${at.cell[0]!}`,
             )}
           </span>
         </>

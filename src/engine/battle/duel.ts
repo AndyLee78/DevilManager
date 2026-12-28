@@ -1,6 +1,6 @@
 import type { Content } from "@content/schema";
 import type { Rng } from "../rng";
-import type { BattleEvent, BattleUnit, DuelSummary, Row, StatId } from "./types";
+import type { BattleEvent, BattleUnit, CellId, DuelSummary, Row, Side, StatId } from "./types";
 
 /** 결투 체력 막대의 시작 값. 화면이 막대 비율을 그릴 때도 쓴다. */
 export const DUEL_BAR = 100;
@@ -20,6 +20,7 @@ export function resolveDuels(
   balance: Content["balance"],
   rng: Rng,
   events: BattleEvent[] | undefined,
+  deceived: ReadonlyMap<CellId, Side> = new Map(),
 ): DuelSummary[] {
   const sideA = units.filter((unit) => unit.side === "a");
   const sideB = units.filter((unit) => unit.side === "b");
@@ -27,11 +28,45 @@ export function resolveDuels(
   for (const a of sideA) {
     for (const b of sideB) {
       if (a.cell === b.cell) {
-        duels.push(fight(a, b, balance, rng, events));
+        const by = deceived.get(a.cell);
+        duels.push(
+          by === undefined
+            ? fight(a, b, balance, rng, events)
+            : skipDuel(a, b, by, balance, events),
+        );
       }
     }
   }
   return duels;
+}
+
+/** 「기만」(5.5): 겨루지 않고 무승부로 친다. 무승부의 체력은 똑같이 치르고 난수를 쓰지 않는다. */
+function skipDuel(
+  a: BattleUnit,
+  b: BattleUnit,
+  deceived: Side,
+  balance: Content["balance"],
+  events: BattleEvent[] | undefined,
+): DuelSummary {
+  drawCost(a, b, balance);
+  const { cell } = a;
+  events?.push({
+    t: "duel",
+    round: 0,
+    cell,
+    a: a.id,
+    b: b.id,
+    exchanges: [],
+    result: "draw",
+    rout: false,
+    deceived,
+  });
+  return { cell, result: "draw", rout: false };
+}
+
+function drawCost(a: BattleUnit, b: BattleUnit, balance: Content["balance"]): void {
+  a.hp -= a.maxHp * balance.duel.drawHpRatio;
+  b.hp -= b.maxHp * balance.duel.drawHpRatio;
 }
 
 /** 무작위 없이(흔들림의 가운데 값으로) 겨루면 나올 결투. 부대는 바꾸지 않는다. 배치 화면의 예상(T91)이 쓴다. */
@@ -84,8 +119,7 @@ function fight(
   let result: "aWin" | "bWin" | "draw";
   let rout = false;
   if (Math.abs(aBar - bBar) < balance.duel.drawGap) {
-    a.hp -= a.maxHp * balance.duel.drawHpRatio;
-    b.hp -= b.maxHp * balance.duel.drawHpRatio;
+    drawCost(a, b, balance);
     result = "draw";
   } else if (aBar > bBar) {
     a.initiative = true;

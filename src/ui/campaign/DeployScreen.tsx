@@ -7,7 +7,7 @@ import { isFinale } from "@game/finale";
 import { assignFormation, TACTIC_IDS } from "@game/formation";
 import { recommendFormation, type Recommendation } from "@game/recommendFormation";
 import { tacticAdvice, type TacticAdvice } from "@game/tacticAdvice";
-import { unlockedPowers } from "@game/powers";
+import { deceptionReady, unlockedPowers } from "@game/powers";
 import type { GameState, TacticId } from "@game/types";
 import { FormationCanvas, type CanvasUnit } from "@render/formation/FormationCanvas";
 import { moveFocus } from "@render/layout";
@@ -33,6 +33,7 @@ import { placeName } from "./format";
 import { coatsOf, nationsOf } from "./nations";
 import { traditionName, traditionShortText } from "./tradition";
 import { DuelStrip } from "./DuelStrip";
+import type { ShownDuel } from "./duelPair";
 import { HeroRoster } from "./HeroesPanels";
 import { FinaleBanner } from "./FinaleBanner";
 import { FormationKeep } from "./FormationKeep";
@@ -219,7 +220,15 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
     () => duelForecast(game, view, cells, content),
     [game, view, cells, content],
   );
-  const duelCells = useMemo(() => new Map(duels.map((d) => [d.cell, d.mark])), [duels]);
+  /** 「기만」으로 고른 칸(T126). 부대를 옮겨 겹침이 풀리거나 장전에서 빼면 듣지 않는다. */
+  const [deceive, setDeceive] = useState<CellId | undefined>(undefined);
+  const deceived =
+    deceptionReady(game, content) && duels.some((d) => d.cell === deceive) ? deceive : undefined;
+  const shownDuels = useMemo(
+    () => duels.map((d): ShownDuel => (d.cell === deceived ? { ...d, mark: "deceived" } : d)),
+    [duels, deceived],
+  );
+  const duelCells = useMemo(() => new Map(shownDuels.map((d) => [d.cell, d.mark])), [shownDuels]);
   const bossCell = knownBossCell(view);
   const seesCells = view.enemy.kind === "silhouette";
   const pointed = look ?? (selected === null ? undefined : cellOf(cells, selected));
@@ -395,7 +404,7 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
         )}
         {seesCells && !noted && (
           <DuelStrip
-            duels={duels}
+            duels={shownDuels}
             cell={pointed}
             unitName={(id) => byId.get(id)?.name}
             stale={view.enemy.kind === "silhouette" && view.enemy.stale}
@@ -466,7 +475,18 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
                 </button>
               </>
             )}
-            {tab === "power" && <PowerLoad game={game} />}
+            {tab === "power" && (
+              <PowerLoad
+                game={game}
+                deceive={{
+                  duels: shownDuels,
+                  seesCells,
+                  chosen: deceived,
+                  unitName: (id) => byId.get(id)?.name,
+                  onChoose: setDeceive,
+                }}
+              />
+            )}
             {tab === "enemy" && <EnemyInfo view={view} advice={advice} />}
             {tab === "tactic" && (
               <>
@@ -566,7 +586,7 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
             data-sfx="sfx.ui.confirm"
             disabled={!ready}
             onClick={() => {
-              fight(cells, reserves);
+              fight(cells, reserves, deceived);
             }}
           >
             {t("ui.deploy.fight")}

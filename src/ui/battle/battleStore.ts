@@ -29,7 +29,14 @@ import {
 } from "@render/battle/timeline";
 import { parseCell } from "@render/layout";
 import type { FormationUnit, GeneralSlot } from "@ui/formation/store";
-import { needsLane, powerOptions, powerTargets, type PowerAim, type PowerPick } from "./powerMenu";
+import {
+  aimsAlly,
+  needsLane,
+  powerOptions,
+  powerTargets,
+  type PowerAim,
+  type PowerPick,
+} from "./powerMenu";
 
 export type WatchMode = "full" | "highlight" | "result";
 export type PlaybackSpeed = 1 | 2 | 4;
@@ -196,6 +203,7 @@ function viewEvents(events: BattleEvent[], mirror: boolean): BattleEvent[] {
           b: e.a,
           exchanges: e.exchanges.map((x) => ({ aHp: x.bHp, bHp: x.aHp })),
           result: e.result === "aWin" ? "bWin" : e.result === "bWin" ? "aWin" : "draw",
+          ...(e.deceived === undefined ? {} : { deceived: flipSide(e.deceived) }),
         };
       case "sub":
       case "power":
@@ -428,7 +436,8 @@ export const useBattleStore = create<BattleState>((set, get) => ({
       subTarget: null,
       lastSubFailures: [],
       ...NO_POWERS,
-      lastPowerFailures: [],
+      // 「기만」이 헛짚었으면 결투 장면부터 까닭을 보인다.
+      lastPowerFailures: [...session.lastPowerFailures],
       dismissedAdvice: [],
       pausedFor: null,
       advicePaused: false,
@@ -520,7 +529,7 @@ export const useBattleStore = create<BattleState>((set, get) => ({
     if (powerPick === null || session === null) return;
     const shown = unitsAt(state.displayUnits, state.timeline, state.timeMs);
     const lane = needsLane(powerPick.power);
-    if (side !== (lane ? "b" : "a")) return;
+    if (side !== (aimsAlly(powerPick.power) ? "a" : "b")) return;
     const hit = powerTargets(shown, powerPick.power, session.balance).find(({ aim }) =>
       lane
         ? aim.lane === parseCell(cell).lane

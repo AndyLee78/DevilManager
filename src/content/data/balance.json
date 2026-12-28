@@ -47,6 +47,9 @@
     "dreadCry": { "morale": 20 },
     "bloodPact": { "hpRatio": 0.3 },
     "shadowVeil": { "rangedMult": 0.5 },
-    "dominion": { "morale": 10 }
+    "dominion": { "morale": 10 },
+    "fireRain": { "rangedMult": 1.3 },
+    "ironWall": { "takenMult": 0.6 },
+    "gale": { "chargeMult": 1.4 }
   }
 }

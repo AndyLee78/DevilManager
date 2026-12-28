@@ -1,11 +1,12 @@
 import { t } from "@content/text";
-import { powerAfter, powerReach, veilLanes } from "@engine/battle/powers";
+import { needsLane, powerAfter, powerReach, veilLanes } from "@engine/battle/powers";
 import type {
   Balance,
   BattleSession,
   CellId,
   PowerId,
   PowerOrder,
+  RoundPower,
   Side,
 } from "@engine/battle/types";
 import { showsMoraleBar } from "@render/battle/effects";
@@ -29,7 +30,8 @@ export interface PowerPick extends PowerAim {
 /** 부대 하나에 일어날 일. from이 없으면 지금 값을 화면에서 볼 수 없다. */
 export interface PowerChange {
   unit: UnitSnapshot;
-  stat: "hp" | "morale" | "veil";
+  /** 라운드 동안만 듣는 권능은 부대의 값이 아니라 주고받는 피해가 바뀐다. */
+  stat: "hp" | "morale" | RoundPower;
   delta: number;
   from?: number;
   to?: number;
@@ -42,7 +44,8 @@ export interface PowerTarget {
   cells: { side: Side; cell: CellId }[];
 }
 
-export type PowerState = "ready" | "queued" | "used" | "noUses";
+/** onlyBefore: 「기만」은 전투를 시작하기 전에만 쓴다. */
+export type PowerState = "ready" | "queued" | "used" | "noUses" | "onlyBefore";
 
 export interface PowerOption {
   power: PowerId;
@@ -50,7 +53,10 @@ export interface PowerOption {
 }
 
 /** 권능의 설명에 들어갈 수. */
-export function powerParams(power: PowerId, { powers: k }: Balance): { n: number } {
+export function powerParams(
+  power: PowerId,
+  { powers: k, grid }: Balance,
+): { n: number; lanes?: string } {
   switch (power) {
     case "dreadCry":
       return { n: k.dreadCry.morale };
@@ -60,6 +66,14 @@ export function powerParams(power: PowerId, { powers: k }: Balance): { n: number
       return { n: Math.round((1 - k.shadowVeil.rangedMult) * 100) };
     case "dominion":
       return { n: k.dominion.morale };
+    case "fireRain":
+      return { n: Math.round((k.fireRain.rangedMult - 1) * 100) };
+    case "ironWall":
+      return { n: Math.round((1 - k.ironWall.takenMult) * 100) };
+    case "gale":
+      return { n: Math.round((k.gale.chargeMult - 1) * 100), lanes: grid.hybridLanes.join(", ") };
+    case "deception":
+      return { n: 1 };
   }
 }
 
@@ -67,8 +81,16 @@ export function powerEffectText(power: PowerId, balance: Balance): string {
   return t(`power.${power}.effect`, powerParams(power, balance));
 }
 
-export function needsLane(power: PowerId): boolean {
-  return power === "dreadCry" || power === "shadowVeil";
+export { needsLane };
+
+/** 겨누는 곳이 우리 쪽인가. 군림과 기만은 전장에서 고를 것이 없다. */
+export function aimsAlly(power: PowerId): boolean {
+  return ["bloodPact", "fireRain", "ironWall", "gale"].includes(power);
+}
+
+/** 한 라운드 동안만 듣는 권능. */
+function isRoundPower(power: PowerId): power is RoundPower {
+  return ["shadowVeil", "fireRain", "ironWall", "gale"].includes(power);
 }
 
 /** 겨눌 곳까지 골랐는가. */
@@ -98,9 +120,11 @@ export function powerOptions(
       ? "queued"
       : session.powersUsed.some((p) => p.side === side && p.power === power)
         ? "used"
-        : left === 0
-          ? "noUses"
-          : "ready",
+        : power === "deception"
+          ? "onlyBefore"
+          : left === 0
+            ? "noUses"
+            : "ready",
   }));
 }
 
@@ -113,8 +137,8 @@ export function powerTarget(
 ): PowerTarget {
   const reach = powerReach(units, { side: "a", power, ...aim }, balance);
   const changes = reach.map((unit): PowerChange => {
-    if (power === "shadowVeil") {
-      return { unit, stat: "veil", delta: -powerParams(power, balance).n };
+    if (isRoundPower(power)) {
+      return { unit, stat: power, delta: powerParams(power, balance).n };
     }
     const after = powerAfter(unit, power, balance);
     if (power === "bloodPact") {
@@ -156,7 +180,9 @@ export function powerTargets(
 
 export function changeText({ unit, stat, delta, from, to }: PowerChange): string {
   const who = { cell: unit.cell, troop: t(`troop.${unit.troop}`) };
-  if (stat === "veil") return t("ui.power.change.veil", { ...who, n: -delta });
+  if (stat !== "hp" && stat !== "morale") {
+    return t(`ui.power.change.${stat}`, { ...who, n: delta });
+  }
   if (from === undefined || to === undefined) {
     return t("ui.power.change.morale", { ...who, d: delta > 0 ? `+${delta}` : `−${-delta}` });
   }
@@ -178,11 +204,12 @@ export function changesText(changes: readonly PowerChange[]): string {
 
 /** 예약하거나 쓴 권능 한 줄. 부대는 이름이 있으면 이름으로 부른다. */
 export function powerOrderText(
-  order: { power: PowerId; lane?: number; unitId?: string },
+  order: { power: PowerId; lane?: number; unitId?: string; cell?: CellId },
   unitName: (id: string) => string,
 ): string {
   const power = t(`power.${order.power}`);
   if (order.lane !== undefined) return t("ui.power.atLane", { power, lane: order.lane });
+  if (order.cell !== undefined) return t("ui.power.atCell", { power, cell: order.cell });
   if (order.unitId !== undefined)
     return t("ui.power.atUnit", { power, unit: unitName(order.unitId) });
   return power;

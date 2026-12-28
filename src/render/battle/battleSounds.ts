@@ -33,6 +33,13 @@ export function soundsForEvent(
 ): EventSound[] {
   switch (e.t) {
     case "duel":
+      // 「기만」은 겨루지 않아 부딪히는 소리가 없다.
+      if (e.deceived !== undefined) {
+        return [
+          { id: "sfx.power.deception", when: "start" },
+          { id: "sfx.duel.draw", when: "impact" },
+        ];
+      }
       return [
         { id: "sfx.duel.start", when: "start" },
         { id: "sfx.duel.clash", when: "impact" },

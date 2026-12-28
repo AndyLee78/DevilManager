@@ -5,6 +5,7 @@ import type { ArmyInput, BattleUnit, CellId, Row, TroopId } from "@engine/battle
 import type { DeployView } from "./deployView";
 import { armyFrom } from "./expedition";
 import { HEROES_ID } from "./heroParty";
+import { deceptionReady } from "./powers";
 import type { Band, GameState, IntelReport, ReportL3, ReportL4 } from "./types";
 
 /**
@@ -199,6 +200,17 @@ export function duelForecaster(
         },
       ];
     });
+}
+
+/** 「기만」으로 고를 수 있는 칸(T126): 장전했고, 적의 칸을 알아서 겹침이 보이는 곳. */
+export function deceivableCells(
+  state: GameState,
+  view: Pick<DeployView, "targetKind" | "targetId" | "enemy">,
+  cells: Partial<Record<CellId, string>>,
+  content: Content,
+): CellId[] {
+  if (!deceptionReady(state, content)) return [];
+  return duelForecast(state, view, cells, content).map((d) => d.cell);
 }
 
 export function duelForecast(

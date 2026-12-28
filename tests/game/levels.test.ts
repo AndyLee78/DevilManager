@@ -359,7 +359,7 @@ describe("새로 열린 것과 경험 막대 (작업 지시서 T34)", () => {
   const r = (id: RankId) => content.campaign.levels.ranks.find((x) => x.id === id)!;
 
   it("잔불 → 흉마귀: 왕국 원정, 변방 던전 닫힘, 바뀐 수치", () => {
-    const list = rankUnlocks("ember", "fiend", content);
+    const list = rankUnlocks("ember", "fiend", "ember", content);
     expect(list.slice(0, 2)).toEqual([{ kind: "kingdomWar" }, { kind: "frontierClosed" }]);
     expect(list).toContainEqual({
       kind: "generalSlots",
@@ -372,7 +372,7 @@ describe("새로 열린 것과 경험 막대 (작업 지시서 T34)", () => {
   });
 
   it("흉마귀 → 악마: 중견국 선포, 공성과 점령", () => {
-    const list = rankUnlocks("fiend", "demon", content);
+    const list = rankUnlocks("fiend", "demon", "ember", content);
     expect(list.slice(0, 2)).toEqual([{ kind: "kingdomSize", size: "middle" }, { kind: "siege" }]);
     expect(list.some((u) => u.kind === "kingdomWar" || u.kind === "frontierClosed")).toBe(false);
     expect(list).toContainEqual({
@@ -383,13 +383,13 @@ describe("새로 열린 것과 경험 막대 (작업 지시서 T34)", () => {
   });
 
   it("두 등급을 한 번에 넘으면 둘 다 열린다", () => {
-    const kinds = rankUnlocks("ember", "demon", content).map((u) => u.kind);
+    const kinds = rankUnlocks("ember", "demon", "ember", content).map((u) => u.kind);
     expect(kinds.slice(0, 4)).toEqual(["kingdomWar", "kingdomSize", "siege", "frontierClosed"]);
-    expect(rankUnlocks("demon", "demon", content)).toEqual([]);
+    expect(rankUnlocks("demon", "demon", "ember", content)).toEqual([]);
   });
 
   it("악마 → 상급 악마: 2개 전선과 가혹 징수, 동시 전쟁 숫자 줄은 없다(5단계 T52)", () => {
-    const list = rankUnlocks("demon", "archdemon", content);
+    const list = rankUnlocks("demon", "archdemon", "ember", content);
     expect(list.slice(0, 2)).toEqual([{ kind: "twoFronts" }, { kind: "harshTax" }]);
     expect(list.some((u) => u.kind === "wars")).toBe(false);
     // 강국은 대악마부터라 여기서는 열리지 않는다.
@@ -400,15 +400,15 @@ describe("새로 열린 것과 경험 막대 (작업 지시서 T34)", () => {
   });
 
   it("상급 악마 → 대악마 → 마왕: 강국 선포, 그다음 셋째 전선(T105)", () => {
-    const great = rankUnlocks("archdemon", "greatDemon", content);
+    const great = rankUnlocks("archdemon", "greatDemon", "ember", content);
     expect(great[0]).toEqual({ kind: "kingdomSize", size: "major" });
     expect(great.some((u) => u.kind === "wars" || u.kind === "scouts")).toBe(false);
-    const king = rankUnlocks("greatDemon", "overlord", content);
+    const king = rankUnlocks("greatDemon", "overlord", "ember", content);
     expect(king).toContainEqual({ kind: "wars", from: 2, to: 3 });
     expect(king).toContainEqual({ kind: "scouts", from: 3, to: 4 });
     expect(king.some((u) => u.kind === "kingdomSize" || u.kind === "barracksCap")).toBe(false);
     // 여러 등급을 한 번에 넘어도 빠지는 것이 없다.
-    const jump = rankUnlocks("demon", "overlord", content);
+    const jump = rankUnlocks("demon", "overlord", "ember", content);
     for (const u of [
       { kind: "kingdomSize", size: "major" },
       { kind: "twoFronts" },

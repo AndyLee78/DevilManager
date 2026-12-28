@@ -9,7 +9,7 @@ import type { ArmyInput, BattleResult, CellId, Side, TroopId } from "@engine/bat
 import { createRng } from "@engine/rng";
 import { markGuideSeen, nextGuide, GUIDE_IDS, type GuideId } from "@game/guide";
 import { startHeroBattle } from "@game/heroes";
-import { atRank, rankUnlocks } from "@game/levels";
+import { atRank, powerUnlocks, rankUnlocks } from "@game/levels";
 import { newGame } from "@game/newGame";
 import { loadedPowers, sealPowers } from "@game/powers";
 import type { GameState } from "@game/types";
@@ -63,11 +63,11 @@ describe("배치의 권능 탭", () => {
   });
 
   it.each(["ko", "en"] as const)(
-    "%s: 넷 모두 이름과 효과가 보이고, 잠긴 것은 열리는 등급을 보인다",
+    "%s: 제 출신에 열리는 권능 모두 이름과 효과가 보이고, 잠긴 것은 열리는 등급을 보인다",
     (locale) => {
       setLocale(locale);
       const page = render(createElement(PowerLoad, { game: at("fiend") }));
-      const { unlock } = content.campaign.powers;
+      const unlock = powerUnlocks("ember", content);
       for (const p of unlock) expect(page).toContain(t(`power.${p.id}`));
       expect(page).toContain(String(content.balance.powers.dreadCry.morale));
       for (const p of unlock.slice(1)) {
@@ -185,9 +185,11 @@ describe("첫 권능의 안내", () => {
   });
 
   it("등급이 오르면 새로 열린 권능이 하나씩 적힌다", () => {
-    const powers = rankUnlocks("ember", "overlord", content).filter((u) => u.kind === "power");
+    const powers = rankUnlocks("ember", "overlord", "ember", content).filter(
+      (u) => u.kind === "power",
+    );
     expect(powers.map((u) => u.kind === "power" && u.power)).toEqual(
-      content.campaign.powers.unlock.map((p) => p.id),
+      powerUnlocks("ember", content).map((p) => p.id),
     );
   });
 });

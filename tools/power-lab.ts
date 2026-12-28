@@ -16,7 +16,7 @@ import { currentRank, withRankBonus } from "@game/levels";
 import { newGame } from "@game/newGame";
 import { autoPrologue } from "@game/prologue";
 import type { FormationState, GameState } from "@game/types";
-import { fightOut, type PowerUseStyle } from "./power-policy.ts";
+import { deceiveCell, fightOut, withDeceive, type PowerUseStyle } from "./power-policy.ts";
 
 /**
  * 권능 하나의 세기(작업 지시서-권능-전통 T123). 자동 진행의 몇 해 끝마다 독립 왕국과 야전과 공성을 치러 본다.
@@ -27,6 +27,8 @@ import { fightOut, type PowerUseStyle } from "./power-policy.ts";
  * - 맞수를 고르는 전투와 재는 전투는 난수가 다르다. 같은 난수로 고르면 권능 없는 승률이 50% 쪽으로 치우친다.
  * - 배치는 모의 전투로 고른 모양이다(방법 3). 권능을 쓰는 방법은 tools/power-policy.ts.
  * - only: 권능 하나를 쓰는 방법만 잰다(1). 때를 고른 값은 patient로 따로 잰다(patient).
+ * - only origin: 출신 권능 넷(T126)과 견줄 「공포의 외침」만 잰다. 기만의 칸은 맞수마다 40번씩 싸워 보고 고른다.
+ * - only lane: 그 가운데 오래 걸리는 기만을 뺀다. 레인에 쓰는 셋의 값을 바꿔 볼 때 쓴다.
  * - set: balance.json powers의 값을 이번 측정에만 바꾼다. 맞수는 바꾸지 않은 값으로 고른다(권능이 없는 전투다).
  * - 등급과 상관없이 장전한다. 권능의 세기만 본다. 공성은 두 나라의 부대가 온전할 때다.
  * 계수는 바꾸지 않는다.
@@ -38,7 +40,7 @@ const PICK_SIMS = 8;
 const EVEN = [0.2, 0.8] as const;
 const COHESION_DROP = 10;
 
-type Only = "all" | "1" | "patient";
+type Only = "all" | "1" | "patient" | "origin" | "lane";
 
 interface Variant {
   id: string;
@@ -82,6 +84,25 @@ const VARIANTS: readonly Variant[] = [
     drop: COHESION_DROP,
   },
 ];
+/** 출신 권능(T126). 레인마다 힘을 받는 부대가 하나라 때는 재지 않고 곳만 본다. */
+const ORIGIN: readonly Variant[] = (
+  [
+    ["외침", "dreadCry"],
+    ["불비", "fireRain"],
+    ["철벽", "ironWall"],
+    ["기만", "deception"],
+    ["질풍", "gale"],
+  ] as const
+).flatMap(([name, p]) =>
+  (["first", "aimed"] as const).map((style) => ({
+    id: `${name}, ${style === "first" ? "처음" : "내다보기"}`,
+    powers: [p],
+    style,
+  })),
+);
+const ORIGIN_SINGLES = ORIGIN.filter((v) => v.style === "aimed").map((v) => v.id);
+/** 기만의 칸을 고를 때 칸마다 싸워 보는 수. */
+const DECEIVE_SIMS = 40;
 const SINGLES = ["외침, 내다보기", "계약, 내다보기", "장막, 내다보기", "군림, 내다보기"] as const;
 
 const PATIENT: readonly Variant[] = (
@@ -96,6 +117,10 @@ const PATIENT: readonly Variant[] = (
 
 function variants(only: Only): readonly Variant[] {
   if (only === "patient") return [VARIANTS[0]!, ...PATIENT];
+  if (only === "origin") return [VARIANTS[0]!, ...ORIGIN];
+  if (only === "lane") {
+    return [VARIANTS[0]!, ...ORIGIN.filter((v) => !v.powers.includes("deception"))];
+  }
   return only === "1" ? VARIANTS.filter((v) => v.powers.length <= 1 && !v.drop) : VARIANTS;
 }
 
@@ -137,8 +162,12 @@ function winRate(
   content: Content,
   state: GameState,
 ) {
-  const input = make(v.powers, v.drop ?? 0);
+  let input = make(v.powers, v.drop ?? 0);
   const side = input.siege === undefined ? "a" : "b";
+  if (v.powers.includes("deception")) {
+    const cell = deceiveCell(input, side, v.style!, DECEIVE_SIMS, content);
+    if (cell !== undefined) input = withDeceive(input, side, cell);
+  }
   const base = createRng(state.rngState);
   let w = 0;
   for (let i = 0; i < n; i += 1) {
@@ -286,6 +315,12 @@ function report(pairs: readonly Pair[], only: Only): void {
     ]),
   );
   if (only === "patient") return;
+  const singles: readonly string[] =
+    only === "origin"
+      ? ORIGIN_SINGLES
+      : only === "lane"
+        ? ORIGIN_SINGLES.filter((s) => !s.startsWith("기만"))
+        : SINGLES;
   const cuts: [string, Pair[]][] = [
     ...groups.slice(1),
     ["10년 차까지", pairs.filter((p) => p.year <= 10)],
@@ -297,21 +332,21 @@ function report(pairs: readonly Pair[], only: Only): void {
   ];
   process.stdout.write("갈라 본 권능 하나의 변화(%p)\n\n");
   table(
-    ["맞수", "쌍", ...SINGLES],
+    ["맞수", "쌍", ...singles],
     cuts.map(([n, ps]) => [
       n,
       String(ps.length),
-      ...SINGLES.map((s) =>
+      ...singles.map((s) =>
         ps.length === 0 ? "—" : points(spread(ps, (p) => p.rate[s]! - p.rate["없음"]!)),
       ),
     ]),
   );
   process.stdout.write("같은 맞수에서 왼쪽이 위보다 나은 몫(같은 승률은 반으로 센다)\n\n");
   table(
-    ["", ...SINGLES],
-    SINGLES.map((a) => [
+    ["", ...singles],
+    singles.map((a) => [
       a,
-      ...SINGLES.map((b) =>
+      ...singles.map((b) =>
         a === b
           ? "—"
           : pct(
@@ -334,7 +369,8 @@ async function main(): Promise<void> {
   };
   const sims = get("--sims", 60);
   const text = (k: string) => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : undefined);
-  const only: Only = (["1", "patient"] as const).find((x) => x === text("--only")) ?? "all";
+  const only: Only =
+    (["1", "patient", "origin", "lane"] as const).find((x) => x === text("--only")) ?? "all";
   const set = text("--set");
   const at = argv.indexOf("--worker");
   if (at >= 0) {

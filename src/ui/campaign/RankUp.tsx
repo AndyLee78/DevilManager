@@ -20,7 +20,7 @@ function unlockText(u: RankUnlock): string {
 export function RankUpCeremony() {
   const rankUp = useCampaignStore((s) => s.rankUp);
   const dismiss = useCampaignStore((s) => s.dismissRankUp);
-  const face = useCampaignStore((s) => s.game?.lord.portraitId);
+  const lord = useCampaignStore((s) => s.game?.lord);
   useEffect(() => {
     if (rankUp === null) return;
     const onKey = (e: KeyboardEvent) => {
@@ -31,13 +31,13 @@ export function RankUpCeremony() {
       window.removeEventListener("keydown", onKey);
     };
   }, [rankUp, dismiss]);
-  if (rankUp === null) return null;
-  const list = rankUnlocks(rankUp.from, rankUp.to, campaignContent());
+  if (rankUp === null || lord === undefined) return null;
+  const list = rankUnlocks(rankUp.from, rankUp.to, lord.lineage, campaignContent());
   return (
     <div className="rankup-veil" role="dialog" aria-modal="true" aria-labelledby="rankup-title">
       <Win important className="rankup" title={<span id="rankup-title">{t("rankup.title")}</span>}>
         <div className="rankup-lord">
-          <Portrait id={face} size="lg" />
+          <Portrait id={lord.portraitId} size="lg" />
         </div>
         <div className="rankup-sigil" aria-hidden="true">
           <span>{t(`rank.${rankUp.from}`)}</span>

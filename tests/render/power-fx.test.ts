@@ -2,15 +2,24 @@ import { describe, expect, it } from "vitest";
 import { loadContent } from "@content/load";
 import { startBattle, stepRound } from "@engine/battle/simulate";
 import type { ArmyInput, CellId, PowerId, PowerOrder, Side, TroopId } from "@engine/battle/types";
+import { needsLane } from "@engine/battle/powers";
 import { createRng } from "@engine/rng";
 import { cellAnchor, laneFootY, LANE_H, LOGICAL_H, LOGICAL_W } from "@render/layout";
 import { powerRects, type PowerCue } from "@render/battle/powerFx";
 import { buildRoundTimeline, snapshotUnits, unitsAt } from "@render/battle/timeline";
 
-/** T122: 권능의 장면. 막대는 엔진의 값과 같고, 네 권능은 모양이 다르다. */
+/** T122: 권능의 장면. 막대는 엔진의 값과 같고, 권능마다 모양이 다르다. */
 
 const content = loadContent();
-const POWERS: PowerId[] = ["dreadCry", "bloodPact", "shadowVeil", "dominion"];
+const POWERS: PowerId[] = [
+  "dreadCry",
+  "bloodPact",
+  "shadowVeil",
+  "dominion",
+  "fireRain",
+  "ironWall",
+  "gale",
+];
 
 function army(side: Side): ArmyInput {
   return {
@@ -22,7 +31,7 @@ function army(side: Side): ArmyInput {
       cohesion: 50,
     })),
     reserves: [],
-    ...(side === "a" ? { powers: { loaded: POWERS, uses: 4 } } : {}),
+    ...(side === "a" ? { powers: { loaded: POWERS, uses: POWERS.length } } : {}),
   };
 }
 
@@ -31,8 +40,8 @@ const cue = (power: PowerId): PowerCue => ({
   at: 0,
   side: "a",
   power,
-  lanes: power === "dreadCry" ? [3] : power === "shadowVeil" ? [2, 3, 4] : [],
-  units: power === "dreadCry" ? ["b-F3"] : power === "shadowVeil" ? [] : ["a-F3"],
+  lanes: power === "shadowVeil" ? [2, 3, 4] : needsLane(power) ? [3] : [],
+  units: power === "dreadCry" ? ["b-F3"] : needsLane(power) ? [] : ["a-F3"],
   dur: 1300,
 });
 const where = (id: string) => {

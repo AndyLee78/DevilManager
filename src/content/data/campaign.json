@@ -703,6 +703,10 @@
       { "id": "dreadCry", "rank": "fiend" },
       { "id": "bloodPact", "rank": "demon" },
       { "id": "shadowVeil", "rank": "archdemon" },
+      { "id": "fireRain", "rank": "greatDemon", "lineage": "ember" },
+      { "id": "ironWall", "rank": "greatDemon", "lineage": "ironhorn" },
+      { "id": "deception", "rank": "greatDemon", "lineage": "shadow" },
+      { "id": "gale", "rank": "greatDemon", "lineage": "windmane" },
       { "id": "dominion", "rank": "overlord" }
     ],
     "uses": { "base": 1, "moreFrom": "overlord", "more": 2 },

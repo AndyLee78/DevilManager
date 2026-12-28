@@ -4,6 +4,7 @@ import type { Balance, PowerId } from "@engine/battle/types";
 import type { UnitSnapshot } from "@render/battle/timeline";
 import { Win } from "@ui/theme/Win";
 import {
+  aimsAlly,
   changesText,
   needsLane,
   powerEffectText,
@@ -68,7 +69,7 @@ export function PowerPanel({
         as="div"
         important
         className={
-          pick?.power === "bloodPact"
+          pick !== null && aimsAlly(pick.power)
             ? "battle-intervene battle-powers aims-ally"
             : "battle-intervene battle-powers"
         }

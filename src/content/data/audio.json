@@ -150,6 +150,22 @@
       "channel": "sfx",
       "ready": true
     },
+    "sfx.power.fireRain": {
+      "channel": "sfx",
+      "ready": true
+    },
+    "sfx.power.ironWall": {
+      "channel": "sfx",
+      "ready": true
+    },
+    "sfx.power.deception": {
+      "channel": "sfx",
+      "ready": true
+    },
+    "sfx.power.gale": {
+      "channel": "sfx",
+      "ready": true
+    },
     "sfx.deploy.pick": {
       "channel": "sfx",
       "ready": true
