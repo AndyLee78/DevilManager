@@ -388,6 +388,7 @@
         "id": "A",
         "coat": ["#eef4fa", "#93aac6"],
         "accent": ["#5fa8dc", "#2f6ca0"],
+        "relic": { "damage": 0.1 },
         "members": [
           {
             "id": "heroA1",
@@ -437,6 +438,7 @@
         "id": "B",
         "coat": ["#f6ecd8", "#b59c74"],
         "accent": ["#c23a42", "#74202a"],
+        "relic": { "morale": 5 },
         "members": [
           {
             "id": "heroB1",
@@ -725,7 +727,7 @@
     ],
     "gear": {
       "shield": { "stat": 1, "costMult": 1 },
-      "priest": { "stat": 3, "costMult": 0.5 },
+      "priest": { "stat": 5, "costMult": 0.5 },
       "archer": { "stat": 1, "costMult": 1 },
       "cavalry": { "stat": 1, "costMult": 1 }
     }

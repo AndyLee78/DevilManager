@@ -58,6 +58,11 @@ describe("세이브 21 → 22", () => {
     const a = step(load("v21-heroes"));
     const b = step(a.state);
     expect([...a.summary.heroBattles, ...b.summary.heroBattles].map((h) => h.won)).toEqual([true]);
-    expect(withoutTraditions(b.state)).toEqual(withoutTraditions(load("v21-heroes.next")));
+    // 그 사이에 이긴 용사의 유물(T131)만 새로 생긴다.
+    const { relics, ...player } = b.state.player;
+    expect(relics).toEqual(["A"]);
+    const events = b.state.chronicle.events.filter((e) => e.kind !== "relic");
+    const rest = { ...b.state, player, chronicle: { ...b.state.chronicle, events } };
+    expect(withoutTraditions(rest)).toEqual(withoutTraditions(load("v21-heroes.next")));
   });
 });

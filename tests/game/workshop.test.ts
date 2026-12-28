@@ -10,6 +10,7 @@ import { atRank } from "@game/levels";
 import { unitValue } from "@game/market";
 import { newGame } from "@game/newGame";
 import { startPrologueBattle } from "@game/prologue";
+import { relicEffect } from "@game/relics";
 import type { Result } from "@game/result";
 import { parseSave, serializeGame } from "@game/save";
 import { applyDecision, endSeason } from "@game/season";
@@ -278,6 +279,27 @@ describe("부대에 듣는다", () => {
       }
       expect(ours[i]!.ability - u.ability).toBeCloseTo(plus);
       expect(ours[i]!.general).toEqual(u.general);
+    });
+  });
+
+  it.each(battles)("%s: 유물(T131)은 지닌 부대에만 한 번 실린다", (name, make, start, side) => {
+    const list = (x: ArmyInput) => [...x.units, ...(x.reserves ?? [])];
+    const bare = make();
+    const plain = start(bare).input;
+    const { id } = list(plain[side])[0]!;
+    const held = structuredClone(bare);
+    held.player.relics = ["B"];
+    held.player.units.find((u) => u.id === id)!.relic = "B";
+    const got = start(held).input;
+    const foe = side === "a" ? "b" : "a";
+    expect(got[foe]).toEqual(plain[foe]);
+    const effect = relicEffect("B", content) as { morale: number };
+    // 탈환전은 유물을 얻기 전의 전투라 싣지 않는다.
+    const plus = name === "탈환전" ? 0 : effect.morale;
+    list(plain[side]).forEach((u, i) => {
+      const now = list(got[side])[i]!;
+      if (u.id !== id || plus === 0) expect(now).toEqual(u);
+      else expect(now).toEqual({ ...u, rankBonus: (u.rankBonus ?? 0) + plus });
     });
   });
 

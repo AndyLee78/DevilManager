@@ -789,6 +789,11 @@ export const campaignSchema = z.strictObject({
           /** 밝은 겉옷과 파티의 색(T118). 부대와 달리 늘 밝은 바탕으로 가른다. */
           coat: colorPairSchema,
           accent: colorPairSchema,
+          /** 격퇴하면 얻는 유물(T131). 시작 사기나 주는 피해의 비율 가운데 하나. 전통의 효과보다 크지 않게 둔다. */
+          relic: z.union([
+            z.strictObject({ morale: z.number().positive() }),
+            z.strictObject({ damage: z.number().positive() }),
+          ]),
           members: z
             .array(
               z.strictObject({

@@ -62,6 +62,8 @@ export interface UnitState {
   traditions?: UnitTradition[];
   /** 왕국마다 진 전투에서 이탈한 때. 「피의 원한」이 되면 지운다. */
   routs?: Record<string, Clock[]>;
+  /** 지닌 유물(T131). player.relics 가운데 하나이고, 한 유물은 한 부대에만 있다. */
+  relic?: string;
 }
 
 /** 부대 전통 하나(T124, 기획서 7.3절). */
@@ -107,6 +109,8 @@ export interface PlayerState {
   };
   /** 공방(T128). 짓기 전에는 없다. */
   workshop?: WorkshopState;
+  /** 얻은 유물, 얻은 차례(T131). id는 용사 파티의 id다. 어느 부대의 relic도 아니면 창고에 있다. */
+  relics?: string[];
 }
 
 /** 공방과 병종 장비(T128, 기획서 9.1절). */
@@ -577,6 +581,7 @@ export type ChronicleKind =
   | "grown"
   | "retired"
   | "tradition"
+  | "relic"
   | "firstWin"
   | "unitSold"
   | "unitLeft"
@@ -590,6 +595,8 @@ export interface ChronicleEvent {
   place?: string;
   /** kind가 tradition일 때만. */
   tradition?: UnitTradition["id"];
+  /** kind가 relic일 때만. */
+  relic?: string;
   /** 연대기 번호(ChronicleName.no). 전투는 출전 부대와 그 지휘관, 출생은 아이와 어머니 차례다. */
   units?: number[];
   people?: number[];
@@ -625,7 +632,7 @@ export interface ChronicleState {
 }
 
 export interface GameState {
-  saveVersion: 24;
+  saveVersion: 25;
   seed: number;
   rngState: number[];
   clock: Clock;
