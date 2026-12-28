@@ -1,5 +1,6 @@
 import type { Content } from "@content/schema";
 import { finishBattle, isFinished, stepRound } from "@engine/battle/simulate";
+import type { BattleSession, RoundOrders, Side } from "@engine/battle/types";
 import { createRng } from "@engine/rng";
 import type { CellId, StatId, TroopId } from "@engine/battle/types";
 import {
@@ -163,8 +164,17 @@ export interface AutoWarOptions {
   onDefense?: (state: GameState) => void;
   /** 용사와의 방어전에서 같은 것(T119 측정). */
   onHeroes?: (state: GameState) => void;
+  /**
+   * 라운드마다 내릴 지시(T123 측정). 게임은 넘기지 않는다: 자동 진행은 교체도 권능도 쓰지 않는다(기획서 5.2절).
+   */
+  orders?: (session: BattleSession, side: Side) => RoundOrders;
 }
 export const NO_WAR: AutoWarOptions = { formation: "fixed" };
+
+/** 전투를 끝까지 치른다. side는 플레이어의 진영이다. */
+function playOut(session: BattleSession, side: Side, war: AutoWarOptions): void {
+  while (!isFinished(session)) stepRound(session, war.orders?.(session, side));
+}
 
 /** 정보가 없을 때의 기본 배치. */
 const DEFAULT_TACTIC: TacticId = "bulwark";
@@ -811,6 +821,7 @@ export function fightRebellions(
   state: GameState,
   content: Content,
   out?: AutoRebellionBattle[],
+  war: AutoWarOptions = NO_WAR,
 ): GameState {
   let next = state;
   while (next.rebellions.length > 0) {
@@ -823,7 +834,7 @@ export function fightRebellions(
     );
     if (!set.ok) break;
     const session = startRebellionBattle(set.state, content, { recordEvents: false });
-    while (!isFinished(session)) stepRound(session);
+    playOut(session, "a", war);
     const result = finishBattle(session);
     const r = resolveRebellion(set.state, result, content);
     if (!r.ok) break;
@@ -862,7 +873,7 @@ function fightHeroes(
   const next = war.defend === true ? arrangeHome(state, war.formation, content) : state;
   war.onHeroes?.(next);
   const session = startHeroBattle(next, content, { recordEvents: false });
-  while (!isFinished(session)) stepRound(session);
+  playOut(session, "a", war);
   const result = finishBattle(session);
   const r = resolveHeroes(next, result, content);
   if (!r.ok) return next;
@@ -884,7 +895,7 @@ function fightHomeBattles(
   out: Tally,
   war: AutoWarOptions,
 ): GameState {
-  let next = fightRebellions(state, content, out.rebellionBattles);
+  let next = fightRebellions(state, content, out.rebellionBattles, war);
   const c = next.coalition;
   if (c === undefined || homeBattleError(next) !== "coalitionPending") {
     return fightHeroes(next, content, out, war);
@@ -892,7 +903,7 @@ function fightHomeBattles(
   if (war.defend === true) next = arrangeDefense(next, war.formation, content);
   war.onDefense?.(next);
   const session = startDefenseBattle(next, content, { recordEvents: false });
-  while (!isFinished(session)) stepRound(session);
+  playOut(session, "a", war);
   const result = finishBattle(session);
   const r = resolveDefense(next, result, content);
   if (!r.ok) return next;
@@ -935,7 +946,7 @@ function runExpedition(
       next = arrival.state;
       if (arrival.fight) {
         const session = startExpeditionBattle(next, content, { recordEvents: false });
-        while (!isFinished(session)) stepRound(session);
+        playOut(session, playerSide(exp), war);
         const result = finishBattle(session);
         const r = resolveExpeditionBattle(next, result, content);
         if (!r.ok) break;
@@ -971,7 +982,7 @@ function runExpedition(
               .length,
           };
           const session = startExpeditionBattle(next, content, { recordEvents: false });
-          while (!isFinished(session)) stepRound(session);
+          playOut(session, playerSide(exp), war);
           const result = finishBattle(session);
           const r = resolveExpeditionBattle(next, result, content);
           if (!r.ok) break;
