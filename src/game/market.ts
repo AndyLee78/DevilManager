@@ -349,6 +349,7 @@ export function buyUnit(state: GameState, listingId: string, content: Content): 
   unit.cohesion = Math.floor(unit.cohesion * content.campaign.market.cohesionKeep);
   unit.drill = null;
   delete unit.generalId;
+  unit.since = next.clock.year;
   next.player.units.push(unit);
   takeListing(next, listingId);
   addLedger(next, "market.buy", -price);
@@ -372,6 +373,7 @@ export function buySoldiers(
   unit.aptitudeBonus = {};
   unit.drill = null;
   delete unit.generalId;
+  unit.since = next.clock.year;
   next.player.units.push(unit);
   takeListing(next, listingId);
   addLedger(next, "market.buy", -price);

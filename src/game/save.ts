@@ -8,6 +8,7 @@ import {
   rowSchema,
   statIdSchema,
   tacticIdSchema,
+  traditionIdSchema,
   troopIdSchema,
 } from "@content/schema";
 import { CURRENT_SAVE_VERSION, migrate } from "./migrations";
@@ -34,6 +35,7 @@ const clock = z.object({
   week: z.number().int().min(0),
 });
 const statBlock = z.record(statIdSchema, z.number());
+const earnedTradition = traditionIdSchema.exclude(["firstBlood"]);
 const drill = z.enum(["front", "middle", "back", "formation", "joint"]);
 
 const unit = z.object({
@@ -54,6 +56,18 @@ const unit = z.object({
       kingdomId: z.string(),
     })
     .optional(),
+  since: z.number().int().optional(),
+  traditions: z
+    .array(
+      z.object({
+        id: earnedTradition,
+        at: clock,
+        place: z.string().optional(),
+        kingdomId: z.string().optional(),
+      }),
+    )
+    .optional(),
+  routs: z.record(z.string(), z.array(clock)).optional(),
 });
 const staffRole = z.enum(["drill", "steward", "spy", "governor"]);
 
@@ -278,11 +292,13 @@ const gameStateSchema = z.object({
           "born",
           "grown",
           "retired",
+          "tradition",
           "firstWin",
           "unitSold",
           "unitLeft",
           "finale",
         ]),
+        tradition: earnedTradition.optional(),
         place: z.string().optional(),
         units: z.array(z.number().int()).optional(),
         people: z.array(z.number().int()).optional(),

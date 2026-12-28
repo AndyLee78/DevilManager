@@ -319,6 +319,8 @@ describe("오라가 닿는 계산 지점 (작업 지시서 T41)", () => {
       duels: [],
       survivors: { a: 11, b: 11 },
       outUnits: { a: [], b: [] },
+      fielded: { a: [], b: [] },
+      stood: { a: [], b: [] },
       fallenGenerals: [],
       events: [],
     };

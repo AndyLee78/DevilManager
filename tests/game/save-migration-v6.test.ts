@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { withoutTraditions } from "../helpers/traditions";
 import { loadContent } from "@content/load";
 import { autoRun } from "@game/autoplay";
 import { CURRENT_SAVE_VERSION, migrate } from "@game/migrations";
@@ -52,7 +53,9 @@ describe("세이브 5 → 6 (작업 지시서 T50)", () => {
     expect(Object.keys(raw.kingdoms as Raw).sort()).toEqual([...OLD].sort());
     expect(loaded.saveVersion).toBe(CURRENT_SAVE_VERSION);
     expect(Object.keys(loaded.kingdoms).sort()).toEqual(content.kingdoms.map((k) => k.id).sort());
-    const after = withoutPrincessPortraits(JSON.parse(serializeGame(loaded)) as Raw);
+    const after = withoutTraditions(
+      withoutPrincessPortraits(JSON.parse(serializeGame(loaded)) as Raw),
+    );
     // 군주 얼굴은 17 → 18이 더한다(tests/ui/lord-portrait.test.ts).
     delete (after.lord as Raw).portraitId;
     for (const key of Object.keys(raw)) {

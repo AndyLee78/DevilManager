@@ -26,6 +26,7 @@ import { staffMember } from "./staffCore";
 import { easeThreat } from "./threat";
 import type { FormationState, GameState, HeroRaidState, UnitState } from "./types";
 import { chronicle, chronicleBattle, chronicleFirstWins, syncChronicle } from "./chronicle";
+import { earnTraditions, withTraditions } from "./traditions";
 
 /**
  * 용사 원정(T117, 기획서 21.2절, Q-055·Q-056).
@@ -190,9 +191,14 @@ export function startHeroBattle(
   if (raid === undefined || !heroesPending(state)) throw new Error("no heroes waiting");
   const f = homeDefense(state, content);
   const a = withPowers(
-    withRankBonus(
-      armyFrom(state.player.units, state.player.generals, f, undefined, f.reserves, content),
-      startMoraleBonus(state, currentRank(state, content).moraleBonus, content),
+    withTraditions(
+      withRankBonus(
+        armyFrom(state.player.units, state.player.generals, f, undefined, f.reserves, content),
+        startMoraleBonus(state, currentRank(state, content).moraleBonus, content),
+      ),
+      state,
+      { heroes: true },
+      content,
     ),
     state,
     content,
@@ -252,6 +258,7 @@ export function resolveHeroes(
     sealPowers(next, content);
   }
   settlePowers(next, result, { side: "a" }, content);
+  earnTraditions(next, result, { side: "a", place: KEEP_ID, heroes: true }, content);
   syncChronicle(next);
   return ok(next);
 }

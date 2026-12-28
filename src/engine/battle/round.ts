@@ -34,6 +34,11 @@ interface PendingHeal {
 const ROWS: readonly Row[] = ["F", "M", "B"];
 const SIDES: readonly Side[] = ["a", "b"];
 
+/** 사기가 이탈하는 선까지 내려갔는가. 선은 부대마다 다를 수 있다(데이터 명세 4.1). */
+export function moraleBroken(unit: Pick<BattleUnit, "morale" | "breakMorale">): boolean {
+  return unit.morale <= (unit.breakMorale ?? 0);
+}
+
 export function damage(attack: number, defense: number, defMult: number, balance: Balance): number {
   const scaledDefense = defense * defMult;
   return (balance.damage.k * attack * attack) / (attack + scaledDefense);
@@ -417,7 +422,7 @@ function runMorale(
           cause: "damage",
         });
       }
-      if (unit.hp <= 0 || unit.morale <= 0) {
+      if (unit.hp <= 0 || moraleBroken(unit)) {
         const cause = unit.hp <= 0 ? "hp" : "morale";
         unit.alive = false;
         outLanes.push(laneOf(unit.cell));
@@ -458,7 +463,7 @@ function runMorale(
       }
     }
     for (const unit of own) {
-      if (unit.alive && unit.morale <= 0) {
+      if (unit.alive && moraleBroken(unit)) {
         unit.alive = false;
         record(events, { t: "out", round, unit: unit.id, cause: "morale" });
       }
@@ -480,11 +485,12 @@ function applyHits(
   foreignCoverMult?: RoundState["foreignCoverMult"],
 ): void {
   for (const hit of hits) {
-    let amount = hit.amount;
+    const dealt = hit.src.damageMult === undefined ? hit.amount : hit.amount * hit.src.damageMult;
+    let amount = dealt;
     let covered = 0;
     // 데이터 명세 9.2: 공격 측(b) 후열 사격은 연대·성벽 경감 전의 계산 피해 × gateDamageRatio를 성문에 준다.
     const gateAmount =
-      siege !== undefined && hit.src.side === "b" ? hit.amount * siege.gateDamageRatio : 0;
+      siege !== undefined && hit.src.side === "b" ? dealt * siege.gateDamageRatio : 0;
     if (hit.bypass) {
       // 교체로 들어온 라운드에는 커버를 받지도 주지도 않는다(5.4).
       let cover: number | undefined;

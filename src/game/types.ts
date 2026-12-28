@@ -1,4 +1,4 @@
-import type { AnnualTaskId, CultureId } from "@content/schema";
+import type { AnnualTaskId, CultureId, TraditionId } from "@content/schema";
 import type { CellId, EndReason, PowerId, Row, StatBlock, TroopId } from "@engine/battle/types";
 
 /** 데이터 명세 8.4, 9.4 게임 상태. 순수 JSON이다(기술 설계서 8절). 3단계 T27까지 쓰는 부분만 둔다. */
@@ -53,6 +53,25 @@ export interface UnitState {
   generalId?: string;
   /** 용병 계약(5단계 T54). 있으면 용병 부대다: 연대가 오르지 않고 팔 수 없다. */
   mercenary?: MercenaryContract;
+  /**
+   * 창설한 해. 사들인 부대는 우리 군에 든 해, 버전 22까지의 세이브는 버전을 올린 해다(T124, Q-068).
+   * 왕국의 부대와 용병에는 없다.
+   */
+  since?: number;
+  /** 얻은 전통. 얻은 차례다. 「첫 피」는 연대기의 첫 승리로만 있다. */
+  traditions?: UnitTradition[];
+  /** 왕국마다 진 전투에서 이탈한 때. 「피의 원한」이 되면 지운다. */
+  routs?: Record<string, Clock[]>;
+}
+
+/** 부대 전통 하나(T124, 기획서 7.3절). */
+export interface UnitTradition {
+  id: Exclude<TraditionId, "firstBlood">;
+  at: Clock;
+  /** 얻은 전투의 곳. 전투로 얻지 않은 것에는 없다. */
+  place?: string;
+  /** 「피의 원한」과 「설욕」의 왕국. */
+  kingdomId?: string;
 }
 
 /** 용병 계약. 계약금은 고용 때 정해지고 연장해도 같다. */
@@ -546,6 +565,7 @@ export type ChronicleKind =
   | "born"
   | "grown"
   | "retired"
+  | "tradition"
   | "firstWin"
   | "unitSold"
   | "unitLeft"
@@ -557,6 +577,8 @@ export interface ChronicleEvent {
   kind: ChronicleKind;
   /** 왕국이나 던전 id. */
   place?: string;
+  /** kind가 tradition일 때만. */
+  tradition?: UnitTradition["id"];
   /** 연대기 번호(ChronicleName.no). 전투는 출전 부대와 그 지휘관, 출생은 아이와 어머니 차례다. */
   units?: number[];
   people?: number[];
@@ -592,7 +614,7 @@ export interface ChronicleState {
 }
 
 export interface GameState {
-  saveVersion: 22;
+  saveVersion: 23;
   seed: number;
   rngState: number[];
   clock: Clock;

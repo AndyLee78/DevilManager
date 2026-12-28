@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { withoutTraditions } from "../helpers/traditions";
 import { loadContent } from "@content/load";
 import { prototypeContent, withoutShapes } from "../helpers/prototypeWorld";
 import { ROW_TROOP } from "@engine/battle/build";
@@ -58,14 +59,14 @@ function pick(s: GameState) {
     rngState: s.rngState,
     battleHistory: withoutShapes(s.battleHistory),
     log: s.log,
-    units: s.player.units,
+    units: withoutTraditions(s.player.units),
     kingdomUnits: Object.values(s.kingdoms).map((k) => k.units),
   };
 }
 
 describe("세이브 1 → 2 (작업 지시서 T27)", () => {
-  it("현재 버전은 22다(권능). 1에서 올릴 때 2~21을 거친다", () => {
-    expect(CURRENT_SAVE_VERSION).toBe(22);
+  it("현재 버전은 23이다(부대 전통). 1에서 올릴 때 2~22를 거친다", () => {
+    expect(CURRENT_SAVE_VERSION).toBe(23);
   });
 
   for (const name of SAVES) {
@@ -89,7 +90,7 @@ describe("세이브 1 → 2 (작업 지시서 T27)", () => {
       expect(s.territories).toEqual({});
       expect(s.player.facilities.wall).toBe(0);
       // 장군 밖의 칸은 그대로다.
-      expect(s.player.units).toEqual((raw.player as Raw).units);
+      expect(withoutTraditions(s.player.units)).toEqual((raw.player as Raw).units);
       expect(s.rngState).toEqual(raw.rngState);
       expect(s.clock).toEqual(raw.clock);
     });

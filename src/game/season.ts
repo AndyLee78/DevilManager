@@ -41,6 +41,7 @@ import type {
   Season,
   UnitState,
 } from "./types";
+import { shiftedCohesion, springTraditions } from "./traditions";
 
 /**
  * 계절 턴 엔진(2단계 T15). 기획서 4장, 4.1, 8.1, 20.1절.
@@ -298,7 +299,7 @@ export function endSeason(state: GameState, content: Content): GameState {
   settleTribute(next, content);
   if (next.tribute < 0) {
     for (const unit of next.player.units) {
-      unit.cohesion = Math.max(0, unit.cohesion + content.campaign.economy.bankruptCohPerSeason);
+      unit.cohesion = shiftedCohesion(unit, content.campaign.economy.bankruptCohPerSeason, content);
     }
   }
   // 3-0. 용병 계약(T54): 파산이면 모두 이탈, 아니면 남은 계절이 줄고 끝난 계약은 돌아간다.
@@ -473,6 +474,8 @@ export function endSeason(state: GameState, content: Content): GameState {
 
   // 은퇴한 지휘관과 떠난 용병을 연대기의 재임에 맞춘다(T70).
   syncChronicle(next);
+  // 해마다 봄의 부대 전통(T124). 막 닫힌 재임에서 은퇴를 읽는다.
+  if (next.clock.season === 0) springTraditions(next, content);
   // 이웃 왕국의 선발대(T75): 첫해 여름에 나타나고 계절이 끝나면 물러간다. rng를 쓰지 않는다.
   turnVanguard(next, content);
   // 막 맞춘 이력에서 나오는 사건(T71). 이야기만 있고 rng를 쓰지 않는다.

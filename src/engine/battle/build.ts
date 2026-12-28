@@ -141,6 +141,8 @@ export function buildUnit(
     ...(enteredRound === undefined ? {} : { enteredRound }),
     ...(unit.origin === undefined ? {} : { origin: unit.origin }),
     ...(unit.duelDamageMult === undefined ? {} : { duelDamageMult: unit.duelDamageMult }),
+    ...(unit.breakMorale === undefined ? {} : { breakMorale: unit.breakMorale }),
+    ...(unit.damageMult === undefined ? {} : { damageMult: unit.damageMult }),
   };
 }
 

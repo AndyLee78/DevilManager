@@ -710,6 +710,16 @@
     "bloodPactCoh": -3,
     "sealSeasons": 4
   },
+  "traditions": {
+    "wake": [40, 60, 80],
+    "underWalls": { "morale": 5 },
+    "unbroken": { "breakMorale": -5 },
+    "heroHunter": { "damage": 0.1 },
+    "threeGuards": { "generals": 3, "assignGeneralCoh": -6 },
+    "oldFlag": { "years": 10, "retireCohesion": 70, "floor": 30 },
+    "grudge": { "routs": 2, "morale": -5 },
+    "vengeance": { "damage": 0.1 }
+  },
   "council": {
     "annual": {
       "xp": 300,

@@ -15,7 +15,7 @@ import {
   type OutcomeDecision,
 } from "./outcome";
 import { applyPowers } from "./powers";
-import { runRound } from "./round";
+import { moraleBroken, runRound } from "./round";
 import { applySubstitutions } from "./substitution";
 import type {
   BattleEvent,
@@ -204,15 +204,24 @@ function rollFallenGenerals(session: BattleSession, previouslyAlive: BattleUnit[
   }
 }
 
-/** 이탈한 부대: 쓰러졌고 체력이나 사기가 0 이하. 교체로 나간 부대는 둘 다 남아 있어 빠진다. */
+/** 이탈한 부대: 쓰러졌고 체력이 0 이하거나 사기가 이탈하는 선 이하. 교체로 나간 부대는 둘 다 남아 있어 빠진다. */
 function outUnits(session: BattleSession): Record<Side, string[]> {
   const out: Record<Side, string[]> = { a: [], b: [] };
   for (const u of session.units) {
-    if (!u.alive && (u.hp <= 0 || u.morale <= 0)) {
+    if (!u.alive && (u.hp <= 0 || moraleBroken(u))) {
       out[u.side].push(u.id);
     }
   }
   return out;
+}
+
+function idsOf(
+  session: BattleSession,
+  keep: (unit: BattleUnit) => boolean,
+): Record<Side, string[]> {
+  const ids: Record<Side, string[]> = { a: [], b: [] };
+  for (const u of session.units) if (keep(u)) ids[u.side].push(u.id);
+  return ids;
 }
 
 function finalize(
@@ -234,6 +243,8 @@ function finalize(
     duels: session.duels,
     survivors: decision.survivors,
     outUnits: outUnits(session),
+    fielded: idsOf(session, () => true),
+    stood: idsOf(session, (u) => u.alive),
     fallenGenerals: session.fallenGenerals,
     ...(session.powersUsed.length === 0 ? {} : { powersUsed: session.powersUsed }),
     events: session.input.recordEvents === false ? [] : session.events,

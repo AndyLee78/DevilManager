@@ -81,6 +81,8 @@ function result(winner: "a" | "b", over: Partial<BattleResult> = {}): BattleResu
     reason: "rout",
     fallenGenerals: [],
     outUnits: { a: [], b: [] },
+    fielded: { a: [], b: [] },
+    stood: { a: [], b: [] },
     ...over,
   } as unknown as BattleResult;
 }
@@ -355,6 +357,8 @@ describe("결과", () => {
         s,
         result("a", {
           outUnits: { a: [], b: [hit] },
+          fielded: { a: [], b: [] },
+          stood: { a: [], b: [] },
           fallenGenerals: [{ side: "b", generalId: dead.g.id, diedRoll: true }],
         } as Partial<BattleResult>),
         content,

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { withoutTraditions } from "../helpers/traditions";
 import { loadContent } from "@content/load";
 import { noKingdomEval, prototypeContent, withoutShapes } from "../helpers/prototypeWorld";
 import { autoRun } from "@game/autoplay";
@@ -73,7 +74,9 @@ describe("세이브 2 → 3 (작업 지시서 T37)", () => {
       "council",
       "chronicle",
     ];
-    expect(omit(JSON.parse(serializeGame(s)) as Raw, keys)).toEqual(omit(raw, keys));
+    expect(omit(withoutTraditions(JSON.parse(serializeGame(s)) as Raw), keys)).toEqual(
+      omit(raw, keys),
+    );
   });
 
   it("다시 저장하고 불러와도 같다", () => {
@@ -113,7 +116,7 @@ describe("세이브 2 → 3 (작업 지시서 T37)", () => {
       battleHistory: withoutShapes(n.battleHistory),
       lord,
       territories: n.territories,
-      units: n.player.units,
+      units: withoutTraditions(n.player.units),
     }).toEqual(want);
   });
 });

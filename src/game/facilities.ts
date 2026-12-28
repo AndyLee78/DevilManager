@@ -216,6 +216,7 @@ export function foundUnit(state: GameState, troop: TroopId, content: Content): R
     cohesion: content.campaign.facilities.foundCohesion,
     aptitudeBonus: {},
     drill: null,
+    since: next.clock.year,
   });
   next.tribute -= cost;
   next.log.push({ when: { ...next.clock }, kind: "found.unit", amount: -cost });
