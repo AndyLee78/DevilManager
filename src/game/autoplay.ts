@@ -41,6 +41,7 @@ import { canSiege, canWar, frontierOpen, kingdomSizeOpen } from "./levels";
 import type { Result } from "./result";
 import { defendersAt } from "./defense";
 import { homeBattleError } from "./homeBattle";
+import type { BattleOpts } from "./powers";
 import { defenders, resolveDefense, setDefenseFormation, startDefenseBattle } from "./coalition";
 import { HEROES_ID } from "./heroParty";
 import { COALITION_ID } from "./muster";
@@ -168,8 +169,21 @@ export interface AutoWarOptions {
    * 라운드마다 내릴 지시(T123 측정). 게임은 넘기지 않는다: 자동 진행은 교체도 권능도 쓰지 않는다(기획서 5.2절).
    */
   orders?: (session: BattleSession, side: Side) => RoundOrders;
+  /** 싸우기 전에 「기만」으로 지울 결투를 고른다(T127 측정). 게임은 넘기지 않는다. */
+  deceive?: (session: BattleSession, side: Side) => CellId | undefined;
 }
 export const NO_WAR: AutoWarOptions = { formation: "fixed" };
+
+/** 전투를 연다. 여는 함수는 state를 바꾸지 않으므로 「기만」을 고르면 같은 전투를 다시 연다. */
+function openBattle(
+  start: (opts: BattleOpts) => BattleSession,
+  side: Side,
+  war: AutoWarOptions,
+): BattleSession {
+  const session = start({ recordEvents: false });
+  const deceive = war.deceive?.(session, side);
+  return deceive === undefined ? session : start({ recordEvents: false, deceive });
+}
 
 /** 전투를 끝까지 치른다. side는 플레이어의 진영이다. */
 function playOut(session: BattleSession, side: Side, war: AutoWarOptions): void {
@@ -833,7 +847,7 @@ export function fightRebellions(
       defaultRebellionFormation(next, id, tactic, content).cells,
     );
     if (!set.ok) break;
-    const session = startRebellionBattle(set.state, content, { recordEvents: false });
+    const session = openBattle((o) => startRebellionBattle(set.state, content, o), "a", war);
     playOut(session, "a", war);
     const result = finishBattle(session);
     const r = resolveRebellion(set.state, result, content);
@@ -872,7 +886,7 @@ function fightHeroes(
   if (raid === undefined || homeBattleError(state) !== "heroesPending") return state;
   const next = war.defend === true ? arrangeHome(state, war.formation, content) : state;
   war.onHeroes?.(next);
-  const session = startHeroBattle(next, content, { recordEvents: false });
+  const session = openBattle((o) => startHeroBattle(next, content, o), "a", war);
   playOut(session, "a", war);
   const result = finishBattle(session);
   const r = resolveHeroes(next, result, content);
@@ -902,7 +916,7 @@ function fightHomeBattles(
   }
   if (war.defend === true) next = arrangeDefense(next, war.formation, content);
   war.onDefense?.(next);
-  const session = startDefenseBattle(next, content, { recordEvents: false });
+  const session = openBattle((o) => startDefenseBattle(next, content, o), "a", war);
   playOut(session, "a", war);
   const result = finishBattle(session);
   const r = resolveDefense(next, result, content);
@@ -945,7 +959,12 @@ function runExpedition(
       const arrival = atArrival(next, policy, content, war);
       next = arrival.state;
       if (arrival.fight) {
-        const session = startExpeditionBattle(next, content, { recordEvents: false });
+        const at = next;
+        const session = openBattle(
+          (o) => startExpeditionBattle(at, content, o),
+          playerSide(exp),
+          war,
+        );
         playOut(session, playerSide(exp), war);
         const result = finishBattle(session);
         const r = resolveExpeditionBattle(next, result, content);
@@ -981,7 +1000,12 @@ function runExpedition(
             kingdomLeft: next.kingdoms[exp.targetId]!.units.filter((u) => !kingdomOut.has(u.id))
               .length,
           };
-          const session = startExpeditionBattle(next, content, { recordEvents: false });
+          const at = next;
+          const session = openBattle(
+            (o) => startExpeditionBattle(at, content, o),
+            playerSide(exp),
+            war,
+          );
           playOut(session, playerSide(exp), war);
           const result = finishBattle(session);
           const r = resolveExpeditionBattle(next, result, content);

@@ -18,8 +18,10 @@ function game(): GameState {
   return s;
 }
 
-const band = (s: GameState, canEnd = true) =>
-  renderToStaticMarkup(createElement(CampBand, { game: s, canEnd, onSettings: () => undefined }));
+const band = (s: GameState, canEnd = true, error: string | null = null) =>
+  renderToStaticMarkup(
+    createElement(CampBand, { game: s, canEnd, error, onSettings: () => undefined }),
+  );
 
 describe("메뉴 묶음", () => {
   it("거점의 장소에서 들어가는 화면이 모두 한 묶음에만 든다", () => {
@@ -36,6 +38,13 @@ describe("메뉴 묶음", () => {
   it("배치는 원정의 묶음에 든다", () => {
     expect(groupOf("deploy")).toBe(groupOf("expedition"));
     expect(groupOf("dev")).toBeUndefined();
+  });
+});
+
+describe("거절된 까닭", () => {
+  it("화면을 내려도 붙어 있는 띠에 나온다(T127)", () => {
+    expect(band(game())).not.toContain("camp-error");
+    expect(band(game(), true, "heroesPending")).toContain(t("error.heroesPending"));
   });
 });
 

@@ -3,6 +3,7 @@ import { loadContent } from "@content/load";
 import { finishBattle, startBattle, stepRound } from "@engine/battle/simulate";
 import type { ArmyInput, BattleSession, CellId, PowerId, PowerOrder } from "@engine/battle/types";
 import { createRng } from "@engine/rng";
+import { atRank } from "@game/levels";
 import { autoSeason, type AutoWarOptions } from "@game/autoplay";
 import { heroInvading, heroSummer } from "../helpers/heroes";
 import {
@@ -138,5 +139,32 @@ describe("자동 진행", () => {
       },
     });
     expect(used).toBeGreaterThan(0);
+  });
+
+  it("deceive로 고른 칸은 같은 전투를 다시 열어 지운다(T127)", () => {
+    const start = atRank(heroInvading(heroSummer("declared")), "greatDemon", content);
+    start.lord.lineage = "shadow";
+    start.lord.powers = ["deception", "dreadCry"];
+    const run = (cell: "first" | undefined) => {
+      const seen: BattleSession[] = [];
+      autoSeason(start, "idle", content, undefined, undefined, {
+        formation: "fixed",
+        deceive: (session) => (cell === undefined ? undefined : session.duels[0]?.cell),
+        orders: (session) => {
+          if (session.round === 0) seen.push(session);
+          return {};
+        },
+      });
+      return seen;
+    };
+    expect(run(undefined).flatMap((s) => s.powersUsed)).toEqual([]);
+    const used = run("first").filter((s) => s.duels.length > 0);
+    expect(used.length).toBeGreaterThan(0);
+    for (const s of used) {
+      expect(s.powersUsed).toMatchObject([
+        { power: "deception", cell: s.duels[0]!.cell, round: 0 },
+      ]);
+      expect(s.duels[0]!.result).toBe("draw");
+    }
   });
 });

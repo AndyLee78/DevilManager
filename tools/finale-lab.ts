@@ -7,6 +7,7 @@ import type { Content } from "@content/schema";
 import { finishBattle, simulateBattle } from "@engine/battle/simulate";
 import type { ArmyInput, PowerId } from "@engine/battle/types";
 import { createRng } from "@engine/rng";
+import type { TraditionId } from "@content/schema";
 import { NO_FAMILY } from "@game/autoFamily";
 import { arrangeDefense, arrangeHome, autoSeason, type AutoWarOptions } from "@game/autoplay";
 import { defenders, defenseFormation, startDefenseBattle } from "@game/coalition";
@@ -29,13 +30,21 @@ import type {
   FormationState,
   GameState,
   KingdomState,
+  LineageId,
   RankId,
   UnitState,
 } from "@game/types";
 import { statsFromAbility, unitAbility } from "@game/units";
+import { awakeTraditions } from "@game/traditions";
 import { garrisonOf } from "@game/vassal";
 import { powerSlots, setPowers, unlockedPowers } from "@game/powers";
-import { fightOut, POWER_USES, powerOrders, type PowerUseStyle } from "./power-policy.ts";
+import {
+  deceiveCell,
+  fightOut,
+  POWER_USES,
+  powerOrders,
+  type PowerUseStyle,
+} from "./power-policy.ts";
 
 /**
  * 최종전 측정(작업 지시서-최종전 T106). 같은 시드의 새 게임을 싸우는 방법마다 40년씩 돌린다.
@@ -55,6 +64,9 @@ import { fightOut, POWER_USES, powerOrders, type PowerUseStyle } from "./power-p
  * - brief: 엔딩에서 멈추고 맞대결을 재지 않는다. 연차별 표는 나오지 않는다. 많은 판을 짧게 잴 때 쓴다.
  * - power: 플레이어가 권능을 쓴다(T123, tools/power-policy.ts). 없으면 쓰지 않는다. load는 장전할 순서다.
  *   열린 것 가운데 앞에서부터 칸을 채운다. 위협도, 연대, 봉인도 게임 그대로 매긴다. 게임의 자동 진행에는 없다.
+ * - lineage: 출신(T127). power와 함께 쓰면 그 출신의 권능을 먼저 장전한다. 「기만」의 칸은 first면 질 것 같은 첫 결투,
+ *   나머지는 칸마다 싸워 보고 고른다. 없으면 잿불이고 출신 권능은 장전하지 않는다(T123의 표와 같다).
+ * - traditions off: 전통을 얻되 효과가 없는 세계다(T127). 「있을 때」와 견준다.
  * - set: 표를 만들 때 campaign.json의 값을 잠깐 바꾼다(coalition.breakChance=1,threat.coalition.at=50). 파일은 그대로다.
  * - saves: 첫 강국 전투와 최종전이 난 계절의 첫머리를 저장 파일로 남긴다(화면에서 이어 확인할 때).
  * - 셋 다 병영 위주, 평의회 따름, 망명 장군 영입, 구애85·교육 집중이다.
@@ -83,6 +95,24 @@ const PROLOGUE_TRIES = 20;
 const SORTIE = 11;
 /** 같은 부대로 싸워 본 힘의 순서(T123, tools/power-lab.ts). */
 const LOAD_ORDER: PowerId[] = ["shadowVeil", "dreadCry", "dominion", "bloodPact"];
+const ORIGIN_POWER: Record<LineageId, PowerId> = {
+  ember: "fireRain",
+  ironhorn: "ironWall",
+  shadow: "deception",
+  windmane: "gale",
+};
+/** 기만의 칸을 고를 때 칸마다 싸워 보는 수. 한 판에 전투가 많아 power-lab보다 적다. */
+const DECEIVE_SIMS = 12;
+const TRADITIONS: readonly TraditionId[] = [
+  "firstBlood",
+  "underWalls",
+  "unbroken",
+  "heroHunter",
+  "threeGuards",
+  "oldFlag",
+  "grudge",
+  "vengeance",
+];
 /** 자식 프로세스 하나가 맡는 시드 수. */
 const CHUNK = 4;
 /** 사람 흉내. 공물이 이보다 적으면 가문에 쓰지 않는다. */
@@ -116,6 +146,9 @@ interface Options {
   /** 권능을 쓰는 방법과 장전할 순서(T123). */
   power?: PowerUseStyle;
   load: PowerId[];
+  lineage?: LineageId;
+  /** 전통의 효과가 있는가(T127). */
+  traditions: boolean;
   /** campaign.json에서 이번 측정에만 바꿀 값. */
   set?: string;
   saves?: string;
@@ -196,6 +229,11 @@ interface Game {
   powers: Partial<Record<PowerId, number>>;
   powerBattles: number;
   heroFights: HeroFight[];
+  /** 엔딩(또는 끝)까지 우리 군에 있던 부대의 수(용병 뺌)와, 전통마다 얻은 부대와 그 연차(T127). */
+  unitsEver: number;
+  earned: Partial<Record<TraditionId, number[]>>;
+  /** 마지막 출전 부대 가운데 전통마다 가진 부대와 깨어 있는 부대. */
+  lastSortie: { units: number; has: Partial<Record<TraditionId, [number, number]>> };
   /** 용사가 온다는 소식이 들린 해의 수, 쓰러진 용사, 싸우지 못하고 진 수. */
   heroRaids: number;
   heroesFallen: number;
@@ -234,6 +272,7 @@ function parseArgs(argv: string[]): Options {
   const saves = get("--saves");
   const set = get("--set");
   const power = POWER_USES.find((p) => p === get("--power"));
+  const lineage = (Object.keys(ORIGIN_POWER) as LineageId[]).find((l) => l === get("--lineage"));
   return {
     n: Number(get("--n") ?? 24),
     years: Number(get("--years") ?? 40),
@@ -252,7 +291,12 @@ function parseArgs(argv: string[]): Options {
     ...(set === undefined ? {} : { set }),
     trace: get("--trace") !== undefined,
     ...(power === undefined ? {} : { power }),
-    load: (get("--load")?.split(",") as PowerId[] | undefined) ?? LOAD_ORDER,
+    load: (get("--load")?.split(",") as PowerId[] | undefined) ?? [
+      ...(lineage === undefined ? [] : [ORIGIN_POWER[lineage]]),
+      ...LOAD_ORDER,
+    ],
+    ...(lineage === undefined ? {} : { lineage }),
+    traditions: get("--traditions") !== "off",
     ...(worker === undefined ? {} : { worker }),
   };
 }
@@ -553,6 +597,29 @@ function keepPolicy(state: GameState, keep: Keep): "conquestVassal" | "conquestR
   return ruined * 2 < all.length ? "conquestRuin" : "conquestVassal";
 }
 
+/** 연대기에서 전통마다 얻은 부대를 센다. 같은 부대가 두 왕국에 얻은 원한은 한 번이다. */
+function takeTraditions(g: Game, state: GameState, units: number, content: Content): void {
+  g.unitsEver = units;
+  const got = new Map<TraditionId, Map<number, number>>();
+  for (const e of state.chronicle.events) {
+    const id = e.kind === "firstWin" ? "firstBlood" : e.tradition;
+    if (id === undefined) continue;
+    const of = got.get(id) ?? new Map<number, number>();
+    got.set(id, of);
+    for (const no of e.units ?? []) if (!of.has(no)) of.set(no, e.when.year);
+  }
+  for (const [id, of] of got) g.earned[id] = [...of.values()];
+  const cells = new Set(Object.values(state.player.formation.cells));
+  for (const u of state.player.units.filter((x) => cells.has(x.id))) {
+    g.lastSortie.units += 1;
+    const awake = new Set(awakeTraditions(u, content).map((x) => x.id));
+    for (const id of new Set((u.traditions ?? []).map((x) => x.id))) {
+      const [has, up] = g.lastSortie.has[id] ?? [0, 0];
+      g.lastSortie.has[id] = [has + 1, up + (awake.has(id) ? 1 : 0)];
+    }
+  }
+}
+
 function play(method: Method, seed: number, o: Options, content: Content): Game {
   const t0 = performance.now();
   const majors = new Set(content.kingdoms.filter((k) => k.size === "major").map((k) => k.id));
@@ -560,9 +627,14 @@ function play(method: Method, seed: number, o: Options, content: Content): Game 
   const rest = new Map<string, number>();
   let now = 0;
   const { power } = o;
+  /** 우리 군에 있던 부대. id는 다시 쓰일 수 있어 창설 연도와 함께 본다. */
+  const seen = new Set<string>();
   const g: Game = {
     powers: {},
     powerBattles: 0,
+    unitsEver: 0,
+    earned: {},
+    lastSortie: { units: 0, has: {} },
     heroFights: [],
     heroRaids: 0,
     heroesFallen: 0,
@@ -600,6 +672,13 @@ function play(method: Method, seed: number, o: Options, content: Content): Game 
             for (const p of powers) g.powers[p.power] = (g.powers[p.power] ?? 0) + 1;
             return { powers };
           },
+          deceive: (session, side) => {
+            const army = session.input[side].powers;
+            if (army === undefined || !army.loaded.includes("deception")) return undefined;
+            const cell = deceiveCell(session.input, side, power, DECEIVE_SIMS, content);
+            if (cell !== undefined) g.powers.deception = (g.powers.deception ?? 0) + 1;
+            return cell;
+          },
         }),
     attack: (s, id) => {
       const theirs = s.intel[id]?.snapshot.powerGauge;
@@ -612,7 +691,7 @@ function play(method: Method, seed: number, o: Options, content: Content): Game 
       return theirs <= own + o.dare;
     },
   };
-  let state = autoPrologue(newGame(seed, content), content, PROLOGUE_TRIES);
+  let state = autoPrologue(newGame(seed, content, o.lineage), content, PROLOGUE_TRIES);
   for (let i = 1; i <= o.years * SEASONS_PER_YEAR; i += 1) {
     const year = i / SEASONS_PER_YEAR;
     now = i;
@@ -650,6 +729,9 @@ function play(method: Method, seed: number, o: Options, content: Content): Game 
     if (start.heroRaid === undefined && state.heroRaid !== undefined) g.heroRaids += 1;
     if (start.heroRaid !== undefined && state.heroRaid === undefined) {
       if (r.summary.heroBattles.length === 0) g.heroesUnfought += 1;
+    }
+    for (const u of state.player.units) {
+      if (u.mercenary === undefined) seen.add(`${u.id}:${u.since}`);
     }
     trackLeague(g, start, state, year);
     if (o.trace) {
@@ -698,6 +780,7 @@ function play(method: Method, seed: number, o: Options, content: Content): Game 
     if (!o.brief && (MARKS as readonly number[]).includes(year))
       g.marks[year] = takeMark(state, content);
   }
+  takeTraditions(g, state, seen.size, content);
   g.heroesFallen = state.fallenHeroes?.length ?? 0;
   g.saveBytes = Buffer.byteLength(serializeGame(state), "utf8");
   g.ms = performance.now() - t0;
@@ -742,6 +825,8 @@ function runWorker(dir: string, spec: string, o: Options): Promise<Game[]> {
         ...(o.coalition ? [] : ["--coalition", "off"]),
         ...(o.brief ? ["--brief", "1"] : []),
         ...(o.power === undefined ? [] : ["--power", o.power, "--load", o.load.join(",")]),
+        ...(o.lineage === undefined ? [] : ["--lineage", o.lineage]),
+        ...(o.traditions ? [] : ["--traditions", "off"]),
         ...(o.set === undefined ? [] : ["--set", o.set]),
         ...(o.saves === undefined ? [] : ["--saves", o.saves]),
       ],
@@ -929,6 +1014,27 @@ function withoutCoalition(content: Content): Content {
     campaign: {
       ...content.campaign,
       threat: { ...threat, coalition: { ...threat.coalition, at: Infinity } },
+    },
+  };
+}
+
+/** 전통을 얻어도 효과가 없는 세계(견주기용). 연대기에는 그대로 남는다. */
+function withoutTraditions(content: Content): Content {
+  const { roster, traditions: k } = content.campaign;
+  return {
+    ...content,
+    campaign: {
+      ...content.campaign,
+      traditions: {
+        ...k,
+        underWalls: { ...k.underWalls, morale: 0 },
+        unbroken: { ...k.unbroken, breakMorale: 0 },
+        heroHunter: { ...k.heroHunter, damage: 0 },
+        threeGuards: { ...k.threeGuards, assignGeneralCoh: roster.assignGeneralCoh },
+        oldFlag: { ...k.oldFlag, floor: 0 },
+        grudge: { ...k.grudge, morale: 0 },
+        vengeance: { ...k.vengeance, damage: 0 },
+      },
     },
   };
 }
@@ -1166,6 +1272,39 @@ function powerReport(o: Options, games: readonly Game[]): void {
   );
 }
 
+/** 전통 표(T127): 얻은 부대의 몫과 연차, 마지막 출전 부대가 가진 것과 깨어 있는 것. */
+function traditionReport(o: Options, games: readonly Game[]): void {
+  const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
+  for (const m of o.only) {
+    const gs = games.filter((g) => g.method === m);
+    const units = sum(gs.map((g) => g.unitsEver));
+    const last = sum(gs.map((g) => g.lastSortie.units));
+    process.stdout.write(`전통: ${LABEL[m]}\n\n`);
+    table(
+      [
+        "전통",
+        "얻은 부대",
+        "나온 판",
+        "판마다 처음 얻은 해(중앙값)",
+        "마지막 출전 부대",
+        "깨어 있음",
+      ],
+      TRADITIONS.map((id) => {
+        const got = gs.map((g) => g.earned[id] ?? []).filter((x) => x.length > 0);
+        const at = (i: 0 | 1) => rate(sum(gs.map((g) => g.lastSortie.has[id]?.[i] ?? 0)), last);
+        return [
+          id,
+          rate(sum(got.map((x) => x.length)), units),
+          rate(got.length, gs.length),
+          got.length === 0 ? "—" : num(median(got.map((x) => Math.min(...x))), 0),
+          id === "firstBlood" ? "—" : at(0),
+          id === "firstBlood" ? "—" : at(1),
+        ];
+      }),
+    );
+  }
+}
+
 async function main(): Promise<void> {
   const o = parseArgs(process.argv.slice(2));
   if (o.worker !== undefined) {
@@ -1173,19 +1312,21 @@ async function main(): Promise<void> {
     setPriority(constants.priority.PRIORITY_BELOW_NORMAL);
     const [m, seeds] = o.worker.split(":") as [Method, string];
     const base = loadContent();
-    const content = withValues(o.coalition ? base : withoutCoalition(base), o.set);
+    const world = o.coalition ? base : withoutCoalition(base);
+    const content = withValues(o.traditions ? world : withoutTraditions(world), o.set);
     for (const seed of seeds.split(",")) {
       process.stdout.write(`\n@@GAME${JSON.stringify(play(m, Number(seed), o, content))}\n`);
     }
     return;
   }
   process.stdout.write(
-    `최종전 측정: 시드 ${o.seed}~${o.seed + o.n - 1}, ${o.years}년, dare ${o.dare}, 훈련 ${o.train}, 병종 ${o.troops}, 점령 ${o.keep}${o.strong ? ", 강한 주둔" : ""}${o.coalition ? "" : ", 연합군 없음"}, 성벽 ${o.wall}${o.power === undefined ? "" : `, 권능 ${o.power}`}${o.set === undefined ? "" : `, ${o.set}`}\n`,
+    `최종전 측정: 시드 ${o.seed}~${o.seed + o.n - 1}, ${o.years}년, dare ${o.dare}, 훈련 ${o.train}, 병종 ${o.troops}, 점령 ${o.keep}${o.strong ? ", 강한 주둔" : ""}${o.coalition ? "" : ", 연합군 없음"}, 성벽 ${o.wall}${o.lineage === undefined ? "" : `, 출신 ${o.lineage}`}${o.traditions ? "" : ", 전통 효과 없음"}${o.power === undefined ? "" : `, 권능 ${o.power}`}${o.set === undefined ? "" : `, ${o.set}`}\n`,
   );
   const games = await measure(o);
   report(o, games);
   if (o.coalition) coalitionReport(o, games);
   heroReport(o, games);
+  traditionReport(o, games);
   if (o.power !== undefined) powerReport(o, games);
 }
 

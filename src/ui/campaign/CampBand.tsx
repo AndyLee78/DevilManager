@@ -20,11 +20,14 @@ const SUMMER = 1;
 export function CampBand({
   game,
   canEnd,
+  error,
   onSettings,
 }: {
   game: GameState;
   /** 탈환전과 배치 화면에서는 계절을 끝내지 않는다. */
   canEnd: boolean;
+  /** 방금 거절된 까닭. 화면을 내린 채 눌러도 보이게 붙은 띠에 둔다(T127). */
+  error: string | null;
   onSettings: () => void;
 }) {
   const screen = useCampaignStore((s) => s.screen);
@@ -134,6 +137,11 @@ export function CampBand({
               {t(blocked ? "ui.settings.close" : "ui.hq.endSeasonNo")}
             </button>
           </div>
+        </div>
+      )}
+      {error !== null && (
+        <div className="camp-error" role="alert">
+          {t(`error.${error}`)}
         </div>
       )}
     </div>

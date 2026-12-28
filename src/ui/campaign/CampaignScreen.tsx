@@ -302,6 +302,7 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
         key={`${shown}-${game.clock.year}-${game.clock.season}`}
         game={game}
         canEnd={!prologue && shown !== "deploy"}
+        error={error}
         onSettings={() => {
           setSettingsOpen(true);
         }}
@@ -321,11 +322,6 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
           }}
           onTitle={onTitle}
         />
-      )}
-      {error !== null && (
-        <div className="camp-error" role="alert">
-          {t(`error.${error}`)}
-        </div>
       )}
       <Advisor game={game} />
       <div className="camp-body">

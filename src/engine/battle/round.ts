@@ -257,7 +257,7 @@ function runFrontClash(
         continue;
       }
       const lane = laneOf(unit.cell);
-      // TODO(Q-075): 「돌격 피해」를 전열 충돌에서 주는 피해로 읽었다. 값도 답을 기다린다.
+      // 「돌격 피해」는 전열 충돌에서 주는 피해다(Q-075).
       const gale = under("gale", unit, state.powers) ? balance.powers.gale.chargeMult : 1;
       const mult = (unit.initiative ? 1 + balance.duel.initiativeBonus : 1) * gale;
       const charge = isHybridLane(lane, balance) && !ROWS.some((row) => at(enemy, lane, row));

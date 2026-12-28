@@ -29,6 +29,7 @@ import { deceiveCell, fightOut, withDeceive, type PowerUseStyle } from "./power-
  * - only: 권능 하나를 쓰는 방법만 잰다(1). 때를 고른 값은 patient로 따로 잰다(patient).
  * - only origin: 출신 권능 넷(T126)과 견줄 「공포의 외침」만 잰다. 기만의 칸은 맞수마다 40번씩 싸워 보고 고른다.
  * - only lane: 그 가운데 오래 걸리는 기만을 뺀다. 레인에 쓰는 셋의 값을 바꿔 볼 때 쓴다.
+ * - only tradition: 전통의 힘(T127). 출전 부대와 예비대 모두가 가졌다고 치는 위쪽 끝이다. 연대 −10과 견준다.
  * - set: balance.json powers의 값을 이번 측정에만 바꾼다. 맞수는 바꾸지 않은 값으로 고른다(권능이 없는 전투다).
  * - 등급과 상관없이 장전한다. 권능의 세기만 본다. 공성은 두 나라의 부대가 온전할 때다.
  * 계수는 바꾸지 않는다.
@@ -40,13 +41,15 @@ const PICK_SIMS = 8;
 const EVEN = [0.2, 0.8] as const;
 const COHESION_DROP = 10;
 
-type Only = "all" | "1" | "patient" | "origin" | "lane";
+type Only = "all" | "1" | "patient" | "origin" | "lane" | "tradition";
 
 interface Variant {
   id: string;
   powers: PowerId[];
   style?: PowerUseStyle;
   drop?: number;
+  /** 모든 부대가 깨운 전통. 「성벽 아래」는 공성에서만 듣는다. */
+  traditions?: readonly ("underWalls" | "unbroken" | "vengeance" | "grudge")[];
 }
 const VARIANTS: readonly Variant[] = [
   { id: "없음", powers: [] },
@@ -115,9 +118,48 @@ const PATIENT: readonly Variant[] = (
   })),
 );
 
+const THREE = ["underWalls", "unbroken", "vengeance"] as const;
+const TRADITION: readonly Variant[] = [
+  { id: "성벽 아래(공성만)", powers: [], traditions: ["underWalls"] },
+  { id: "버틴 자들", powers: [], traditions: ["unbroken"] },
+  { id: "설욕(용사 사냥꾼과 같은 값)", powers: [], traditions: ["vengeance"] },
+  { id: "피의 원한", powers: [], traditions: ["grudge"] },
+  { id: "좋은 셋 모두", powers: [], traditions: THREE },
+  { id: "연대 −10", powers: [], drop: COHESION_DROP },
+  { id: "연대 −10, 좋은 셋 모두", powers: [], drop: COHESION_DROP, traditions: THREE },
+];
+
+/** 전통의 값을 모든 부대에 싣는다. 게임의 withTraditions가 싣는 칸과 같다. */
+function withTraditions(input: BattleInput, v: Variant, content: Content): BattleInput {
+  if (v.traditions === undefined) return input;
+  const has = new Set(v.traditions);
+  const k = content.campaign.traditions;
+  const side = input.siege === undefined ? "a" : "b";
+  const morale =
+    (has.has("underWalls") && input.siege !== undefined ? k.underWalls.morale : 0) +
+    (has.has("grudge") ? k.grudge.morale : 0);
+  const give = (us: ArmyInput["units"]) =>
+    us.map((u) => ({
+      ...u,
+      rankBonus: (u.rankBonus ?? 0) + morale,
+      ...(has.has("unbroken") ? { breakMorale: k.unbroken.breakMorale } : {}),
+      ...(has.has("vengeance") ? { damageMult: 1 + k.vengeance.damage } : {}),
+    }));
+  const army = input[side];
+  return {
+    ...input,
+    [side]: {
+      ...army,
+      units: give(army.units),
+      ...(army.reserves === undefined ? {} : { reserves: give(army.reserves) }),
+    },
+  };
+}
+
 function variants(only: Only): readonly Variant[] {
   if (only === "patient") return [VARIANTS[0]!, ...PATIENT];
   if (only === "origin") return [VARIANTS[0]!, ...ORIGIN];
+  if (only === "tradition") return [VARIANTS[0]!, ...TRADITION];
   if (only === "lane") {
     return [VARIANTS[0]!, ...ORIGIN.filter((v) => !v.powers.includes("deception"))];
   }
@@ -162,7 +204,7 @@ function winRate(
   content: Content,
   state: GameState,
 ) {
-  let input = make(v.powers, v.drop ?? 0);
+  let input = withTraditions(make(v.powers, v.drop ?? 0), v, content);
   const side = input.siege === undefined ? "a" : "b";
   if (v.powers.includes("deception")) {
     const cell = deceiveCell(input, side, v.style!, DECEIVE_SIMS, content);
@@ -314,7 +356,7 @@ function report(pairs: readonly Pair[], only: Only): void {
       ),
     ]),
   );
-  if (only === "patient") return;
+  if (only === "patient" || only === "tradition") return;
   const singles: readonly string[] =
     only === "origin"
       ? ORIGIN_SINGLES
@@ -370,7 +412,8 @@ async function main(): Promise<void> {
   const sims = get("--sims", 60);
   const text = (k: string) => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : undefined);
   const only: Only =
-    (["1", "patient", "origin", "lane"] as const).find((x) => x === text("--only")) ?? "all";
+    (["1", "patient", "origin", "lane", "tradition"] as const).find((x) => x === text("--only")) ??
+    "all";
   const set = text("--set");
   const at = argv.indexOf("--worker");
   if (at >= 0) {
