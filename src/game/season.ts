@@ -42,6 +42,7 @@ import type {
   UnitState,
 } from "./types";
 import { shiftedCohesion, springTraditions } from "./traditions";
+import { completeForge } from "./workshop";
 
 /**
  * 계절 턴 엔진(2단계 T15). 기획서 4장, 4.1, 8.1, 20.1절.
@@ -451,6 +452,8 @@ export function endSeason(state: GameState, content: Content): GameState {
   turnHeroes(next, content);
   // 시설 완공(3단계 T30): 새 계절 0주에 올라간다.
   completeConstruction(next, content);
+  // 벼리던 장비(T128)도 새 계절 0주에 오른다.
+  completeForge(next);
   // 평의회(T58): 봄이면 연간 과제 셋.
   openCouncilYear(next, content);
   // 이적 시장 매물(5단계 T53): 새 계절의 등급으로 다시 뽑는다.

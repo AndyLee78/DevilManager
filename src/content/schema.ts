@@ -910,6 +910,19 @@ export const campaignSchema = z.strictObject({
     bloodPactCoh: z.number().max(0),
     sealSeasons: z.number().int().min(1),
   }),
+  /** 공방과 병종 장비(T128). 기획서 9.1절. */
+  workshop: z.strictObject({
+    cost: z.number().positive(),
+    rank: rankIdSchema,
+    forgeSeasons: z.number().int().min(1),
+    /** 단마다 여는 등급과 값. 앞이 1단이다. */
+    steps: z.array(z.strictObject({ rank: rankIdSchema, cost: z.number().positive() })).min(1),
+    /** stat: 한 단이 병종의 주 능력마다 더하는 값. costMult: 단의 값에 곱한다. */
+    gear: z.partialRecord(
+      troopIdSchema,
+      z.strictObject({ stat: z.number().positive(), costMult: z.number().positive() }),
+    ),
+  }),
   /** 부대 전통(T124). 기획서 7.3절. */
   traditions: z.strictObject({
     /** 힘을 하나씩 깨우는 연대. 낮은 것부터. */

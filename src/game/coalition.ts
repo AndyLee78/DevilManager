@@ -29,6 +29,7 @@ import { holdings, isTerritory } from "./territory";
 import type { CoalitionState, FormationState, GameState, IntelLevel, UnitState } from "./types";
 import { independence } from "./vassal";
 import { earnTraditions, withTraditions } from "./traditions";
+import { armedUnits } from "./workshop";
 
 /**
  * 연합군(T114, 기획서 21.1절, Q-053·Q-054).
@@ -269,7 +270,14 @@ export function startDefenseBattle(
   const a = withPowers(
     withTraditions(
       withRankBonus(
-        armyFrom(state.player.units, state.player.generals, f, undefined, f.reserves, content),
+        armyFrom(
+          armedUnits(state, content),
+          state.player.generals,
+          f,
+          undefined,
+          f.reserves,
+          content,
+        ),
         startMoraleBonus(state, currentRank(state, content).moraleBonus, content),
       ),
       state,
