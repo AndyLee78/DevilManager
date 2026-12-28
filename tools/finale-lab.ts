@@ -4,8 +4,8 @@ import { constants, cpus, setPriority } from "node:os";
 import { join, resolve as absolute } from "node:path";
 import { loadContent } from "@content/load";
 import type { Content } from "@content/schema";
-import { finishBattle, isFinished, simulateBattle, stepRound } from "@engine/battle/simulate";
-import type { ArmyInput } from "@engine/battle/types";
+import { finishBattle, simulateBattle } from "@engine/battle/simulate";
+import type { ArmyInput, PowerId } from "@engine/battle/types";
 import { createRng } from "@engine/rng";
 import { NO_FAMILY } from "@game/autoFamily";
 import { arrangeDefense, arrangeHome, autoSeason, type AutoWarOptions } from "@game/autoplay";
@@ -34,12 +34,15 @@ import type {
 } from "@game/types";
 import { statsFromAbility, unitAbility } from "@game/units";
 import { garrisonOf } from "@game/vassal";
+import { powerSlots, setPowers, unlockedPowers } from "@game/powers";
+import { fightOut, POWER_USES, powerOrders, type PowerUseStyle } from "./power-policy.ts";
 
 /**
  * 최종전 측정(작업 지시서-최종전 T106). 같은 시드의 새 게임을 싸우는 방법마다 40년씩 돌린다.
  *
  *   pnpm finale-lab [--n 24] [--years 40] [--seed 1] [--jobs 6] [--dare 0] [--train potential] [--troops mixed] [--only fixed,confirm]
  *                   [--keep vassal|ruin|mixed] [--guard strong] [--coalition off] [--wall 20] [--brief 1] [--saves 폴더]
+ *                   [--power timed|first] [--load shadowVeil,dreadCry,dominion,bloodPact]
  *
  * - 방법: fixed 늘 방벽 / advice 등급 2 조언(추천 배치) / confirm 확인 정찰 뒤 등급 3 배치에 맞춤.
  * - keep: 점령한 나라를 vassal 속국으로(기본), ruin 멸망으로, mixed 둘 중 적은 쪽으로 둔다(세 엔딩 확인, T110).
@@ -50,6 +53,8 @@ import { garrisonOf } from "@game/vassal";
  * - 용사(T119): 연합군처럼 같은 방법으로 막는다. 용사가 없는 세계는 --set threat.hero.at=999 로 견준다.
  * - wall: 위협도가 연합군 문턱을 넘으면 본거지 성벽을 이 수치까지 쌓는다. 없으면 쌓지 않는다.
  * - brief: 엔딩에서 멈추고 맞대결을 재지 않는다. 연차별 표는 나오지 않는다. 많은 판을 짧게 잴 때 쓴다.
+ * - power: 플레이어가 권능을 쓴다(T123, tools/power-policy.ts). 없으면 쓰지 않는다. load는 장전할 순서다.
+ *   열린 것 가운데 앞에서부터 칸을 채운다. 위협도, 연대, 봉인도 게임 그대로 매긴다. 게임의 자동 진행에는 없다.
  * - set: 표를 만들 때 campaign.json의 값을 잠깐 바꾼다(coalition.breakChance=1,threat.coalition.at=50). 파일은 그대로다.
  * - saves: 첫 강국 전투와 최종전이 난 계절의 첫머리를 저장 파일로 남긴다(화면에서 이어 확인할 때).
  * - 셋 다 병영 위주, 평의회 따름, 망명 장군 영입, 구애85·교육 집중이다.
@@ -76,6 +81,8 @@ const RANKS: readonly RankId[] = ["fiend", "demon", "archdemon", "greatDemon", "
 const SEASONS_PER_YEAR = 4;
 const PROLOGUE_TRIES = 20;
 const SORTIE = 11;
+/** 같은 부대로 싸워 본 힘의 순서(T123, tools/power-lab.ts). */
+const LOAD_ORDER: PowerId[] = ["shadowVeil", "dreadCry", "dominion", "bloodPact"];
 /** 자식 프로세스 하나가 맡는 시드 수. */
 const CHUNK = 4;
 /** 사람 흉내. 공물이 이보다 적으면 가문에 쓰지 않는다. */
@@ -106,6 +113,9 @@ interface Options {
   wall: number;
   /** 엔딩에서 멈추고 맞대결을 재지 않는다. */
   brief: boolean;
+  /** 권능을 쓰는 방법과 장전할 순서(T123). */
+  power?: PowerUseStyle;
+  load: PowerId[];
   /** campaign.json에서 이번 측정에만 바꿀 값. */
   set?: string;
   saves?: string;
@@ -182,6 +192,9 @@ interface HeroFight {
 }
 
 interface Game {
+  /** 권능마다 쓴 전투의 수와, 권능을 쓸 수 있었던 전투의 수(T123). */
+  powers: Partial<Record<PowerId, number>>;
+  powerBattles: number;
   heroFights: HeroFight[];
   /** 용사가 온다는 소식이 들린 해의 수, 쓰러진 용사, 싸우지 못하고 진 수. */
   heroRaids: number;
@@ -220,6 +233,7 @@ function parseArgs(argv: string[]): Options {
   const worker = get("--worker");
   const saves = get("--saves");
   const set = get("--set");
+  const power = POWER_USES.find((p) => p === get("--power"));
   return {
     n: Number(get("--n") ?? 24),
     years: Number(get("--years") ?? 40),
@@ -237,6 +251,8 @@ function parseArgs(argv: string[]): Options {
     ...(saves === undefined ? {} : { saves }),
     ...(set === undefined ? {} : { set }),
     trace: get("--trace") !== undefined,
+    ...(power === undefined ? {} : { power }),
+    load: (get("--load")?.split(",") as PowerId[] | undefined) ?? LOAD_ORDER,
     ...(worker === undefined ? {} : { worker }),
   };
 }
@@ -381,7 +397,13 @@ function takeMark(state: GameState, content: Content): Mark {
 }
 
 /** 싸우기 직전의 방어전을 적는다. 승패는 싸운 뒤에 채운다. state는 바꾸지 않는다. */
-function inspectDefense(state: GameState, year: number, method: Method, content: Content): Defense {
+function inspectDefense(
+  state: GameState,
+  year: number,
+  method: Method,
+  content: Content,
+  power?: PowerUseStyle,
+): Defense {
   const c = state.coalition!;
   const pick = (units: readonly UnitState[], f: FormationState) => {
     const ids = new Set(Object.values(f.cells));
@@ -402,7 +424,7 @@ function inspectDefense(state: GameState, year: number, method: Method, content:
     for (let i = 0; i < DUEL_SIMS; i += 1) {
       seen.rngState = base.fork(`pair:${i}`).getState();
       const session = startDefenseBattle(seen, content, { recordEvents: false });
-      while (!isFinished(session)) stepRound(session);
+      fightOut(session, "a", power);
       if (finishBattle(session).winner === "a") w += 1;
     }
     return w;
@@ -428,6 +450,7 @@ function inspectHeroes(
   year: number,
   method: Method,
   content: Content,
+  power?: PowerUseStyle,
 ): HeroFight {
   const raid = state.heroRaid!;
   const { cells } = homeDefense(state, content);
@@ -443,7 +466,7 @@ function inspectHeroes(
     for (let i = 0; i < DUEL_SIMS; i += 1) {
       seen.rngState = base.fork(`pair:${i}`).getState();
       const session = startHeroBattle(seen, content, { recordEvents: false });
-      while (!isFinished(session)) stepRound(session);
+      fightOut(session, "a", power);
       if (finishBattle(session).winner === "a") w += 1;
     }
     return w;
@@ -514,6 +537,14 @@ function trackLeague(g: Game, before: GameState, after: GameState, year: number)
   }
 }
 
+/** 열린 권능 가운데 순서가 앞선 것으로 칸을 채운다. */
+function load(state: GameState, order: readonly PowerId[], content: Content): GameState {
+  const open = unlockedPowers(state, content);
+  const pick = order.filter((p) => open.includes(p)).slice(0, powerSlots(state, content));
+  const r = setPowers(state, pick, content);
+  return r.ok ? r.state : state;
+}
+
 /** 이번 계절에 쓸 점령 방침. mixed는 멸망과 속국 중 적은 쪽을 고른다. */
 function keepPolicy(state: GameState, keep: Keep): "conquestVassal" | "conquestRuin" {
   if (keep !== "mixed") return keep === "ruin" ? "conquestRuin" : "conquestVassal";
@@ -528,7 +559,10 @@ function play(method: Method, seed: number, o: Options, content: Content): Game 
   /** 왕국 → 다시 칠 수 있는 계절 번호. */
   const rest = new Map<string, number>();
   let now = 0;
+  const { power } = o;
   const g: Game = {
+    powers: {},
+    powerBattles: 0,
     heroFights: [],
     heroRaids: 0,
     heroesFallen: 0,
@@ -550,12 +584,23 @@ function play(method: Method, seed: number, o: Options, content: Content): Game 
     formation: method,
     defend: true,
     onDefense: (s) => {
-      g.defenses.push(inspectDefense(s, now / SEASONS_PER_YEAR, method, content));
+      g.defenses.push(inspectDefense(s, now / SEASONS_PER_YEAR, method, content, o.power));
     },
     onHeroes: (s) => {
-      g.heroFights.push(inspectHeroes(s, now / SEASONS_PER_YEAR, method, content));
+      g.heroFights.push(inspectHeroes(s, now / SEASONS_PER_YEAR, method, content, o.power));
     },
     train: o.train,
+    ...(power === undefined
+      ? {}
+      : {
+          orders: (session, side) => {
+            if (session.round === 0 && session.input[side].powers !== undefined)
+              g.powerBattles += 1;
+            const powers = powerOrders(session, side, power);
+            for (const p of powers) g.powers[p.power] = (g.powers[p.power] ?? 0) + 1;
+            return { powers };
+          },
+        }),
     attack: (s, id) => {
       const theirs = s.intel[id]?.snapshot.powerGauge;
       if (theirs === undefined || s.tribute < 0 || now < (rest.get(id) ?? 0)) return false;
@@ -572,6 +617,7 @@ function play(method: Method, seed: number, o: Options, content: Content): Game 
     const year = i / SEASONS_PER_YEAR;
     now = i;
     state = thrift(state);
+    if (power !== undefined) state = load(state, o.load, content);
     const start = state;
     const dump = (tag: string): void => {
       if (o.saves === undefined) return;
@@ -695,6 +741,7 @@ function runWorker(dir: string, spec: string, o: Options): Promise<Game[]> {
         ...(o.strong ? ["--guard", "strong"] : []),
         ...(o.coalition ? [] : ["--coalition", "off"]),
         ...(o.brief ? ["--brief", "1"] : []),
+        ...(o.power === undefined ? [] : ["--power", o.power, "--load", o.load.join(",")]),
         ...(o.set === undefined ? [] : ["--set", o.set]),
         ...(o.saves === undefined ? [] : ["--saves", o.saves]),
       ],
@@ -1097,6 +1144,28 @@ function heroReport(o: Options, games: readonly Game[]): void {
   );
 }
 
+/** 권능 표(T123): 쓸 수 있었던 전투와 그 가운데 권능마다 쓴 몫. */
+function powerReport(o: Options, games: readonly Game[]): void {
+  const of = (m: Method) => games.filter((g) => g.method === m);
+  const total = (gs: readonly Game[], f: (g: Game) => number) => gs.reduce((s, g) => s + f(g), 0);
+  process.stdout.write(`권능: ${o.power}, 장전 순서 ${o.load.join(" > ")}\n\n`);
+  table(
+    ["항목", ...o.only.map((m) => LABEL[m])],
+    [
+      ["권능을 쓸 수 있던 전투", ...o.only.map((m) => String(total(of(m), (g) => g.powerBattles)))],
+      ...o.load.map((p) => [
+        p,
+        ...o.only.map((m) =>
+          rate(
+            total(of(m), (g) => g.powers[p] ?? 0),
+            total(of(m), (g) => g.powerBattles),
+          ),
+        ),
+      ]),
+    ],
+  );
+}
+
 async function main(): Promise<void> {
   const o = parseArgs(process.argv.slice(2));
   if (o.worker !== undefined) {
@@ -1111,12 +1180,13 @@ async function main(): Promise<void> {
     return;
   }
   process.stdout.write(
-    `최종전 측정: 시드 ${o.seed}~${o.seed + o.n - 1}, ${o.years}년, dare ${o.dare}, 훈련 ${o.train}, 병종 ${o.troops}, 점령 ${o.keep}${o.strong ? ", 강한 주둔" : ""}${o.coalition ? "" : ", 연합군 없음"}, 성벽 ${o.wall}${o.set === undefined ? "" : `, ${o.set}`}\n`,
+    `최종전 측정: 시드 ${o.seed}~${o.seed + o.n - 1}, ${o.years}년, dare ${o.dare}, 훈련 ${o.train}, 병종 ${o.troops}, 점령 ${o.keep}${o.strong ? ", 강한 주둔" : ""}${o.coalition ? "" : ", 연합군 없음"}, 성벽 ${o.wall}${o.power === undefined ? "" : `, 권능 ${o.power}`}${o.set === undefined ? "" : `, ${o.set}`}\n`,
   );
   const games = await measure(o);
   report(o, games);
   if (o.coalition) coalitionReport(o, games);
   heroReport(o, games);
+  if (o.power !== undefined) powerReport(o, games);
 }
 
 void main();
