@@ -4,6 +4,7 @@ import type { Content } from "@content/schema";
 import { createRng } from "@engine/rng";
 import { courtshipTerms } from "@game/courtship";
 import { declareExpedition } from "@game/expedition";
+import { seasonForecast } from "@game/forecast";
 import { projectReport } from "@game/intel";
 import { atRank } from "@game/levels";
 import { newGame } from "@game/newGame";
@@ -204,4 +205,18 @@ describe("구애 중단 (작업 지시서 T39 완료 기준)", () => {
   });
 
   // 멸망 중단은 tests/game/conquest.test.ts의 「구애(T39)」.
+
+  it.each([
+    [0, true],
+    [-1, false],
+  ])("예상 잔액이 계절 예물까지 넣어 실제와 같다: 예물에 견줘 %i (T150)", (rest, pays) => {
+    const { s, id, princess } = setup();
+    const next = court(s, id, princess.id);
+    const before = seasonForecast({ ...next, courtship: null }, content).endBalance;
+    next.tribute += next.courtship!.gift + rest - before;
+    const seen = seasonForecast(next, content);
+    expect(seen.lines.some((l) => l.kind === "courtship.gift" && !l.booked)).toBe(pays);
+    expect(seen.endBalance).toBeCloseTo(endSeason(next, content).tribute);
+    expect(seen.total).toBeCloseTo(seen.endBalance - next.tribute);
+  });
 });

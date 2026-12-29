@@ -1731,6 +1731,7 @@
   "ui.alliance.gain.intel": "Its intel grade never drops below {n}",
   "ui.alliance.gain.market": "Each season the market offers at least one of its units",
   "ui.alliance.gain.threat": "Threat falls ({from} → {to})",
+  "ui.alliance.gain.threatFloor": "Threat stays at {from}. Your territories keep it from falling further",
   "ui.alliance.leaves": "{name} leaves your generals",
   "ui.alliance.lastGeneral": "This is your last general. No one will be left to lead your units",
   "ui.alliance.vacant": "{unit} loses its general",

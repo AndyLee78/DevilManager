@@ -127,6 +127,14 @@ export function interruptCourtship(state: GameState, kingdomId: string): NewsIte
   return [news("Ended", c, name, state.clock)];
 }
 
+/** 이번 계절 끝에 실제로 낼 예물. tribute는 앞의 비용을 모두 낸 공물이다. 예상 수지가 읽는다(T150). */
+export function dueCourtshipGift(state: GameState, tribute: number): number {
+  const c = state.courtship;
+  if (c === null || isRuined(state, c.kingdomId)) return 0;
+  if (targetName(state, c.kingdomId, c.royalId) === undefined) return 0;
+  return tribute < c.gift ? 0 : c.gift;
+}
+
 /**
  * 계절 끝(공물 정산 뒤). 소식은 다음 계절(arrives)에 들어온다.
  * rng는 가문에 들 때 시작 친밀을 뽑는 데만 쓴다.

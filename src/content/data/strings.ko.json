@@ -1731,6 +1731,7 @@
   "ui.alliance.gain.intel": "정보 등급이 {n} 아래로 떨어지지 않는다",
   "ui.alliance.gain.market": "계절마다 시장에 이 나라 부대가 하나 이상 나온다",
   "ui.alliance.gain.threat": "위협도가 내려간다({from} → {to})",
+  "ui.alliance.gain.threatFloor": "위협도는 그대로다({from}). 영지 때문에 이보다 내려가지 않는다",
   "ui.alliance.leaves": "{name}, 우리 장군 명부에서 빠진다",
   "ui.alliance.lastGeneral": "마지막 장군이다. 보내면 부대를 이끌 장군이 하나도 없다",
   "ui.alliance.vacant": "{unit}의 장군 자리가 빈다",
