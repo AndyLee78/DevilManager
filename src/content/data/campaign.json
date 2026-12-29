@@ -151,6 +151,17 @@
     "minIntel": 2,
     "missLimit": 2
   },
+  "prince": {
+    "freeLoyalty": [50, 70],
+    "vassalLoyalty": [60, 80],
+    "hostageHeld": -20,
+    "hostageLoyalty": 20,
+    "hostageLeadAbove": 50,
+    "hostagePerSeason": 5,
+    "unrestPerSeason": -5,
+    "homeRuined": -30,
+    "leaveBelow": 10
+  },
   "hostage": {
     "affinity": [5, 20],
     "unrest": 15,
@@ -682,7 +693,7 @@
       "seasons": [2, 4],
       "feeMult": 0.2
     },
-    "loyalty": { "leadDrill": 5, "win": 3, "max": 100 },
+    "loyalty": { "leadDrill": 5, "win": 3, "max": 100, "bankruptPerSeason": -2, "slackBelow": 20 },
     "kingdom": {
       "buy": 0.3,
       "sell": 0.2,

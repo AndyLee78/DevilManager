@@ -1,7 +1,8 @@
 import type { Content, CultureId, KingdomDef } from "@content/schema";
-import type { StatBlock, StatId } from "@engine/battle/types";
+import type { Row, StatBlock, StatId } from "@engine/battle/types";
 import type { Rng } from "@engine/rng";
 import { createNameBook, personName, type NameBook } from "./names";
+import { growPrince, princeNews } from "./princes";
 import { isRuined } from "./territory";
 import type {
   FamilyMember,
@@ -9,6 +10,7 @@ import type {
   GameState,
   KingdomState,
   NewsItem,
+  PrinceProfile,
   Royal,
   RoyalProfile,
   TraitId,
@@ -60,6 +62,15 @@ export function traitStats(trait: TraitId, content: Content): readonly StatId[] 
   return troop.mainStats;
 }
 
+/** 혈통 특성이 가리키는 열. 측면은 성년 의식과 같이 education.flankRow로 본다. */
+export function traitRow(trait: TraitId, content: Content): Row {
+  const l = content.campaign.lineages.find((x) => x.trait === trait);
+  const natural = content.troops.find((t) => t.id === l?.profileTroop)?.natural;
+  return natural === undefined || natural === "flank"
+    ? content.campaign.education.flankRow
+    : natural;
+}
+
 /** 공주의 표시 능력: 주 능력 3개의 평균(장군과 같은 방식). */
 export function royalAbility(p: RoyalProfile, content: Content): number {
   const mains = traitStats(p.traits[0]!, content);
@@ -75,7 +86,10 @@ export function nameBookOf(state: GameState): NameBook {
     for (const g of a.generals) book.used.add(g.name);
   }
   for (const k of Object.values(state.kingdoms)) {
-    for (const r of k.royals) if (r.profile !== undefined) book.used.add(r.profile.name);
+    for (const r of k.royals) {
+      const name = r.profile?.name ?? r.prince?.name;
+      if (name !== undefined) book.used.add(name);
+    }
   }
   // 세이브 3 → 4 마이그레이션 때는 가문 칸이 아직 없다.
   for (const m of (state.family as FamilyMember[] | undefined) ?? []) book.used.add(m.profile.name);
@@ -88,13 +102,14 @@ export function nameBookOf(state: GameState): NameBook {
   return book;
 }
 
-/** 성년이 되는 순간의 신상: 이름, 혈통 특성(문화 + 개인 변이), 오라, 능력. */
-export function makeProfile(
+/** 성년이 되는 순간의 신상: 이름, 혈통 특성(문화 + 개인 변이), 오라(공주만), 능력. */
+function rollProfile(
   def: KingdomDef,
+  sex: Royal["sex"],
   content: Content,
   book: NameBook,
   rng: Rng,
-): RoyalProfile {
+): PrinceProfile & { aura?: RoyalProfile["aura"] } {
   const r = content.campaign.royals;
   // 혈족의 땅이 아니었던 문화뿐인 왕국(사엘·메리단·오스테라·이스파렌)은 기획서에 혈통 특성이 없다.
   // TODO(Q-031): 임시로 혈족의 네 특성 중 하나를 사람마다 뽑는다.
@@ -108,8 +123,8 @@ export function makeProfile(
       ),
     );
   }
-  const name = personName(content, book, rng, pick(rng, def.cultures), "f");
-  const aura = pick(rng, r.auras);
+  const name = personName(content, book, rng, pick(rng, def.cultures), sex);
+  const aura = sex === "f" ? pick(rng, r.auras) : undefined;
   const [lo, hi] = r.mainAbility[def.size];
   const ability = rng.int(lo, hi);
   const off = content.balance.unit.offStatMult;
@@ -117,7 +132,33 @@ export function makeProfile(
   const stats = Object.fromEntries(
     STATS.map((s) => [s, mains.has(s) ? ability : ability * off]),
   ) as StatBlock;
-  return { name, traits, aura, stats, lead: ability * off, neg: ability * off };
+  return {
+    name,
+    traits,
+    ...(aura === undefined ? {} : { aura }),
+    stats,
+    lead: ability * off,
+    neg: ability * off,
+  };
+}
+
+export function makeProfile(
+  def: KingdomDef,
+  content: Content,
+  book: NameBook,
+  rng: Rng,
+): RoyalProfile {
+  return rollProfile(def, "f", content, book, rng) as RoyalProfile;
+}
+
+/** 성년 왕자의 신상(T143). 공주와 같은 규칙이고 오라만 없다. */
+export function princeProfile(
+  def: KingdomDef,
+  content: Content,
+  book: NameBook,
+  rng: Rng,
+): PrinceProfile {
+  return rollProfile(def, "m", content, book, rng);
 }
 
 function newRoyal(
@@ -199,14 +240,27 @@ export function yearlyRoyals(state: GameState, content: Content, rng: Rng): News
     const kr = rng.fork(id);
     for (const royal of kingdom.royals) royal.age += 1;
     // 떠남: 4단계에서는 성년 공주가 30세까지 가문에 들지 않으면 국내 귀족과 혼인한다.
-    // 성년 왕자는 7단계까지 쓰지 않으므로 같은 나이에 소식 없이 빠진다(Q-025).
+    // 성년 왕자도 같은 나이에 빠진다(Q-025).
     const leaving = kingdom.royals.filter((x) => x.age >= r.leaveAge);
-    for (const royal of leaving) if (royal.sex === "f") say("royalLeft", royal, id);
+    for (const royal of leaving) {
+      if (royal.sex === "f") say("royalLeft", royal, id);
+      else if (royal.prince !== undefined) {
+        const who = { id: royal.id, name: royal.prince.name };
+        news.push(princeNews("princeLeft", who, id, now));
+      }
+    }
     kingdom.royals = kingdom.royals.filter((x) => x.age < r.leaveAge);
     for (const royal of kingdom.royals) {
       if (royal.age < r.adultAge || royal.sex !== "f" || royal.profile !== undefined) continue;
       royal.profile = makeProfile(def, content, book, kr);
       say("royalAdult", royal, id);
+    }
+    // 왕자의 신상은 게임 시드에서 따로 뽑는다(T143). 공주와 출생의 난수가 바뀌지 않는다.
+    for (const royal of kingdom.royals) {
+      if (royal.age < r.adultAge || royal.sex !== "m" || royal.prince !== undefined) continue;
+      growPrince(state, royal, def, content, book);
+      const who = { id: royal.id, name: royal.prince!.name };
+      news.push(princeNews("princeAdult", who, id, now));
     }
     if (kr.chance(r.birthChance)) {
       kingdom.royals.push(newRoyal(kingdom, rollSex(kr, content), 0));

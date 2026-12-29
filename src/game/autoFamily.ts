@@ -7,8 +7,11 @@ import { eduSlots, inSchoolAge, lineageRow, setEducation } from "./education";
 import { buildCost, buildError } from "./facilities";
 import { seasonSettleTotal } from "./forecast";
 import { setFamilyPolicy } from "./family";
+import { canLead } from "./generals";
 import { hostageMode, takeHostage } from "./hostage";
+import { generalSlots } from "./levels";
 import { marriageBlock, spouseCap, spouseCount } from "./marriage";
+import { adultPrinces } from "./princes";
 import type { Result } from "./result";
 import { applyDecision } from "./season";
 import type { Child, Clock, EduPolicy, FamilyMember, GameState } from "./types";
@@ -74,7 +77,8 @@ function marryAt(policy: AutoFamily, content: Content): number {
 
 /** 새 사람을 들일 자리: 배우자 정원 − (가문 사람 + 진행 중인 구애). */
 function room(state: GameState, content: Content): number {
-  return spouseCap(state, content) - state.family.length - (state.courtship === null ? 0 : 1);
+  const courting = state.courtship !== null && state.courtship.target !== "prince";
+  return spouseCap(state, content) - state.family.length - (courting ? 1 : 0);
 }
 
 /** 그 왕국의 성년 공주 id(실제 명부, 개발 도구). */
@@ -137,6 +141,28 @@ function startCourting(state: GameState, content: Content): GameState {
     applyDecision(state, { kind: "scout", kingdomId: needIntel, mode: "force" }, content),
     state,
   );
+}
+
+/**
+ * 장군 자리가 비었으면 왕자와 충성 교섭을 한다(T143). 자리를 구애와 나눠 쓰므로, 가문에 아무도 없으면 구애가 먼저다.
+ * 왕자 때문에 정찰을 보내지는 않는다.
+ */
+function startSwearing(state: GameState, content: Content): GameState {
+  if (state.courtship !== null || state.decisionsLeft <= 0 || state.family.length === 0) {
+    return state;
+  }
+  const ready = state.player.generals.filter((g) => canLead(g, content)).length;
+  if (ready >= generalSlots(state, content)) return state;
+  for (const kingdomId of kingdomIds(state)) {
+    for (const { id: royalId } of adultPrinces(state, kingdomId)) {
+      if (courtshipBlock(state, kingdomId, royalId, content) !== undefined) continue;
+      return orElse(
+        applyDecision(state, { kind: "courtship", kingdomId, royalId }, content),
+        state,
+      );
+    }
+  }
+  return state;
 }
 
 /** 볼모를 받을 수 있는 순간(mode)인 왕국에서, 자리가 있으면 첫 성년 공주를 받는다. */
@@ -205,6 +231,7 @@ export function familyDecide(
   if (opts.family !== "neglect") {
     next = careForAll(next);
     next = marryReady(next, opts.family, content);
+    next = startSwearing(next, content);
     if (opts.family === "courtship85") next = startCourting(next, content);
     else next = takeHostages(next, kingdomIds(next), content);
   }

@@ -5,6 +5,7 @@ import { autoSeason } from "@game/autoplay";
 import { CURRENT_SAVE_VERSION, migrate } from "@game/migrations";
 import { assignRelic } from "@game/relics";
 import { parseSave, serializeGame } from "@game/save";
+import { withoutPrinces } from "../helpers/princes";
 
 /**
  * 세이브 24 → 25(T131 유물).
@@ -31,7 +32,10 @@ describe("세이브 24 → 25", () => {
     expect(s.player.relics).toBeUndefined();
     expect(s.player.workshop).toEqual({ gear: { archer: 1 } });
     expect(assignRelic(s, "A", s.player.units[0]!.id)).toEqual({ ok: false, error: "noRelic" });
-    expect(JSON.parse(serializeGame(s))).toEqual({ ...raw, saveVersion: CURRENT_SAVE_VERSION });
+    expect(withoutPrinces(JSON.parse(serializeGame(s)))).toEqual({
+      ...raw,
+      saveVersion: CURRENT_SAVE_VERSION,
+    });
   });
 
   it("입력을 바꾸지 않고, 다시 올려도 같다", () => {

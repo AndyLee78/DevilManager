@@ -108,7 +108,7 @@ describe("구애 조건 (작업 지시서 T39)", () => {
       applyDecision(s, { kind: "courtship", kingdomId: id, royalId: minor.id }, content),
     ).toEqual({
       ok: false,
-      error: "notAdultPrincess",
+      error: "notAdultRoyal",
     });
     const cells = Object.values(s.player.formation.cells) as string[];
     const war = must(declareExpedition(s, { kind: "kingdom", id }, cells, [], content));

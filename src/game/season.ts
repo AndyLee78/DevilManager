@@ -8,7 +8,14 @@ import { arriveScouts, decayReport, sendScout, type ScoutMode } from "./intel";
 import { kingdomContext, seasonTick } from "./kingdomAi";
 import { expeditionMembers, openExpeditions } from "./expeditionRoster";
 import { completeConstruction, drillLimit, startConstruction } from "./facilities";
-import { activeGenerals, ageAllGenerals, raiseLoyalty, tickAdaptation } from "./generals";
+import {
+  activeGenerals,
+  ageAllGenerals,
+  loyaltyFromBankruptcy,
+  raiseLoyalty,
+  tickAdaptation,
+} from "./generals";
+import { settlePrinces } from "./princes";
 import { applyLevel, settleLevels } from "./levels";
 import { judgeCouncil, openCouncilYear } from "./council";
 import { addNews, generateNews } from "./news";
@@ -302,6 +309,7 @@ export function endSeason(state: GameState, content: Content): GameState {
     for (const unit of next.player.units) {
       unit.cohesion = shiftedCohesion(unit, content.campaign.economy.bankruptCohPerSeason, content);
     }
+    loyaltyFromBankruptcy(next, content);
   }
   // 3-0. 용병 계약(T54): 파산이면 모두 이탈, 아니면 남은 계절이 줄고 끝난 계약은 돌아간다.
   {
@@ -320,6 +328,12 @@ export function endSeason(state: GameState, content: Content): GameState {
     const settled = settleFamily(next, content, arrives);
     eventKingdoms = settled.eventKingdoms;
     addNews(next, settled.news, arrives);
+  }
+
+  // 3-2-1. 왕자의 충성(T143): 볼모의 마음, 출신 속국의 불만, 망명.
+  {
+    const arrives = nextClock(next.clock);
+    addNews(next, settlePrinces(next, content, arrives), arrives);
   }
 
   // 3-3. 구애 예물과 진척(4단계 T39). 게임 rng에서 갈라 쓰고 게임 rng는 그대로다.

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { loadContent } from "@content/load";
+import { withoutPrinces } from "../helpers/princes";
 import { withoutTraditions } from "../helpers/traditions";
 import { chronicleUnitNo } from "@game/chronicle";
 import { CURRENT_SAVE_VERSION, migrate } from "@game/migrations";
@@ -26,7 +27,7 @@ describe("세이브 22 → 23", () => {
   it("더한 칸 말고는 그대로다", () => {
     const raw = JSON.parse(text) as Raw;
     expect(raw.saveVersion).toBe(22);
-    expect(withoutTraditions(JSON.parse(serializeGame(load())))).toEqual({
+    expect(withoutTraditions(withoutPrinces(JSON.parse(serializeGame(load()))))).toEqual({
       ...raw,
       saveVersion: CURRENT_SAVE_VERSION,
     });

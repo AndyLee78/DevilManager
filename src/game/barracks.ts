@@ -1,3 +1,4 @@
+import { canLead } from "./generals";
 import { syncChronicle } from "./chronicle";
 import type { Content } from "@content/schema";
 import { fail, ok, type Result } from "./result";
@@ -35,6 +36,7 @@ export function assignGeneral(
     return fail("unknownGeneral");
   }
   if (general?.retired === true) return fail("generalRetired");
+  if (general !== undefined && !canLead(general, content)) return fail("hostageLoyalty");
   const holder =
     generalId === null ? undefined : state.player.units.find((u) => u.generalId === generalId);
   if (

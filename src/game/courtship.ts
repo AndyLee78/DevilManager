@@ -2,6 +2,7 @@ import type { Content } from "@content/schema";
 import type { Rng } from "@engine/rng";
 import { openExpeditions } from "./expeditionRoster";
 import { currentLevel } from "./intel";
+import { adultPrince, princeGeneral, rollStartLoyalty } from "./princes";
 import { isRuined } from "./territory";
 import type { Clock, Courtship, GameState, NewsItem, Royal } from "./types";
 
@@ -11,6 +12,7 @@ import type { Clock, Courtship, GameState, NewsItem, Royal } from "./types";
  * - 계절 끝: 예물을 내면 진척 +1. 못 내면 missed + 1, missLimit 연속이면 끝난다.
  *   진척이 필요 계절에 닿으면 공주가 가문에 들고 왕족 명부에서 빠진다.
  * - 그 왕국에 원정을 선포하거나 멸망시키면 끝난다.
+ * 성년 왕자에게 하면 충성 교섭이다(T143, Q-097 A). 자리, 기간, 예물이 같고, 끝나면 충성을 안고 장군 명부에 든다.
  * 상태를 바꾸는 함수는 state를 직접 바꾼다(호출하는 쪽이 복사본을 넘긴다).
  */
 
@@ -43,6 +45,14 @@ function princessOf(state: GameState, kingdomId: string, royalId: string): Royal
   );
 }
 
+/** 구애나 충성 교섭의 상대가 될 수 있는 사람의 이름. 없으면 undefined. */
+function targetName(state: GameState, kingdomId: string, royalId: string): string | undefined {
+  return (
+    princessOf(state, kingdomId, royalId)?.profile?.name ??
+    adultPrince(state, kingdomId, royalId)?.prince.name
+  );
+}
+
 function atWarWith(state: GameState, kingdomId: string): boolean {
   return openExpeditions(state).some(
     (exp) => exp.targetKind === "kingdom" && exp.targetId === kingdomId,
@@ -63,7 +73,7 @@ export function courtshipBlock(
     return "courtshipIntel";
   }
   if (atWarWith(state, kingdomId)) return "courtshipAtWar";
-  if (princessOf(state, kingdomId, royalId) === undefined) return "notAdultPrincess";
+  if (targetName(state, kingdomId, royalId) === undefined) return "notAdultRoyal";
   return undefined;
 }
 
@@ -82,17 +92,19 @@ export function startCourtship(
     progress: 0,
     ...courtshipTerms(state, kingdomId, content),
     missed: 0,
+    ...(adultPrince(state, kingdomId, royalId) === undefined ? {} : { target: "prince" as const }),
     startedAt: { ...state.clock },
   };
   return undefined;
 }
 
 function news(
-  key: "courtshipJoined" | "courtshipFailed" | "courtshipEnded",
+  outcome: "Joined" | "Failed" | "Ended",
   c: Courtship,
   name: string | undefined,
   when: Clock,
 ): NewsItem {
+  const key = `${c.target === "prince" ? "prince" : "courtship"}${outcome}`;
   return {
     id: `news-${when.year}-${when.season}-${key}-${c.royalId}`,
     when: { ...when },
@@ -111,8 +123,8 @@ export function interruptCourtship(state: GameState, kingdomId: string): NewsIte
   const c = state.courtship;
   if (c === null || c.kingdomId !== kingdomId) return [];
   state.courtship = null;
-  const name = princessOf(state, c.kingdomId, c.royalId)?.profile?.name;
-  return [news("courtshipEnded", c, name, state.clock)];
+  const name = targetName(state, c.kingdomId, c.royalId);
+  return [news("Ended", c, name, state.clock)];
 }
 
 /**
@@ -130,17 +142,18 @@ export function settleCourtship(
   const cfg = content.campaign.courtship;
   const kingdom = state.kingdoms[c.kingdomId];
   const royal = princessOf(state, c.kingdomId, c.royalId);
-  // 공주가 명부에 없으면(떠남, 멸망) 끝난다.
-  if (kingdom === undefined || royal === undefined || isRuined(state, c.kingdomId)) {
+  const prince = adultPrince(state, c.kingdomId, c.royalId);
+  const name = targetName(state, c.kingdomId, c.royalId);
+  // 상대가 명부에 없으면(떠남, 멸망) 끝난다.
+  if (kingdom === undefined || name === undefined || isRuined(state, c.kingdomId)) {
     state.courtship = null;
-    return [news("courtshipEnded", c, royal?.profile?.name, arrives)];
+    return [news("Ended", c, name, arrives)];
   }
-  const name = royal.profile!.name;
   if (state.tribute < c.gift) {
     c.missed += 1;
     if (c.missed >= cfg.missLimit) {
       state.courtship = null;
-      return [news("courtshipFailed", c, name, arrives)];
+      return [news("Failed", c, name, arrives)];
     }
     return [];
   }
@@ -149,17 +162,22 @@ export function settleCourtship(
   c.missed = 0;
   c.progress += 1;
   if (c.progress < c.need) return [];
-  const [lo, hi] = c.vassal ? cfg.vassalAffinity : cfg.affinity;
-  state.family.push({
-    id: royal.id,
-    kingdomId: c.kingdomId,
-    age: royal.age,
-    profile: royal.profile!,
-    affinity: rng.int(lo, hi),
-    joinedBy: "courtship",
-    joinedAt: { ...arrives },
-  });
-  kingdom.royals = kingdom.royals.filter((r) => r.id !== royal.id);
+  if (prince !== undefined) {
+    const loyalty = rollStartLoyalty(state, c.kingdomId, c.vassal, content, rng);
+    state.player.generals.push(princeGeneral(prince, c.kingdomId, loyalty, content));
+  } else if (royal !== undefined) {
+    const [lo, hi] = c.vassal ? cfg.vassalAffinity : cfg.affinity;
+    state.family.push({
+      id: royal.id,
+      kingdomId: c.kingdomId,
+      age: royal.age,
+      profile: royal.profile!,
+      affinity: rng.int(lo, hi),
+      joinedBy: "courtship",
+      joinedAt: { ...arrives },
+    });
+  }
+  kingdom.royals = kingdom.royals.filter((r) => r.id !== c.royalId);
   state.courtship = null;
-  return [news("courtshipJoined", c, name, arrives)];
+  return [news("Joined", c, name, arrives)];
 }

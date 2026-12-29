@@ -422,6 +422,21 @@ export const campaignSchema = z.strictObject({
     missLimit: z.number().int().min(1),
   }),
   /**
+   * 왕자(T143, 기획서 17.1절). 시작 충성은 독립국과 속국의 구간에서 뽑고, 그 나라 볼모를 잡고 있으면 hostageHeld를 더한다.
+   * 볼모로 온 왕자는 hostageLoyalty에서 시작해 hostageLeadAbove를 넘을 때까지 계절마다 hostagePerSeason이 오른다.
+   */
+  prince: z.strictObject({
+    freeLoyalty: intRange,
+    vassalLoyalty: intRange,
+    hostageHeld: z.number().int(),
+    hostageLoyalty: z.number().int(),
+    hostageLeadAbove: z.number().int(),
+    hostagePerSeason: z.number().int(),
+    unrestPerSeason: z.number().int(),
+    homeRuined: z.number().int(),
+    leaveBelow: z.number().int(),
+  }),
+  /**
    * 볼모(4단계 T40, 기획서 15.3절). 시작 친밀, 출신 속국 불만(한 번), 위협도,
    * 볼모가 있는 동안 그 속국 반란 확률 배율, 독립국 출신 볼모의 정보 등급 하한, 야전 볼모가 열리는 등급.
    */
@@ -857,7 +872,15 @@ export const campaignSchema = z.strictObject({
       seasons: intRange,
       feeMult: z.number().positive(),
     }),
-    loyalty: z.strictObject({ leadDrill: z.number(), win: z.number(), max: z.number() }),
+    loyalty: z.strictObject({
+      leadDrill: z.number(),
+      win: z.number(),
+      max: z.number(),
+      /** 파산한 계절마다(기획서 20장). */
+      bankruptPerSeason: z.number(),
+      /** 이보다 낮으면 태업한다(T143, 기획서 17.1절). */
+      slackBelow: z.number(),
+    }),
     /** 왕국의 시장(T56). 기획서 10.2절 「시장」. */
     kingdom: z.strictObject({
       buy: z.number().min(0).max(1),

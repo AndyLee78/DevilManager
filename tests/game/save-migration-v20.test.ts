@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { withoutPrinces } from "../helpers/princes";
 import { withoutTraditions } from "../helpers/traditions";
 import { loadContent } from "@content/load";
 import { autoRun } from "@game/autoplay";
@@ -29,7 +30,7 @@ describe("세이브 19 → 20", () => {
     const s = load("v19-demon");
     expect(s.coalition).toBeUndefined();
     expect(s.occupied).toBeUndefined();
-    expect(withoutTraditions(JSON.parse(serializeGame(s)))).toEqual({
+    expect(withoutTraditions(withoutPrinces(JSON.parse(serializeGame(s))))).toEqual({
       ...raw,
       saveVersion: CURRENT_SAVE_VERSION,
     });

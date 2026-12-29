@@ -11,6 +11,7 @@ import { gainXp } from "./levels";
 import { settleEnding } from "./ending";
 import { disbandToMarket } from "./market";
 import { leaveCoalition, regainLands } from "./coalition";
+import { settleRuinedPrinces } from "./princes";
 import { fail, ok, type Result } from "./result";
 import { addThreat } from "./threat";
 import type { GameState, GeneralState } from "./types";
@@ -133,6 +134,9 @@ function runStep(
       if (choice === "ruin") {
         // 그 왕국과의 구애도 끝난다(기획서 18장, T39).
         addNews(state, interruptCourtship(state, kingdomId), state.clock);
+        // 남은 성년 왕자는 충성 맹세, 망명, 소멸로 정리한다(T143).
+        const fates = settleRuinedPrinces(state, kingdomId, content, rng.fork("princes"));
+        addNews(state, fates, state.clock);
         kingdom.royals = [];
       }
       return;
