@@ -101,10 +101,12 @@ function fight(
     const damageToB =
       duelDamage(a.duelEff[pair.attack], b.duelEff[pair.defense], balance) *
       (a.duelDamageMult ?? 1) *
+      takenMult(b, balance) *
       rng.uniform(low, high);
     const damageToA =
       duelDamage(b.duelEff[pair.attack], a.duelEff[pair.defense], balance) *
       (b.duelDamageMult ?? 1) *
+      takenMult(a, balance) *
       rng.uniform(low, high);
     bBar -= damageToB;
     aBar -= damageToA;
@@ -146,6 +148,11 @@ function fight(
     rout,
   });
   return { cell: a.cell, result, rout };
+}
+
+/** 깨어난 성채(5.6): 결투에서 받는 피해가 준다. */
+function takenMult(unit: BattleUnit, { bloodTraits: k }: Content["balance"]): number {
+  return unit.bloodTrait === "fortress" ? k.fortress.duelTakenMult : 1;
 }
 
 function rowOf(cell: BattleUnit["cell"]): Row {

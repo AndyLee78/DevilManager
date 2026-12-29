@@ -80,6 +80,13 @@ export const balanceSchema = z.strictObject({
     ironWall: z.strictObject({ takenMult: z.number().min(0).max(1) }),
     gale: z.strictObject({ chargeMult: z.number().min(1) }),
   }),
+  /** 깨어난 혈통 특성(기획서 16.1, 데이터 명세 5.6). 기준 시뮬레이터에는 없다. */
+  bloodTraits: z.strictObject({
+    spear: z.strictObject({ critChance: z.number().min(0).max(1) }),
+    fortress: z.strictObject({ duelTakenMult: z.number().min(0).max(1) }),
+    arcana: z.strictObject({ powerMult: z.number().min(1) }),
+    riding: z.strictObject({ chargeMult: z.number().min(1) }),
+  }),
   morale: z.strictObject({
     k: z.number(),
     mindDivisor: z.number(),

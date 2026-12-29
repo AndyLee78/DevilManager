@@ -16,7 +16,12 @@ export interface GeneralInput {
   naturalRow?: Row;
   lead?: number;
   adapting?: boolean;
+  /** 데이터 명세 5.6: 깨어난 혈통 특성. 이 장군이 이끄는 부대에만 듣는다. 없으면 효과가 없다. */
+  bloodTrait?: BloodTrait;
 }
+
+/** 깨어난 혈통 특성(기획서 16.1): 창성, 성채, 비술, 기마. */
+export type BloodTrait = "spear" | "fortress" | "arcana" | "riding";
 
 export interface UnitInput {
   id: string;
@@ -108,6 +113,7 @@ export interface BattleUnit {
   stunned: boolean;
   leadBonus: number;
   generalId?: string;
+  bloodTrait?: BloodTrait;
   enteredRound?: number;
   origin?: string;
   duelDamageMult?: number;
@@ -172,7 +178,10 @@ export interface PowerTarget {
 
 /** 이번 라운드에만 듣는 권능. 권능마다 힘이 미치는 부대의 진영과 레인이다. 장막만 상대 진영에 든다. */
 export type RoundPower = "shadowVeil" | "fireRain" | "ironWall" | "gale";
-export type RoundPowers = Record<RoundPower, Record<Side, number[]>>;
+export type RoundPowers = Record<RoundPower, Record<Side, number[]>> & {
+  /** 데이터 명세 5.6: 깨어난 비술 장군이 라운드 첫머리에 서 있는 레인. 그 진영이 쓴 권능이 이 레인에서 세진다. */
+  arcana: Record<Side, number[]>;
+};
 
 export interface RoundOrders {
   substitutions?: Substitution[];

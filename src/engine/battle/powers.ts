@@ -33,6 +33,7 @@ export function applyPowers(
     fireRain: { a: [], b: [] },
     ironWall: { a: [], b: [] },
     gale: { a: [], b: [] },
+    arcana: { a: arcanaLanes(session.units, "a"), b: arcanaLanes(session.units, "b") },
   };
   for (const order of orders ?? []) {
     const reason = applyOne(session, order, nextRound, active, events);
@@ -158,18 +159,29 @@ export function powerReach<U extends PowerUnit>(
   }
 }
 
-/** 권능이 닿은 부대의 체력과 사기. 사기는 0 아래로도 내려간다. */
+/** 깨어난 비술 장군(5.6)이 서 있는 레인. 여럿이 한 레인에 서도 한 번만 듣는다. */
+export function arcanaLanes(
+  units: readonly Pick<BattleUnit, "side" | "cell" | "alive" | "bloodTrait">[],
+  side: Side,
+): number[] {
+  return units
+    .filter((u) => u.alive && u.side === side && u.bloodTrait === "arcana")
+    .map((u) => Number(u.cell.slice(1)));
+}
+
+/** 권능이 닿은 부대의 체력과 사기. 사기는 0 아래로도 내려간다. strength는 비술(5.6)이 키운 몫이다. */
 export function powerAfter(
   unit: Pick<BattleUnit, "hp" | "maxHp" | "morale">,
   power: PowerId,
   { powers: k }: Balance,
+  strength = 1,
 ): { hp: number; morale: number } {
   const { hp, maxHp, morale } = unit;
   switch (power) {
     case "dreadCry":
-      return { hp, morale: morale - k.dreadCry.morale };
+      return { hp, morale: morale - k.dreadCry.morale * strength };
     case "bloodPact":
-      return { hp: Math.min(maxHp, hp + maxHp * k.bloodPact.hpRatio), morale };
+      return { hp: Math.min(maxHp, hp + maxHp * k.bloodPact.hpRatio * strength), morale };
     case "shadowVeil":
     case "fireRain":
     case "ironWall":
@@ -177,7 +189,7 @@ export function powerAfter(
     case "deception":
       return { hp, morale };
     case "dominion":
-      return { hp, morale: morale + k.dominion.morale };
+      return { hp, morale: morale + k.dominion.morale * strength };
   }
 }
 
@@ -203,7 +215,11 @@ function applyOne(
     if (order.lane !== undefined) lanes = [order.lane];
     changed = powerReach(session.units, order, session.balance);
     // 사기가 0 이하가 되어도 여기서 빼지 않는다. 이 라운드의 사기 단계가 이탈로 만든다.
-    for (const u of changed) Object.assign(u, powerAfter(u, power, session.balance));
+    for (const u of changed) {
+      const strong = active.arcana[side].includes(Number(u.cell.slice(1)));
+      const strength = strong ? session.balance.bloodTraits.arcana.powerMult : 1;
+      Object.assign(u, powerAfter(u, power, session.balance, strength));
+    }
   }
   session.powersUsed.push({
     side,
