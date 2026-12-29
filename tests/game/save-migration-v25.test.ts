@@ -5,7 +5,7 @@ import { autoSeason } from "@game/autoplay";
 import { CURRENT_SAVE_VERSION, migrate } from "@game/migrations";
 import { assignRelic } from "@game/relics";
 import { parseSave, serializeGame } from "@game/save";
-import { withoutPrinces } from "../helpers/princes";
+import { withoutPrinces, withoutReportPrinces } from "../helpers/princes";
 
 /**
  * 세이브 24 → 25(T131 유물).
@@ -56,6 +56,6 @@ describe("세이브 24 → 25", () => {
         train: "potential",
       }).state;
     }
-    expect(s).toEqual(load("v24-heroes.next"));
+    expect(withoutReportPrinces(s)).toEqual(load("v24-heroes.next"));
   });
 });

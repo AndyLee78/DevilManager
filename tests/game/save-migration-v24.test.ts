@@ -5,7 +5,7 @@ import { autoSeason } from "@game/autoplay";
 import { CURRENT_SAVE_VERSION, migrate } from "@game/migrations";
 import { parseSave, serializeGame } from "@game/save";
 import { forgeError } from "@game/workshop";
-import { withoutPrinces } from "../helpers/princes";
+import { withoutPrinces, withoutReportPrinces } from "../helpers/princes";
 
 /**
  * 세이브 23 → 24(T128 공방).
@@ -54,6 +54,6 @@ describe("세이브 23 → 24", () => {
         train: "potential",
       }).state;
     }
-    expect(s).toEqual(load("v23-heroes.next"));
+    expect(withoutReportPrinces(s)).toEqual(load("v23-heroes.next"));
   });
 });

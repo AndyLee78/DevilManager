@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { withoutPrinces } from "../helpers/princes";
+import { withoutPrinces, withoutReportPrinces } from "../helpers/princes";
 import { withoutTraditions } from "../helpers/traditions";
 import { loadContent } from "@content/load";
 import { autoSeason } from "@game/autoplay";
@@ -64,6 +64,8 @@ describe("세이브 21 → 22", () => {
     expect(relics).toEqual(["A"]);
     const events = b.state.chronicle.events.filter((e) => e.kind !== "relic");
     const rest = { ...b.state, player, chronicle: { ...b.state.chronicle, events } };
-    expect(withoutTraditions(rest)).toEqual(withoutTraditions(load("v21-heroes.next")));
+    expect(withoutTraditions(withoutReportPrinces(rest))).toEqual(
+      withoutTraditions(load("v21-heroes.next")),
+    );
   });
 });

@@ -13,7 +13,7 @@ import {
 } from "@game/facilities";
 import { jointActive } from "@game/season";
 import type { DrillPolicy, GameState, UnitState } from "@game/types";
-import { activeGenerals } from "@game/generals";
+import { activeGenerals, canLead, isSlacking } from "@game/generals";
 import { assignCohesion } from "@game/traditions";
 import { unitNeeds } from "@game/unitNeeds";
 import { generalAbility, unitAbility } from "@game/units";
@@ -169,7 +169,9 @@ function UnitDetail({ game, unit }: { game: GameState; unit: UnitState }) {
             <MenuItem
               key={g.id}
               selected={unit.generalId === g.id}
-              disabled={away || (holder !== undefined && isAway(game, holder.id))}
+              disabled={
+                away || !canLead(g, content) || (holder !== undefined && isAway(game, holder.id))
+              }
               onClick={() => {
                 assignGeneral(unit.id, g.id);
               }}
@@ -184,6 +186,15 @@ function UnitDetail({ game, unit }: { game: GameState; unit: UnitState }) {
                   {" "}
                   · {t("ui.barracks.onUnit", { unit: holder.name })}
                 </span>
+              )}
+              {!canLead(g, content) && (
+                <span className="tiny dim">
+                  {" "}
+                  · {t("ui.roster.hostage", { n: content.campaign.prince.hostageLeadAbove })}
+                </span>
+              )}
+              {isSlacking(g, content) && (
+                <span className="tiny red"> · {t("ui.roster.slacking")}</span>
               )}
             </MenuItem>
           );
