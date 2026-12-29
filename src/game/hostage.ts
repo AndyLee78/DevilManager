@@ -5,6 +5,7 @@ import { rankAtLeast } from "./levels";
 import { addNews } from "./news";
 import { adultPrince, princeGeneral, princeNews } from "./princes";
 import { fail, ok, type Result } from "./result";
+import { isAllied } from "./territory";
 import { addThreat } from "./threat";
 import type { Expedition, GameState, NewsItem } from "./types";
 
@@ -28,6 +29,7 @@ export function hostageMode(
   content: Content,
 ): HostageMode | undefined {
   if (state.territories[kingdomId]?.status === "vassal") return "vassal";
+  if (isAllied(state, kingdomId)) return undefined;
   if (
     reparationExpedition(state, kingdomId) !== undefined &&
     rankAtLeast(state.lord.rank, content.campaign.hostage.fieldRank, content)

@@ -20,6 +20,7 @@ import { ChronicleScreen } from "./ChronicleScreen";
 import { DeployScreen } from "./DeployScreen";
 import { EndingScreen } from "./EndingScreen";
 import { ExpeditionScreen } from "./ExpeditionScreen";
+import { AlliancePanel } from "./AlliancePanel";
 import { ComingOfAgeCeremony, CourtshipPanel } from "./FamilyPanels";
 import { FamilyScreen } from "./FamilyScreen";
 import { Advisor, GoalLine } from "./Guide";
@@ -98,7 +99,12 @@ function ReportScreen({ game }: { game: GameState }) {
           {...(heroes ? { heroes: heroesComing(raid, campaignContent()).map((m) => m.id) } : {})}
         />
         <Part id="photo">
-          {id !== COALITION_ID && !heroes && <CourtshipPanel game={game} kingdomId={id} />}
+          {id !== COALITION_ID && !heroes && (
+            <>
+              <CourtshipPanel game={game} kingdomId={id} />
+              <AlliancePanel key={id} game={game} kingdomId={id} />
+            </>
+          )}
         </Part>
       </Parts>
     </div>

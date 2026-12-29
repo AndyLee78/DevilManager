@@ -1,3 +1,4 @@
+import { freeCaptives } from "./alliance";
 import { chronicle } from "./chronicle";
 import type { Content } from "@content/schema";
 import { createRng, type Rng } from "@engine/rng";
@@ -213,6 +214,8 @@ export function conquer(
   // 연합에서 빠지고, 그 나라가 쥐고 있던 옛 영지를 되찾는다(T114). 엔딩 판정이 되찾은 땅까지 센다.
   leaveCoalition(next, kingdomId, content);
   regainLands(next, kingdomId);
+  // 그 나라에 볼모로 잡힌 우리 사람이 돌아온다(T148).
+  freeCaptives(next, kingdomId);
   settleEnding(next, kingdomId, content);
   const def = content.kingdoms.find((d) => d.id === kingdomId)!;
   gainXp(next, content.campaign.xp.conquest[def.size]);

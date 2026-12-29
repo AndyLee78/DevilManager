@@ -53,6 +53,9 @@ function ListingRow({ game, l, why }: { game: GameState; l: MarketListing; why: 
         {nameText(l.unit.name)}
         <div className="tiny dim">
           {t(`troop.${l.unit.troop}`)} · {placeName(l.kingdomId)} · {t(`culture.${l.culture}`)}
+          {game.alliance?.kingdomId === l.kingdomId && (
+            <span className="green"> · {t("ui.pill.alliance")}</span>
+          )}
         </div>
       </td>
       <td className="small">{sourceLabel(l)}</td>

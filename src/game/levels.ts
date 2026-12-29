@@ -95,7 +95,7 @@ export type RankUnlock =
       from: number;
       to: number;
     }
-  | { kind: "kingdomWar" | "siege" | "frontierClosed" | "twoFronts" | "harshTax" }
+  | { kind: "kingdomWar" | "siege" | "frontierClosed" | "twoFronts" | "harshTax" | "alliance" }
   /** 그 규모의 왕국에 선포할 수 있게 됨(5단계 T50·T52). 첫 왕국 원정(kingdomWar)이 여는 규모는 빼고. */
   | { kind: "kingdomSize"; size: "minor" | "middle" | "major" }
   /** 군주의 권능 하나(T122). */
@@ -143,6 +143,7 @@ export function rankUnlocks(
   const twoFronts = a.wars < 2 && b.wars >= 2;
   if (twoFronts) out.push({ kind: "twoFronts" });
   if (crossed(content.campaign.conquest.harshTax.rank)) out.push({ kind: "harshTax" });
+  if (crossed(content.campaign.alliance.rank)) out.push({ kind: "alliance" });
   for (const p of powerUnlocks(lineage, content)) {
     if (crossed(p.rank)) out.push({ kind: "power", power: p.id });
   }

@@ -2032,6 +2032,33 @@
 .court-list li {
   margin: 3px 0;
 }
+.alliance-pick {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.alliance-warn {
+  margin: 6px 0;
+  padding: 4px 8px;
+  border: 2px solid var(--blood);
+  color: var(--bone);
+}
+.alliance-break {
+  border-color: var(--blood);
+  color: var(--blood);
+}
+.alliance-envoy {
+  flex-wrap: wrap;
+}
+.alliance-envoy > .alliance-why {
+  flex-basis: 100%;
+}
+.alliance-list {
+  margin: 2px 0 4px 16px;
+  padding: 0;
+}
+.map-node-ally {
+  color: #9ad070;
+}
 .hostage-offer {
   margin-top: 8px;
   border-top: 1px dashed var(--line, #3a2a2a);

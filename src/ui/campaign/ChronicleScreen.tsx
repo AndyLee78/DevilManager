@@ -33,6 +33,8 @@ const GROUP_OF: Record<ChronicleKind, Group> = {
   landRegained: "war",
   finale: "war",
   married: "family",
+  allied: "family",
+  allianceBroken: "family",
   born: "family",
   grown: "family",
   retired: "army",

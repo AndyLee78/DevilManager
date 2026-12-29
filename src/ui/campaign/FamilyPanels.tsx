@@ -6,13 +6,14 @@ import { courtshipBlock, courtshipTerms } from "@game/courtship";
 import { generalGrowth } from "@game/growth";
 import { hostageMode } from "@game/hostage";
 import { startLoyaltyRange } from "@game/princes";
-import type { GameState, PrinceDetail, PrincessDetail, PrincessSighting } from "@game/types";
+import type { GameState } from "@game/types";
 import { HelpTitle } from "@ui/theme/Help";
 import { Portrait } from "@ui/theme/Portrait";
 import { Win } from "@ui/theme/Win";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 import { money, placeName } from "./format";
 import { GrowthHistory } from "./GrowthHistory";
+import { knownRoyals, type KnownRoyal } from "./knownRoyals";
 
 /**
  * 가문 화면 밖의 가문 조각(4단계 T46): 리포트의 구애 착수, 본부의 구애 진행,
@@ -21,24 +22,8 @@ import { GrowthHistory } from "./GrowthHistory";
 
 const STATS: readonly StatId[] = ["hp", "def", "thr", "atk", "crit", "mind", "spd", "sup"];
 
-/** 리포트에서 아는 성년 왕족. 등급 4면 이름과 초상까지. */
-interface KnownRoyal {
-  prince: boolean;
-  p: PrincessSighting | PrincessDetail | PrinceDetail;
-}
-
-/** 리포트 스냅샷(등급 2 이상)에서 아는 성년 공주와 왕자. */
-function knownRoyals(game: GameState, kingdomId: string): KnownRoyal[] {
-  const snap = game.intel[kingdomId]?.snapshot;
-  if (snap === undefined || snap.level === 0 || snap.level === 1) return [];
-  return [
-    ...snap.adultPrincesses.map((p) => ({ prince: false, p })),
-    ...(snap.adultPrinces ?? []).map((p) => ({ prince: true, p })),
-  ];
-}
-
 /** 초상(이름이 보이는 등급 4), 이름과 나이. */
-function RoyalName({ prince, p }: KnownRoyal) {
+export function RoyalName({ prince, p }: KnownRoyal) {
   if (!("name" in p)) {
     return <span>{t(prince ? "ui.court.prince" : "ui.court.princess", { n: p.age })}</span>;
   }

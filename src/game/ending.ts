@@ -52,6 +52,8 @@ export interface EndingSummary {
   vassal: number;
   /** 엔딩 때 속국이던 왕국. 연대기를 시작하기 전에 점령한 곳은 알 수 없어 빠진다. */
   vassals: string[];
+  /** 엔딩 때 동맹이던 왕국(T148). */
+  ally?: string;
   /** 최종전에 선 부대 가운데 기록이 가장 오래된 부대. 같으면 왕국과 더 많이 싸운 부대다. */
   oldestUnit?: { no: number; battles: number };
   /** 최종전에 선 장군. */
@@ -81,6 +83,7 @@ export function endingSummary(state: GameState): EndingSummary | undefined {
     ),
     battles: past.filter((x) => BATTLE_KINDS.has(x.kind) && x.units?.includes(no) === true).length,
   }));
+  const ally = allyAt(past);
   const oldest = units.sort((a, b) => a.since - b.since || b.battles - a.battles || a.no - b.no)[0];
   return {
     kind: e.kind,
@@ -89,6 +92,7 @@ export function endingSummary(state: GameState): EndingSummary | undefined {
     ruined: e.ruined,
     vassal: e.vassal,
     vassals: vassalsAt(past),
+    ...(ally === undefined ? {} : { ally }),
     ...(oldest === undefined ? {} : { oldestUnit: { no: oldest.no, battles: oldest.battles } }),
     commanders: finale?.people ?? [],
     children: past.filter((x) => x.kind === "grown").flatMap((x) => x.people ?? []),
@@ -104,6 +108,12 @@ function vassalsAt(events: readonly ChronicleEvent[]): string[] {
     else if (e.kind === "ruined" || e.kind === "independence") left.delete(e.place);
   }
   return [...left];
+}
+
+/** 끝에 동맹으로 남은 왕국. 동맹은 한 번에 하나다. */
+function allyAt(events: readonly ChronicleEvent[]): string | undefined {
+  const last = events.filter((e) => e.kind === "allied" || e.kind === "allianceBroken").at(-1);
+  return last?.kind === "allied" ? last.place : undefined;
 }
 
 /** 부대가 기록에 처음 나온 때. from이 없는 재임은 기록을 시작하기 전부터다. */

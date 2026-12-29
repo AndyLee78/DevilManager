@@ -4,7 +4,7 @@ import type { Rng } from "@engine/rng";
 import { armyFrom } from "./expedition";
 import { decayReport } from "./intel";
 import { demandedTroops } from "./market";
-import { isRuined, isTerritory } from "./territory";
+import { isAllied, isRuined, isTerritory } from "./territory";
 import type { Clock, GameState, KingdomState, NewsItem, UnitState } from "./types";
 
 /**
@@ -102,6 +102,8 @@ export function kingdomMarket(
           l.contract === undefined &&
           l.rare !== true &&
           l.kingdomId !== id &&
+          // 동맹국의 매물은 우리 차례가 끝나도 다른 왕국이 사 가지 않는다(T148).
+          !isAllied(state, l.kingdomId) &&
           wanted.includes(l.unit.troop),
       );
       if (candidates.length > 0) {

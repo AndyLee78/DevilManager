@@ -162,6 +162,7 @@ export function comingOfAge(child: Child, content: Content, now: Clock): General
     neg,
     naturalRow: apt === "flank" ? e.flankRow : apt,
     origin: "family",
+    sex: child.sex,
     ...(child.traits.length === 0 ? {} : { traits: [...child.traits] }),
     adaptWeeksLeft: 0,
     retired: false,

@@ -6,7 +6,7 @@ import { finaleBlocked } from "./finale";
 import { activeGenerals } from "./generals";
 import { knownRaid } from "./heroParty";
 import { canWar, frontierOpen, kingdomSizeOpen } from "./levels";
-import { isAdjacent, isOccupied, territoryIncome } from "./territory";
+import { isAdjacent, isAllied, isOccupied, territoryIncome } from "./territory";
 import type { Clock, GameState, IntelReport, LedgerKind, PendingScout } from "./types";
 
 /**
@@ -131,7 +131,8 @@ export interface MapNodeView {
     | "trialEntered"
     | "notAdjacent"
     | "finaleRankTooLow"
-    | "occupiedLand";
+    | "occupiedLand"
+    | "alliedKingdom";
   /** 플레이어의 영지(T32). 원정 대상이 아니다. */
   territory?: "ruined" | "vassal";
   /** 속국의 불만(0~100)과 주둔 부대 수(T33). */
@@ -139,6 +140,8 @@ export interface MapNodeView {
   garrison?: number;
   /** 잔당 던전이면 그 멸망 영지의 왕국 id(T33). */
   remnantOf?: string;
+  /** 동맹국(T148). */
+  ally?: true;
   /** 연합군이 노리는 영지(T115). 방어전을 치르고 나면 없다. */
   coalitionTarget?: true;
   /** 용사가 본거지로 온다(T118). */
@@ -163,21 +166,25 @@ export function mapView(state: GameState, content: Content): MapView {
     const territory = state.territories[n.id]?.status;
     const locked = isOccupied(state, n.id)
       ? "occupiedLand"
-      : n.kind === "kingdom" && territory === undefined && !war
-        ? "rankNoWar"
-        : n.kind === "kingdom" && territory === undefined && !kingdomSizeOpen(state, n.id, content)
-          ? "rankTooLowForSize"
-          : n.kind === "kingdom" && territory === undefined && !isAdjacent(state, n.id, content)
-            ? "notAdjacent"
-            : n.kind === "kingdom" && finaleBlocked(state, n.id, content)
-              ? "finaleRankTooLow"
-              : n.kind === "dungeon" &&
-                  !frontier &&
-                  content.dungeons.find((d) => d.id === n.id)?.kind === "frontier"
-                ? "dungeonClosed"
-                : n.kind === "dungeon"
-                  ? trialLock(state, n.id, content)
-                  : undefined;
+      : isAllied(state, n.id)
+        ? "alliedKingdom"
+        : n.kind === "kingdom" && territory === undefined && !war
+          ? "rankNoWar"
+          : n.kind === "kingdom" &&
+              territory === undefined &&
+              !kingdomSizeOpen(state, n.id, content)
+            ? "rankTooLowForSize"
+            : n.kind === "kingdom" && territory === undefined && !isAdjacent(state, n.id, content)
+              ? "notAdjacent"
+              : n.kind === "kingdom" && finaleBlocked(state, n.id, content)
+                ? "finaleRankTooLow"
+                : n.kind === "dungeon" &&
+                    !frontier &&
+                    content.dungeons.find((d) => d.id === n.id)?.kind === "frontier"
+                  ? "dungeonClosed"
+                  : n.kind === "dungeon"
+                    ? trialLock(state, n.id, content)
+                    : undefined;
     const report = state.intel[n.id];
     const pending = state.pendingScouts.find((p) => p.kingdomId === n.id);
     const heroes = n.kind === "home" && knownRaid(state) !== undefined;
@@ -195,6 +202,7 @@ export function mapView(state: GameState, content: Content): MapView {
         dungeon?.lastRewardAt != null && sameSeason(dungeon.lastRewardAt, state.clock),
       ...(locked === undefined ? {} : { locked }),
       ...(territory === undefined ? {} : { territory }),
+      ...(isAllied(state, n.id) ? { ally: true as const } : {}),
       ...(targeted === n.id && territory !== undefined ? { coalitionTarget: true as const } : {}),
       ...(heroes ? { heroTarget: true as const } : {}),
       ...(state.occupied?.[n.id] === undefined ? {} : { holder: state.occupied[n.id]! }),

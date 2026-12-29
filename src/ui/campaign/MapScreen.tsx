@@ -72,6 +72,7 @@ function NodeButton({
             · {t("ui.map.holder", { kingdom: placeName(node.holder) })}
           </span>
         )}
+        {node.ally === true && <span className="map-node-ally"> · {t("ui.pill.alliance")}</span>}
         {node.coalitionTarget === true && (
           <span className="map-node-war" title={t("ui.map.coalitionTarget")}>
             {" "}
@@ -272,7 +273,11 @@ function Detail({ node, game }: { node: MapNodeView; game: GameState }) {
       {node.holder !== undefined && (
         <div className="small gold">{t("ui.map.holder", { kingdom: placeName(node.holder) })}</div>
       )}
-      {node.locked !== undefined && <div className="small red">{t(`error.${node.locked}`)}</div>}
+      {node.locked !== undefined && (
+        <div className={`small ${node.ally === true ? "green" : "red"}`}>
+          {t(`error.${node.locked}`)}
+        </div>
+      )}
       {node.territory !== undefined && (
         <div className="small gold">{t(`ui.map.territory.${node.territory}`)}</div>
       )}
