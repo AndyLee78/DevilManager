@@ -18,6 +18,7 @@ import {
   setFestival,
   settleFamily,
 } from "@game/family";
+import { seasonForecast } from "@game/forecast";
 import { detectChance } from "@game/intel";
 import { atRank, currentRank } from "@game/levels";
 import { newGame } from "@game/newGame";
@@ -125,6 +126,31 @@ describe("가문 계절 방침 (작업 지시서 T41)", () => {
     s = settle(s);
     expect(s.family[0]!.affinity).toBe(50 + f.stay);
     expect(s.tribute).toBe(f.gift.cost - 1);
+  });
+
+  it.each([
+    [10_000, 3],
+    [35, 2],
+    [12, 1],
+    [0, 0],
+  ])("정산 뒤 공물 %i: 예상 잔액이 방침 비용까지 넣어 실제와 같다", (rest, kinds) => {
+    const a = member("finance", { affinity: 50 });
+    const b = member("craft", { affinity: 50 });
+    let s = setFestival(withFamily(base, a, b), true);
+    s = must(setFamilyPolicy(s, a.id, { gift: true, event: true }));
+    s = must(setFamilyPolicy(s, b.id, { gift: true, event: true }));
+    // 정산을 마친 공물이 rest가 되게 맞춘다. 모자라면 그 몫은 내지 않는다.
+    const idle = { ...s, festival: false, family: s.family.map((m) => ({ ...m })) };
+    for (const m of idle.family) delete m.policy;
+    s.tribute += rest - seasonForecast(idle, content).endBalance;
+    const seen = seasonForecast(s, content);
+    const next = endSeason(s, content);
+    expect(seen.endBalance).toBeCloseTo(next.tribute);
+    const paid = next.log.filter((x) => /^family\./.test(x.kind)).map((x) => [x.kind, x.amount]);
+    expect(
+      seen.lines.filter((l) => /^family\./.test(l.kind)).map((l) => [l.kind, l.amount]),
+    ).toEqual(paid);
+    expect(paid).toHaveLength(kinds);
   });
 
   it("공동 행사는 군주가 원정 중이 아닐 때만, 원한이면 절반", () => {

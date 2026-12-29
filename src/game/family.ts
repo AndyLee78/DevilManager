@@ -152,6 +152,33 @@ export function plannedFamilyCosts(
   };
 }
 
+/**
+ * 계절 끝에 실제로 낼 방침 비용. tribute는 정산을 마친 공물이다. settleFamily와 같은 차례와 같은 규칙이라, 모자라면
+ * 그 몫은 내지 않는다. 예상 수지가 읽는다(T133).
+ */
+export function duePolicyCosts(
+  state: GameState,
+  content: Content,
+  tribute: number,
+): { gift: number; event: number; festival: number } {
+  const f = content.campaign.family;
+  const due = { gift: 0, event: 0, festival: 0 };
+  if (state.family.length === 0) return due;
+  let left = tribute;
+  const take = (kind: keyof typeof due): void => {
+    const { cost } = f[kind];
+    if (left < cost) return;
+    due[kind] += cost;
+    left -= cost;
+  };
+  if (state.festival === true) take("festival");
+  for (const m of state.family) {
+    if (m.policy?.gift === true) take("gift");
+    if (m.policy?.event === true && !lordAway(state)) take("event");
+  }
+  return due;
+}
+
 function pay(
   state: GameState,
   kind: "family.gift" | "family.festival" | "family.event",

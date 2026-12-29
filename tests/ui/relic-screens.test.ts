@@ -11,6 +11,7 @@ import { assignRelic, takeRelic } from "@game/relics";
 import type { GameState } from "@game/types";
 import { BarracksScreen } from "@ui/campaign/BarracksScreen";
 import { CampaignScreen } from "@ui/campaign/CampaignScreen";
+import { HqScreen } from "@ui/campaign/HqScreen";
 import { useCampaignStore } from "@ui/campaign/campaignStore";
 import { relicEffectText, relicShortText } from "@ui/campaign/relic";
 import { heroInvading, heroSummer } from "../helpers/heroes";
@@ -94,6 +95,10 @@ describe("병영", () => {
     ] as unknown as GameState["expeditions"];
     const page = barracks(s);
     expect(page).toContain(t("ui.relic.onAway", { unit: name }));
+    // 나가 있는 부대를 골랐을 때는 그 부대의 까닭을 적는다(T133).
+    expect(page).not.toContain(t("ui.relic.away"));
+    s.expeditions[0]!.units = ["p-u1"];
+    expect(barracks(s)).toContain(t("ui.relic.away"));
   });
 
   it("명령이 붙이고 옮기고 창고에 둔다", () => {
@@ -106,6 +111,19 @@ describe("병영", () => {
     store().assignRelic("A", null);
     expect(holder()).toBeUndefined();
     expect(store().error).toBeNull();
+  });
+});
+
+describe("본부의 수지", () => {
+  it("받은 돈은 받았다고, 쓴 돈은 썼다고 적는다", () => {
+    const s = owning();
+    const line = (kind: "reward.heroes" | "build.facility", amount: number) => {
+      s.log = [{ when: { ...s.clock }, kind, amount }];
+      return html(createElement(HqScreen, { game: s }));
+    };
+    expect(line("reward.heroes", 200)).toContain(t("ui.hq.received"));
+    expect(line("reward.heroes", 200)).not.toContain(t("ui.hq.booked"));
+    expect(line("build.facility", -100)).toContain(t("ui.hq.booked"));
   });
 });
 

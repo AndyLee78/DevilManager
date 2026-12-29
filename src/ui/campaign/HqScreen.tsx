@@ -273,7 +273,9 @@ function Ledger({ game }: { game: GameState }) {
                   {l.count !== undefined && l.count > 0 && !l.booked
                     ? `${t("ui.hq.count", { n: l.count })} `
                     : ""}
-                  {l.booked ? t("ui.hq.booked") : t("ui.hq.atSeasonEnd")}
+                  {l.booked
+                    ? t(l.amount > 0 ? "ui.hq.received" : "ui.hq.booked")
+                    : t("ui.hq.atSeasonEnd")}
                 </td>
               </tr>
             ))}
