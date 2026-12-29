@@ -5,7 +5,7 @@ import { join, resolve as absolute } from "node:path";
 import { loadContent } from "@content/load";
 import type { Content } from "@content/schema";
 import { finishBattle, startBattle } from "@engine/battle/simulate";
-import type { ArmyInput, BattleInput, PowerId, TroopId } from "@engine/battle/types";
+import type { ArmyInput, BattleInput, BloodTrait, PowerId, TroopId } from "@engine/battle/types";
 import { createRng } from "@engine/rng";
 import { autoSeason } from "@game/autoplay";
 import { armyFrom, siegeOptions } from "@game/expedition";
@@ -36,7 +36,10 @@ import { deceiveCell, fightOut, withDeceive, type PowerUseStyle } from "./power-
  * - cavalry 3: 맞수를 고르기 전에 궁대와 방패대에서 번갈아(궁대부터) 약한 부대 셋을
  *   능력이 같은 경기병으로 바꾼다. 자동 진행은 경기병을 쓰지 않는다.
  * - only relic: 용사의 유물(T133). 가장 센 출전 부대부터 한 부대에 하나씩 지녔다고 친다. 게임의 withRelics와 같은 칸이다.
- * - set: gear.priest=5처럼 쓰면 병종 장비의 한 단 값을 바꾼다. 그 밖에는 balance.json powers의 값을 이번 측정에만 바꾼다. 맞수는 바꾸지 않은 값으로 고른다(권능이 없는 전투다).
+ * - only blood: 깨어난 혈통 특성(T145). 장군이 이끄는 출전 부대 가운데 특성이 듣는 열에서 가장 센 하나가 지닌다.
+ *   「모두」는 그 열의 장군 모두가 지닌 위쪽 끝이다. 비술은 권능이 있어야 들어서 같은 권능의 전투와 견준다.
+ *   only에 spear, fortress, arcana, riding을 쓰면 그 특성만 잰다. set으로 값을 바꿔 볼 때 쓴다.
+ * - set: gear.priest=5처럼 쓰면 병종 장비의 한 단 값을 바꾼다. 그 밖에는 balance.json powers와 bloodTraits의 값을 이번 측정에만 바꾼다. 맞수는 바꾸지 않은 값으로 고른다(권능이 없는 전투다).
  * - 등급과 상관없이 장전한다. 권능의 세기만 본다. 공성은 두 나라의 부대가 온전할 때다.
  * 계수는 바꾸지 않는다.
  */
@@ -47,7 +50,17 @@ const PICK_SIMS = 8;
 const EVEN = [0.2, 0.8] as const;
 const COHESION_DROP = 10;
 
-type Only = "all" | "1" | "patient" | "origin" | "lane" | "tradition" | "gear" | "relic";
+type Only =
+  | "all"
+  | "1"
+  | "patient"
+  | "origin"
+  | "lane"
+  | "tradition"
+  | "gear"
+  | "relic"
+  | "blood"
+  | BloodTrait;
 
 interface Variant {
   id: string;
@@ -60,6 +73,10 @@ interface Variant {
   gear?: Partial<Record<TroopId, number>>;
   /** 가장 센 부대부터 하나씩 지닌 유물(T133). */
   relics?: readonly string[];
+  /** 깨어난 혈통 특성(T145). all이면 듣는 열의 장군 모두가 지닌다. */
+  blood?: { trait: BloodTrait; all?: boolean };
+  /** 이 방법에 견준다. 없으면 「없음」. */
+  base?: string;
 }
 const VARIANTS: readonly Variant[] = [
   { id: "없음", powers: [] },
@@ -277,9 +294,77 @@ function withCavalry(pool: readonly UnitState[], n: number, content: Content): U
   return out;
 }
 
+/** 특성이 듣는 열. 비술은 어느 열이든 된다. */
+const BLOOD_ROWS: Record<BloodTrait, string> = {
+  spear: "B",
+  fortress: "F",
+  arcana: "FMB",
+  riding: "F",
+};
+const BLOOD: readonly Variant[] = [
+  ...(
+    [
+      ["창성", "spear"],
+      ["성채", "fortress"],
+      ["기마", "riding"],
+    ] as const
+  ).flatMap(([name, trait]) => [
+    { id: `${name} 한 명`, powers: [], blood: { trait } },
+    { id: `${name} 모두`, powers: [], blood: { trait, all: true } },
+  ]),
+  ...(
+    [
+      ["장막+외침", ["shadowVeil", "dreadCry"], "timed"],
+      ["외침", ["dreadCry"], "aimed"],
+      ["계약", ["bloodPact"], "ahead"],
+      ["장막", ["shadowVeil"], "aimed"],
+      ["군림", ["dominion"], "aimed"],
+    ] as const
+  ).flatMap(([name, powers, style]) => {
+    const v = { powers: [...powers], style };
+    return [
+      { id: name, ...v },
+      { id: `비술 한 명, ${name}`, ...v, blood: { trait: "arcana" as const }, base: name },
+      {
+        id: `비술 모두, ${name}`,
+        ...v,
+        blood: { trait: "arcana" as const, all: true },
+        base: name,
+      },
+    ];
+  }),
+];
+
+const isTrait = (only: string): only is BloodTrait => only in BLOOD_ROWS;
+
+/** 장군이 이끄는 부대에 깨어난 특성을 붙인다. 듣는 열에 장군이 없으면 그대로다. */
+function withBlood(input: BattleInput, v: Variant, content: Content): BattleInput {
+  if (v.blood === undefined) return input;
+  const { trait, all } = v.blood;
+  const side = input.siege === undefined ? "a" : "b";
+  const main = (u: ArmyInput["units"][number]) =>
+    mean(content.troops.find((t) => t.id === u.troop)!.mainStats.map((m) => u.stats?.[m] ?? 0));
+  const led = input[side].units
+    .filter((u) => u.general !== undefined && BLOOD_ROWS[trait].includes(u.cell[0]!))
+    .sort((a, b) => main(b) - main(a));
+  const chosen = new Set((all === true ? led : led.slice(0, 1)).map((u) => u.id));
+  const units = input[side].units.map((u) =>
+    u.general !== undefined && chosen.has(u.id)
+      ? { ...u, general: { ...u.general, bloodTrait: trait } }
+      : u,
+  );
+  return { ...input, [side]: { ...input[side], units } };
+}
+
 function variants(only: Only, content: Content): readonly Variant[] {
   if (only === "gear") return [VARIANTS[0]!, ...gearVariants(content)];
   if (only === "relic") return [VARIANTS[0]!, ...relicVariants(content)];
+  if (only === "blood") return [VARIANTS[0]!, ...BLOOD];
+  if (isTrait(only)) {
+    const mine = BLOOD.filter((v) => v.blood?.trait === only);
+    const bases = new Set(mine.map((v) => v.base));
+    return [VARIANTS[0]!, ...BLOOD.filter((v) => mine.includes(v) || bases.has(v.id))];
+  }
   if (only === "patient") return [VARIANTS[0]!, ...PATIENT];
   if (only === "origin") return [VARIANTS[0]!, ...ORIGIN];
   if (only === "tradition") return [VARIANTS[0]!, ...TRADITION];
@@ -300,6 +385,18 @@ function withValue(content: Content, set: string | undefined): Content {
     if (def === undefined || Number.isNaN(Number(value))) throw new Error(`bad --set ${set}`);
     def.stat = Number(value);
     return { ...content, campaign };
+  }
+  if (power in content.balance.bloodTraits) {
+    const blood = structuredClone(content.balance.bloodTraits) as Record<
+      string,
+      Record<string, number>
+    >;
+    if (blood[power]?.[key] === undefined || Number.isNaN(Number(value))) {
+      throw new Error(`bad --set ${set}`);
+    }
+    blood[power][key] = Number(value);
+    const bloodTraits = blood as unknown as Content["balance"]["bloodTraits"];
+    return { ...content, balance: { ...content.balance, bloodTraits } };
   }
   const powers = structuredClone(content.balance.powers) as Record<string, Record<string, number>>;
   if (powers[power]?.[key] === undefined || Number.isNaN(Number(value))) {
@@ -334,11 +431,8 @@ function winRate(
   content: Content,
   state: GameState,
 ) {
-  let input = withRelics(
-    withGear(withTraditions(make(v.powers, v.drop ?? 0), v, content), v, content),
-    v,
-    content,
-  );
+  const armed = withGear(withTraditions(make(v.powers, v.drop ?? 0), v, content), v, content);
+  let input = withBlood(withRelics(armed, v, content), v, content);
   const side = input.siege === undefined ? "a" : "b";
   if (v.powers.includes("deception")) {
     const cell = deceiveCell(input, side, v.style!, DECEIVE_SIMS, content);
@@ -491,11 +585,11 @@ function report(pairs: readonly Pair[], only: Only, content: Content): void {
           ? "—"
           : v.id === "없음"
             ? pct(mean(ps.map((p) => p.rate[v.id]!)))
-            : points(spread(ps, (p) => p.rate[v.id]! - p.rate["없음"]!)),
+            : points(spread(ps, (p) => p.rate[v.id]! - p.rate[v.base ?? "없음"]!)),
       ),
     ]),
   );
-  if (only === "patient" || only === "tradition" || only === "gear" || only === "relic") return;
+  if (["patient", "tradition", "gear", "relic", "blood"].includes(only) || isTrait(only)) return;
   const singles: readonly string[] =
     only === "origin"
       ? ORIGIN_SINGLES
@@ -551,9 +645,22 @@ async function main(): Promise<void> {
   const sims = get("--sims", 60);
   const text = (k: string) => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : undefined);
   const only: Only =
-    (["1", "patient", "origin", "lane", "tradition", "gear", "relic"] as const).find(
-      (x) => x === text("--only"),
-    ) ?? "all";
+    (
+      [
+        "1",
+        "patient",
+        "origin",
+        "lane",
+        "tradition",
+        "gear",
+        "relic",
+        "blood",
+        "spear",
+        "fortress",
+        "arcana",
+        "riding",
+      ] as const
+    ).find((x) => x === text("--only")) ?? "all";
   const set = text("--set");
   const cavalry = get("--cavalry", 0);
   const at = argv.indexOf("--worker");

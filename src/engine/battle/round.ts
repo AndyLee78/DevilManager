@@ -161,11 +161,29 @@ function under(power: RoundPower, unit: BattleUnit, powers: RoundPowers | undefi
   return powers?.[power][unit.side].includes(laneOf(unit.cell)) === true;
 }
 
+/**
+ * 이 라운드의 권능이 이 부대에 거는 배율. 듣지 않으면 1이다.
+ * 쓴 진영의 깨어난 비술(5.6)이 그 레인에 서 있으면 1에서 벌어진 만큼이 커진다.
+ */
+function powerMult(
+  power: RoundPower,
+  mult: number,
+  unit: BattleUnit,
+  powers: RoundPowers | undefined,
+  balance: Balance,
+): number {
+  if (!under(power, unit, powers)) return 1;
+  const caster = power === "shadowVeil" ? opposite(unit.side) : unit.side;
+  if (powers?.arcana[caster].includes(laneOf(unit.cell)) !== true) return mult;
+  return Math.max(0, 1 + (mult - 1) * balance.bloodTraits.arcana.powerMult);
+}
+
 /** 후열이 쏘는 피해: 장막에 덮이면 줄고 불비를 받으면 는다. 성문에 드는 피해도 이 값에서 나온다. */
-function rangedMult(unit: BattleUnit, { powers }: RoundState, { powers: k }: Balance): number {
+function rangedMult(unit: BattleUnit, { powers }: RoundState, balance: Balance): number {
+  const { shadowVeil, fireRain } = balance.powers;
   return (
-    (under("shadowVeil", unit, powers) ? k.shadowVeil.rangedMult : 1) *
-    (under("fireRain", unit, powers) ? k.fireRain.rangedMult : 1)
+    powerMult("shadowVeil", shadowVeil.rangedMult, unit, powers, balance) *
+    powerMult("fireRain", fireRain.rangedMult, unit, powers, balance)
   );
 }
 
@@ -230,7 +248,9 @@ function rollRangedDamage(
   rng: Rng,
 ): { amount: number; crit: boolean } {
   let amount = damage(attacker.eff.atk, target.eff.def, 1, balance);
-  const crit = rng.chance(attacker.eff.crit / balance.damage.critDivisor);
+  // 깨어난 창성(5.6)은 치명 확률에 더한다.
+  const bonus = attacker.bloodTrait === "spear" ? balance.bloodTraits.spear.critChance : 0;
+  const crit = rng.chance(attacker.eff.crit / balance.damage.critDivisor + bonus);
   if (crit) {
     amount *= balance.damage.critMult;
   }
@@ -258,8 +278,10 @@ function runFrontClash(
       }
       const lane = laneOf(unit.cell);
       // 「돌격 피해」는 전열 충돌에서 주는 피해다(Q-075).
-      const gale = under("gale", unit, state.powers) ? balance.powers.gale.chargeMult : 1;
-      const mult = (unit.initiative ? 1 + balance.duel.initiativeBonus : 1) * gale;
+      const { gale: galePower } = balance.powers;
+      const gale = powerMult("gale", galePower.chargeMult, unit, state.powers, balance);
+      const riding = unit.bloodTrait === "riding" ? balance.bloodTraits.riding.chargeMult : 1;
+      const mult = (unit.initiative ? 1 + balance.duel.initiativeBonus : 1) * gale * riding;
       const charge = isHybridLane(lane, balance) && !ROWS.some((row) => at(enemy, lane, row));
       const lanes = charge ? [lane + centerDelta(lane, balance.grid.lanes)] : [lane];
       for (const targetLane of lanes) {
@@ -554,8 +576,8 @@ function applyHits(
       }
     }
     // 철벽(5.5): 그 레인의 전열이 받는 모든 피해가 준다.
-    if (hit.dst.cell[0] === "F" && under("ironWall", hit.dst, powers)) {
-      amount *= balance.powers.ironWall.takenMult;
+    if (hit.dst.cell[0] === "F") {
+      amount *= powerMult("ironWall", balance.powers.ironWall.takenMult, hit.dst, powers, balance);
     }
     hit.dst.hp -= amount;
     taken.set(hit.dst, (taken.get(hit.dst) ?? 0) + amount);

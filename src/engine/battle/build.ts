@@ -138,6 +138,7 @@ export function buildUnit(
     stunned: false,
     leadBonus,
     ...(general === undefined ? {} : { generalId: general.id }),
+    ...(general?.bloodTrait === undefined ? {} : { bloodTrait: general.bloodTrait }),
     ...(enteredRound === undefined ? {} : { enteredRound }),
     ...(unit.origin === undefined ? {} : { origin: unit.origin }),
     ...(unit.duelDamageMult === undefined ? {} : { duelDamageMult: unit.duelDamageMult }),
