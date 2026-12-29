@@ -343,6 +343,8 @@
   "news.person.keepHostage": "성주의 딸 {name}, 볼모로 본거지에 남았다.",
   "news.person.marriage": "{kingdom}에서 온 {name}, 군주와 혼례를 올렸다.",
   "news.person.birth": "가문에 아이가 태어났다. 어머니 {name}, 이름은 {child}.",
+  "news.person.birthBlood": "가문에 아이가 태어났다. 어머니 {name}, 이름은 {child}. {trait}의 피가 깨어 있다.",
+  "news.person.bloodAwakened": "{name}, 시련을 이기고 {trait}의 피가 깨어났다.",
   "news.person.aptitude": "{name}의 적성이 드러났다: {row}.",
   "news.person.comingOfAge": "{name}, 성년 의식을 치르고 장군 명부에 올랐다.",
   "news.person.advice": "{name}, {unit}의 지휘를 내려놓으며 맡길 만한 사람으로 {heir}의 이름을 댔다.",

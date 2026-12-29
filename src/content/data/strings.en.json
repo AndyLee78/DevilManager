@@ -343,6 +343,8 @@
   "news.person.keepHostage": "{name}, the castellan's daughter, stayed at the Keep as a hostage.",
   "news.person.marriage": "{name} of {kingdom} wed the Lord.",
   "news.person.birth": "A child was born to the house. Mother: {name}. Name: {child}.",
+  "news.person.birthBlood": "A child was born to the house. Mother: {name}. Name: {child}. The {trait} blood is awake.",
+  "news.person.bloodAwakened": "{name} won the trial and the {trait} blood awoke.",
   "news.person.aptitude": "{name}'s aptitude showed: {row}.",
   "news.person.comingOfAge": "{name} came of age and joined the roll of generals.",
   "news.person.advice": "{name}, laying down command of {unit}, named {heir} as a fitting successor.",

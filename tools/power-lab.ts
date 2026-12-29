@@ -5,9 +5,18 @@ import { join, resolve as absolute } from "node:path";
 import { loadContent } from "@content/load";
 import type { Content } from "@content/schema";
 import { finishBattle, startBattle } from "@engine/battle/simulate";
-import type { ArmyInput, BattleInput, BloodTrait, PowerId, TroopId } from "@engine/battle/types";
+import type {
+  ArmyInput,
+  BattleInput,
+  BloodTrait,
+  GeneralInput,
+  PowerId,
+  TroopId,
+} from "@engine/battle/types";
 import { createRng } from "@engine/rng";
 import { autoSeason } from "@game/autoplay";
+import { fixesRow } from "@game/bloodline";
+import { traitRow } from "@game/royals";
 import { armyFrom, siegeOptions } from "@game/expedition";
 import { startMoraleBonus } from "@game/family";
 import { independentKingdoms } from "@game/finale";
@@ -337,6 +346,16 @@ const BLOOD: readonly Variant[] = [
 
 const isTrait = (only: string): only is BloodTrait => only in BLOOD_ROWS;
 
+/** 각성에 딸린 몫(T146): 열의 자연 적성, 비술은 정신. 게임의 awakenBlood와 같다. */
+function awake(g: GeneralInput, trait: BloodTrait, content: Content): GeneralInput {
+  if (fixesRow(trait)) return { ...g, bloodTrait: trait, naturalRow: traitRow(trait, content) };
+  const mind = Math.min(
+    content.campaign.birth.statCap,
+    (g.stats?.mind ?? 0) + content.campaign.bloodline.arcanaMind,
+  );
+  return { ...g, bloodTrait: trait, stats: { ...g.stats, mind } };
+}
+
 /** 장군이 이끄는 부대에 깨어난 특성을 붙인다. 듣는 열에 장군이 없으면 그대로다. */
 function withBlood(input: BattleInput, v: Variant, content: Content): BattleInput {
   if (v.blood === undefined) return input;
@@ -350,7 +369,7 @@ function withBlood(input: BattleInput, v: Variant, content: Content): BattleInpu
   const chosen = new Set((all === true ? led : led.slice(0, 1)).map((u) => u.id));
   const units = input[side].units.map((u) =>
     u.general !== undefined && chosen.has(u.id)
-      ? { ...u, general: { ...u.general, bloodTrait: trait } }
+      ? { ...u, general: awake(u.general, trait, content) }
       : u,
   );
   return { ...input, [side]: { ...input[side], units } };
