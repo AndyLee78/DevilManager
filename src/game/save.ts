@@ -93,6 +93,8 @@ const eduPolicy = z.enum(["front", "middle", "back", "lead", "neg"]);
 const education = z.array(z.object({ age: z.number().int(), policy: eduPolicy }));
 const childAptitude = z.enum(["F", "M", "B", "flank"]);
 
+const traitId = z.enum(["spear", "fortress", "arcana", "riding"]);
+
 const general = z.object({
   id: z.string(),
   name: z.string(),
@@ -102,7 +104,11 @@ const general = z.object({
   neg: z.number(),
   naturalRow: rowSchema,
   loyalty: z.number().optional(),
-  origin: z.enum(["retainer", "surrendered", "awakened", "family", "exile"]),
+  origin: z.enum(["retainer", "surrendered", "awakened", "family", "exile", "prince"]),
+  // 왕자(T143, 세이브 26).
+  homeland: z.string().optional(),
+  traits: z.array(traitId).min(1).optional(),
+  hostage: z.literal(true).optional(),
   adaptWeeksLeft: z.number().int().min(0),
   retired: z.boolean(),
   portraitId: z.string().optional(),
@@ -124,7 +130,7 @@ const formation = z.object({
 // 왕족 명부(T38).
 const royalProfile = z.object({
   name: z.string(),
-  traits: z.array(z.enum(["spear", "fortress", "arcana", "riding"])).min(1),
+  traits: z.array(traitId).min(1),
   aura: z.enum(["finance", "training", "scouting", "morale", "craft", "command"]),
   stats: statBlock,
   lead: z.number(),
@@ -136,6 +142,7 @@ const royal = z.object({
   sex: z.enum(["f", "m"]),
   age: z.number().int().min(0),
   profile: royalProfile.optional(),
+  prince: royalProfile.omit({ aura: true }).optional(),
 });
 
 /** 리포트 스냅샷 안쪽은 등급마다 모양이 달라 겉(등급, 전력 눈금)만 본다. */
@@ -395,6 +402,7 @@ const gameStateSchema = z.object({
       gift: z.number(),
       missed: z.number().int().min(0),
       vassal: z.boolean(),
+      target: z.literal("prince").optional(),
       startedAt: clock,
     })
     .nullable(),

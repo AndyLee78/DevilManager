@@ -27,9 +27,13 @@ export interface GeneralState {
   /** 교섭 */
   neg: number;
   naturalRow: Row;
-  /** 투항·망명 장군만. 통솔 훈련과 승전으로 오른다(T54). 쓰임은 아직 없다(Q-033). */
+  /** 투항·망명 장군과 왕자만. 통솔 훈련과 승전으로 오르고(T54), 낮으면 태업한다(T143, Q-098). */
   loyalty?: number;
-  origin: "retainer" | "surrendered" | "awakened" | "family" | "exile";
+  origin: "retainer" | "surrendered" | "awakened" | "family" | "exile" | "prince";
+  /** 왕자만(T143): 출신 왕국, 혈통 특성, 볼모로 왔는가. */
+  homeland?: string;
+  traits?: TraitId[];
+  hostage?: true;
   /** 0이면 적응 끝. */
   adaptWeeksLeft: number;
   retired: boolean;
@@ -159,12 +163,16 @@ export interface RoyalProfile {
   portraitId?: string;
 }
 
-/** 왕족 명부의 한 사람(기획서 15.2절). 성년 왕자는 7단계까지 존재만 있다(profile 없음). */
+/** 성년 왕자의 신상(T143). 공주와 달리 오라가 없다. */
+export type PrinceProfile = Omit<RoyalProfile, "aura">;
+
+/** 왕족 명부의 한 사람(기획서 15.2절). 성년이 되면 공주는 profile, 왕자는 prince가 생긴다. */
 export interface Royal {
   id: string;
   sex: "f" | "m";
   age: number;
   profile?: RoyalProfile;
+  prince?: PrinceProfile;
 }
 
 /** 가문에 든 사람(4단계 T39~). 왕족 명부에서 빠져 여기로 온다. */
@@ -245,6 +253,8 @@ export interface Courtship {
   missed: number;
   /** 착수할 때 속국이었는가(시작 친밀 구간). */
   vassal: boolean;
+  /** 왕자의 충성 교섭(T143). 없으면 공주에게 하는 구애다. */
+  target?: "prince";
   startedAt: Clock;
 }
 
@@ -632,7 +642,7 @@ export interface ChronicleState {
 }
 
 export interface GameState {
-  saveVersion: 25;
+  saveVersion: 26;
   seed: number;
   rngState: number[];
   clock: Clock;

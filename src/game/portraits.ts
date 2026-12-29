@@ -140,7 +140,10 @@ export function assignPortraits(
     g.portraitId = id;
     used.add(id);
   };
-  for (const g of state.player.generals) give(g, `${state.seed}:${g.id}`, playerStages());
+  for (const g of state.player.generals) {
+    // 왕자(T143)는 악마가 아니다. 왕자 초상은 T144에서 붙인다.
+    if (g.origin !== "prince") give(g, `${state.seed}:${g.id}`, playerStages());
+  }
   for (const id of Object.keys(state.kingdoms).sort()) {
     const k = state.kingdoms[id]!;
     const def = content.kingdoms.find((d) => d.id === id);

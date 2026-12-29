@@ -3,6 +3,7 @@ import { createRng } from "@engine/rng";
 import { interruptCourtship } from "./courtship";
 import { rankAtLeast } from "./levels";
 import { addNews } from "./news";
+import { adultPrince, princeGeneral, princeNews } from "./princes";
 import { fail, ok, type Result } from "./result";
 import { addThreat } from "./threat";
 import type { Expedition, GameState, NewsItem } from "./types";
@@ -15,7 +16,7 @@ export { hasHostageFrom, hostageIntelFloor, hostageRebelMult } from "./hostageEf
  * - vassal: 속국으로 정한 직후, 또는 속국인 동안 언제든(계절 방침).
  * 결과: 시작 친밀 5~20, 원한, 위협도 +5, 출신 속국 불만 +15(한 번).
  * 볼모가 가문에 있는 동안 그 속국의 반란 확률은 절반이고, 독립국 출신 볼모는 그 왕국 정보 등급을 2 아래로 떨어지지 않게 한다.
- * 4단계에서 볼모가 되는 것은 성년 공주뿐이다(성년 왕자는 7단계).
+ * 성년 왕자는 가문이 아니라 장군 명부에 든다(T143, 기획서 17.1절). 치르는 값과 효과는 같다.
  */
 
 export type HostageMode = "field" | "vassal";
@@ -43,7 +44,7 @@ function reparationExpedition(state: GameState, kingdomId: string): Expedition |
   );
 }
 
-/** 볼모를 요구한다. 대상은 그 왕국의 성년 공주. */
+/** 볼모를 요구한다. 대상은 그 왕국의 성년 공주나 왕자. */
 export function takeHostage(
   state: GameState,
   kingdomId: string,
@@ -55,7 +56,8 @@ export function takeHostage(
   const royal = state.kingdoms[kingdomId]?.royals.find(
     (r) => r.id === royalId && r.sex === "f" && r.profile !== undefined,
   );
-  if (royal === undefined) return fail("notAdultPrincess");
+  const prince = adultPrince(state, kingdomId, royalId);
+  if (royal === undefined && prince === undefined) return fail("notAdultRoyal");
   const h = content.campaign.hostage;
   const next = structuredClone(state);
   const c = next.clock;
@@ -71,31 +73,38 @@ export function takeHostage(
     t.unrest = Math.max(0, Math.min(100, (t.unrest ?? 0) + h.unrest));
   }
   addThreat(next, h.threat, content);
-  const rng = createRng(next.rngState).fork(`hostage:${c.year}.${c.season}.${c.week}:${royalId}`);
-  next.family.push({
-    id: royal.id,
-    kingdomId,
-    age: royal.age,
-    profile: structuredClone(royal.profile!),
-    affinity: rng.int(h.affinity[0], h.affinity[1]),
-    joinedBy: "hostage",
-    grudge: true,
-    joinedAt: { ...c },
-  });
+  const news: NewsItem[] = [];
+  if (prince !== undefined) {
+    const { hostageLoyalty } = content.campaign.prince;
+    const general = princeGeneral(prince, kingdomId, hostageLoyalty, content);
+    next.player.generals.push({ ...general, hostage: true });
+    news.push(princeNews("princeHostage", general, kingdomId, c));
+  } else if (royal !== undefined) {
+    const rng = createRng(next.rngState).fork(`hostage:${c.year}.${c.season}.${c.week}:${royalId}`);
+    next.family.push({
+      id: royal.id,
+      kingdomId,
+      age: royal.age,
+      profile: structuredClone(royal.profile!),
+      affinity: rng.int(h.affinity[0], h.affinity[1]),
+      joinedBy: "hostage",
+      grudge: true,
+      joinedAt: { ...c },
+    });
+    news.push({
+      id: `news-${c.year}-${c.season}-hostage-${royalId}`,
+      when: { ...c },
+      kind: "person",
+      textKey: "news.person.hostage",
+      params: { kingdom: kingdomId, name: royal.profile!.name },
+      confirmed: true,
+      wrong: false,
+    });
+  }
+  // 그 사람에게 하던 구애나 교섭은 끝난다.
+  if (next.courtship?.royalId === royalId) news.unshift(...interruptCourtship(next, kingdomId));
   const kingdom = next.kingdoms[kingdomId]!;
   kingdom.royals = kingdom.royals.filter((r) => r.id !== royalId);
-  // 그 공주에게 하던 구애는 끝난다.
-  const news: NewsItem[] =
-    next.courtship?.royalId === royalId ? interruptCourtship(next, kingdomId) : [];
-  news.push({
-    id: `news-${c.year}-${c.season}-hostage-${royalId}`,
-    when: { ...c },
-    kind: "person",
-    textKey: "news.person.hostage",
-    params: { kingdom: kingdomId, name: royal.profile!.name },
-    confirmed: true,
-    wrong: false,
-  });
   addNews(next, news, c);
   return ok(next);
 }

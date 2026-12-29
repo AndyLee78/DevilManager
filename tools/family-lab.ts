@@ -71,6 +71,7 @@ const ORIGINS: readonly GeneralState["origin"][] = [
   "awakened",
   "family",
   "exile",
+  "prince",
 ];
 const ORIGIN_LABEL: Record<GeneralState["origin"], string> = {
   retainer: "가신",
@@ -78,6 +79,7 @@ const ORIGIN_LABEL: Record<GeneralState["origin"], string> = {
   awakened: "각성",
   exile: "망명",
   family: "가문",
+  prince: "왕자",
 };
 /** 출신 비율을 찍는 연차. */
 const REPORT_YEARS = [1, 5, 10, 15, 20, 25] as const;
@@ -133,7 +135,7 @@ function zeroGrades(): Record<CompatGrade, number> {
 }
 
 function zeroOrigins(): Record<GeneralState["origin"], number> {
-  return { retainer: 0, surrendered: 0, awakened: 0, family: 0, exile: 0 };
+  return { retainer: 0, surrendered: 0, awakened: 0, family: 0, exile: 0, prince: 0 };
 }
 
 function ability(g: GeneralState): number {
@@ -245,6 +247,7 @@ function measure(o: Options, cfg: Config, keep: boolean, content: Content): Row 
       awakened: { sum: 0, n: 0 },
       family: { sum: 0, n: 0 },
       exile: { sum: 0, n: 0 },
+      prince: { sum: 0, n: 0 },
     },
     emptySlotSeasons: 0,
     seasons: 0,

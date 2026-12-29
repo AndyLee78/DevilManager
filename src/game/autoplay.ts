@@ -36,7 +36,7 @@ import { finaleBlocked } from "./finale";
 import { awayOnExpedition, battleExpedition, openExpeditions } from "./expeditionRoster";
 import { currentLevel, powerGauge, unitsGauge } from "./intel";
 import { bestAgainstSnapshot, bestDefense, counterTactic, tacticFormation } from "./intelPolicy";
-import { activeGenerals, ageAllGenerals } from "./generals";
+import { activeGenerals, ageAllGenerals, canLead } from "./generals";
 import { canSiege, canWar, frontierOpen, kingdomSizeOpen } from "./levels";
 import type { Result } from "./result";
 import { defendersAt } from "./defense";
@@ -630,7 +630,7 @@ function assignIdleGenerals(state: GameState, content: Content): GameState {
     .filter((u) => u.generalId === undefined)
     .sort((a, b) => unitAbility(b, content) - unitAbility(a, content) || a.id.localeCompare(b.id));
   for (const g of activeGenerals(next.player.generals)) {
-    if (taken.has(g.id)) continue;
+    if (taken.has(g.id) || !canLead(g, content)) continue;
     const unit = free.shift();
     if (unit === undefined) break;
     next = orElse(assignGeneral(next, unit.id, g.id, content), next);

@@ -137,7 +137,7 @@ describe("볼모 요구 (작업 지시서 T40)", () => {
     const minor = v.kingdoms[id]!.royals.find((r) => r.profile === undefined)!;
     expect(takeHostage(v, id, minor.id, content)).toEqual({
       ok: false,
-      error: "notAdultPrincess",
+      error: "notAdultRoyal",
     });
   });
 

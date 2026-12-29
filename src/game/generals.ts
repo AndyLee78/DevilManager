@@ -186,6 +186,32 @@ export function rollAwakenings(
   return born;
 }
 
+/**
+ * 태업(T143, 기획서 6장·17.1절): 충성이 slackBelow 아래인 장군. 부대에 붙어 있어도 전투에서 부대를 돕지 않는다.
+ * 충성이 있는 장군 모두에게 같다. 충성이 없는 장군(가신·각성·가문)은 태업하지 않는다.
+ */
+export function isSlacking(general: GeneralState, content: Content): boolean {
+  return (
+    general.loyalty !== undefined && general.loyalty < content.campaign.market.loyalty.slackBelow
+  );
+}
+
+/** 부대를 맡을 수 있는가. 볼모로 온 왕자는 충성이 hostageLeadAbove를 넘어야 한다(기획서 17.1절). */
+export function canLead(general: GeneralState, content: Content): boolean {
+  if (general.retired) return false;
+  return (
+    general.hostage !== true || (general.loyalty ?? 0) > content.campaign.prince.hostageLeadAbove
+  );
+}
+
+/** 파산한 계절: 충성이 있는 장군 모두의 충성이 깎인다(기획서 20장). state를 직접 바꾼다. */
+export function loyaltyFromBankruptcy(state: GameState, content: Content): void {
+  for (const g of activeGenerals(state.player.generals)) {
+    if (g.loyalty === undefined) continue;
+    g.loyalty = Math.max(0, g.loyalty + content.campaign.market.loyalty.bankruptPerSeason);
+  }
+}
+
 /** 충성을 올린다(상한 loyalty.max). 충성이 없는 장군(가신·각성·가문)은 그대로다. */
 export function raiseLoyalty(general: GeneralState, amount: number, content: Content): void {
   if (general.loyalty === undefined) return;

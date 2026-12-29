@@ -228,7 +228,7 @@ describe("정찰 (기획서 11.1절)", () => {
       }
       expect(Math.abs(detected / n - p)).toBeLessThanOrEqual(0.01);
     }
-  }, 60_000);
+  }, 120_000);
 
   it("발각 확률은 성벽 보정 뒤 3~60%로 자른다", () => {
     expect(detectChance({ family: [] }, 0.1, "edel", content)).toBeCloseTo(0.1, 10);

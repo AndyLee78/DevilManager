@@ -24,7 +24,13 @@ import {
 } from "./expeditionRoster";
 import { assignFormation, TACTIC_IDS, unitAptitude } from "./formation";
 import { arriveScouts, confirmScout, expeditionDecay, fieldSighting } from "./intel";
-import { applyGeneralDeaths, loyaltyFromWin, rollAwakenings, tickAdaptation } from "./generals";
+import {
+  applyGeneralDeaths,
+  isSlacking,
+  loyaltyFromWin,
+  rollAwakenings,
+  tickAdaptation,
+} from "./generals";
 import { assignPortraits } from "./portraits";
 import {
   dungeonDef,
@@ -517,7 +523,8 @@ function generalInput(
   content: Content,
 ): GeneralInput | undefined {
   const g = generals.find((x) => x.id === unit.generalId);
-  return g === undefined
+  // 태업하는 장군(T143)은 없는 것과 같다.
+  return g === undefined || isSlacking(g, content)
     ? undefined
     : {
         id: g.id,

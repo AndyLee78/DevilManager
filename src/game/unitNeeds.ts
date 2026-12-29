@@ -1,3 +1,4 @@
+import { canLead } from "./generals";
 import type { Content } from "@content/schema";
 import { awayOnExpedition } from "./expeditionRoster";
 import { drillLimit } from "./facilities";
@@ -23,7 +24,7 @@ export function unitNeeds(state: GameState, content: Content): UnitNeeds {
   const sortie = new Set(Object.values(state.player.formation.cells));
   const assigned = new Set(units.flatMap((u) => (u.generalId === undefined ? [] : [u.generalId])));
   const freeGenerals = state.player.generals.filter(
-    (g) => !g.retired && !assigned.has(g.id),
+    (g) => canLead(g, content) && !assigned.has(g.id),
   ).length;
   const drilling = units.filter((u) => u.drill !== null).length;
   const freeDrills = Math.max(0, drillLimit(state, content) - drilling);

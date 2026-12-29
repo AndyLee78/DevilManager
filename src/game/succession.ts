@@ -1,6 +1,6 @@
 import type { Content } from "@content/schema";
 import { BATTLE_KINDS, chronicleNo } from "./chronicle";
-import { activeGenerals } from "./generals";
+import { canLead } from "./generals";
 import type {
   ChronicleEvent,
   ChronicleState,
@@ -45,8 +45,8 @@ export interface Successor {
 /** 지금 맡길 수 있는 장군(은퇴하지 않았고 부대가 없다). 그 부대에 맞는 능력이 높은 차례. */
 export function successors(state: GameState, unit: UnitState, content: Content): Successor[] {
   const busy = new Set(state.player.units.map((u) => u.generalId));
-  return activeGenerals(state.player.generals)
-    .filter((g) => !busy.has(g.id))
+  return state.player.generals
+    .filter((g) => canLead(g, content) && !busy.has(g.id))
     .map((general) => ({
       general,
       ability: unitAbility({ troop: unit.troop, stats: general.stats }, content),

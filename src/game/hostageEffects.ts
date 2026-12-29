@@ -7,17 +7,18 @@ import type { GameState } from "./types";
  * 그쪽에서 hostage.ts를 읽으면 import가 돌므로 따로 둔다.
  */
 
-/** 그 왕국 출신 볼모가 가문에 있는가. */
-export function hasHostageFrom(state: Pick<GameState, "family">, kingdomId: string): boolean {
-  return state.family.some((m) => m.joinedBy === "hostage" && m.kingdomId === kingdomId);
+type Held = Pick<GameState, "family" | "player">;
+
+/** 그 왕국 출신 볼모가 가문이나 장군 명부(왕자, T143)에 있는가. */
+export function hasHostageFrom(state: Held, kingdomId: string): boolean {
+  return (
+    state.family.some((m) => m.joinedBy === "hostage" && m.kingdomId === kingdomId) ||
+    state.player.generals.some((g) => g.hostage === true && !g.retired && g.homeland === kingdomId)
+  );
 }
 
 /** 반란 확률 배율: 그 속국 출신 볼모가 있으면 rebelMult. */
-export function hostageRebelMult(
-  state: Pick<GameState, "family">,
-  kingdomId: string,
-  content: Content,
-): number {
+export function hostageRebelMult(state: Held, kingdomId: string, content: Content): number {
   return hasHostageFrom(state, kingdomId) ? content.campaign.hostage.rebelMult : 1;
 }
 

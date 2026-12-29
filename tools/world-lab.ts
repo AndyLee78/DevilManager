@@ -86,6 +86,7 @@ const ORIGINS: readonly GeneralState["origin"][] = [
   "awakened",
   "family",
   "exile",
+  "prince",
 ];
 const ORIGIN_LABEL: Record<GeneralState["origin"], string> = {
   retainer: "가신",
@@ -93,6 +94,7 @@ const ORIGIN_LABEL: Record<GeneralState["origin"], string> = {
   awakened: "각성",
   exile: "망명",
   family: "가문",
+  prince: "왕자",
 };
 const POWER_YEARS = [5, 10, 15, 20, 25] as const;
 const REPORT_YEARS = [1, 5, 10, 15, 20, 25] as const;
