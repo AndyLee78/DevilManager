@@ -24,7 +24,7 @@ export function trialLock(
   if (!rankAtLeast(currentRank(state, content).id, content.campaign.trial.minRank, content)) {
     return "trialRankTooLow";
   }
-  // 싸움에 들어간 해를 센다. 이겼든 졌든 그해에는 닫힌다. TODO(Q-100)
+  // 싸움에 들어간 해를 센다. 이겼든 졌든 그해에는 닫힌다(Q-100 A).
   return state.dungeons[dungeonId]?.enteredAt?.year === state.clock.year
     ? "trialEntered"
     : undefined;
