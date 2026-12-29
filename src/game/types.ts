@@ -30,9 +30,13 @@ export interface GeneralState {
   /** 투항·망명 장군과 왕자만. 통솔 훈련과 승전으로 오르고(T54), 낮으면 태업한다(T143, Q-098). */
   loyalty?: number;
   origin: "retainer" | "surrendered" | "awakened" | "family" | "exile" | "prince";
-  /** 왕자만(T143): 출신 왕국, 혈통 특성, 볼모로 왔는가. */
+  /** 왕자만(T143): 출신 왕국. */
   homeland?: string;
+  /** 혈통 특성. 왕자(T143)와 가문의 자식(T146)에게만 있다. */
   traits?: TraitId[];
+  /** 깨어난 혈통 특성(T146). 병사의 각성(origin "awakened")과 다르다. */
+  bloodTrait?: TraitId;
+  /** 왕자만(T143): 볼모로 왔는가. */
   hostage?: true;
   /** 0이면 적응 끝. */
   adaptWeeksLeft: number;
@@ -209,6 +213,8 @@ export interface Child {
   bornAt: Clock;
   /** 혈통 특성. 0~1개. */
   traits: TraitId[];
+  /** 태어날 때 깨어난 혈통 특성(T146). */
+  bloodTrait?: TraitId;
   /** 시드: 성년 능력의 기준값. 화면에는 shownRange 범위로만 보인다. */
   seed: { stats: StatBlock; lead: number; neg: number };
   /** 개인 특성(Q-027): 긍정 / 불신. 없으면 없다. */
@@ -649,7 +655,7 @@ export interface ChronicleState {
 }
 
 export interface GameState {
-  saveVersion: 26;
+  saveVersion: 27;
   seed: number;
   rngState: number[];
   clock: Clock;

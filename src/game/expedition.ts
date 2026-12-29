@@ -532,6 +532,7 @@ function generalInput(
         stats: g.stats,
         naturalRow: g.naturalRow,
         lead: g.lead,
+        ...(g.bloodTrait === undefined ? {} : { bloodTrait: g.bloodTrait }),
         // 적응 중에는 통솔 보정이 없다(기획서 7.1절).
         ...(g.adaptWeeksLeft > 0 ? { adapting: true } : {}),
       };

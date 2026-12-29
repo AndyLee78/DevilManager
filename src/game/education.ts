@@ -1,3 +1,4 @@
+import { awakenBlood, fixesRow } from "./bloodline";
 import { chronicle } from "./chronicle";
 import type { Content } from "@content/schema";
 import type { Row, StatBlock, StatId } from "@engine/battle/types";
@@ -121,6 +122,10 @@ function mostTaughtRow(child: Child, content: Content, rng: Rng): Row | undefine
  * 측면은 혈통 「기마」의 혈통 열로만 나온다. 고른 갈래에 열이 없으면 다음 갈래로 넘어간다(Q-028).
  */
 export function rollAptitude(child: Child, content: Content, rng: Rng): Row | "flank" {
+  // 깨어난 피(T146)는 혈통 열의 자연 적성이 정해져 있다. 비술은 열을 정하지 않는다.
+  if (child.bloodTrait !== undefined && fixesRow(child.bloodTrait)) {
+    return lineageRow(child, content)!;
+  }
   const a = content.campaign.education.aptitude;
   const u = rng.uniform(0, 1);
   const random = () => ROWS[rng.int(0, ROWS.length - 1)]!;
@@ -148,7 +153,7 @@ export function comingOfAge(child: Child, content: Content, now: Clock): General
   const e = content.campaign.education;
   const { stats, lead, neg } = adultStats(child, content);
   const apt = child.aptitude ?? "F";
-  return {
+  const general: GeneralState = {
     id: child.id,
     name: child.name,
     age: child.age,
@@ -157,6 +162,7 @@ export function comingOfAge(child: Child, content: Content, now: Clock): General
     neg,
     naturalRow: apt === "flank" ? e.flankRow : apt,
     origin: "family",
+    ...(child.traits.length === 0 ? {} : { traits: [...child.traits] }),
     adaptWeeksLeft: 0,
     retired: false,
     upbringing: {
@@ -166,6 +172,8 @@ export function comingOfAge(child: Child, content: Content, now: Clock): General
       grownAt: { ...now },
     },
   };
+  if (child.bloodTrait !== undefined) awakenBlood(general, child.bloodTrait, content);
+  return general;
 }
 
 /**
@@ -210,6 +218,7 @@ export interface ChildView {
   sex: Child["sex"];
   age: number;
   traits: Child["traits"];
+  bloodTrait?: Child["bloodTrait"];
   personal?: Child["personal"];
   aptitude?: Child["aptitude"];
   eduPolicy?: EduPolicy;
@@ -234,6 +243,7 @@ export function projectChild(child: Child): ChildView {
     sex: child.sex,
     age: child.age,
     traits: [...child.traits],
+    ...(child.bloodTrait === undefined ? {} : { bloodTrait: child.bloodTrait }),
     ...(child.personal === undefined ? {} : { personal: child.personal }),
     ...(child.aptitude === undefined ? {} : { aptitude: child.aptitude }),
     ...(child.eduPolicy === undefined ? {} : { eduPolicy: child.eduPolicy }),

@@ -2,6 +2,7 @@ import { chronicle } from "./chronicle";
 import type { Content } from "@content/schema";
 import type { StatBlock, StatId } from "@engine/battle/types";
 import type { Rng } from "@engine/rng";
+import { bloodOpen, bloodRoll } from "./bloodline";
 import { lineageDef, lordStats } from "./lineage";
 import { manorLevel } from "./family";
 import { personName } from "./names";
@@ -148,6 +149,9 @@ export function bear(state: GameState, spouse: FamilyMember, content: Content, r
   const quality = rng.uniform(lo, hi);
   const seed = childSeed(state, spouse, quality, content, rng);
   const traits = inheritTraits(state, spouse, content, rng);
+  // 혈통 각성(16.1절): 갈라 뽑으므로 뒤의 난수는 그대로다.
+  const shared = bloodOpen(state, content) ? sharedTrait(state, spouse, content) : undefined;
+  const awakened = shared !== undefined && bloodRoll(rng.fork("blood"), content);
   let personal: Child["personal"];
   if (spouse.grudge === true) {
     if (rng.chance(b.distrust)) personal = "distrust";
@@ -165,6 +169,7 @@ export function bear(state: GameState, spouse: FamilyMember, content: Content, r
     age: 0,
     bornAt: { ...state.clock },
     traits,
+    ...(awakened ? { bloodTrait: shared } : {}),
     seed,
     ...(personal === undefined ? {} : { personal }),
     shownRange: b.shownRange,
@@ -200,8 +205,12 @@ export function rollBirth(
       id: `news-${now.year}-${now.season}-birth-${child.id}`,
       when: { ...now },
       kind: "person",
-      textKey: "news.person.birth",
-      params: { name: spouse.profile.name, child: child.name },
+      textKey: child.bloodTrait === undefined ? "news.person.birth" : "news.person.birthBlood",
+      params: {
+        name: spouse.profile.name,
+        child: child.name,
+        ...(child.bloodTrait === undefined ? {} : { trait: child.bloodTrait }),
+      },
       confirmed: true,
       wrong: false,
     },

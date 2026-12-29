@@ -108,6 +108,8 @@ const general = z.object({
   // 왕자(T143, 세이브 26).
   homeland: z.string().optional(),
   traits: z.array(traitId).min(1).optional(),
+  // 깨어난 혈통 특성(T146, 세이브 27).
+  bloodTrait: traitId.optional(),
   hostage: z.literal(true).optional(),
   adaptWeeksLeft: z.number().int().min(0),
   retired: z.boolean(),
@@ -455,7 +457,8 @@ const gameStateSchema = z.object({
         sex: z.enum(["f", "m"]),
         age: z.number().int(),
         bornAt: clock,
-        traits: z.array(z.enum(["spear", "fortress", "arcana", "riding"])),
+        traits: z.array(traitId),
+        bloodTrait: traitId.optional(),
         seed: z.object({ stats: statBlock, lead: z.number(), neg: z.number() }),
         personal: z.enum(["positive", "distrust"]).optional(),
         shownRange: z.number(),

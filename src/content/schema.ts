@@ -640,6 +640,12 @@ export const campaignSchema = z.strictObject({
     abilityBonus: z.number(),
     age: intRange,
   }),
+  /** 혈통 각성(T146, 기획서 16.1절). arcanaMind: 비술이 깨어난 장군의 정신. */
+  bloodline: z.strictObject({
+    chance: z.number().min(0).max(1),
+    minRank: rankIdSchema,
+    arcanaMind: z.number().positive(),
+  }),
   /**
    * 데이터 명세 9.3 facilities (3단계 T30). 기획서 9장, 20.1절.
    * barracksCapacity·foundAbility는 병영 등급 1~5 순서다. foundAbility·foundCohesion은 기획서 9장 표의 수다.
