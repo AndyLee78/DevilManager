@@ -1,5 +1,6 @@
 import type { AnnualTaskId, Content } from "@content/schema";
 import type { TroopId } from "@engine/battle/types";
+import type { AutoHouse } from "./autoHouse";
 import { swapSortie } from "./barracks";
 import { ANNUAL_PICKS, chooseAnnual } from "./council";
 import { awayOnExpedition } from "./expeditionRoster";
@@ -59,6 +60,8 @@ export interface AutoWorldOptions {
   troops?: "balanced";
   /** 쌓아 둘 본거지 성벽 수치. 없으면 쌓지 않는다. */
   wall?: number;
+  /** 왕자와 동맹의 방침(T150 측정, autoHouse.ts). 없으면 하지 않는다. */
+  house?: AutoHouse;
 }
 
 /** 4단계까지의 세월 넘기기와 같은 결과. */
