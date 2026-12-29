@@ -23,6 +23,7 @@ import { assignFormation, MIRROR_TACTIC, mirrorFormation, TACTIC_IDS } from "@ga
 import { activeGenerals } from "@game/generals";
 import { independentKingdoms } from "@game/finale";
 import { unitsGauge } from "@game/intel";
+import { assignRelic } from "@game/relics";
 import { currentRank, generalSlots, withRankBonus } from "@game/levels";
 import { newGame } from "@game/newGame";
 import { autoPrologue } from "@game/prologue";
@@ -56,7 +57,7 @@ import {
  *   pnpm finale-lab [--n 24] [--years 40] [--seed 1] [--jobs 6] [--dare 0] [--train potential] [--troops mixed] [--only fixed,confirm]
  *                   [--keep vassal|ruin|mixed] [--guard strong] [--coalition off] [--wall 20] [--brief 1] [--saves 폴더]
  *                   [--power timed|first] [--load shadowVeil,dreadCry,dominion,bloodPact]
- *                   [--gear most|archer|even]
+ *                   [--gear most|archer|even] [--spare 100] [--relics on] [--pairs off]
  *
  * - 방법: fixed 늘 방벽 / advice 등급 2 조언(추천 배치) / confirm 확인 정찰 뒤 등급 3 배치에 맞춤.
  * - keep: 점령한 나라를 vassal 속국으로(기본), ruin 멸망으로, mixed 둘 중 적은 쪽으로 둔다(세 엔딩 확인, T110).
@@ -75,6 +76,9 @@ import {
  * - gear: 공방을 짓고 병종 장비를 벼린다(T130). most 부대가 많은 병종을 갈 수 있는 끝까지, archer 늘 궁대부터,
  *   even 단이 낮은 병종부터. 부대가 없는 병종은 벼리지 않는다. 다음 정산을 치르고도 가문에 쓸 공물이 남을 때만 쓴다.
  *   공방은 다른 시설처럼 큰 결정과 공사 자리를 쓴다. 게임의 자동 진행은 벼리지 않는다. 없으면 벼리지 않는다.
+ * - spare: 벼릴 때 가문에 쓸 몫 대신 남길 공물(T133). 없으면 가문에 쓸 몫이다.
+ * - relics on: 얻은 유물을 계절마다 가장 센 부대부터 하나씩 붙인다(T133). 게임의 자동 진행은 붙이지 않는다.
+ * - pairs off: 방어전마다 세 방법을 견주는 모의 전투를 건너뛴다. 판의 흐름은 같다(따로 갈라 낸 난수를 쓴다).
  * - set: 표를 만들 때 campaign.json의 값을 잠깐 바꾼다(coalition.breakChance=1,threat.coalition.at=50). 파일은 그대로다.
  * - saves: 첫 강국 전투와 최종전이 난 계절의 첫머리를 저장 파일로 남긴다(화면에서 이어 확인할 때).
  * - 셋 다 병영 위주, 평의회 따름, 망명 장군 영입, 구애85·교육 집중이다.
@@ -159,6 +163,12 @@ interface Options {
   lineage?: LineageId;
   /** 장비를 벼리는 차례(T130). */
   gear?: Gear;
+  /** 벼리고 남길 공물(T133). */
+  spare: number;
+  /** 유물을 부대에 붙이는가(T133). */
+  relics: boolean;
+  /** 방어전마다 세 방법을 견주는가. */
+  pairs: boolean;
   /** 전통의 효과가 있는가(T127). */
   traditions: boolean;
   /** campaign.json에서 이번 측정에만 바꿀 값. */
@@ -262,6 +272,9 @@ interface Game {
   heroRaids: number;
   heroesFallen: number;
   heroesUnfought: number;
+  /** 유물마다 얻은 연차와, 유물을 하나라도 지니고 싸운 최종전(T133). */
+  relicAt: number[];
+  relicFinale: boolean;
   leagues: League[];
   defenses: Defense[];
   /** 싸우지 않고 잃은 침공. */
@@ -322,6 +335,9 @@ function parseArgs(argv: string[]): Options {
     ],
     ...(lineage === undefined ? {} : { lineage }),
     ...(gear === undefined ? {} : { gear }),
+    spare: Number(get("--spare") ?? FAMILY_MIN),
+    relics: get("--relics") === "on",
+    pairs: get("--pairs") !== "off",
     traditions: get("--traditions") !== "off",
     ...(worker === undefined ? {} : { worker }),
   };
@@ -473,6 +489,7 @@ function inspectDefense(
   year: number,
   method: Method,
   content: Content,
+  pairs: boolean,
   power?: PowerUseStyle,
 ): Defense {
   const c = state.coalition!;
@@ -509,7 +526,7 @@ function inspectDefense(
     mine: force(mine, content),
     theirs: force(pick(m.units, m.formation), content),
     tactic: c.tactic,
-    ...(method === "confirm"
+    ...(pairs && method === "confirm"
       ? { paired: { fixed: wins("fixed"), advice: wins("advice"), confirm: wins("confirm") } }
       : {}),
   };
@@ -521,6 +538,7 @@ function inspectHeroes(
   year: number,
   method: Method,
   content: Content,
+  pairs: boolean,
   power?: PowerUseStyle,
 ): HeroFight {
   const raid = state.heroRaid!;
@@ -553,7 +571,7 @@ function inspectHeroes(
       state.player.units.filter((u) => ids.has(u.id)),
       content,
     ),
-    ...(method === "confirm"
+    ...(pairs && method === "confirm"
       ? { paired: { fixed: wins("fixed"), advice: wins("advice"), confirm: wins("confirm") } }
       : {}),
   };
@@ -616,9 +634,20 @@ function load(state: GameState, order: readonly PowerId[], content: Content): Ga
   return r.ok ? r.state : state;
 }
 
-/** 공방을 짓고 장비를 벼린다. 다음 정산의 적자와 가문에 쓸 몫(FAMILY_MIN)은 남긴다. */
-function forge(state: GameState, how: Gear, content: Content): GameState {
-  const spare = state.tribute - FAMILY_MIN - Math.max(0, -seasonSettleTotal(state, content));
+/** 유물을 얻은 차례대로 가장 센 부대부터 붙인다. 원정에 나간 부대와 용병은 뺀다. */
+function giveRelics(state: GameState, content: Content): GameState {
+  const units = freeUnits(state, content).filter((u) => u.mercenary === undefined);
+  return (state.player.relics ?? []).reduce((s, relic, i) => {
+    const unit = units[i];
+    if (unit === undefined) return s;
+    const r = assignRelic(s, relic, unit.id);
+    return r.ok ? r.state : s;
+  }, state);
+}
+
+/** 공방을 짓고 장비를 벼린다. 다음 정산의 적자와 keep만큼은 남긴다(기본은 가문에 쓸 몫). */
+function forge(state: GameState, how: Gear, keep: number, content: Content): GameState {
+  const spare = state.tribute - keep - Math.max(0, -seasonSettleTotal(state, content));
   if (state.player.workshop === undefined) {
     const { workshop } = content.campaign;
     if (spare < workshop.cost || buildError(state, "workshop", content) !== undefined) return state;
@@ -718,6 +747,8 @@ function play(method: Method, seed: number, o: Options, content: Content): Game 
     heroRaids: 0,
     heroesFallen: 0,
     heroesUnfought: 0,
+    relicAt: [],
+    relicFinale: false,
     leagues: [],
     defenses: [],
     unfought: 0,
@@ -735,10 +766,12 @@ function play(method: Method, seed: number, o: Options, content: Content): Game 
     formation: method,
     defend: true,
     onDefense: (s) => {
-      g.defenses.push(inspectDefense(s, now / SEASONS_PER_YEAR, method, content, o.power));
+      g.defenses.push(inspectDefense(s, now / SEASONS_PER_YEAR, method, content, o.pairs, o.power));
     },
     onHeroes: (s) => {
-      g.heroFights.push(inspectHeroes(s, now / SEASONS_PER_YEAR, method, content, o.power));
+      g.heroFights.push(
+        inspectHeroes(s, now / SEASONS_PER_YEAR, method, content, o.pairs, o.power),
+      );
     },
     train: o.train,
     ...(power === undefined
@@ -777,8 +810,9 @@ function play(method: Method, seed: number, o: Options, content: Content): Game 
     state = thrift(state);
     if (power !== undefined) state = load(state, o.load, content);
     const purse = state.tribute;
-    if (o.gear !== undefined) state = forge(state, o.gear, content);
+    if (o.gear !== undefined) state = forge(state, o.gear, o.spare, content);
     if (g.ending === undefined) g.gearSpent += purse - state.tribute;
+    if (o.relics) state = giveRelics(state, content);
     const start = state;
     const dump = (tag: string): void => {
       if (o.saves === undefined) return;
@@ -853,7 +887,15 @@ function play(method: Method, seed: number, o: Options, content: Content): Game 
       }
     }
     if (!hadMajor && g.field.length > 0) dump("major");
-    if (!hadFinale && g.finale !== undefined) dump("finale");
+    if (!hadFinale && g.finale !== undefined) {
+      g.relicFinale = start.player.units.some((u) => u.relic !== undefined);
+      dump("finale");
+    }
+    const gained = (state.player.relics?.length ?? 0) - g.relicAt.length;
+    if (gained > 0) {
+      g.relicAt.push(...Array.from({ length: gained }, () => year));
+      dump(`relic${g.relicAt.length}`);
+    }
     if (g.ending === undefined) trackGear(g, state, year, content);
     if (state.ending !== undefined) g.ending ??= { kind: state.ending.kind, year };
     const left = independentKingdoms(state, content).length;
@@ -910,6 +952,10 @@ function runWorker(dir: string, spec: string, o: Options): Promise<Game[]> {
         ...(o.power === undefined ? [] : ["--power", o.power, "--load", o.load.join(",")]),
         ...(o.lineage === undefined ? [] : ["--lineage", o.lineage]),
         ...(o.gear === undefined ? [] : ["--gear", o.gear]),
+        "--spare",
+        String(o.spare),
+        ...(o.relics ? ["--relics", "on"] : []),
+        ...(o.pairs ? [] : ["--pairs", "off"]),
         ...(o.traditions ? [] : ["--traditions", "off"]),
         ...(o.set === undefined ? [] : ["--set", o.set]),
         ...(o.saves === undefined ? [] : ["--saves", o.saves]),
@@ -1304,6 +1350,22 @@ function heroReport(o: Options, games: readonly Game[]): void {
       ),
       row("싸우지 못하고 진 수", (gs) => String(gs.reduce((s, g) => s + g.heroesUnfought, 0))),
       row("쓰러진 용사(판마다)", (gs) => perGame(gs, (g) => g.heroesFallen)),
+      row("유물을 얻은 판: 하나 이상 / 둘", (gs) =>
+        [1, 2]
+          .map((k) => rate(gs.filter((g) => g.relicAt.length >= k).length, gs.length))
+          .join(" / "),
+      ),
+      row("첫 유물을 얻은 연차", (gs) => {
+        const ys = gs.map((g) => g.relicAt[0]).filter((y) => y !== undefined);
+        return ys.length === 0 ? "—" : num(median(ys));
+      }),
+      ...(o.relics
+        ? [
+            row("유물을 지니고 최종전에 간 판", (gs) =>
+              rate(gs.filter((g) => g.relicFinale).length, gs.length),
+            ),
+          ]
+        : []),
     ],
   );
   const pairs = fights(games).filter((h) => h.paired !== undefined);
@@ -1452,7 +1514,7 @@ async function main(): Promise<void> {
     return;
   }
   process.stdout.write(
-    `최종전 측정: 시드 ${o.seed}~${o.seed + o.n - 1}, ${o.years}년, dare ${o.dare}, 훈련 ${o.train}, 병종 ${o.troops}, 점령 ${o.keep}${o.strong ? ", 강한 주둔" : ""}${o.coalition ? "" : ", 연합군 없음"}, 성벽 ${o.wall}${o.lineage === undefined ? "" : `, 출신 ${o.lineage}`}${o.traditions ? "" : ", 전통 효과 없음"}${o.power === undefined ? "" : `, 권능 ${o.power}`}${o.gear === undefined ? "" : `, 장비 ${o.gear}`}${o.set === undefined ? "" : `, ${o.set}`}\n`,
+    `최종전 측정: 시드 ${o.seed}~${o.seed + o.n - 1}, ${o.years}년, dare ${o.dare}, 훈련 ${o.train}, 병종 ${o.troops}, 점령 ${o.keep}${o.strong ? ", 강한 주둔" : ""}${o.coalition ? "" : ", 연합군 없음"}, 성벽 ${o.wall}${o.lineage === undefined ? "" : `, 출신 ${o.lineage}`}${o.traditions ? "" : ", 전통 효과 없음"}${o.power === undefined ? "" : `, 권능 ${o.power}`}${o.gear === undefined ? "" : `, 장비 ${o.gear}`}${o.spare === FAMILY_MIN ? "" : `, 남길 공물 ${o.spare}`}${o.relics ? ", 유물 붙임" : ""}${o.set === undefined ? "" : `, ${o.set}`}\n`,
   );
   const games = await measure(o);
   report(o, games);

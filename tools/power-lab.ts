@@ -14,6 +14,7 @@ import { independentKingdoms } from "@game/finale";
 import { assignFormation, MIRROR_TACTIC, mirrorFormation, TACTIC_IDS } from "@game/formation";
 import { currentRank, withRankBonus } from "@game/levels";
 import { newGame } from "@game/newGame";
+import { relicEffect } from "@game/relics";
 import { autoPrologue } from "@game/prologue";
 import type { FormationState, GameState, UnitState } from "@game/types";
 import { statsFromAbility, unitAbility } from "@game/units";
@@ -34,6 +35,7 @@ import { deceiveCell, fightOut, withDeceive, type PowerUseStyle } from "./power-
  * - only gear: 병종 장비(T130). 출전 부대와 예비대의 주 능력에 단의 값을 더한다. 등급과 공물은 보지 않는다.
  * - cavalry 3: 맞수를 고르기 전에 궁대와 방패대에서 번갈아(궁대부터) 약한 부대 셋을
  *   능력이 같은 경기병으로 바꾼다. 자동 진행은 경기병을 쓰지 않는다.
+ * - only relic: 용사의 유물(T133). 가장 센 출전 부대부터 한 부대에 하나씩 지녔다고 친다. 게임의 withRelics와 같은 칸이다.
  * - set: gear.priest=5처럼 쓰면 병종 장비의 한 단 값을 바꾼다. 그 밖에는 balance.json powers의 값을 이번 측정에만 바꾼다. 맞수는 바꾸지 않은 값으로 고른다(권능이 없는 전투다).
  * - 등급과 상관없이 장전한다. 권능의 세기만 본다. 공성은 두 나라의 부대가 온전할 때다.
  * 계수는 바꾸지 않는다.
@@ -45,7 +47,7 @@ const PICK_SIMS = 8;
 const EVEN = [0.2, 0.8] as const;
 const COHESION_DROP = 10;
 
-type Only = "all" | "1" | "patient" | "origin" | "lane" | "tradition" | "gear";
+type Only = "all" | "1" | "patient" | "origin" | "lane" | "tradition" | "gear" | "relic";
 
 interface Variant {
   id: string;
@@ -56,6 +58,8 @@ interface Variant {
   traditions?: readonly ("underWalls" | "unbroken" | "vengeance" | "grudge")[];
   /** 병종마다 주 능력에 더하는 값(T130). */
   gear?: Partial<Record<TroopId, number>>;
+  /** 가장 센 부대부터 하나씩 지닌 유물(T133). */
+  relics?: readonly string[];
 }
 const VARIANTS: readonly Variant[] = [
   { id: "없음", powers: [] },
@@ -218,6 +222,43 @@ function withGear(input: BattleInput, v: Variant, content: Content): BattleInput
   };
 }
 
+/** 유물마다와 모두. id는 용사 파티의 id다. */
+function relicVariants(content: Content): readonly Variant[] {
+  const ids = content.campaign.heroRaid.parties.map((p) => p.id);
+  const full = Object.fromEntries(
+    content.troops.map((t) => [
+      t.id,
+      (content.campaign.workshop.gear[t.id]?.stat ?? 0) * content.campaign.workshop.steps.length,
+    ]),
+  ) as Record<TroopId, number>;
+  return [
+    ...ids.map((id) => ({ id: `유물 ${id}`, powers: [], relics: [id] })),
+    { id: "유물 모두", powers: [], relics: ids },
+    { id: "모두 끝 단", powers: [], gear: full },
+    { id: "모두 끝 단, 유물 모두", powers: [], gear: full, relics: ids },
+    { id: "연대 −10", powers: [], drop: COHESION_DROP },
+    { id: "연대 −10, 유물 모두", powers: [], drop: COHESION_DROP, relics: ids },
+  ];
+}
+
+/** 유물의 효과를 가장 센 출전 부대부터 하나씩 싣는다. */
+function withRelics(input: BattleInput, v: Variant, content: Content): BattleInput {
+  if (v.relics === undefined) return input;
+  const side = input.siege === undefined ? "a" : "b";
+  const main = (u: ArmyInput["units"][number]) =>
+    mean(content.troops.find((t) => t.id === u.troop)!.mainStats.map((m) => u.stats?.[m] ?? 0));
+  const order = [...input[side].units].sort((a, b) => main(b) - main(a));
+  const units = input[side].units.map((u) => {
+    const id = v.relics![order.indexOf(u)];
+    const effect = id === undefined ? undefined : relicEffect(id, content);
+    if (effect === undefined) return u;
+    return "morale" in effect
+      ? { ...u, rankBonus: (u.rankBonus ?? 0) + effect.morale }
+      : { ...u, damageMult: (u.damageMult ?? 1) + effect.damage };
+  });
+  return { ...input, [side]: { ...input[side], units } };
+}
+
 /** 부대 n개를 능력이 같은 경기병으로 바꾼다. 궁대, 방패대, 궁대 순으로 약한 부대부터. */
 function withCavalry(pool: readonly UnitState[], n: number, content: Content): UnitState[] {
   const out = [...pool];
@@ -238,6 +279,7 @@ function withCavalry(pool: readonly UnitState[], n: number, content: Content): U
 
 function variants(only: Only, content: Content): readonly Variant[] {
   if (only === "gear") return [VARIANTS[0]!, ...gearVariants(content)];
+  if (only === "relic") return [VARIANTS[0]!, ...relicVariants(content)];
   if (only === "patient") return [VARIANTS[0]!, ...PATIENT];
   if (only === "origin") return [VARIANTS[0]!, ...ORIGIN];
   if (only === "tradition") return [VARIANTS[0]!, ...TRADITION];
@@ -292,7 +334,11 @@ function winRate(
   content: Content,
   state: GameState,
 ) {
-  let input = withGear(withTraditions(make(v.powers, v.drop ?? 0), v, content), v, content);
+  let input = withRelics(
+    withGear(withTraditions(make(v.powers, v.drop ?? 0), v, content), v, content),
+    v,
+    content,
+  );
   const side = input.siege === undefined ? "a" : "b";
   if (v.powers.includes("deception")) {
     const cell = deceiveCell(input, side, v.style!, DECEIVE_SIMS, content);
@@ -449,7 +495,7 @@ function report(pairs: readonly Pair[], only: Only, content: Content): void {
       ),
     ]),
   );
-  if (only === "patient" || only === "tradition" || only === "gear") return;
+  if (only === "patient" || only === "tradition" || only === "gear" || only === "relic") return;
   const singles: readonly string[] =
     only === "origin"
       ? ORIGIN_SINGLES
@@ -505,7 +551,7 @@ async function main(): Promise<void> {
   const sims = get("--sims", 60);
   const text = (k: string) => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : undefined);
   const only: Only =
-    (["1", "patient", "origin", "lane", "tradition", "gear"] as const).find(
+    (["1", "patient", "origin", "lane", "tradition", "gear", "relic"] as const).find(
       (x) => x === text("--only"),
     ) ?? "all";
   const set = text("--set");

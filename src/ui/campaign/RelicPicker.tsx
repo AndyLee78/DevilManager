@@ -56,7 +56,7 @@ export function RelicPicker({ game, unit }: { game: GameState; unit: UnitState }
           {t("ui.relic.none")}
         </MenuItem>
       </div>
-      <div className="tiny dim">{t("ui.relic.note")}</div>
+      <div className="tiny dim">{t(away ? "ui.relic.away" : "ui.relic.note")}</div>
     </>
   );
 }

@@ -1,6 +1,6 @@
 import type { Content } from "@content/schema";
 import { foughtThisSeason, shortestPath } from "./expedition";
-import { familyUpkeep, homeIncome } from "./family";
+import { duePolicyCosts, familyUpkeep, homeIncome } from "./family";
 import { finaleBlocked } from "./finale";
 import { activeGenerals } from "./generals";
 import { knownRaid } from "./heroParty";
@@ -34,7 +34,7 @@ function sameSeason(a: Clock, b: Clock): boolean {
   return a.year === b.year && a.season === b.season;
 }
 
-/** 이번 계절 예상 수지: 이미 쓴 정찰비·원정비·보상과 계절 끝 정산(수입, 유지비, 봉급, 시설). */
+/** 이번 계절 예상 수지: 이미 쓴 정찰비·원정비·보상, 계절 끝 정산(수입, 유지비, 봉급, 시설), 가문 방침의 비용. */
 export function seasonForecast(state: GameState, content: Content): SeasonForecast {
   const settle = settleLines(state, content);
   const booked = new Map<LedgerKind, LedgerLine>();
@@ -45,12 +45,18 @@ export function seasonForecast(state: GameState, content: Content): SeasonForeca
     line.count = (line.count ?? 0) + 1;
     booked.set(entry.kind, line);
   }
-  const lines = [...settle.filter((l) => l.amount !== 0), ...booked.values()];
-  const settleSum = settle.reduce((a, l) => a + l.amount, 0);
+  const settled = settle.reduce((a, l) => a + l.amount, state.tribute);
+  const due = duePolicyCosts(state, content, settled);
+  const policy: LedgerLine[] = [
+    { kind: "family.festival", amount: -due.festival, booked: false },
+    { kind: "family.gift", amount: -due.gift, booked: false },
+    { kind: "family.event", amount: -due.event, booked: false },
+  ];
+  const lines = [...[...settle, ...policy].filter((l) => l.amount !== 0), ...booked.values()];
   return {
     lines,
     total: lines.reduce((a, l) => a + l.amount, 0),
-    endBalance: state.tribute + settleSum,
+    endBalance: settled - due.festival - due.gift - due.event,
   };
 }
 
