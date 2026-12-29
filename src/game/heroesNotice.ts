@@ -14,6 +14,8 @@ export type HeroesNotice =
       fallen: string[];
       /** 물러간 용사. */
       left: string[];
+      /** 처음 격퇴해 얻은 유물(T132). 이미 있던 파티면 없다. */
+      relic?: string;
       /** 진 값으로 무너진 시설. 무너질 것이 없었으면 "none". */
       ruined?: "wall" | "training" | "barracks" | "none";
       /** 져서 봉인된 권능이 풀리는 때(T121). 열린 권능이 없으면 없다. */
@@ -51,12 +53,14 @@ export function heroesNotice(
   const came = heroesComing(old, content).map((m) => m.id);
   const ruined = end[2] as Extract<HeroesNotice, { kind: "result" }>["ruined"];
   const sealed = unlockedPowers(next, content).length > 0 ? powersSealedUntil(next) : undefined;
+  const relic = next.player.relics?.find((id) => prev.player.relics?.includes(id) !== true);
   return {
     kind: "result",
     party: old.party,
     outcome: end[1] as "won" | "lost",
     fallen: came.filter((id) => dead.has(id)),
     left: came.filter((id) => !dead.has(id)),
+    ...(relic === undefined ? {} : { relic }),
     ...(ruined === undefined ? {} : { ruined }),
     ...(end[1] === "won" || sealed === undefined ? {} : { sealedUntil: sealed }),
   };

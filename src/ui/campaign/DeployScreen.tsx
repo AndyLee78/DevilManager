@@ -31,6 +31,7 @@ import {
 } from "./deployPanel";
 import { abilityText, placeName } from "./format";
 import { coatsOf, nationsOf } from "./nations";
+import { relicName, relicShortText } from "./relic";
 import { traditionName, traditionShortText } from "./tradition";
 import { DuelStrip } from "./DuelStrip";
 import type { ShownDuel } from "./duelPair";
@@ -468,6 +469,12 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
                           {traditionName(id)} {traditionShortText(id, content)}
                         </span>
                       ))}
+                      {u.relic !== undefined && (
+                        <span className="tiny deploy-unit-stats relic-line">
+                          <i className="relic-mark" aria-hidden="true" /> {relicName(u.relic)}{" "}
+                          {relicShortText(u.relic, content)}
+                        </span>
+                      )}
                     </button>
                   ))}
                 </div>

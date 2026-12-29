@@ -20,6 +20,8 @@ import { generalAbility, unitAbility } from "@game/units";
 import { gearBonus } from "@game/workshop";
 import { Portrait } from "@ui/theme/Portrait";
 import { MenuItem, Win } from "@ui/theme/Win";
+import { relicName } from "./relic";
+import { RelicPicker } from "./RelicPicker";
 import { AssignSleepNote, TraditionList } from "./TraditionList";
 import { UnitHistoryView } from "./UnitHistoryView";
 import { chronicleUnitNo } from "@game/chronicle";
@@ -117,6 +119,8 @@ function UnitDetail({ game, unit }: { game: GameState; unit: UnitState }) {
         {t("ui.barracks.mainNote")}
         {gear > 0 && ` · ${t("ui.barracks.gearNote", { n: gear })}`}
       </div>
+
+      <RelicPicker game={game} unit={unit} />
 
       {unit.mercenary === undefined && (
         <>
@@ -417,6 +421,11 @@ function UnitList({
                   >
                     {nameText(u.name)}
                   </button>
+                  {u.relic !== undefined && (
+                    <div className="tiny relic-line">
+                      <i className="relic-mark" aria-hidden="true" /> {relicName(u.relic)}
+                    </div>
+                  )}
                 </td>
                 <td>
                   <span

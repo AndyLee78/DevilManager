@@ -839,7 +839,7 @@
 
 .deploy-units {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(160px, 100%), 1fr));
   gap: 4px;
   margin: 6px 0 8px;
 }
@@ -2511,6 +2511,19 @@
 
 .tradition-list .tradition-wake {
   color: var(--bone);
+}
+
+/* 유물(T132): 전통의 「」와 헷갈리지 않게 마름모 보석을 앞에 둔다. */
+.relic-mark {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  background: linear-gradient(135deg, var(--strong) 0 35%, var(--priest) 35%);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+
+.relic-line {
+  color: var(--strong);
 }
 
 .unit-history ol,
