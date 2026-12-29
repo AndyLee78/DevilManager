@@ -19,6 +19,7 @@ import { powersSealedUntil, unlockedPowers } from "@game/powers";
 import { CoalitionBox } from "./CoalitionPanels";
 import { HeroesBox } from "./HeroesPanels";
 import { loyaltyRisks, type LoyaltyRisk } from "@game/princes";
+import { AllianceBox } from "./AlliancePanel";
 import { CourtshipBox } from "./FamilyPanels";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 import { clockText, money, placeName, seasonText, signed } from "./format";
@@ -479,6 +480,8 @@ function Waiting({ game }: { game: GameState }) {
     game.construction === null &&
     game.player.workshop?.forging === undefined &&
     game.courtship === null &&
+    game.alliance === undefined &&
+    game.captives === undefined &&
     risks.length === 0 &&
     !vanguardPending(game) &&
     coalitionWaiting(game) === undefined &&
@@ -517,6 +520,7 @@ function Waiting({ game }: { game: GameState }) {
         )}
         <ExpeditionBoxes game={game} />
         <CourtshipBox game={game} />
+        <AllianceBox game={game} />
       </div>
     </Win>
   );

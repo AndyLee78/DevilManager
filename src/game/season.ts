@@ -1,3 +1,4 @@
+import { ageAbroad, proposeAlliance } from "./alliance";
 import { syncChronicle } from "./chronicle";
 import type { Content } from "@content/schema";
 import type { StatId } from "@engine/battle/types";
@@ -66,6 +67,8 @@ export type Decision =
   | { kind: "build"; facility: ConstructionKind }
   | { kind: "courtship"; kingdomId: string; royalId: string }
   | { kind: "marriage"; memberId: string }
+  /** 외교 혼인(T148): 결정하는 순간 응하거나 거절한다. */
+  | { kind: "alliance"; kingdomId: string; generalId: string; royalId: string }
   /** 부부의 시간(2026-12-07 개정): 결정하는 순간 출생 판정. */
   | { kind: "coupleTime"; memberId: string };
 
@@ -119,6 +122,12 @@ export function applyDecision(
     }
     case "marriage": {
       const error = marry(next, decision.memberId, content);
+      if (error !== undefined) return fail(error);
+      break;
+    }
+    case "alliance": {
+      const { kingdomId, generalId, royalId } = decision;
+      const error = proposeAlliance(next, kingdomId, generalId, royalId, content);
       if (error !== undefined) return fail(error);
       break;
     }
@@ -422,6 +431,7 @@ export function endSeason(state: GameState, content: Content): GameState {
   delete next.coupleTime;
   // 해마다 봄 계절 턴 시작: 모든 장군 노화와 은퇴(3단계 T29). 게임 rng에서 갈라 쓰고 게임 rng는 그대로다.
   if (next.clock.season === 0) {
+    ageAbroad(next);
     ageAllGenerals(next, content, createRng(next.rngState).fork(`aging:${next.clock.year}`));
     // 왕국의 빈 장군 자리를 망명 장군으로(5단계 T54, 기획서 10.2절 3번).
     addNews(

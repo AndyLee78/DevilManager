@@ -17,6 +17,7 @@ import {
 } from "@game/expedition";
 import { endingNow } from "@game/ending";
 import { newAwakenings, type Awakening } from "@game/bloodline";
+import { breakAlliance } from "@game/alliance";
 import { conquer, type ConquestChoice } from "@game/conquest";
 import { chooseAnnual } from "@game/council";
 import {
@@ -211,6 +212,14 @@ interface CampaignStore {
   coupleTime: (memberId: string) => void;
   court: (kingdomId: string, royalId: string) => void;
   takeHostage: (kingdomId: string, royalId: string) => void;
+  /** 외교 혼인(T148, 큰 결정). 응했는지 거절했는지, 청하지 못했으면 undefined. */
+  proposeAlliance: (
+    kingdomId: string,
+    generalId: string,
+    royalId: string,
+  ) => "made" | "refused" | undefined;
+  /** 동맹을 깬다(T148). 큰 결정을 쓰지 않는다. */
+  breakAlliance: () => boolean;
   setEducation: (childId: string, policy: EduPolicy | null) => void;
   /** 이적 시장(5단계 T53·T54). 큰 결정을 쓰지 않는다. */
   buyUnit: (listingId: string) => boolean;
@@ -554,6 +563,14 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
     takeHostage: (kingdomId, royalId) => {
       apply((g) => takeHostage(g, kingdomId, royalId, content));
     },
+    proposeAlliance: (kingdomId, generalId, royalId) => {
+      const asked = apply((g) =>
+        applyDecision(g, { kind: "alliance", kingdomId, generalId, royalId }, content),
+      );
+      if (!asked) return undefined;
+      return get().game?.alliance === undefined ? "refused" : "made";
+    },
+    breakAlliance: () => apply((g) => breakAlliance(g, content)),
     setEducation: (childId, policy) => {
       apply((g) => setEducation(g, childId, policy, content));
     },

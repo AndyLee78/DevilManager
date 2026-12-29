@@ -170,6 +170,19 @@
     "intelFloor": 2,
     "fieldRank": "fiend"
   },
+  "alliance": {
+    "rank": "archdemon",
+    "minIntel": 2,
+    "threatBelow": 40,
+    "gift": { "minor": 80, "middle": 175 },
+    "minLoyalty": 50,
+    "intelFloor": 2,
+    "threat": 10,
+    "breakThreat": 15,
+    "breakYears": 5,
+    "breakMult": 0.5,
+    "captiveChance": 0.5
+  },
   "birth": {
     "bands": [
       { "min": 40, "quality": [0.85, 1.0] },

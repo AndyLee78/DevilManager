@@ -28,8 +28,13 @@ export function addThreat(state: GameState, amount: number, content: Content): v
 
 /** 위협도를 내린다(용사 격퇴, T117). 가진 땅의 바닥 아래로는 내리지 않는다. state를 직접 바꾼다. */
 export function easeThreat(state: GameState, amount: number, content: Content): void {
+  setThreat(state, easedThreat(state, amount, content), content);
+}
+
+/** 그만큼 줄이면 될 위협도. 화면이 미리 보일 때도 읽는다. */
+export function easedThreat(state: GameState, amount: number, content: Content): number {
   const now = state.lord.threat;
-  setThreat(state, Math.max(Math.min(now, threatFloor(state, content)), now - amount), content);
+  return Math.max(Math.min(now, threatFloor(state, content)), now - amount);
 }
 
 function setThreat(state: GameState, next: number, content: Content): void {

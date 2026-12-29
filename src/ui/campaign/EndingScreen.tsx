@@ -45,6 +45,7 @@ export function EndingRecord({ game, sum }: { game: GameState; sum: EndingSummar
       <Row label={t("ui.ending.realms")}>
         {t("ui.ending.realmsValue", { ruined: sum.ruined, vassal: sum.vassal })}
       </Row>
+      {sum.ally !== undefined && <Row label={t("ui.pill.alliance")}>{placeName(sum.ally)}</Row>}
       <Row label={t("ui.ending.last")}>{placeName(sum.kingdomId)}</Row>
       {sum.oldestUnit !== undefined && (
         <Row label={t("ui.ending.oldest")}>

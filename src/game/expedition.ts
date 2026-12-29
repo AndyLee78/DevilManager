@@ -37,6 +37,7 @@ import { assignPortraits } from "./portraits";
 import {
   dungeonDef,
   isAdjacent,
+  isAllied,
   isOccupied,
   isTerritory,
   mapNodeOf,
@@ -280,6 +281,8 @@ export function declareExpedition(
   if (target.kind === "kingdom" && isTerritory(state, target.id)) return fail("ownTerritory");
   // 연합군에 빼앗긴 땅은 쥐고 있는 나라를 쳐서 되찾는다(T114).
   if (target.kind === "kingdom" && isOccupied(state, target.id)) return fail("occupiedLand");
+  // 동맹국은 동맹을 깨야 칠 수 있다(T148).
+  if (target.kind === "kingdom" && isAllied(state, target.id)) return fail("alliedKingdom");
   if (target.kind === "kingdom" && !isAdjacent(state, target.id, content)) {
     return fail("notAdjacent");
   }

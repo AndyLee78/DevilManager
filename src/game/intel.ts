@@ -6,7 +6,7 @@ import { HEROES_ID, heroCamp } from "./heroParty";
 import { kingdomContext, onDetected } from "./kingdomAi";
 import { cultureWeights } from "./kingdomGen";
 import { activeGenerals } from "./generals";
-import { isRuined } from "./territory";
+import { isAllied, isRuined } from "./territory";
 import { hostageIntelFloor } from "./hostageEffects";
 import { familyAuras } from "./family";
 import { adultPrincesOf } from "./princes";
@@ -437,12 +437,13 @@ export function arriveScouts(state: GameState, uptoWeek: number, content: Conten
 
 /**
  * 표시 등급을 n 낮춘다(최소 0). 스냅샷은 그대로다.
- * 독립국 출신 볼모가 가문에 있으면 하한 2(T40). 이미 그보다 낮으면 올리지 않는다.
+ * 독립국 출신 볼모가 가문에 있거나(T40) 동맹국이면(T148) 하한 2. 이미 그보다 낮으면 올리지 않는다.
  */
 export function decayReport(state: GameState, kingdomId: string, n: number, content: Content) {
   const r = state.intel[kingdomId];
   if (r !== undefined) {
-    const floor = Math.min(hostageIntelFloor(state, kingdomId, content), r.level);
+    const ally = isAllied(state, kingdomId) ? content.campaign.alliance.intelFloor : 0;
+    const floor = Math.min(Math.max(hostageIntelFloor(state, kingdomId, content), ally), r.level);
     r.level = Math.max(floor, r.level - n) as IntelLevel;
   }
 }

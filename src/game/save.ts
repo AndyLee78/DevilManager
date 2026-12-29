@@ -105,6 +105,7 @@ const general = z.object({
   naturalRow: rowSchema,
   loyalty: z.number().optional(),
   origin: z.enum(["retainer", "surrendered", "awakened", "family", "exile", "prince"]),
+  sex: z.enum(["f", "m"]).optional(),
   // 왕자(T143, 세이브 26).
   homeland: z.string().optional(),
   traits: z.array(traitId).min(1).optional(),
@@ -309,6 +310,8 @@ const gameStateSchema = z.object({
           "landLost",
           "landRegained",
           "married",
+          "allied",
+          "allianceBroken",
           "born",
           "grown",
           "retired",
@@ -429,6 +432,17 @@ const gameStateSchema = z.object({
     })
     .optional(),
   occupied: z.record(z.string(), z.string()).optional(),
+  // 외교 혼인과 동맹(T148, 세이브 28).
+  alliance: z
+    .object({
+      kingdomId: z.string(),
+      person: general,
+      spouse: z.object({ id: z.string(), name: z.string() }),
+      since: clock,
+    })
+    .optional(),
+  allianceBroken: z.object({ kingdomId: z.string(), at: clock }).optional(),
+  captives: z.array(z.object({ kingdomId: z.string(), person: general })).optional(),
   // 용사 원정(T117, 세이브 21).
   heroRaid: z
     .object({

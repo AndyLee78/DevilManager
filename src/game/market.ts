@@ -13,7 +13,7 @@ import { assignPortraits } from "./portraits";
 import { homeBattleError } from "./homeBattle";
 import { fail, ok, type Result } from "./result";
 import { nameBookOf } from "./royals";
-import { isAdjacent, isRuined } from "./territory";
+import { bordersUs, isRuined } from "./territory";
 import type {
   Clock,
   ExileListing,
@@ -132,7 +132,7 @@ export function mercenaryShare(state: GameState, content: Content): number {
   const near = content.kingdoms.some(
     (k) =>
       !isRuined(state, k.id) &&
-      isAdjacent(state, k.id, content) &&
+      bordersUs(state, k.id, content) &&
       k.cultures.some((c) => mc.tradeCultures.includes(c)),
   );
   return near ? mc.tradeShare : mc.share;
@@ -154,9 +154,13 @@ function generatedListing(
   rng: Rng,
   book: ReturnType<typeof nameBookOf>,
   content: Content,
+  /** 있으면 이 왕국의 매물만 만든다(동맹국, T148). */
+  from?: string,
 ): MarketListing | undefined {
   const m = content.campaign.market;
-  const sources = content.kingdoms.filter((k) => !isRuined(state, k.id));
+  const sources = content.kingdoms.filter(
+    (k) => !isRuined(state, k.id) && (from === undefined || k.id === from),
+  );
   if (sources.length === 0) return undefined;
   const def = pick(rng, sources);
   const culture = pick(rng, def.cultures);
@@ -246,8 +250,11 @@ export function rollMarket(state: GameState, content: Content): void {
   const listings: MarketListing[] = [];
   // 해산 부대가 먼저 나온다. 나온 순서는 rng로 섞는다.
   const pool = [...state.market.disbanded];
+  const ally = state.alliance?.kingdomId;
   while (listings.length < unitSlots && pool.length > 0) {
-    const [taken] = pool.splice(rng.int(0, pool.length - 1), 1);
+    // 동맹국이 내놓은 부대가 먼저 나온다(T148).
+    const first = pool.findIndex((l) => l.kingdomId === ally);
+    const [taken] = pool.splice(first >= 0 ? first : rng.int(0, pool.length - 1), 1);
     listings.push(taken!);
   }
   state.market.disbanded = pool;
@@ -255,7 +262,9 @@ export function rollMarket(state: GameState, content: Content): void {
   const share = mercenaryShare(state, content);
   for (let i = listings.length; i < unitSlots; i += 1) {
     const id = `m-${c.year}-${c.season}-${i + 1}`;
-    const l = generatedListing(state, id, cap, share, rng, book, content);
+    // 동맹이면 그 나라 매물이 적어도 하나는 늘 있다.
+    const from = listings.some((l) => l.kingdomId === ally) ? undefined : ally;
+    const l = generatedListing(state, id, cap, share, rng, book, content, from);
     if (l === undefined) break;
     listings.push(l);
   }

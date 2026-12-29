@@ -1,7 +1,7 @@
 import type { Content } from "@content/schema";
 import { openExpeditions } from "./expeditionRoster";
 import { rankAtLeast } from "./levels";
-import { isOccupied, isTerritory } from "./territory";
+import { isAllied, isOccupied, isTerritory } from "./territory";
 import type { GameState } from "./types";
 
 /**
@@ -14,11 +14,11 @@ function finaleOpen(state: GameState, content: Content): boolean {
   return rankAtLeast(state.lord.rank, content.campaign.levels.finaleRank, content);
 }
 
-/** 독립 왕국: 플레이어의 영지(멸망·속국)도, 연합군이 빼앗아 다른 나라가 쥔 땅(T114)도 아닌 왕국. 주둔 전투를 기다리는 속국은 아직 속국이다. */
+/** 독립 왕국: 플레이어의 영지(멸망·속국)도, 연합군이 빼앗아 다른 나라가 쥔 땅(T114)도, 동맹(T148)도 아닌 왕국. 주둔 전투를 기다리는 속국은 아직 속국이다. */
 export function independentKingdoms(state: GameState, content: Content): string[] {
   return content.kingdoms
     .map((k) => k.id)
-    .filter((id) => !isTerritory(state, id) && !isOccupied(state, id));
+    .filter((id) => !isTerritory(state, id) && !isOccupied(state, id) && !isAllied(state, id));
 }
 
 /** 독립 왕국이 하나만 남았으면 그 왕국. */

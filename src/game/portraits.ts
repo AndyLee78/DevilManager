@@ -118,6 +118,14 @@ function choose(
   return fallback.length > 0 ? fallback[hash(key) % fallback.length]!.id : undefined;
 }
 
+/** 외교 혼인으로 보냈거나 볼모로 잡힌 우리 사람(T148). 얼굴을 다른 사람에게 주지 않는다. */
+function abroad(state: GameState): GeneralState[] {
+  return [
+    ...(state.alliance === undefined ? [] : [state.alliance.person]),
+    ...(state.captives ?? []).map((c) => c.person),
+  ];
+}
+
 /**
  * 초상이 없는 장군과 성년 왕족·배우자에게 초상을 붙이고, 리포트 속 같은 사람에게도 옮겨 적는다.
  * `princesses: false`는 장군만(세이브 5 → 6처럼 공주 초상이 없던 때의 단계를 재현할 때).
@@ -129,6 +137,7 @@ export function assignPortraits(
 ): void {
   const all = [
     ...state.player.generals,
+    ...abroad(state),
     ...Object.keys(state.kingdoms)
       .sort()
       .flatMap((id) => state.kingdoms[id]!.generals),
@@ -231,7 +240,7 @@ function assignPrinces(state: GameState, content: Content): void {
       });
     }
   };
-  addGenerals(state.player.generals, "");
+  addGenerals([...state.player.generals, ...abroad(state)], "");
   for (const kingdomId of Object.keys(state.kingdoms).sort()) {
     const k = state.kingdoms[kingdomId]!;
     addGenerals(k.generals, kingdomId);

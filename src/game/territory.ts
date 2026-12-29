@@ -29,11 +29,23 @@ export function isRuined(state: GameState, kingdomId: string): boolean {
   return state.territories[kingdomId]?.status === "ruined" || isOccupied(state, kingdomId);
 }
 
+/** 외교 혼인으로 동맹을 맺은 왕국인가(T148). */
+export function isAllied(state: Pick<GameState, "alliance">, kingdomId: string): boolean {
+  return state.alliance?.kingdomId === kingdomId;
+}
+
 /**
- * 원정을 선포할 수 있는 왕국인가(기획서 10.3절 인접): 본거지나 영지와 길 하나로 이어져 있고,
- * 그 왕국 자신은 영지가 아니다. 빼앗아 쥔 땅으로 이어져도 된다. 빼앗긴 땅 자체는 칠 수 없고 쥔 나라를 친다(T114).
+ * 원정을 선포할 수 있는 왕국인가(기획서 10.3절 인접): 우리 땅과 맞닿아 있고 동맹이 아니다(T148).
  */
 export function isAdjacent(state: GameState, kingdomId: string, content: Content): boolean {
+  return !isAllied(state, kingdomId) && bordersUs(state, kingdomId, content);
+}
+
+/**
+ * 우리 땅과 맞닿은 왕국인가: 본거지나 영지와 길 하나로 이어져 있고,
+ * 그 왕국 자신은 영지가 아니다. 빼앗아 쥔 땅으로 이어져도 된다. 빼앗긴 땅 자체는 칠 수 없고 쥔 나라를 친다(T114).
+ */
+export function bordersUs(state: GameState, kingdomId: string, content: Content): boolean {
   if (isTerritory(state, kingdomId) || isOccupied(state, kingdomId)) return false;
   const theirs = new Set(holdings(state, kingdomId));
   const owned = (id: string) => id === HOME || isTerritory(state, id);

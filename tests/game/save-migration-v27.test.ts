@@ -32,6 +32,8 @@ describe("세이브 26 → 27", () => {
     expect(child).toMatchObject({ id: "arden-r1-c1", traits: ["spear"] });
     expect(child.bloodTrait).toBeUndefined();
     delete child.traits;
+    // 성별은 세이브 28에서 이름으로 되찾는다(save-migration-v28.test.ts).
+    delete child.sex;
     expect(s).toEqual({ ...raw, saveVersion: CURRENT_SAVE_VERSION });
   });
 

@@ -65,8 +65,8 @@ function pick(s: GameState) {
 }
 
 describe("세이브 1 → 2 (작업 지시서 T27)", () => {
-  it("현재 버전은 27이다(혈통 각성). 1에서 올릴 때 2~26을 거친다", () => {
-    expect(CURRENT_SAVE_VERSION).toBe(27);
+  it("현재 버전은 28이다(외교 혼인). 1에서 올릴 때 2~27을 거친다", () => {
+    expect(CURRENT_SAVE_VERSION).toBe(28);
   });
 
   for (const name of SAVES) {

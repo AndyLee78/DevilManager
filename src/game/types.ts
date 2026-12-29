@@ -30,6 +30,8 @@ export interface GeneralState {
   /** 투항·망명 장군과 왕자만. 통솔 훈련과 승전으로 오르고(T54), 낮으면 태업한다(T143, Q-098). */
   loyalty?: number;
   origin: "retainer" | "surrendered" | "awakened" | "family" | "exile" | "prince";
+  /** 가문의 자식만(T148, 세이브 28). 이름으로 알 수 없던 옛 세이브의 자식에게는 없다. */
+  sex?: "f" | "m";
   /** 왕자만(T143): 출신 왕국. */
   homeland?: string;
   /** 혈통 특성. 왕자(T143)와 가문의 자식(T146)에게만 있다. */
@@ -434,6 +436,7 @@ export type LedgerKind =
   | "income.territory"
   | "conquest.loot"
   | "courtship.gift"
+  | "alliance.gift"
   | "family.gift"
   | "family.festival"
   | "family.event"
@@ -604,6 +607,8 @@ export type ChronicleKind =
   | "landLost"
   | "landRegained"
   | "married"
+  | "allied"
+  | "allianceBroken"
   | "born"
   | "grown"
   | "retired"
@@ -658,8 +663,18 @@ export interface ChronicleState {
   tenures: ChronicleTenure[];
 }
 
+/** 외교 혼인으로 맺은 동맹(T148). */
+export interface AllianceState {
+  kingdomId: string;
+  /** 우리가 보낸 사람. 장군 명부에서 빠진 모습 그대로이고 나이만 먹는다. */
+  person: GeneralState;
+  /** 그 나라의 짝. 왕족 명부에서 빠진다. */
+  spouse: { id: string; name: string };
+  since: Clock;
+}
+
 export interface GameState {
-  saveVersion: 27;
+  saveVersion: 28;
   seed: number;
   rngState: number[];
   clock: Clock;
@@ -733,6 +748,12 @@ export interface GameState {
   coalition?: CoalitionState;
   /** 연합군에 빼앗긴 멸망 영지 → 쥐고 있는 나라(T114). 그 나라를 점령하면 되찾는다. 없으면 없다. */
   occupied?: Record<string, string>;
+  /** 외교 혼인으로 맺은 동맹(T148). 한 번에 하나다. 없으면 없다. */
+  alliance?: AllianceState;
+  /** 마지막으로 동맹을 깬 나라와 때(T148). 한동안 다른 나라가 외교 혼인을 꺼린다. */
+  allianceBroken?: { kingdomId: string; at: Clock };
+  /** 동맹을 깨 볼모로 잡힌 우리 사람(T148). 그 나라를 점령하면 돌아온다. 없으면 없다. */
+  captives?: { kingdomId: string; person: GeneralState }[];
   /** 용사 원정(T117). 떠난 봄부터 방어전이 끝날 때까지만 있다. */
   heroRaid?: HeroRaidState;
   /** 전투에서 쓰러져 다시 오지 않는 용사의 id(T117). 용사에 대해 남기는 것은 이것뿐이다. 없으면 없다. */

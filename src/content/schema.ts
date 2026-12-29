@@ -456,6 +456,24 @@ export const campaignSchema = z.strictObject({
     fieldRank: rankIdSchema,
   }),
   /**
+   * 외교 혼인과 동맹(T148, 기획서 17.3절, Q-094·Q-095). 열리는 등급, 필요한 정보 등급, 위협도가 threatBelow 미만일 것,
+   * 규모별 예물(강국과는 맺지 않는다), 보낼 왕자의 충성, 동맹국 정보 등급의 하한, 성사 때 줄어드는 위협도.
+   * 파기: 오르는 위협도, breakYears년 동안 다른 나라가 응할 확률, 보낸 사람이 죽지 않고 볼모로 잡힐 확률.
+   */
+  alliance: z.strictObject({
+    rank: rankIdSchema,
+    minIntel: z.number().int(),
+    threatBelow: z.number(),
+    gift: z.strictObject({ minor: z.number(), middle: z.number() }),
+    minLoyalty: z.number().int(),
+    intelFloor: z.number().int(),
+    threat: z.number(),
+    breakThreat: z.number(),
+    breakYears: z.number().int(),
+    breakMult: z.number(),
+    captiveChance: z.number(),
+  }),
+  /**
    * 가문 생활(4단계 T41, 기획서 15.4절). 친밀은 0~affinityMax.
    * 계절마다: 머무름(방침 없음) stay, 선물 gift(비용·친밀), 공동 행사 event(군주가 원정 중이 아닌 계절만),
    * 축제 festival(가문 전원, 비용·친밀), 방치 neglect(군주가 neglectSeasons 계절 연속 원정).
