@@ -15,7 +15,7 @@ import { homeBattleError } from "./homeBattle";
 import { settlePowers, withPowers, type BattleOpts } from "./powers";
 import { withRelics } from "./relics";
 import { fail, ok, type Result } from "./result";
-import { remnantId } from "./territory";
+import { remnantId, taxRates } from "./territory";
 import { hostageRebelMult } from "./hostageEffects";
 import type { FormationState, GameState, TacticId, UnitState } from "./types";
 import { unitPower } from "./units";
@@ -138,9 +138,9 @@ export function setVassalTax(
   if (waiting !== undefined) return fail(waiting);
   const t = state.territories[kingdomId];
   if (t === undefined || t.status !== "vassal") return fail("notVassal");
-  const c = content.campaign.conquest;
-  if (rate !== c.vassalTax && !c.harshTax.rates.includes(rate)) return fail("badTaxRate");
-  if (rate > c.vassalTax && !canHarshTax(state, content)) return fail("rankTooLowForHarshTax");
+  const { base, harsh } = taxRates(t, content);
+  if (rate !== base && !harsh.includes(rate)) return fail("badTaxRate");
+  if (rate > base && !canHarshTax(state, content)) return fail("rankTooLowForHarshTax");
   const next = structuredClone(state);
   next.territories[kingdomId]!.tax = rate;
   return ok(next);
@@ -148,7 +148,8 @@ export function setVassalTax(
 
 /** 속국의 지금 세율. 기록이 없으면 기본 세율이다. */
 export function vassalTaxRate(state: GameState, kingdomId: string, content: Content): number {
-  return state.territories[kingdomId]?.tax ?? content.campaign.conquest.vassalTax;
+  const t = state.territories[kingdomId];
+  return t?.tax ?? taxRates(t, content).base;
 }
 
 export type UnrestFactor =
@@ -167,7 +168,13 @@ export function unrestFactors(
   const u = content.campaign.unrest;
   const t = state.territories[kingdomId]!;
   const kingdom = state.kingdoms[kingdomId]!;
-  const out: { kind: UnrestFactor; amount: number }[] = [{ kind: "base", amount: u.base }];
+  const out: { kind: UnrestFactor; amount: number }[] = [
+    // 괴뢰 왕조는 우리 사람이 왕이라 덜 쌓인다(T149).
+    {
+      kind: "base",
+      amount: t.king === undefined ? u.base : content.campaign.conquest.puppet.unrest,
+    },
+  ];
   if (t.garrison.length === 0) {
     out.push({ kind: "noGarrison", amount: u.noGarrison });
   } else if (garrisonGauge(state, kingdomId, content) > kingdomGauge(state, kingdomId, content)) {
@@ -177,9 +184,8 @@ export function unrestFactors(
     out.push({ kind: "veteranArmy", amount: u.veteranArmy });
   }
   // 가혹 징수(5단계 T52): 기본 세율보다 높게 둔 계절마다.
-  const c = content.campaign.conquest;
-  if (vassalTaxRate(state, kingdomId, content) > c.vassalTax) {
-    out.push({ kind: "harshTax", amount: c.harshTax.unrest });
+  if (vassalTaxRate(state, kingdomId, content) > taxRates(t, content).base) {
+    out.push({ kind: "harshTax", amount: content.campaign.conquest.harshTax.unrest });
   }
   // 가문의 공동 행사(2026-12-07 개정, 기획서 15.4절): 그 나라 출신에게 행사가 열린 계절.
   if (events.includes(kingdomId)) {

@@ -728,9 +728,19 @@ export const campaignSchema = z.strictObject({
         message: "generalFate must sum to 1",
       }),
     surrenderLoyalty: z.number(),
-    threat: z.strictObject({ ruin: z.number(), vassal: z.number() }),
+    threat: z.strictObject({ ruin: z.number(), vassal: z.number(), puppet: z.number() }),
     /** 속국당 주둔 부대 상한(3단계 T33, 기획서 18.1절 「주둔」). */
     maxGarrison: z.number().int().min(0),
+    /**
+     * 괴뢰 왕조(T149, 기획서 17.3절). 우리가 보낸 사람이 years년을 살면 고를 수 있다.
+     * tax와 harshRates는 속국의 세율 대신, unrest는 계절마다 오르는 기본 불만 대신 쓴다.
+     */
+    puppet: z.strictObject({
+      years: z.number().int().min(1),
+      tax: z.number().min(0).max(1),
+      harshRates: z.array(z.number().min(0).max(1)).min(1),
+      unrest: z.number(),
+    }),
   }),
   /**
    * 데이터 명세 9.3 unrest (3단계 T33). 기획서 19장 표의 3단계 항목과 19.1절.
@@ -808,7 +818,7 @@ export const campaignSchema = z.strictObject({
   threat: z.strictObject({
     yearlyDecay: z.number(),
     calm: z.strictObject({ unrestBelow: z.number(), amount: z.number() }),
-    floor: z.strictObject({ ruin: z.number(), vassal: z.number() }),
+    floor: z.strictObject({ ruin: z.number(), vassal: z.number(), puppet: z.number() }),
     wary: z.strictObject({ at: z.number(), detect: z.number() }),
     coalition: z.strictObject({ at: z.number(), base: z.number(), mult: z.number() }),
     hero: z.strictObject({ at: z.number(), base: z.number(), mult: z.number() }),

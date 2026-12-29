@@ -245,24 +245,46 @@ export function breakBlock(state: GameState, content: Content): string | undefin
   return undefined;
 }
 
-/** 동맹을 깬다. 큰 결정을 쓰지 않는다. 보낸 사람은 볼모로 잡히거나 죽는다. */
+/**
+ * 지금 깨면 보낸 사람이 왕좌를 요구할 수 있는가(T149, Q-104). 그 나라에서 햇수를 채웠으면 그렇다.
+ * 한 번 배신한 왕조는 멸망만 고를 수 있으므로(19.1절) 요구할 왕좌가 없다.
+ */
+export function canClaim(state: GameState, content: Content): boolean {
+  const al = state.alliance;
+  if (al === undefined || state.kingdoms[al.kingdomId]?.betrayed === true) return false;
+  return yearsAbroad(al, state.clock) >= content.campaign.conquest.puppet.years;
+}
+
+/**
+ * 동맹을 깬다. 큰 결정을 쓰지 않는다. 보낸 사람은 볼모로 잡히거나 죽는다.
+ * 왕좌를 요구할 수 있으면 살아남아, 그 나라를 점령할 때 왕으로 세울 수 있다(T149).
+ */
 export function breakAlliance(state: GameState, content: Content): Result<GameState> {
   const block = breakBlock(state, content);
   if (block !== undefined) return fail(block);
   const a = content.campaign.alliance;
   const next = structuredClone(state);
-  const { kingdomId, person } = next.alliance!;
+  const { kingdomId, person, spouse } = next.alliance!;
   const c = next.clock;
   const rng = createRng(next.rngState).fork(
     `allianceBroken:${c.year}.${c.season}.${c.week}:${kingdomId}`,
   );
-  const held = rng.chance(a.captiveChance);
+  const claim = canClaim(next, content);
+  const held = claim || rng.chance(a.captiveChance);
   delete next.alliance;
+  // 짝은 이미 왕족 명단에 없다. 옛 리포트에 남아 구애할 사람처럼 보이지 않게 지운다.
+  const snap = next.intel[kingdomId]?.snapshot;
+  if (snap !== undefined && snap.level !== 0 && snap.level !== 1) {
+    snap.adultPrincesses = snap.adultPrincesses.filter((p) => p.royalId !== spouse.id) as never;
+    if (snap.adultPrinces !== undefined)
+      snap.adultPrinces = snap.adultPrinces.filter((p) => p.royalId !== spouse.id) as never;
+  }
   next.allianceBroken = { kingdomId, at: { ...c } };
-  if (held) next.captives = [...(next.captives ?? []), { kingdomId, person }];
+  if (held)
+    next.captives = [...(next.captives ?? []), { kingdomId, person, ...(claim ? { claim } : {}) }];
   addNews(next, interruptCourtship(next, kingdomId), c);
   chronicle(next, "allianceBroken", { place: kingdomId, people: [person] });
-  tell(next, "war", held ? "allianceCaptive" : "allianceDead", {
+  tell(next, "war", claim ? "allianceClaim" : held ? "allianceCaptive" : "allianceDead", {
     kingdom: kingdomId,
     name: person.name,
   });
@@ -270,15 +292,23 @@ export function breakAlliance(state: GameState, content: Content): Result<GameSt
   return ok(next);
 }
 
+/** 그 나라의 왕좌를 요구하는 우리 사람(T149). */
+export function claimant(state: GameState, kingdomId: string): GeneralState | undefined {
+  return state.captives?.find((x) => x.kingdomId === kingdomId && x.claim === true)?.person;
+}
+
 /** 볼모로 잡힌 우리 사람. 그 나라를 점령하면 돌아온다(Q-103). state를 직접 바꾼다(conquer). */
 export function freeCaptives(state: GameState, kingdomId: string): void {
   const all = state.captives ?? [];
+  const king = state.territories[kingdomId]?.king?.id;
   const back = all.filter((x) => x.kingdomId === kingdomId);
   if (back.length === 0) return;
   const left = all.filter((x) => x.kingdomId !== kingdomId);
   if (left.length === 0) delete state.captives;
   else state.captives = left;
   for (const { person } of back) {
+    // 왕이 된 사람은 장군으로 돌아오지 않는다(T149).
+    if (person.id === king) continue;
     state.player.generals.push(person);
     tell(state, "person", "captiveFreed", { kingdom: kingdomId, name: person.name });
   }

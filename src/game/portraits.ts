@@ -142,7 +142,10 @@ export function assignPortraits(
       .sort()
       .flatMap((id) => state.kingdoms[id]!.generals),
   ];
-  const used = new Set(all.map((g) => g.portraitId).filter((id): id is string => id !== undefined));
+  const kings = Object.values(state.territories).flatMap((t) => t.king ?? []);
+  const used = new Set(
+    [...all, ...kings].map((g) => g.portraitId).filter((id): id is string => id !== undefined),
+  );
   const give = (g: GeneralState, key: string, stages: readonly Filter[]) => {
     if (g.portraitId !== undefined) return;
     const id = choose(key, stages, used, content);
@@ -240,6 +243,11 @@ function assignPrinces(state: GameState, content: Content): void {
       });
     }
   };
+  // 괴뢰 왕조의 왕(T149): 얼굴을 다른 왕자에게 주지 않게 적어 둔다.
+  for (const { kingdomId, king } of Object.values(state.territories)) {
+    if (king?.portraitId === undefined) continue;
+    people.push({ id: king.id, kingdomId, trait: undefined, holder: king });
+  }
   addGenerals([...state.player.generals, ...abroad(state)], "");
   for (const kingdomId of Object.keys(state.kingdoms).sort()) {
     const k = state.kingdoms[kingdomId]!;

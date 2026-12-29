@@ -6,6 +6,7 @@ import {
   allianceGift,
   allianceOpen,
   breakBlock,
+  canClaim,
   canWed,
   distrustLeft,
   envoys,
@@ -236,17 +237,29 @@ function BreakConfirm({ game, onDone }: { game: GameState; onDone: () => void })
   const breakUp = useCampaignStore((s) => s.breakAlliance);
   const { person, kingdomId } = game.alliance!;
   const now = Math.round(game.lord.threat);
+  const claim = canClaim(game, campaignContent());
   return (
     <div className="confirm-box small">
-      <div className="red">{t("ui.alliance.breakTitle", { kingdom: placeName(kingdomId) })}</div>
+      <div className="red">
+        {t(claim ? "ui.alliance.claimTitle" : "ui.alliance.breakTitle", {
+          kingdom: placeName(kingdomId),
+        })}
+      </div>
       <ul className="alliance-list tiny">
-        <li className="red">
-          {t("ui.alliance.lose.person", {
-            name: nameText(person.name),
-            p: pct(a.captiveChance),
-            q: pct(1 - a.captiveChance),
-          })}
-        </li>
+        {claim ? (
+          <li className="gold">
+            {t("ui.alliance.claim", { name: nameText(person.name) })}
+            <div>{t("ui.alliance.claimNote")}</div>
+          </li>
+        ) : (
+          <li className="red">
+            {t("ui.alliance.lose.person", {
+              name: nameText(person.name),
+              p: pct(a.captiveChance),
+              q: pct(1 - a.captiveChance),
+            })}
+          </li>
+        )}
         <li className="red">
           {t("ui.alliance.lose.threat", {
             from: now,
@@ -261,7 +274,7 @@ function BreakConfirm({ game, onDone }: { game: GameState; onDone: () => void })
           <li className="red">{t("ui.alliance.lose.courtship")}</li>
         )}
       </ul>
-      <div className="tiny dim">{t("ui.alliance.breakNote")}</div>
+      {!claim && <div className="tiny dim">{t("ui.alliance.breakNote")}</div>}
       <div className="confirm-actions">
         <button
           type="button"
@@ -293,8 +306,9 @@ function livesAbroad(game: GameState): string {
 
 function Allied({ game }: { game: GameState }) {
   const [asking, setAsking] = useState(false);
-  const block = breakBlock(game, campaignContent());
-  const { person } = game.alliance!;
+  const content = campaignContent();
+  const block = breakBlock(game, content);
+  const { person, kingdomId } = game.alliance!;
   return (
     <div className="small">
       <div className="court-princess">
@@ -304,6 +318,15 @@ function Allied({ game }: { game: GameState }) {
       <ul className="alliance-list tiny">
         <Effects />
       </ul>
+      {game.kingdoms[kingdomId]?.betrayed !== true && (
+        <div className="tiny gold">
+          {t(canClaim(game, content) ? "ui.alliance.throneReady" : "ui.alliance.throneWait", {
+            name: nameText(person.name),
+            y: content.campaign.conquest.puppet.years,
+            n: yearsAbroad(game.alliance!, game.clock),
+          })}
+        </div>
+      )}
       {asking ? (
         <BreakConfirm
           game={game}
@@ -320,7 +343,7 @@ function Allied({ game }: { game: GameState }) {
               setAsking(true);
             }}
           >
-            {t("ui.alliance.break")}
+            {t(canClaim(game, content) ? "ui.alliance.breakClaim" : "ui.alliance.break")}
           </button>
           {block !== undefined && <span className="tiny dim">{t(`error.${block}`)}</span>}
         </div>
@@ -387,8 +410,10 @@ export function AllianceBox({ game }: { game: GameState }) {
       )}
       {(game.captives ?? []).map((c) => (
         <div key={c.person.id}>
-          <span className="pill red">{t("ui.pill.captive")}</span>{" "}
-          {t("ui.alliance.captive", {
+          <span className={`pill ${c.claim === true ? "gold" : "red"}`}>
+            {t(c.claim === true ? "ui.pill.claimant" : "ui.pill.captive")}
+          </span>{" "}
+          {t(c.claim === true ? "ui.alliance.claimant" : "ui.alliance.captive", {
             name: nameText(c.person.name),
             kingdom: placeName(c.kingdomId),
           })}

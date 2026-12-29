@@ -73,8 +73,10 @@ export function conquestOutlook(
     out.remnant = { yearly: unrest.remnantYearly, incomeMult: unrest.remnantIncomeMult };
     return out;
   }
+  // 괴뢰 왕조는 기본 불만만 다르다(T149).
+  const base = choice === "puppet" ? conquest.puppet.unrest : unrest.base;
   const gap = unrest.rebelThreshold - conquest.vassalStartUnrest;
-  const idle = unrest.base + unrest.noGarrison;
+  const idle = base + unrest.noGarrison;
   out.revolt = {
     start: conquest.vassalStartUnrest,
     threshold: unrest.rebelThreshold,

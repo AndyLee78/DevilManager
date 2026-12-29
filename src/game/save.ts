@@ -300,6 +300,7 @@ const gameStateSchema = z.object({
           "siegeLost",
           "ruined",
           "vassal",
+          "puppet",
           "rebellionWon",
           "rebellionLost",
           "independence",
@@ -378,6 +379,9 @@ const gameStateSchema = z.object({
       tax: z.number().optional(),
       garrison: z.array(z.string()),
       betrayed: z.boolean().optional(),
+      king: z
+        .object({ id: z.string(), name: z.string(), portraitId: z.string().optional() })
+        .optional(),
       remnantDungeonId: z.string().optional(),
     }),
   ),
@@ -442,7 +446,9 @@ const gameStateSchema = z.object({
     })
     .optional(),
   allianceBroken: z.object({ kingdomId: z.string(), at: clock }).optional(),
-  captives: z.array(z.object({ kingdomId: z.string(), person: general })).optional(),
+  captives: z
+    .array(z.object({ kingdomId: z.string(), person: general, claim: z.literal(true).optional() }))
+    .optional(),
   // 용사 원정(T117, 세이브 21).
   heroRaid: z
     .object({

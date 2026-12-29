@@ -1,5 +1,5 @@
 import type { Content, DungeonDef } from "@content/schema";
-import type { GameState } from "./types";
+import type { GameState, TerritoryState } from "./types";
 
 /**
  * 영지(멸망·속국)를 읽는 작은 함수들(3단계 T32). 기획서 10.3절, 18장, 20장.
@@ -54,6 +54,24 @@ export function bordersUs(state: GameState, kingdomId: string, content: Content)
   );
 }
 
+/** 속국의 기본 세율과 가혹 징수의 세율. 괴뢰 왕조는 따로 있다(T149, Q-096·Q-105). */
+export function taxRates(
+  t: Pick<TerritoryState, "king"> | undefined,
+  content: Content,
+): { base: number; harsh: readonly number[] } {
+  const c = content.campaign.conquest;
+  return t?.king === undefined
+    ? { base: c.vassalTax, harsh: c.harshTax.rates }
+    : { base: c.puppet.tax, harsh: c.puppet.harshRates };
+}
+
+/** 영지의 갈래. 괴뢰 왕조는 규칙으로는 속국이지만 이름이 따로 있다(T149). */
+export type TerritoryKind = "ruined" | "vassal" | "puppet";
+
+export function territoryKind(t: Pick<TerritoryState, "status" | "king">): TerritoryKind {
+  return t.king === undefined ? t.status : "puppet";
+}
+
 /**
  * 영지의 계절 수입(기획서 20장): 멸망은 생산의 100%, 속국은 세율만큼.
  * 왕국 id 순서로 [id, 수입]을 돌려준다.
@@ -64,7 +82,7 @@ export function territoryIncome(state: GameState, content: Content): [string, nu
     .map((id): [string, number] => {
       const t = state.territories[id]!;
       const production = content.kingdoms.find((d) => d.id === id)?.production ?? 0;
-      const share = t.status === "ruined" ? 1 : (t.tax ?? content.campaign.conquest.vassalTax);
+      const share = t.status === "ruined" ? 1 : (t.tax ?? taxRates(t, content).base);
       // 잔당이 일어난 멸망 영지는 진압 전까지 수입이 반이다(기획서 19.1절, T33).
       const remnant =
         t.remnantDungeonId === undefined ? 1 : content.campaign.unrest.remnantIncomeMult;

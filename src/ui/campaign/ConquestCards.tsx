@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { nameText, t } from "@content/text";
+import { claimant } from "@game/alliance";
 import {
   conquestChoices,
   conquestNetIncome,
@@ -18,7 +19,11 @@ import { money, placeName, signed } from "./format";
  * 순수입 예상은 game/conquest의 conquestNetIncome이 계산한다(화면은 다시 계산하지 않는다).
  */
 
+/** 늘 보이는 카드. 괴뢰 왕조는 고를 수 있을 때만 더한다(T149). */
 const CHOICES: readonly ConquestChoice[] = ["ruin", "vassal"];
+
+/** 속국과 같은 글을 쓰는 줄의 열쇠. 괴뢰 왕조는 왕만 다른 속국이다. */
+const baseOf = (choice: ConquestChoice) => (choice === "ruin" ? "ruin" : "vassal");
 
 const pct = (v: number) => Math.round(v * 1000) / 10;
 
@@ -36,7 +41,7 @@ function LongTerm({
   return (
     <>
       <li>
-        {t(`ui.conquest.royals.${choice}`, {
+        {t(`ui.conquest.royals.${baseOf(choice)}`, {
           p: pct(royals.birthYearly),
           n: royals.court.seasons,
           gift: money(royals.court.gift),
@@ -78,7 +83,7 @@ function LongTerm({
         {revolt !== undefined && (
           <>
             <div>
-              {t("ui.conquest.long.revolt", {
+              {t(`ui.conquest.long.revolt${revolt.soonest === revolt.latest ? ".once" : ""}`, {
                 a: revolt.soonest,
                 b: revolt.latest,
                 th: revolt.threshold,
@@ -98,6 +103,8 @@ export function ConquestCards({ exp, game }: { exp: Expedition; game: GameState 
   const content = campaignContent();
   const c = content.campaign.conquest;
   const allowed = conquestChoices(game, exp.targetId);
+  const cards = [...CHOICES, ...allowed.filter((x) => !CHOICES.includes(x))];
+  const king = allowed.includes("puppet") ? claimant(game, exp.targetId) : undefined;
   const now = seasonSettleTotal(game, content);
   return (
     <div className="conquest">
@@ -108,8 +115,30 @@ export function ConquestCards({ exp, game }: { exp: Expedition; game: GameState 
         <span className="tiny dim">{t("ui.conquest.sub")}</span>
         <div className="tiny dim">{t("ui.conquest.netNote")}</div>
       </div>
-      <div className="conquest-cards">
-        {CHOICES.map((choice) => {
+      <table className="conquest-table small">
+        <thead>
+          <tr>
+            <th />
+            <th>{t("ui.conquest.net")}</th>
+            <th>{t("ui.conquest.threatHead")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {allowed.map((choice) => {
+            const net = conquestNetIncome(game, choice, content);
+            const { threat } = conquestPreview(exp.targetId, choice, content);
+            return (
+              <tr key={choice}>
+                <th>{t(`ui.exp.conquest.${choice}`)}</th>
+                <td>{net === undefined ? "—" : signed(net - now)}</td>
+                <td>{signed(threat)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <div className={`conquest-cards${king === undefined ? "" : " conquest-cards-3"}`}>
+        {cards.map((choice) => {
           const ok = allowed.includes(choice);
           const p = conquestPreview(exp.targetId, choice, content);
           const net = conquestNetIncome(game, choice, content);
@@ -123,8 +152,8 @@ export function ConquestCards({ exp, game }: { exp: Expedition; game: GameState 
               <h4>{t(`ui.exp.conquest.${choice}`)}</h4>
               <div className="conquest-net">
                 {t("ui.conquest.net")}{" "}
-                <b className={net !== undefined && net >= 0 ? "green" : "red"}>
-                  {net === undefined ? "—" : signed(net)}
+                <b className={net !== undefined && net >= now ? "green" : "red"}>
+                  {net === undefined ? "—" : signed(net - now)}
                 </b>
               </div>
               <div className="tiny dim">
@@ -132,6 +161,23 @@ export function ConquestCards({ exp, game }: { exp: Expedition; game: GameState 
                   t("ui.conquest.netLine", { now: signed(now), next: signed(net) })}
               </div>
               <ul className="conquest-list small">
+                {choice === "puppet" && king !== undefined && (
+                  <li className="gold">
+                    {t("ui.conquest.king", { name: nameText(king.name) })}
+                    <div className="tiny red">{t("ui.conquest.kingGone")}</div>
+                    <div className="tiny green">
+                      {t("ui.conquest.kingCalm", {
+                        n: c.puppet.unrest,
+                        m: content.campaign.unrest.base,
+                      })}
+                    </div>
+                  </li>
+                )}
+                {choice !== "puppet" && king !== undefined && (
+                  <li className="green">
+                    {t("ui.conquest.kingBack", { name: nameText(king.name) })}
+                  </li>
+                )}
                 <li className="red">
                   {t("ui.conquest.threat", {
                     from: game.lord.threat,
@@ -143,15 +189,15 @@ export function ConquestCards({ exp, game }: { exp: Expedition; game: GameState 
                 {p.loot > 0 && (
                   <li className="gold">{t("ui.conquest.loot", { n: money(p.loot) })}</li>
                 )}
-                <li>{t(`ui.conquest.army.${choice}`)}</li>
+                <li>{t(`ui.conquest.army.${baseOf(choice)}`)}</li>
                 <li>
-                  {t(`ui.conquest.generals.${choice}`, {
+                  {t(`ui.conquest.generals.${baseOf(choice)}`, {
                     s: pct(c.generalFate.surrender),
                     e: pct(c.generalFate.exile),
                     v: pct(c.generalFate.vanish),
                   })}
                 </li>
-                {choice === "vassal" && (
+                {choice !== "ruin" && (
                   <li className="dim">
                     {t("ui.conquest.hostageHint", {
                       u: content.campaign.hostage.unrest,
@@ -160,9 +206,9 @@ export function ConquestCards({ exp, game }: { exp: Expedition; game: GameState 
                   </li>
                 )}
                 <li className="dim">
-                  {t(`ui.conquest.after.${choice}`, {
+                  {t(`ui.conquest.after.${baseOf(choice)}`, {
                     u: c.vassalStartUnrest,
-                    tax: pct(c.vassalTax),
+                    tax: pct(choice === "puppet" ? c.puppet.tax : c.vassalTax),
                   })}
                 </li>
                 <LongTerm game={game} kingdomId={exp.targetId} choice={choice} />
