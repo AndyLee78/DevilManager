@@ -1529,6 +1529,33 @@
   content: "◆ ";
   color: var(--blood);
 }
+/* 카드 셋은 창 하나를 통째로 쓴다(T149). */
+.expedition:has(.conquest-cards-3) > .exp-main {
+  grid-column: 1 / -1;
+}
+/* 카드가 세로로 쌓이는 좁은 화면에서만 수입과 위협도를 한눈에 견준다. */
+.conquest-table {
+  display: none;
+  border-collapse: collapse;
+}
+.conquest-table th,
+.conquest-table td {
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--edge-lo);
+  font-weight: normal;
+  text-align: right;
+}
+.conquest-table th:first-child {
+  color: var(--gold);
+  text-align: left;
+}
+.conquest-cards-3 {
+  grid-template-columns: 1fr 1fr 1fr;
+}
+.conquest-card-puppet h4::before {
+  content: "◆ ";
+  color: var(--gold);
+}
 .conquest-card-vassal h4::before {
   content: "◆ ";
   color: var(--violet);
@@ -1730,6 +1757,9 @@
 }
 
 @media (max-width: 900px) {
+  .conquest-table {
+    display: table;
+  }
   .hq-lord-grid,
   .conquest-cards,
   .territory {

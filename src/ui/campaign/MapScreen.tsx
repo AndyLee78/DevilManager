@@ -65,7 +65,12 @@ function NodeButton({
       <span className="map-node-tag">
         {ruled && <i className="map-node-swatch" />}
         <span className="map-node-name">{placeName(node.id)}</span>
-        {ruled && <span className="map-node-territory"> · {t(`territory.${node.territory}`)}</span>}
+        {ruled && (
+          <span className="map-node-territory">
+            {" "}
+            · {t(`territory.${node.puppet === true ? "puppet" : node.territory}`)}
+          </span>
+        )}
         {node.holder !== undefined && (
           <span className="map-node-territory">
             {" "}
@@ -279,7 +284,9 @@ function Detail({ node, game }: { node: MapNodeView; game: GameState }) {
         </div>
       )}
       {node.territory !== undefined && (
-        <div className="small gold">{t(`ui.map.territory.${node.territory}`)}</div>
+        <div className="small gold">
+          {t(`ui.map.territory.${node.puppet === true ? "puppet" : node.territory}`)}
+        </div>
       )}
       {node.coalitionTarget === true && <CoalitionDetail game={game} />}
       {node.territory === "vassal" && (

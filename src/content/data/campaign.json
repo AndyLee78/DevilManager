@@ -391,13 +391,14 @@
     "harshTax": { "rank": "archdemon", "rates": [0.55, 0.6, 0.65], "unrest": 8 },
     "generalFate": { "surrender": 0.3, "exile": 0.4, "vanish": 0.3 },
     "surrenderLoyalty": 40,
-    "threat": { "ruin": 8, "vassal": 4 },
-    "maxGarrison": 5
+    "threat": { "ruin": 8, "vassal": 4, "puppet": 2 },
+    "maxGarrison": 5,
+    "puppet": { "years": 3, "tax": 0.4, "harshRates": [0.45, 0.5, 0.55], "unrest": 1 }
   },
   "threat": {
     "yearlyDecay": 5,
     "calm": { "unrestBelow": 40, "amount": 3 },
-    "floor": { "ruin": 6, "vassal": 4 },
+    "floor": { "ruin": 6, "vassal": 4, "puppet": 2 },
     "wary": { "at": 30, "detect": 0.1 },
     "coalition": { "at": 40, "base": 30, "mult": 0.01 },
     "hero": { "at": 60, "base": 50, "mult": 0.02 }

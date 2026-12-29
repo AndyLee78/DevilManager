@@ -483,6 +483,13 @@ export interface ConstructionState {
   doneAt: Clock;
 }
 
+/** 괴뢰 왕조의 왕(T149). 다시 장군이 되지 않으므로 이름과 얼굴만 남긴다. */
+export interface PuppetKing {
+  id: string;
+  name: string;
+  portraitId?: string;
+}
+
 /** 데이터 명세 9.4 점령 상태. 왕국 id로 찾는다. 없으면 독립국이다. */
 export interface TerritoryState {
   kingdomId: string;
@@ -496,6 +503,8 @@ export interface TerritoryState {
   garrison: string[];
   /** 반란으로 독립했던 적이 있음 → 다시 점령하면 멸망만 */
   betrayed?: boolean;
+  /** 괴뢰 왕조의 왕(T149). 우리가 보낸 사람이다. 있으면 괴뢰 왕조고 status는 vassal이다. */
+  king?: PuppetKing;
   /** 잔당이 일어났을 때 */
   remnantDungeonId?: string;
 }
@@ -597,6 +606,7 @@ export type ChronicleKind =
   | "siegeLost"
   | "ruined"
   | "vassal"
+  | "puppet"
   | "rebellionWon"
   | "rebellionLost"
   | "independence"
@@ -674,7 +684,7 @@ export interface AllianceState {
 }
 
 export interface GameState {
-  saveVersion: 28;
+  saveVersion: 29;
   seed: number;
   rngState: number[];
   clock: Clock;
@@ -753,7 +763,11 @@ export interface GameState {
   /** 마지막으로 동맹을 깬 나라와 때(T148). 한동안 다른 나라가 외교 혼인을 꺼린다. */
   allianceBroken?: { kingdomId: string; at: Clock };
   /** 동맹을 깨 볼모로 잡힌 우리 사람(T148). 그 나라를 점령하면 돌아온다. 없으면 없다. */
-  captives?: { kingdomId: string; person: GeneralState }[];
+  captives?: {
+    kingdomId: string;
+    person: GeneralState;
+    /** 왕좌를 요구하는 사람(T149). */ claim?: true;
+  }[];
   /** 용사 원정(T117). 떠난 봄부터 방어전이 끝날 때까지만 있다. */
   heroRaid?: HeroRaidState;
   /** 전투에서 쓰러져 다시 오지 않는 용사의 id(T117). 용사에 대해 남기는 것은 이것뿐이다. 없으면 없다. */

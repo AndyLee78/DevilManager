@@ -22,6 +22,7 @@ const GROUP_OF: Record<ChronicleKind, Group> = {
   siegeLost: "war",
   ruined: "war",
   vassal: "war",
+  puppet: "war",
   rebellionWon: "war",
   rebellionLost: "war",
   independence: "war",

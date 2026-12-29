@@ -5,7 +5,7 @@ import { frontLimit, xpProgress } from "@game/levels";
 import { vanguardError, vanguardPending } from "@game/vanguard";
 import { vassalTaxRate } from "@game/vassal";
 import { lineageDef } from "@game/lineage";
-import { territoryIncome } from "@game/territory";
+import { territoryIncome, taxRates, territoryKind } from "@game/territory";
 import { threatOutlook } from "@game/threat";
 import { openExpeditions } from "@game/expeditionRoster";
 import type { Expedition, GameState } from "@game/types";
@@ -150,7 +150,7 @@ function Lord({ game }: { game: GameState }) {
               }}
             >
               <span className={`swatch territory-${tr.status}`} />
-              {placeName(tr.kingdomId)} · {t(`territory.${tr.status}`)} ·{" "}
+              {placeName(tr.kingdomId)} · {t(`territory.${territoryKind(tr)}`)} ·{" "}
               <span className="gold">
                 {t("ui.hq.territoryIncome", { n: money(income.get(tr.kingdomId) ?? 0) })}
               </span>
@@ -167,7 +167,7 @@ function Lord({ game }: { game: GameState }) {
               {tr.status === "vassal" && (
                 <span
                   className={
-                    vassalTaxRate(game, tr.kingdomId, content) > content.campaign.conquest.vassalTax
+                    vassalTaxRate(game, tr.kingdomId, content) > taxRates(tr, content).base
                       ? "red"
                       : "dim"
                   }

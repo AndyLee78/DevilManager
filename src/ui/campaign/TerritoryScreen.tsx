@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { nameText, t } from "@content/text";
 import { coalitionWaiting } from "@game/coalitionView";
-import { territoryIncome } from "@game/territory";
+import { territoryIncome, taxRates, territoryKind } from "@game/territory";
 import type { GameState, TerritoryState } from "@game/types";
 import {
   garrisonChoices,
@@ -13,6 +13,7 @@ import {
 import { canHarshTax } from "@game/levels";
 import { unitAbility } from "@game/units";
 import { HelpTitle } from "@ui/theme/Help";
+import { Portrait } from "@ui/theme/Portrait";
 import { Win } from "@ui/theme/Win";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 import { HostageOffer, VassalCourtship } from "./FamilyPanels";
@@ -95,17 +96,18 @@ function TaxPicker({ kingdomId, game }: { kingdomId: string; game: GameState }) 
   const setTax = useCampaignStore((s) => s.setVassalTax);
   const c = content.campaign.conquest;
   const now = vassalTaxRate(game, kingdomId, content);
+  const { base, harsh } = taxRates(game.territories[kingdomId], content);
   const open = canHarshTax(game, content);
   return (
     <div className="tax-panel small">
       {t("ui.terr.tax")}{" "}
-      {[c.vassalTax, ...c.harshTax.rates].map((rate) => (
+      {[base, ...harsh].map((rate) => (
         <button
           key={rate}
           type="button"
           className={rate === now ? "selected" : undefined}
           aria-pressed={rate === now}
-          disabled={rate > c.vassalTax && !open}
+          disabled={rate > base && !open}
           onClick={() => {
             setTax(kingdomId, rate);
           }}
@@ -129,6 +131,12 @@ function VassalDetail({ tr, game }: { tr: TerritoryState; game: GameState }) {
   const o = unrestOutlook(game, tr.kingdomId, content);
   return (
     <>
+      {tr.king !== undefined && (
+        <div className="small court-princess">
+          <Portrait id={tr.king.portraitId} size="sm" />
+          <span>{t("ui.terr.king", { name: nameText(tr.king.name) })}</span>
+        </div>
+      )}
       <div className="small">
         {t("ui.terr.unrestNow", { n: o.now })}
         <div className="unrest-bar">
@@ -178,7 +186,7 @@ function Detail({ tr, game }: { tr: TerritoryState; game: GameState }) {
   return (
     <Win
       title={placeName(tr.kingdomId)}
-      sub={`${t(`territory.${tr.status}`)} · ${t("ui.terr.since", { when: clockText(tr.since) })}`}
+      sub={`${t(`territory.${territoryKind(tr)}`)} · ${t("ui.terr.since", { when: clockText(tr.since) })}`}
       className="terr-detail"
     >
       <div className="small gold">
@@ -230,7 +238,7 @@ export function TerritoryScreen({ game }: { game: GameState }) {
               }}
             >
               <span className={`swatch territory-${x.status}`} />
-              {placeName(x.kingdomId)} · {t(`territory.${x.status}`)}
+              {placeName(x.kingdomId)} · {t(`territory.${territoryKind(x)}`)}
               {x.status === "vassal" && (
                 <span
                   className={

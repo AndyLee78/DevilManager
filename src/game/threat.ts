@@ -4,6 +4,7 @@ import { knownRaid } from "./heroParty";
 import { heroChance } from "./heroes";
 import { isWary } from "./intel";
 import { addNews } from "./news";
+import { territoryKind } from "./territory";
 import type { GameState } from "./types";
 import { unrestOutlook } from "./vassal";
 
@@ -71,7 +72,8 @@ export function threatFloor(state: Pick<GameState, "territories">, content: Cont
   const f = content.campaign.threat.floor;
   let sum = 0;
   for (const t of Object.values(state.territories)) {
-    sum += t.status === "vassal" ? f.vassal : f.ruin;
+    const kind = territoryKind(t);
+    sum += kind === "ruined" ? f.ruin : f[kind];
   }
   return clamp(sum);
 }

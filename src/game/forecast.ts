@@ -135,6 +135,8 @@ export interface MapNodeView {
     | "alliedKingdom";
   /** 플레이어의 영지(T32). 원정 대상이 아니다. */
   territory?: "ruined" | "vassal";
+  /** 괴뢰 왕조(T149). territory는 vassal이다. */
+  puppet?: true;
   /** 속국의 불만(0~100)과 주둔 부대 수(T33). */
   unrest?: number;
   garrison?: number;
@@ -208,6 +210,7 @@ export function mapView(state: GameState, content: Content): MapView {
       ...(state.occupied?.[n.id] === undefined ? {} : { holder: state.occupied[n.id]! }),
       ...(territory === "vassal"
         ? {
+            ...(state.territories[n.id]!.king === undefined ? {} : { puppet: true as const }),
             unrest: state.territories[n.id]!.unrest ?? 0,
             garrison: state.territories[n.id]!.garrison.length,
           }

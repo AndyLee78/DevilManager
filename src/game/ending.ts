@@ -104,7 +104,7 @@ function vassalsAt(events: readonly ChronicleEvent[]): string[] {
   const left = new Set<string>();
   for (const e of events) {
     if (e.place === undefined) continue;
-    if (e.kind === "vassal") left.add(e.place);
+    if (e.kind === "vassal" || e.kind === "puppet") left.add(e.place);
     else if (e.kind === "ruined" || e.kind === "independence") left.delete(e.place);
   }
   return [...left];

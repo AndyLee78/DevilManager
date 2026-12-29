@@ -1,4 +1,4 @@
-import { freeCaptives } from "./alliance";
+import { claimant, freeCaptives } from "./alliance";
 import { chronicle } from "./chronicle";
 import type { Content } from "@content/schema";
 import { createRng, type Rng } from "@engine/rng";
@@ -14,6 +14,7 @@ import { disbandToMarket } from "./market";
 import { leaveCoalition, regainLands } from "./coalition";
 import { settleRuinedPrinces } from "./princes";
 import { fail, ok, type Result } from "./result";
+import { taxRates } from "./territory";
 import { addThreat } from "./threat";
 import type { GameState, GeneralState } from "./types";
 
@@ -25,7 +26,8 @@ import type { GameState, GeneralState } from "./types";
  * 공성에서 이긴 그 주(원정 phase "conquest")에만 부른다. 끝나면 점령 경험을 받고 회군을 시작한다.
  */
 
-export type ConquestChoice = "ruin" | "vassal";
+/** 괴뢰 왕조(T149)는 왕이 우리 사람인 속국이다. */
+export type ConquestChoice = "ruin" | "vassal" | "puppet";
 
 /** 왕국 장군의 운명(멸망). 망명은 5단계 이적 시장의 몫이라 지금은 명부에서 빠지기만 한다. */
 export type GeneralFate = "surrender" | "exile" | "vanish";
@@ -42,11 +44,17 @@ export const CONQUEST_STEPS = [
 ] as const;
 export type ConquestStep = (typeof CONQUEST_STEPS)[number];
 
-/** 고를 수 있는 점령 방식. 한 번 배신한 왕조(betrayed)는 멸망만(기획서 19.1절 4번). */
+/**
+ * 고를 수 있는 점령 방식. 한 번 배신한 왕조(betrayed)는 멸망만(기획서 19.1절 4번).
+ * 괴뢰 왕조는 왕좌를 요구하는 우리 사람이 있을 때만(T149, 17.3절).
+ */
 export function conquestChoices(state: GameState, kingdomId: string): ConquestChoice[] {
   const betrayed =
     state.kingdoms[kingdomId]?.betrayed === true || state.territories[kingdomId]?.betrayed === true;
-  return betrayed ? ["ruin"] : ["ruin", "vassal"];
+  if (betrayed) return ["ruin"];
+  return claimant(state, kingdomId) === undefined
+    ? ["ruin", "vassal"]
+    : ["ruin", "vassal", "puppet"];
 }
 
 /** 멸망 때 왕국 장군 한 명의 운명. u는 [0, 1)의 수. */
@@ -68,7 +76,10 @@ export function conquestPreview(
   return {
     threat: c.threat[choice],
     floor: content.campaign.threat.floor[choice],
-    seasonIncome: choice === "ruin" ? production : production * c.vassalTax,
+    seasonIncome:
+      choice === "ruin"
+        ? production
+        : production * (choice === "puppet" ? c.puppet.tax : c.vassalTax),
     loot: choice === "ruin" ? production * c.ruinLootSeasons : 0,
   };
 }
@@ -151,6 +162,14 @@ function runStep(
           ? { betrayed: true }
           : {}),
       };
+      if (choice === "puppet") {
+        const { id, name, portraitId } = claimant(state, kingdomId)!;
+        state.territories[kingdomId].king = {
+          id,
+          name,
+          ...(portraitId === undefined ? {} : { portraitId }),
+        };
+      }
       if (choice === "ruin") {
         // 영지가 되므로 내부 등급 4로 고정한다(기획서 18장 표 「정보」).
         // 내 영지는 늘 보이므로 지난 리포트와 견줄 것이 없다(T64).
@@ -166,10 +185,10 @@ function runStep(
       }
       return;
     case "vassalInit":
-      if (choice === "vassal") {
+      if (choice !== "ruin") {
         const t = state.territories[kingdomId]!;
         t.unrest = c.vassalStartUnrest;
-        t.tax = c.vassalTax;
+        t.tax = taxRates(t, content).base;
       }
       return;
   }
@@ -199,7 +218,9 @@ export function conquer(
   const exp0 = conquestExpedition(state);
   if (exp0 === undefined) return fail("noConquest");
   const kingdomId = exp0.targetId;
-  if (!conquestChoices(state, kingdomId).includes(choice)) return fail("betrayedRuinOnly");
+  if (!conquestChoices(state, kingdomId).includes(choice)) {
+    return fail(choice === "puppet" ? "noClaimant" : "betrayedRuinOnly");
+  }
   const tag = expeditionTag(state, exp0);
 
   const next = structuredClone(state);
@@ -210,7 +231,27 @@ export function conquer(
     observe?.(step, next);
   }
 
-  chronicle(next, choice === "ruin" ? "ruined" : "vassal", { place: kingdomId });
+  if (choice === "puppet") {
+    const { name } = next.territories[kingdomId]!.king!;
+    chronicle(next, "puppet", { place: kingdomId, people: [claimant(next, kingdomId)!] });
+    addNews(
+      next,
+      [
+        {
+          id: `news-${c.year}-${c.season}-${c.week}-puppet-${kingdomId}`,
+          when: { ...c },
+          kind: "person",
+          textKey: "news.person.puppetKing",
+          params: { kingdom: kingdomId, name },
+          confirmed: true,
+          wrong: false,
+        },
+      ],
+      c,
+    );
+  } else {
+    chronicle(next, choice === "ruin" ? "ruined" : "vassal", { place: kingdomId });
+  }
   // 연합에서 빠지고, 그 나라가 쥐고 있던 옛 영지를 되찾는다(T114). 엔딩 판정이 되찾은 땅까지 센다.
   leaveCoalition(next, kingdomId, content);
   regainLands(next, kingdomId);
