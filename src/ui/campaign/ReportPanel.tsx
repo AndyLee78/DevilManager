@@ -235,7 +235,7 @@ function GeneralList({ view }: { view: AtLeast2 }) {
   );
 }
 
-/** 왕족(4단계 T38): 등급 2~3은 성년 공주의 나이와 성년 전 왕족의 예상 성년 해, 등급 4는 신상. */
+/** 왕족(4단계 T38, 왕자는 T144): 등급 2~3은 성년 공주와 왕자의 나이와 성년 전 왕족의 예상 성년 해, 등급 4는 신상. */
 function RoyalList({ view, takenYear }: { view: AtLeast2; takenYear: number }) {
   const minors = view.minorRoyals.map((n) => t("ui.report.minorYear", { year: takenYear + n }));
   return (
@@ -263,6 +263,30 @@ function RoyalList({ view, takenYear }: { view: AtLeast2; takenYear: number }) {
               </span>
             ))}
       </div>
+      {view.adultPrinces !== undefined && (
+        <div>
+          <span className="dim">{t("ui.report.princes")}</span>{" "}
+          {view.adultPrinces.length === 0 && (
+            <span className="dim">{t("ui.report.princessNone")}</span>
+          )}
+          {view.adultPrinces.map((p) => (
+            <span key={p.royalId} className="general-chip">
+              {"name" in p ? (
+                <>
+                  <Portrait id={p.portraitId} />
+                  <span className="gold">{nameText(p.name)}</span>{" "}
+                  <span className="tiny">
+                    {t("ui.report.princessAge", { n: p.age })} ·{" "}
+                    {p.traits.map((x) => t(`trait.${x}`)).join("·")} · {range(p.abilityBand)}
+                  </span>
+                </>
+              ) : (
+                t("ui.report.princessAge", { n: p.age })
+              )}
+            </span>
+          ))}
+        </div>
+      )}
       {minors.length > 0 && (
         <div className="tiny dim">
           {t("ui.report.minors", { n: minors.length, list: minors.join(", ") })}

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { withoutPrinces } from "../helpers/princes";
+import { withoutPrinces, withoutReportPrinces } from "../helpers/princes";
 import { withoutTraditions } from "../helpers/traditions";
 import { loadContent } from "@content/load";
 import { autoRun } from "@game/autoplay";
@@ -48,6 +48,6 @@ describe("세이브 18 → 19", () => {
     const n = autoRun(load("v18-demon"), 2, "conquestVassal", content).state;
     // 잠잠한 계절을 세는 칸(T112)만 새로 생긴다.
     const old = load("v18-demon.next");
-    expect(n).toEqual({ ...old, lord: { ...old.lord, calmSeasons: 2 } });
+    expect(withoutReportPrinces(n)).toEqual({ ...old, lord: { ...old.lord, calmSeasons: 2 } });
   });
 });

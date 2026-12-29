@@ -18,6 +18,7 @@ import { homeBattleError } from "@game/homeBattle";
 import { powersSealedUntil, unlockedPowers } from "@game/powers";
 import { CoalitionBox } from "./CoalitionPanels";
 import { HeroesBox } from "./HeroesPanels";
+import { loyaltyRisks, type LoyaltyRisk } from "@game/princes";
 import { CourtshipBox } from "./FamilyPanels";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 import { clockText, money, placeName, seasonText, signed } from "./format";
@@ -435,7 +436,40 @@ function VanguardBox({ game }: { game: GameState }) {
   );
 }
 
+/** 충성이 위험한 장군(T144): 떠날 참, 태업 중, 곧 태업. */
+function LoyaltyBoxes({ risks }: { risks: LoyaltyRisk[] }) {
+  const setScreen = useCampaignStore((s) => s.setScreen);
+  const { win, leadDrill } = campaignContent().campaign.market.loyalty;
+  if (risks.length === 0) return null;
+  return (
+    <div className="loyalty-box">
+      {risks.map(({ general: g, kind }) => (
+        <div key={g.id}>
+          <span className="pill red">{t("ui.pill.loyalty")}</span>{" "}
+          <span className={kind === "soon" ? "gold" : "red"}>
+            {t(`ui.hq.loyalty.${kind}`, {
+              name: g.name,
+              n: g.loyalty ?? 0,
+              kingdom: g.homeland === undefined ? "" : placeName(g.homeland),
+            })}
+          </span>
+        </div>
+      ))}
+      <div className="tiny dim">{t("ui.hq.loyalty.how", { win, drill: leadDrill })}</div>
+      <button
+        type="button"
+        onClick={() => {
+          setScreen("roster");
+        }}
+      >
+        {t("ui.camp.nav.roster")}
+      </button>
+    </div>
+  );
+}
+
 function Waiting({ game }: { game: GameState }) {
+  const risks = loyaltyRisks(game, campaignContent());
   const rebellion = game.rebellions.length > 0;
   const empty =
     game.pendingScouts.length === 0 &&
@@ -443,6 +477,7 @@ function Waiting({ game }: { game: GameState }) {
     game.construction === null &&
     game.player.workshop?.forging === undefined &&
     game.courtship === null &&
+    risks.length === 0 &&
     !vanguardPending(game) &&
     coalitionWaiting(game) === undefined &&
     knownRaid(game) === undefined &&
@@ -455,6 +490,7 @@ function Waiting({ game }: { game: GameState }) {
         <CoalitionBox game={game} />
         <HeroesBox game={game} />
         <VanguardBox game={game} />
+        <LoyaltyBoxes risks={risks} />
         {game.pendingScouts.map((p) => (
           <div key={p.kingdomId}>
             <span className="pill">{t("ui.pill.scout")}</span>{" "}

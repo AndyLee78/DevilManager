@@ -51,6 +51,19 @@ function LongTerm({
             {t("ui.conquest.royals.kin", { list: royals.kin.map((n) => nameText(n)).join(", ") })}
           </div>
         )}
+        {royals.princes !== undefined && (
+          <div className="tiny dim">
+            {t("ui.conquest.royals.sworn", { p: pct(royals.princes.sworn) })}
+          </div>
+        )}
+        {royals.princes !== undefined && royals.princes.kin.length > 0 && (
+          <div className="tiny red">
+            {t("ui.conquest.royals.princeKin", {
+              list: royals.princes.kin.map((n) => nameText(n)).join(", "),
+              n: royals.princes.loss,
+            })}
+          </div>
+        )}
       </li>
       <li>
         <span className="gold">{t("ui.conquest.long")}</span>

@@ -72,7 +72,7 @@ export function traitRow(trait: TraitId, content: Content): Row {
 }
 
 /** 공주의 표시 능력: 주 능력 3개의 평균(장군과 같은 방식). */
-export function royalAbility(p: RoyalProfile, content: Content): number {
+export function royalAbility(p: Pick<RoyalProfile, "traits" | "stats">, content: Content): number {
   const mains = traitStats(p.traits[0]!, content);
   return mains.reduce((a, s) => a + p.stats[s], 0) / mains.length;
 }

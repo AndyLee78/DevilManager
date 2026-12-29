@@ -4,7 +4,9 @@ import type { StatId } from "@engine/battle/types";
 import { courtshipBlock, courtshipTerms } from "@game/courtship";
 import { generalGrowth } from "@game/growth";
 import { hostageMode } from "@game/hostage";
-import type { GameState, PrincessDetail, PrincessSighting } from "@game/types";
+import { startLoyaltyRange } from "@game/princes";
+import type { GameState, PrinceDetail, PrincessDetail, PrincessSighting } from "@game/types";
+import { HelpTitle } from "@ui/theme/Help";
 import { Portrait } from "@ui/theme/Portrait";
 import { Win } from "@ui/theme/Win";
 import { campaignContent, useCampaignStore } from "./campaignStore";
@@ -18,56 +20,61 @@ import { GrowthHistory } from "./GrowthHistory";
 
 const STATS: readonly StatId[] = ["hp", "def", "thr", "atk", "crit", "mind", "spd", "sup"];
 
-/** 리포트 스냅샷(등급 2 이상)에서 아는 성년 공주. 등급 4면 이름까지. */
-function knownPrincesses(
-  game: GameState,
-  kingdomId: string,
-): (PrincessSighting | PrincessDetail)[] {
+/** 리포트에서 아는 성년 왕족. 등급 4면 이름과 초상까지. */
+interface KnownRoyal {
+  prince: boolean;
+  p: PrincessSighting | PrincessDetail | PrinceDetail;
+}
+
+/** 리포트 스냅샷(등급 2 이상)에서 아는 성년 공주와 왕자. */
+function knownRoyals(game: GameState, kingdomId: string): KnownRoyal[] {
   const snap = game.intel[kingdomId]?.snapshot;
   if (snap === undefined || snap.level === 0 || snap.level === 1) return [];
-  return snap.adultPrincesses;
+  return [
+    ...snap.adultPrincesses.map((p) => ({ prince: false, p })),
+    ...(snap.adultPrinces ?? []).map((p) => ({ prince: true, p })),
+  ];
 }
 
-/** 등급 4(이름이 보이는 공주)면 초상, 아니면 아무것도. */
-function PrincessFace({ p }: { p: PrincessSighting | PrincessDetail }) {
-  return "name" in p ? <Portrait id={p.portraitId} size="sm" /> : null;
+/** 초상(이름이 보이는 등급 4), 이름과 나이. */
+function RoyalName({ prince, p }: KnownRoyal) {
+  if (!("name" in p)) {
+    return <span>{t(prince ? "ui.court.prince" : "ui.court.princess", { n: p.age })}</span>;
+  }
+  return (
+    <>
+      <Portrait id={p.portraitId} size="sm" />
+      <span>{t("ui.court.princessNamed", { name: p.name, n: p.age })}</span>
+    </>
+  );
 }
 
-function princessLabel(p: PrincessSighting | PrincessDetail): string {
-  return "name" in p
-    ? t("ui.court.princessNamed", { name: p.name, n: p.age })
-    : t("ui.court.princess", { n: p.age });
-}
-
-/** 리포트 화면: 그 왕국 공주에게 구애를 시작한다(큰 결정 1회). */
-export function CourtshipPanel({ game, kingdomId }: { game: GameState; kingdomId: string }) {
+/** 공주에게 구애하거나 왕자와 충성 교섭을 시작한다(큰 결정 1회). 자리를 나눠 쓴다(T143). */
+function CourtshipList({ game, kingdomId }: { game: GameState; kingdomId: string }) {
   const content = campaignContent();
   const court = useCampaignStore((s) => s.court);
-  const known = knownPrincesses(game, kingdomId);
-  const terms = courtshipTerms(game, kingdomId, content);
+  const known = knownRoyals(game, kingdomId);
   const ongoing = game.courtship;
+  const { vassal } = courtshipTerms(game, kingdomId, content);
+  const [lo, hi] = startLoyaltyRange(game, kingdomId, vassal, content);
   return (
-    <Win
-      title={t("ui.court.title")}
-      sub={t("ui.court.terms", { n: terms.need, gift: terms.gift })}
-      help={t("ui.court.note")}
-      className="court-panel"
-    >
+    <>
       {ongoing !== null && (
         <div className="small gold">
-          {t("ui.court.ongoing", { kingdom: placeName(ongoing.kingdomId) })}
+          {t(ongoing.target === "prince" ? "ui.court.ongoingPrince" : "ui.court.ongoing", {
+            kingdom: placeName(ongoing.kingdomId),
+          })}
         </div>
       )}
       {known.length === 0 ? (
         <div className="small dim">{t("ui.court.unknown")}</div>
       ) : (
         <ul className="small court-list">
-          {known.map((p) => {
+          {known.map(({ prince, p }) => {
             const block = courtshipBlock(game, kingdomId, p.royalId, content);
             return (
               <li key={p.royalId} className="court-princess">
-                <PrincessFace p={p} />
-                {princessLabel(p)}{" "}
+                <RoyalName prince={prince} p={p} />
                 <button
                   type="button"
                   disabled={block !== undefined || game.decisionsLeft <= 0}
@@ -75,29 +82,67 @@ export function CourtshipPanel({ game, kingdomId }: { game: GameState; kingdomId
                     court(kingdomId, p.royalId);
                   }}
                 >
-                  {t("ui.court.start")}
-                </button>{" "}
-                {block !== undefined && <span className="tiny dim">{t(`error.${block}`)}</span>}
+                  {t(prince ? "ui.court.startPrince" : "ui.court.start")}
+                </button>
+                {/* 자리가 찬 까닭은 위의 한 줄이 이미 말한다. */}
+                {block !== undefined && block !== "courtshipBusy" && (
+                  <span className="tiny dim">{t(`error.${block}`)}</span>
+                )}
               </li>
             );
           })}
         </ul>
       )}
+      {known.some((x) => x.prince) && (
+        <div className="tiny dim">{t("ui.court.princeNote", { lo, hi })}</div>
+      )}
+    </>
+  );
+}
+
+/** 리포트 화면: 그 왕국의 성년 왕족. */
+export function CourtshipPanel({ game, kingdomId }: { game: GameState; kingdomId: string }) {
+  const terms = courtshipTerms(game, kingdomId, campaignContent());
+  return (
+    <Win
+      title={t("ui.court.title")}
+      sub={t("ui.court.terms", { n: terms.need, gift: money(terms.gift) })}
+      help={t("ui.court.note")}
+      className="court-panel"
+    >
+      <CourtshipList game={game} kingdomId={kingdomId} />
     </Win>
   );
 }
 
-/** 본부: 진행 중인 구애의 진척, 다음 예물, 중단 위험. */
+/** 영지 화면: 속국의 성년 왕족(T144). 싸고 빠르다는 조건을 함께 적는다. */
+export function VassalCourtship({ game, kingdomId }: { game: GameState; kingdomId: string }) {
+  const terms = courtshipTerms(game, kingdomId, campaignContent());
+  return (
+    <div className="hostage-offer small">
+      <HelpTitle className="win-sub-title" help={t("ui.court.note")}>
+        {t("ui.court.title")}
+      </HelpTitle>
+      <div className="tiny dim">
+        {t("ui.court.terms", { n: terms.need, gift: money(terms.gift) })}
+      </div>
+      <CourtshipList game={game} kingdomId={kingdomId} />
+    </div>
+  );
+}
+
+/** 본부: 진행 중인 구애나 교섭의 진척, 다음 예물, 중단 위험. */
 export function CourtshipBox({ game }: { game: GameState }) {
   const content = campaignContent();
   const c = game.courtship;
   if (c === null) return null;
+  const prince = c.target === "prince";
   const short = game.tribute < c.gift;
   const risk = short && c.missed + 1 >= content.campaign.courtship.missLimit;
   return (
     <div>
-      <span className="pill">{t("ui.pill.court")}</span>{" "}
-      {t("ui.court.progress", {
+      <span className="pill">{t(prince ? "ui.pill.talks" : "ui.pill.court")}</span>{" "}
+      {t(prince ? "ui.court.progressPrince" : "ui.court.progress", {
         kingdom: placeName(c.kingdomId),
         progress: c.progress,
         need: c.need,
@@ -107,7 +152,7 @@ export function CourtshipBox({ game }: { game: GameState }) {
       {short && (
         <span className={risk ? "red" : "gold"}>
           {" "}
-          · {t(risk ? "ui.court.risk" : "ui.court.short")}
+          · {t(!risk ? "ui.court.short" : prince ? "ui.court.riskPrince" : "ui.court.risk")}
         </span>
       )}
     </div>
@@ -121,7 +166,8 @@ export function HostageOffer({ game, kingdomId }: { game: GameState; kingdomId: 
   const mode = hostageMode(game, kingdomId, content);
   if (mode === undefined) return null;
   const h = content.campaign.hostage;
-  const known = knownPrincesses(game, kingdomId);
+  const pr = content.campaign.prince;
+  const known = knownRoyals(game, kingdomId);
   return (
     <div className="hostage-offer small">
       <div className="gold">{t(`ui.hostage.title.${mode}`)}</div>
@@ -143,14 +189,18 @@ export function HostageOffer({ game, kingdomId }: { game: GameState; kingdomId: 
         <li className="dim">
           {t("ui.hostage.affinity", { lo: h.affinity[0], hi: h.affinity[1] })}
         </li>
+        {known.some((x) => x.prince) && (
+          <li className="dim">
+            {t("ui.hostage.prince", { n: pr.hostageLoyalty, at: pr.hostageLeadAbove })}
+          </li>
+        )}
       </ul>
       {known.length === 0 ? (
         <div className="tiny dim">{t("ui.hostage.unknown")}</div>
       ) : (
-        known.map((p) => (
+        known.map(({ prince, p }) => (
           <div key={p.royalId} className="court-princess">
-            <PrincessFace p={p} />
-            {princessLabel(p)}{" "}
+            <RoyalName prince={prince} p={p} />
             <button
               type="button"
               onClick={() => {

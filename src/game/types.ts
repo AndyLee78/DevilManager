@@ -298,6 +298,10 @@ export interface PrincessDetail extends PrincessSighting {
   portraitId?: string;
 }
 
+/** 리포트의 성년 왕자(T144). 보이는 것은 공주와 같고 오라가 없다. */
+export type PrinceSighting = PrincessSighting;
+export type PrinceDetail = Omit<PrincessDetail, "aura">;
+
 export interface ReportL2 extends Omit<ReportL1, "level"> {
   level: 2;
   /** origin은 연합군(T115)의 리포트에만 있다: 그 부대의 나라. */
@@ -306,6 +310,8 @@ export interface ReportL2 extends Omit<ReportL1, "level"> {
   usualTactic: TacticId;
   /** 성년 공주(T38). */
   adultPrincesses: PrincessSighting[];
+  /** 성년 왕자(T144). 그 전에 찍은 리포트에는 없다. */
+  adultPrinces?: PrinceSighting[];
   /** 성년 전 왕족마다 성년까지 남은 해. 오름차순. 예상 성년 해 = 찍은 해 + 이 값. */
   minorRoyals: number[];
 }
@@ -318,9 +324,10 @@ export interface ReportL3 extends Omit<ReportL2, "level"> {
   reserveCount: number;
 }
 
-export interface ReportL4 extends Omit<ReportL3, "level" | "adultPrincesses"> {
+export interface ReportL4 extends Omit<ReportL3, "level" | "adultPrincesses" | "adultPrinces"> {
   level: 4;
   adultPrincesses: PrincessDetail[];
+  adultPrinces?: PrinceDetail[];
   exact: { units: UnitState[]; generals: GeneralState[] };
 }
 

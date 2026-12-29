@@ -1,12 +1,13 @@
 import { nameText, t } from "@content/text";
 import type { StatId } from "@engine/battle/types";
-import { activeGenerals } from "@game/generals";
+import { activeGenerals, canLead, isSlacking } from "@game/generals";
 import { generalGrowth } from "@game/growth";
 import { generalSlots } from "@game/levels";
 import type { GameState, GeneralState } from "@game/types";
 import { Portrait } from "@ui/theme/Portrait";
 import { Win } from "@ui/theme/Win";
 import { campaignContent } from "./campaignStore";
+import { placeName } from "./format";
 import { GrowthHistory } from "./GrowthHistory";
 import { CommandRecord, SuccessionPanel } from "./SuccessionPanel";
 
@@ -27,6 +28,7 @@ function motherName(g: GeneralState, game: GameState): string | undefined {
 
 function Origin({ g, game }: { g: GeneralState; game: GameState }) {
   const mother = motherName(g, game);
+  const content = campaignContent();
   return (
     <span className={`origin origin-${g.origin}`}>
       {t(`origin.${g.origin}`)}
@@ -35,6 +37,20 @@ function Origin({ g, game }: { g: GeneralState; game: GameState }) {
       )}
       {g.loyalty !== undefined && (
         <span className="tiny dim"> · {t("ui.roster.loyalty", { n: g.loyalty })}</span>
+      )}
+      {!g.retired && isSlacking(g, content) && (
+        <span className="tiny red"> · {t("ui.roster.slacking")}</span>
+      )}
+      {g.homeland !== undefined && (
+        <div className="tiny dim">
+          {t("ui.roster.homeland", { kingdom: placeName(g.homeland) })}
+          {g.traits !== undefined && <> · {g.traits.map((x) => t(`trait.${x}`)).join("·")}</>}
+        </div>
+      )}
+      {!g.retired && !canLead(g, content) && (
+        <div className="tiny gold">
+          {t("ui.roster.hostage", { n: content.campaign.prince.hostageLeadAbove })}
+        </div>
       )}
     </span>
   );

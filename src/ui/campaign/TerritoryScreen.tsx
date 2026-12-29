@@ -15,7 +15,7 @@ import { unitAbility } from "@game/units";
 import { HelpTitle } from "@ui/theme/Help";
 import { Win } from "@ui/theme/Win";
 import { campaignContent, useCampaignStore } from "./campaignStore";
-import { HostageOffer } from "./FamilyPanels";
+import { HostageOffer, VassalCourtship } from "./FamilyPanels";
 import { clockText, money, placeName, signed } from "./format";
 
 /**
@@ -164,6 +164,7 @@ function VassalDetail({ tr, game }: { tr: TerritoryState; game: GameState }) {
         </tbody>
       </table>
       <TaxPicker kingdomId={tr.kingdomId} game={game} />
+      <VassalCourtship game={game} kingdomId={tr.kingdomId} />
       <HostageOffer game={game} kingdomId={tr.kingdomId} />
       <GarrisonPicker key={tr.kingdomId} kingdomId={tr.kingdomId} game={game} />
     </>

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { withoutPrinces } from "../helpers/princes";
+import { withoutPrinces, withoutReportPrinces } from "../helpers/princes";
 import { withoutTraditions } from "../helpers/traditions";
 import { loadContent } from "@content/load";
 import { autoRun } from "@game/autoplay";
@@ -49,6 +49,8 @@ describe("세이브 20 → 21", () => {
 
   it("이어 한 결과가 버전 20 코드의 결과와 같다", () => {
     const n = autoRun(load("v20-coalition"), 2, "conquestVassal", content).state;
-    expect(withoutTraditions(n)).toEqual(withoutTraditions(load("v20-coalition.next")));
+    expect(withoutTraditions(withoutReportPrinces(n))).toEqual(
+      withoutTraditions(load("v20-coalition.next")),
+    );
   });
 });

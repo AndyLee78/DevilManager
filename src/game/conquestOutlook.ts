@@ -1,6 +1,7 @@
 import type { Content } from "@content/schema";
 import type { ConquestChoice } from "./conquest";
 import { courtshipTerms } from "./courtship";
+import { activeGenerals } from "./generals";
 import type { GameState } from "./types";
 
 /**
@@ -15,6 +16,8 @@ export interface RoyalOutlook {
   seen?: { adults: number; minors: number };
   /** 그 나라 출신의 가문 사람. 멸망하면 상성이 내려간다(compat.ruined). */
   kin: string[];
+  /** 멸망만(T143): 남은 성년 왕자가 충성을 맹세할 확률과, 충성이 내려갈 그 나라 출신 왕자 장군. */
+  princes?: { sworn: number; kin: string[]; loss: number };
   birthYearly: number;
   court: { seasons: number; gift: number };
 }
@@ -60,6 +63,13 @@ export function conquestOutlook(
     },
   };
   if (choice === "ruin") {
+    out.royals.princes = {
+      sworn: conquest.generalFate.surrender,
+      kin: activeGenerals(state.player.generals)
+        .filter((g) => g.origin === "prince" && g.homeland === kingdomId)
+        .map((g) => g.name),
+      loss: -content.campaign.prince.homeRuined,
+    };
     out.remnant = { yearly: unrest.remnantYearly, incomeMult: unrest.remnantIncomeMult };
     return out;
   }

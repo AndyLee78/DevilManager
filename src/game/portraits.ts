@@ -1,5 +1,5 @@
 import type { Content, CultureId, PortraitDef } from "@content/schema";
-import type { GameState, GeneralState, LineageId, ReportL2, RoyalProfile } from "./types";
+import type { GameState, GeneralState, LineageId, ReportL2, TraitId } from "./types";
 
 /**
  * 초상 배정. 기획서 24.3절, 초상 지침 1.1·7절.
@@ -7,7 +7,8 @@ import type { GameState, GeneralState, LineageId, ReportL2, RoyalProfile } from 
  * - 왕국 장군은 사람 장군 풀에서, 그 장군의 문화와 성별로 좁힌다(24.3절 2번). 나이대가 맞으면 먼저.
  * - 이미 다른 인물에게 배정된 초상은 뺀다(4번). 다 떨어지면 같은 조건에서 다시 쓴다(5번의 단순화).
  * - 성년 공주(신상이 있는 왕족)와 가문의 배우자는 공주 풀에서, 출신 왕국의 문화로 좁힌다.
- *   신상에 붙이므로 공주가 가문에 들어도 같은 얼굴이다. 왕자는 신상이 7단계라 아직 없다.
+ *   신상에 붙이므로 공주가 가문에 들어도 같은 얼굴이다.
+ * - 성년 왕자와 왕자 장군은 왕자 풀에서 같은 식으로 고른다(T144). 장군이 되거나 망명해도 같은 얼굴이다.
  * - 한 번 배정한 초상은 바꾸지 않는다. 고르는 순서는 해시라 무작위 상태를 쓰지 않는다.
  *   플레이어 장군은 게임 시드와 장군 id, 왕국 장군은 장군 id만 쓴다. 왕국은 게임 시드와 상관없이
  *   kingdoms.json의 seed로 정해지므로(T14) 그 장군의 얼굴도 판마다 같다.
@@ -118,7 +119,7 @@ function choose(
 }
 
 /**
- * 초상이 없는 장군과 성년 공주·배우자에게 초상을 붙이고, 리포트 속 같은 사람에게도 옮겨 적는다.
+ * 초상이 없는 장군과 성년 왕족·배우자에게 초상을 붙이고, 리포트 속 같은 사람에게도 옮겨 적는다.
  * `princesses: false`는 장군만(세이브 5 → 6처럼 공주 초상이 없던 때의 단계를 재현할 때).
  */
 export function assignPortraits(
@@ -141,59 +142,105 @@ export function assignPortraits(
     used.add(id);
   };
   for (const g of state.player.generals) {
-    // 왕자(T143)는 악마가 아니다. 왕자 초상은 T144에서 붙인다.
+    // 왕자는 악마가 아니다. assignPrinces가 왕자 풀에서 붙인다.
     if (g.origin !== "prince") give(g, `${state.seed}:${g.id}`, playerStages());
   }
   for (const id of Object.keys(state.kingdoms).sort()) {
     const k = state.kingdoms[id]!;
     const def = content.kingdoms.find((d) => d.id === id);
     const cultures = def?.cultures ?? [];
-    for (const g of k.generals) give(g, g.id, kingdomStages(g, cultures, content));
+    for (const g of k.generals) {
+      if (g.origin !== "prince") give(g, g.id, kingdomStages(g, cultures, content));
+    }
   }
-  if (opts.princesses !== false) assignPrincesses(state, content);
+  if (opts.princesses !== false) {
+    assignPrincesses(state, content);
+    assignPrinces(state, content);
+  }
   copyToReports(state);
 }
 
-/** 공주의 문화: 출신 왕국의 문화. 왕국이 아닌 곳(탈환 공주의 본거지)이면 첫 혈통 특성의 혈족 문화. */
-function cultureOf(kingdomId: string, profile: RoyalProfile, content: Content): CultureId[] {
+/** 왕족의 문화: 출신 왕국의 문화. 왕국이 아닌 곳(탈환 공주의 본거지)이면 첫 혈통 특성의 혈족 문화. */
+function cultureOf(kingdomId: string, trait: TraitId | undefined, content: Content): CultureId[] {
   const def = content.kingdoms.find((d) => d.id === kingdomId);
   if (def !== undefined) return [...def.cultures];
-  const lineage = content.campaign.lineages.find((l) => l.trait === profile.traits[0]);
+  const lineage = content.campaign.lineages.find((l) => l.trait === trait);
   return lineage === undefined ? [] : [lineage.culture];
 }
 
-/** 공주의 후보 단계: 출신 왕국의 문화 → 공주 풀 전체. */
-function princessStages(cultures: readonly CultureId[]): Filter[] {
-  const princess: Filter = (p) => p.pool === "princess";
+/** 왕족의 후보 단계: 출신 왕국의 문화 → 그 풀 전체. */
+function royalStages(pool: "princess" | "prince", cultures: readonly CultureId[]): Filter[] {
+  const royal: Filter = (p) => p.pool === pool;
   return [
-    (p) => princess(p) && p.culture.some((c) => (cultures as readonly string[]).includes(c)),
-    princess,
+    (p) => royal(p) && p.culture.some((c) => (cultures as readonly string[]).includes(c)),
+    royal,
   ];
 }
 
-/** 신상이 있는 왕족(성년 공주)과 가문의 배우자에게 공주 초상을 붙인다. 열쇠는 왕족 id. */
-function assignPrincesses(state: GameState, content: Content): void {
-  const people: { id: string; kingdomId: string; profile: RoyalProfile }[] = [
-    ...state.family.map((m) => ({ id: m.id, kingdomId: m.kingdomId, profile: m.profile })),
-    ...Object.keys(state.kingdoms)
-      .sort()
-      .flatMap((kingdomId) =>
-        state.kingdoms[kingdomId]!.royals.flatMap((r) =>
-          r.profile === undefined ? [] : [{ id: r.id, kingdomId, profile: r.profile }],
-        ),
-      ),
-  ];
+interface RoyalFace {
+  id: string;
+  kingdomId: string;
+  trait: TraitId | undefined;
+  /** 초상 id를 적는 곳: 신상이나 장군. */
+  holder: { portraitId?: string };
+}
+
+/** 아직 초상이 없는 왕족에게 그 풀의 초상을 붙인다. 열쇠는 왕족 id다. */
+function giveRoyals(people: RoyalFace[], pool: "princess" | "prince", content: Content): void {
   const used = new Set(
-    people.map((x) => x.profile.portraitId).filter((id): id is string => id !== undefined),
+    people.map((x) => x.holder.portraitId).filter((id): id is string => id !== undefined),
   );
   for (const x of people) {
-    if (x.profile.portraitId !== undefined) continue;
-    const cultures = cultureOf(x.kingdomId, x.profile, content);
-    const id = choose(x.id, princessStages(cultures), used, content);
+    if (x.holder.portraitId !== undefined) continue;
+    const cultures = cultureOf(x.kingdomId, x.trait, content);
+    const id = choose(x.id, royalStages(pool, cultures), used, content);
     if (id === undefined) continue;
-    x.profile.portraitId = id;
+    x.holder.portraitId = id;
     used.add(id);
   }
+}
+
+/** 신상이 있는 왕족(성년 공주)과 가문의 배우자에게 공주 초상을 붙인다. */
+function assignPrincesses(state: GameState, content: Content): void {
+  const people: RoyalFace[] = state.family.map((m) => ({
+    id: m.id,
+    kingdomId: m.kingdomId,
+    trait: m.profile.traits[0],
+    holder: m.profile,
+  }));
+  for (const kingdomId of Object.keys(state.kingdoms).sort()) {
+    for (const { id, profile } of state.kingdoms[kingdomId]!.royals) {
+      if (profile === undefined) continue;
+      people.push({ id, kingdomId, trait: profile.traits[0], holder: profile });
+    }
+  }
+  giveRoyals(people, "princess", content);
+}
+
+/** 왕자 장군(우리에게 온 사람과 돌아간 사람)과 왕국의 성년 왕자에게 왕자 초상을 붙인다. */
+function assignPrinces(state: GameState, content: Content): void {
+  const people: RoyalFace[] = [];
+  const addGenerals = (generals: GeneralState[], fallback: string) => {
+    for (const g of generals) {
+      if (g.origin !== "prince") continue;
+      people.push({
+        id: g.id,
+        kingdomId: g.homeland ?? fallback,
+        trait: g.traits?.[0],
+        holder: g,
+      });
+    }
+  };
+  addGenerals(state.player.generals, "");
+  for (const kingdomId of Object.keys(state.kingdoms).sort()) {
+    const k = state.kingdoms[kingdomId]!;
+    addGenerals(k.generals, kingdomId);
+    for (const { id, prince } of k.royals) {
+      if (prince === undefined) continue;
+      people.push({ id, kingdomId, trait: prince.traits[0], holder: prince });
+    }
+  }
+  giveRoyals(people, "prince", content);
 }
 
 /** 리포트(등급 2 이상)의 장군에 초상 id를 옮겨 적는다. 등급 4는 id로, 2·3은 이름으로 찾는다. */
@@ -215,13 +262,20 @@ function copyToReports(state: GameState): void {
           eg.portraitId = g.portraitId;
         }
       }
-      // 등급 4의 공주(이름이 보인다). 찍은 뒤 가문에 든 공주는 가문에서 찾는다.
+      // 등급 4의 왕족(이름이 보인다). 찍은 뒤 가문에 든 공주는 가문에서 찾는다.
       const royals = state.kingdoms[kingdomId]?.royals ?? [];
       for (const p of snap.adultPrincesses) {
         if (p.portraitId !== undefined) continue;
         const id =
           royals.find((r) => r.id === p.royalId)?.profile?.portraitId ??
           state.family.find((m) => m.id === p.royalId)?.profile.portraitId;
+        if (id !== undefined) p.portraitId = id;
+      }
+      for (const p of snap.adultPrinces ?? []) {
+        if (p.portraitId !== undefined) continue;
+        const id =
+          royals.find((r) => r.id === p.royalId)?.prince?.portraitId ??
+          state.player.generals.find((g) => g.id === p.royalId)?.portraitId;
         if (id !== undefined) p.portraitId = id;
       }
     }

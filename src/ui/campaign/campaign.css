@@ -2964,3 +2964,11 @@
   text-align: center;
   white-space: nowrap;
 }
+
+/* 세로 휴대폰의 편성 탭(T144): 격자 옆에 두면 목록이 눌려 장군과 왕족의 글자가 화면 밖으로 나간다. */
+@media (max-width: 600px) {
+  .report-grid-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

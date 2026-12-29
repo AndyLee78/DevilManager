@@ -1,9 +1,18 @@
 import type { Content, KingdomDef } from "@content/schema";
 import { createRng, type Rng } from "@engine/rng";
+import { activeGenerals, isSlacking } from "./generals";
 import { hasHostageFrom } from "./hostageEffects";
 import { nameBookOf, princeProfile, traitRow } from "./royals";
 import { isRuined } from "./territory";
-import type { Clock, GameState, GeneralState, NewsItem, PrinceProfile, Royal } from "./types";
+import type {
+  Clock,
+  GameState,
+  GeneralState,
+  KingdomState,
+  NewsItem,
+  PrinceProfile,
+  Royal,
+} from "./types";
 
 /**
  * 왕자(T143, 기획서 17.1절, 18장).
@@ -28,10 +37,13 @@ export function adultPrince(
   );
 }
 
+export function adultPrincesOf(kingdom: Pick<KingdomState, "royals">): AdultPrince[] {
+  return kingdom.royals.filter((r): r is AdultPrince => r.sex === "m" && r.prince !== undefined);
+}
+
 export function adultPrinces(state: Pick<GameState, "kingdoms">, kingdomId: string): AdultPrince[] {
-  return (state.kingdoms[kingdomId]?.royals ?? []).filter(
-    (r): r is AdultPrince => r.sex === "m" && r.prince !== undefined,
-  );
+  const kingdom = state.kingdoms[kingdomId];
+  return kingdom === undefined ? [] : adultPrincesOf(kingdom);
 }
 
 /**
@@ -81,6 +93,7 @@ export function princeGeneral(
     origin: "prince",
     homeland: kingdomId,
     traits: [...p.traits],
+    ...(p.portraitId === undefined ? {} : { portraitId: p.portraitId }),
     adaptWeeksLeft: 0,
     retired: false,
   };
@@ -94,9 +107,21 @@ export function rollStartLoyalty(
   content: Content,
   rng: Rng,
 ): number {
+  const [lo, hi] = startLoyaltyRange(state, kingdomId, vassal, content);
+  return rng.int(lo, hi);
+}
+
+/** 지금 조건에서 나올 시작 충성의 구간. 화면이 교섭 전에 보인다(T144). */
+export function startLoyaltyRange(
+  state: GameState,
+  kingdomId: string,
+  vassal: boolean,
+  content: Content,
+): [number, number] {
   const p = content.campaign.prince;
   const [lo, hi] = vassal ? p.vassalLoyalty : p.freeLoyalty;
-  return rng.int(lo, hi) + (hasHostageFrom(state, kingdomId) ? p.hostageHeld : 0);
+  const held = hasHostageFrom(state, kingdomId) ? p.hostageHeld : 0;
+  return [lo + held, hi + held];
 }
 
 export type PrinceNews =
@@ -123,6 +148,47 @@ function lower(g: GeneralState, amount: number): void {
   g.loyalty = Math.max(0, (g.loyalty ?? 0) + amount);
 }
 
+/** 다음 계절 끝의 충성(파산과 승리는 빼고 본다). 계절 끝 처리와 화면의 예고가 함께 쓴다. */
+function settledLoyalty(state: GameState, g: GeneralState, content: Content): number {
+  const p = content.campaign.prince;
+  let loyalty = g.loyalty ?? 0;
+  if (g.origin !== "prince" || g.homeland === undefined) return loyalty;
+  if (g.hostage === true && loyalty <= p.hostageLeadAbove) loyalty += p.hostagePerSeason;
+  const home = state.territories[g.homeland];
+  const angry =
+    home?.status === "vassal" && (home.unrest ?? 0) >= content.campaign.unrest.rebelThreshold;
+  return angry ? Math.max(0, loyalty + p.unrestPerSeason) : loyalty;
+}
+
+/** 이대로 계절을 넘기면 출신 속국으로 돌아가는가. */
+function wouldDefect(state: GameState, g: GeneralState, loyalty: number, content: Content) {
+  return (
+    g.origin === "prince" &&
+    g.homeland !== undefined &&
+    state.territories[g.homeland]?.status === "vassal" &&
+    loyalty < content.campaign.prince.leaveBelow
+  );
+}
+
+/** 충성이 위험한 장군(T144). 본부의 「기다리는 일」이 알린다. */
+export interface LoyaltyRisk {
+  general: GeneralState;
+  /** leave: 이대로면 이번 계절 끝에 떠난다. slack: 지금 태업 중이다. soon: 이대로면 다음 계절에 태업한다. */
+  kind: "leave" | "slack" | "soon";
+}
+
+export function loyaltyRisks(state: GameState, content: Content): LoyaltyRisk[] {
+  const out: LoyaltyRisk[] = [];
+  for (const general of activeGenerals(state.player.generals)) {
+    if (general.loyalty === undefined) continue;
+    const next = settledLoyalty(state, general, content);
+    if (wouldDefect(state, general, next, content)) out.push({ general, kind: "leave" });
+    else if (isSlacking(general, content)) out.push({ general, kind: "slack" });
+    else if (next < content.campaign.market.loyalty.slackBelow) out.push({ general, kind: "soon" });
+  }
+  return out;
+}
+
 /**
  * 계절 끝(교섭 앞이라 이번 계절에 든 왕자는 다음 계절부터 받는다).
  * - 볼모로 온 왕자는 부대를 이끌 수 있을 때까지 계절마다 마음을 연다.
@@ -130,17 +196,11 @@ function lower(g: GeneralState, amount: number): void {
  * - 충성이 leaveBelow 아래이고 출신이 속국이면 그 왕조의 장군으로 돌아간다.
  */
 export function settlePrinces(state: GameState, content: Content, arrives: Clock): NewsItem[] {
-  const p = content.campaign.prince;
   const news: NewsItem[] = [];
   for (const g of [...state.player.generals]) {
     if (g.origin !== "prince" || g.retired || g.homeland === undefined) continue;
-    const home = state.territories[g.homeland];
-    if (g.hostage === true && (g.loyalty ?? 0) <= p.hostageLeadAbove) {
-      g.loyalty = (g.loyalty ?? 0) + p.hostagePerSeason;
-    }
-    if (home?.status !== "vassal") continue;
-    if ((home.unrest ?? 0) >= content.campaign.unrest.rebelThreshold) lower(g, p.unrestPerSeason);
-    if ((g.loyalty ?? 0) >= p.leaveBelow) continue;
+    g.loyalty = settledLoyalty(state, g, content);
+    if (!wouldDefect(state, g, g.loyalty, content)) continue;
     defect(state, g, g.homeland);
     news.push(princeNews("princeDefected", g, g.homeland, arrives));
   }
