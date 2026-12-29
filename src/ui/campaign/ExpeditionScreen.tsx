@@ -9,6 +9,8 @@ import { unitAbility } from "@game/units";
 import { gearBonus } from "@game/workshop";
 import { Win } from "@ui/theme/Win";
 import { campaignContent, useCampaignStore } from "./campaignStore";
+import { isTrial } from "@game/trial";
+import { TrialNote } from "./TrialNote";
 import { ConquestCards } from "./ConquestCards";
 import { HostageOffer } from "./FamilyPanels";
 import { abilityText, clockText, placeName } from "./format";
@@ -71,7 +73,14 @@ function Timeline({ exp, siege }: { exp: Expedition; siege: boolean }) {
 function Info({ game, exp }: { game: GameState; exp: Expedition }) {
   const content = campaignContent();
   if (exp.targetKind === "dungeon") {
-    return <div className="small dim">{t("ui.exp.dungeonNote")}</div>;
+    return (
+      <>
+        <div className="small dim">{t("ui.exp.dungeonNote")}</div>
+        {isTrial(exp.targetId, content) && exp.result === undefined && (
+          <TrialNote game={game} unitIds={exp.units} />
+        )}
+      </>
+    );
   }
   const report = game.intel[exp.targetId];
   return (

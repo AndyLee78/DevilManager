@@ -6,6 +6,7 @@ import { CURRENT_SAVE_VERSION, migrate } from "@game/migrations";
 import { parseSave, serializeGame } from "@game/save";
 import { forgeError } from "@game/workshop";
 import { withoutPrinces, withoutReportPrinces } from "../helpers/princes";
+import { withoutTrial } from "../helpers/trial";
 
 /**
  * 세이브 23 → 24(T128 공방).
@@ -30,7 +31,7 @@ describe("세이브 23 → 24", () => {
     const s = load("v23-heroes");
     expect(s.player.workshop).toBeUndefined();
     expect(forgeError(s, "archer", content)).toBe("noWorkshop");
-    expect(withoutPrinces(JSON.parse(serializeGame(s)))).toEqual({
+    expect(withoutPrinces(withoutTrial(JSON.parse(serializeGame(s))))).toEqual({
       ...raw,
       saveVersion: CURRENT_SAVE_VERSION,
     });

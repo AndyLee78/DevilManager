@@ -1,3 +1,4 @@
+import { BloodMark } from "./BloodMark";
 import { nameText, t } from "@content/text";
 import type { StatId } from "@engine/battle/types";
 import { activeGenerals, canLead, isSlacking } from "@game/generals";
@@ -41,10 +42,19 @@ function Origin({ g, game }: { g: GeneralState; game: GameState }) {
       {!g.retired && isSlacking(g, content) && (
         <span className="tiny red"> · {t("ui.roster.slacking")}</span>
       )}
-      {g.homeland !== undefined && (
+      {(g.homeland !== undefined || g.traits !== undefined) && (
         <div className="tiny dim">
-          {t("ui.roster.homeland", { kingdom: placeName(g.homeland) })}
-          {g.traits !== undefined && <> · {g.traits.map((x) => t(`trait.${x}`)).join("·")}</>}
+          {[
+            ...(g.homeland === undefined
+              ? []
+              : [t("ui.roster.homeland", { kingdom: placeName(g.homeland) })]),
+            ...(g.traits === undefined ? [] : [g.traits.map((x) => t(`trait.${x}`)).join("·")]),
+          ].join(" · ")}
+        </div>
+      )}
+      {g.bloodTrait !== undefined && (
+        <div className="tiny">
+          <BloodMark trait={g.bloodTrait} effect />
         </div>
       )}
       {!g.retired && !canLead(g, content) && (
@@ -122,7 +132,7 @@ export function RosterScreen({ game }: { game: GameState }) {
                       ? t("ui.roster.adaptWeeks", { n: g.adaptWeeksLeft })
                       : "—"}
                   </td>
-                  <td>
+                  <td className="origin-cell">
                     <Origin g={g} game={game} />
                     <Raised g={g} />
                     <CommandRecord g={g} game={game} />

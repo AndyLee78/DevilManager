@@ -6,6 +6,7 @@ import { withoutTraditions } from "../helpers/traditions";
 import { chronicleUnitNo } from "@game/chronicle";
 import { CURRENT_SAVE_VERSION, migrate } from "@game/migrations";
 import { parseSave, serializeGame } from "@game/save";
+import { withoutTrial } from "../helpers/trial";
 
 /**
  * 세이브 22 → 23(T124 부대 전통, Q-068).
@@ -27,7 +28,9 @@ describe("세이브 22 → 23", () => {
   it("더한 칸 말고는 그대로다", () => {
     const raw = JSON.parse(text) as Raw;
     expect(raw.saveVersion).toBe(22);
-    expect(withoutTraditions(withoutPrinces(JSON.parse(serializeGame(load()))))).toEqual({
+    expect(
+      withoutTraditions(withoutPrinces(withoutTrial(JSON.parse(serializeGame(load()))))),
+    ).toEqual({
       ...raw,
       saveVersion: CURRENT_SAVE_VERSION,
     });

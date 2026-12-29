@@ -1,3 +1,5 @@
+import { bloodCandidates, rollBloodTrial } from "./bloodline";
+import { isTrial, trialLock } from "./trial";
 import { chronicleBattle, chronicleFirstWins, syncChronicle } from "./chronicle";
 import type { Content, DungeonDef } from "@content/schema";
 import { startBattle } from "@engine/battle/simulate";
@@ -292,6 +294,8 @@ export function declareExpedition(
   ) {
     return fail("dungeonClosed");
   }
+  const trial = target.kind === "dungeon" ? trialLock(state, target.id, content) : undefined;
+  if (trial !== undefined) return fail(trial);
   if (target.kind === "kingdom" && foughtThisSeason(state, target.id)) {
     return fail("sameSeasonKingdom");
   }
@@ -637,7 +641,9 @@ function dungeonXp(kind: DungeonDef["kind"], content: Content): number {
     ? xp.frontierDungeon
     : kind === "remnant"
       ? xp.remnantDungeon
-      : xp.supplyDungeon;
+      : kind === "trial"
+        ? xp.trialDungeon
+        : xp.supplyDungeon;
 }
 
 /** 왕국 규모와 문화로 공성 입력을 만든다(기획서 13.4.1, 데이터 명세 9.2·9.3 siege). */
@@ -917,6 +923,10 @@ export function resolveExpeditionBattle(
     if (size === "middle") markCouncil(next, "middleWin");
   }
 
+  // 시련 던전(T147): 이겼든 졌든 그해의 한 번을 썼다. 판정받을 장군은 싸우기 전에 정해진다.
+  const trial = exp.targetKind === "dungeon" && isTrial(exp.targetId, content);
+  if (trial) next.dungeons[exp.targetId]!.enteredAt = { ...next.clock };
+
   let toSiege = false;
   if (exp.targetKind === "kingdom") {
     const k = next.kingdoms[exp.targetId]!;
@@ -998,8 +1008,19 @@ export function resolveExpeditionBattle(
       createRng(next.rngState).fork(
         `${siege ? "awakenSiege" : "awaken"}:${c.year}.${c.season}.${c.week}${tag}`,
       ),
+      trial ? content.campaign.trial.awakeningMult : 1,
     );
     assignPortraits(next, content);
+  }
+  if (trial && won) {
+    const c = next.clock;
+    const { news } = rollBloodTrial(
+      next,
+      bloodCandidates(state, exp.units, content),
+      content,
+      createRng(next.rngState).fork(`bloodTrial:${c.year}.${c.season}.${c.week}${tag}`),
+    );
+    addNews(next, news, c);
   }
   syncChronicle(next);
 

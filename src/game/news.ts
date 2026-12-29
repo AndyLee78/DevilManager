@@ -46,6 +46,8 @@ interface Draft {
 function drafts(state: GameState, content: Content): { events: Draft[]; trends: Draft[] } {
   const kingdomIds = content.kingdoms.map((k) => k.id);
   const dungeonIds = content.dungeons.map((d) => d.id);
+  // 틀린 소문은 시련 던전(T147)으로 잘못 퍼지지 않는다. 군주의 혈족만 드나드는 곳이다.
+  const rumored = content.dungeons.filter((d) => d.kind !== "trial").map((d) => d.id);
   const now = seasonIndex(state.clock);
 
   const events: Draft[] = [];
@@ -63,7 +65,7 @@ function drafts(state: GameState, content: Content): { events: Draft[]; trends: 
         kind: "dungeon",
         textKey: b.won ? "news.dungeon.cleared" : "news.dungeon.held",
         params: { dungeon: b.kingdomId },
-        falsify: (rng) => ({ dungeon: pickOther(dungeonIds, b.kingdomId, rng) }),
+        falsify: (rng) => ({ dungeon: pickOther(rumored, b.kingdomId, rng) }),
       });
     }
   }

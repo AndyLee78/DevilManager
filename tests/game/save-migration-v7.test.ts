@@ -19,6 +19,7 @@ import { withoutPrinces } from "../helpers/princes";
 import { withoutPrincessPortraits } from "../helpers/princessPortraits";
 import { parseSave, serializeGame } from "@game/save";
 import type { GameState } from "@game/types";
+import { withoutTrial } from "../helpers/trial";
 
 /**
  * 5단계 T52: 세이브 6 → 7, 원정 하나 → 원정 목록.
@@ -78,7 +79,7 @@ describe("세이브 6 → 7 (작업 지시서 T52)", () => {
     expect(formation).toEqual(loaded.player.formation);
     // 원정 칸 말고는 그대로다.
     const after = withoutTraditions(
-      withoutPrincessPortraits(JSON.parse(serializeGame(loaded)) as Raw),
+      withoutPrincessPortraits(withoutTrial(JSON.parse(serializeGame(loaded))) as Raw),
     );
     // 군주 얼굴은 17 → 18이 더한다(tests/ui/lord-portrait.test.ts).
     delete (after.lord as Raw).portraitId;
@@ -109,7 +110,9 @@ describe("세이브 6 → 7 (작업 지시서 T52)", () => {
   it("옮긴 원정을 이어 가면 6의 코드와 같은 결과다(야전·공성·속국·회군)", () => {
     const want = JSON.parse(read("v6-expedition.next")) as Raw;
     const got = withoutTraditions(
-      withoutPrincessPortraits(withoutPrinces(JSON.parse(serializeGame(finish(loaded))) as Raw)),
+      withoutPrincessPortraits(
+        withoutPrinces(withoutTrial(JSON.parse(serializeGame(finish(loaded)))) as Raw),
+      ),
     );
     // 야전에서 이탈한 왕국 부대의 충원 대기(5단계 T55)는 6의 코드에 없던 칸이다.
     for (const k of Object.values(got.kingdoms as Record<string, Raw>)) delete k.routed;

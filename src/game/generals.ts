@@ -129,8 +129,8 @@ export function applyGeneralDeaths(
 }
 
 /** 각성 한 번의 판정(전투 1회, 부대 하나). */
-export function awakeningRoll(rng: Rng, content: Content): boolean {
-  return rng.chance(content.campaign.awakening.chance);
+export function awakeningRoll(rng: Rng, content: Content, mult = 1): boolean {
+  return rng.chance(Math.min(1, content.campaign.awakening.chance * mult));
 }
 
 /** 병종의 자연 열. 경기병(측면)은 전열로 본다(작업 지시서 T29). */
@@ -142,6 +142,7 @@ function troopRow(unit: UnitState, content: Content): Row {
 /**
  * 전투 뒤 각성 판정. candidates는 전투 전 상태의 부대다(그 전투에서 연대 minCohesion 이상이었는가).
  * 각성 장군은 그 부대 능력 + abilityBonus(상한 abilityCap), 자연 열은 병종의 자연 열, 나이는 age 구간.
+ * mult는 확률에 곱한다(시련 던전, T147).
  * 그 부대에 장군이 없고 슬롯이 남으면 곧바로 배속한다(연대 하락·적응 없음). 아니면 명부에서 대기한다.
  */
 export function rollAwakenings(
@@ -149,6 +150,7 @@ export function rollAwakenings(
   candidates: readonly UnitState[],
   content: Content,
   rng: Rng,
+  mult = 1,
 ): GeneralState[] {
   const aw = content.campaign.awakening;
   const born: GeneralState[] = [];
@@ -157,7 +159,7 @@ export function rollAwakenings(
   let serial = state.player.generals.length + 1;
   for (const before of candidates) {
     if (before.cohesion < aw.minCohesion) continue;
-    if (!awakeningRoll(rng, content)) continue;
+    if (!awakeningRoll(rng, content, mult)) continue;
     const unit = state.player.units.find((u) => u.id === before.id);
     if (unit === undefined) continue;
     let id = `p-g${serial}`;

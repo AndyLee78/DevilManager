@@ -1,5 +1,13 @@
 import { t } from "@content/text";
-import { needsLane, powerAfter, powerReach, veilLanes } from "@engine/battle/powers";
+import {
+  arcanaLanes,
+  needsLane,
+  powerAfter,
+  powerReach,
+  powerStrength,
+  strengthened,
+  veilLanes,
+} from "@engine/battle/powers";
 import type {
   Balance,
   BattleSession,
@@ -52,26 +60,28 @@ export interface PowerOption {
   state: PowerState;
 }
 
-/** 권능의 설명에 들어갈 수. */
+/** 권능의 설명에 들어갈 수. strength는 비술이 키운 몫이고, 한 라운드 동안만 듣는 권능에만 쓴다. */
 export function powerParams(
   power: PowerId,
   { powers: k, grid }: Balance,
+  strength = 1,
 ): { n: number; lanes?: string } {
+  const gap = (mult: number) => Math.round(Math.abs(strengthened(mult, strength) - 1) * 100);
   switch (power) {
     case "dreadCry":
       return { n: k.dreadCry.morale };
     case "bloodPact":
       return { n: Math.round(k.bloodPact.hpRatio * 100) };
     case "shadowVeil":
-      return { n: Math.round((1 - k.shadowVeil.rangedMult) * 100) };
+      return { n: gap(k.shadowVeil.rangedMult) };
     case "dominion":
       return { n: k.dominion.morale };
     case "fireRain":
-      return { n: Math.round((k.fireRain.rangedMult - 1) * 100) };
+      return { n: gap(k.fireRain.rangedMult) };
     case "ironWall":
-      return { n: Math.round((1 - k.ironWall.takenMult) * 100) };
+      return { n: gap(k.ironWall.takenMult) };
     case "gale":
-      return { n: Math.round((k.gale.chargeMult - 1) * 100), lanes: grid.hybridLanes.join(", ") };
+      return { n: gap(k.gale.chargeMult), lanes: grid.hybridLanes.join(", ") };
     case "deception":
       return { n: 1 };
   }
@@ -136,11 +146,14 @@ export function powerTarget(
   balance: Balance,
 ): PowerTarget {
   const reach = powerReach(units, { side: "a", power, ...aim }, balance);
+  // 비술(5.6)은 엔진과 똑같이 우리 쪽이 선 레인에서만 듣는다.
+  const arcana = arcanaLanes(units, "a");
   const changes = reach.map((unit): PowerChange => {
+    const strength = powerStrength(arcana, unit.cell, balance);
     if (isRoundPower(power)) {
-      return { unit, stat: power, delta: powerParams(power, balance).n };
+      return { unit, stat: power, delta: powerParams(power, balance, strength).n };
     }
-    const after = powerAfter(unit, power, balance);
+    const after = powerAfter(unit, power, balance, strength);
     if (power === "bloodPact") {
       const [from, to] = [Math.round(unit.hp), Math.round(after.hp)];
       return { unit, stat: "hp", delta: to - from, from, to };

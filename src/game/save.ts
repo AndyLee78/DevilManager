@@ -213,7 +213,10 @@ const gameStateSchema = z.object({
       royalSeq: z.number().int().min(0),
     }),
   ),
-  dungeons: z.record(z.string(), z.object({ id: z.string(), lastRewardAt: clock.nullable() })),
+  dungeons: z.record(
+    z.string(),
+    z.object({ id: z.string(), lastRewardAt: clock.nullable(), enteredAt: clock.optional() }),
+  ),
   intel: z.record(z.string(), intelReport),
   // T64: 왕국마다 바로 앞 리포트 한 장.
   prevIntel: z.record(z.string(), intelReport),
@@ -553,6 +556,8 @@ export function parseSave(text: string, content: Content): Result<GameState> {
   state.player.facilities.wall ??= 0;
   // 반란(3단계 T33)이 생기기 전의 세이브는 기다리는 반란이 없다.
   state.rebellions ??= [];
+  // 던전이 늘기 전의 세이브에는 새 던전(T147 시련)이 없다. 아직 가지 않은 곳으로 채운다.
+  for (const { id } of content.dungeons) state.dungeons[id] ??= { id, lastRewardAt: null };
   // 초상이 생기기 전의 세이브는 지금 규칙으로 채운다. 같은 시드면 같은 초상이다.
   assignPortraits(state, content);
   return ok(state);

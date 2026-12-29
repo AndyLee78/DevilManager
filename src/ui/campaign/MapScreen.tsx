@@ -26,6 +26,7 @@ import { declareBlock } from "./declareBlock";
 import { placeName } from "./format";
 import { FinaleBanner } from "./FinaleBanner";
 import { GradeBoxes } from "./ReportPanel";
+import { TrialNote } from "./TrialNote";
 import { ScoutConfirm } from "./ScoutConfirm";
 
 /**
@@ -134,6 +135,7 @@ function iconsOf(view: MapView): MapIcon[] {
     if (n.remnantOf !== undefined) return { ...at, icon: "camp" };
     const def = dungeonDef(n.id, content);
     if (def?.kind === "supply") return { ...at, icon: "canal" };
+    if (def?.kind === "trial") return { ...at, icon: "tomb" };
     return { ...at, icon: frontier.indexOf(n.id) % 2 === 0 ? "watch" : "cave" };
   });
 }
@@ -249,6 +251,9 @@ function Detail({ node, game }: { node: MapNodeView; game: GameState }) {
           {ddef.targetKingdom !== undefined &&
             t("dungeon.supplyTarget", { kingdom: placeName(ddef.targetKingdom) })}
         </div>
+      )}
+      {ddef?.kind === "trial" && (
+        <TrialNote game={game} unitIds={defaultSortie(game, content)?.units ?? []} />
       )}
       {node.kind === "kingdom" && node.holder === undefined && (
         <div className="small">

@@ -12,6 +12,7 @@ import { useBattleStore } from "@ui/battle/battleStore";
 import { SettingsDialog } from "@ui/theme/SettingsDialog";
 import { campaignContent, useCampaignStore, type CampaignScreen as Screen } from "./campaignStore";
 import { placeName } from "./format";
+import { BloodScene } from "./BloodScene";
 import { CampBand } from "./CampBand";
 import { NAV_GROUPS, groupOf, navScreen, type NavGroup } from "./campNav";
 import { BarracksScreen } from "./BarracksScreen";
@@ -220,10 +221,16 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
   const screen = useCampaignStore((s) => s.screen);
   const rankUp = useCampaignStore((s) => s.rankUp);
   const ceremonies = useCampaignStore((s) => s.ceremonies);
+  const awakening = useCampaignStore((s) => s.awakenings.length > 0);
   const notice = useCampaignStore((s) => s.coalitionNotice !== null || s.heroesNotice !== null);
   useEscToKeep(
     screen,
-    game === null || prologuePending(game) || rankUp !== null || ceremonies.length > 0 || notice,
+    game === null ||
+      prologuePending(game) ||
+      rankUp !== null ||
+      ceremonies.length > 0 ||
+      awakening ||
+      notice,
   );
   // 화면이나 계절이 바뀌면 맨 위부터 보인다. 앞 화면에서 내린 만큼 내려가 있지 않게 한다(T99).
   const rootRef = useRef<HTMLDivElement>(null);
@@ -347,6 +354,7 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
       </div>
       <RankUpCeremony />
       <ComingOfAgeCeremony />
+      <BloodScene />
       <CoalitionWindow />
       <HeroesWindow />
     </div>

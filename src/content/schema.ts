@@ -608,6 +608,8 @@ export const campaignSchema = z.strictObject({
     frontierDungeon: z.number(),
     supplyDungeon: z.number(),
     remnantDungeon: z.number(),
+    /** 시련 던전(T147). 해마다 한 번이다. */
+    trialDungeon: z.number(),
     repeatDungeonMult: z.number(),
     fieldWin: z.strictObject({ minor: z.number(), middle: z.number(), major: z.number() }),
     conquest: z.strictObject({ minor: z.number(), middle: z.number(), major: z.number() }),
@@ -646,6 +648,8 @@ export const campaignSchema = z.strictObject({
     minRank: rankIdSchema,
     arcanaMind: z.number().positive(),
   }),
+  /** 시련 던전(T147, 기획서 14장). awakeningMult: 병사의 각성 확률에 곱한다. */
+  trial: z.strictObject({ minRank: rankIdSchema, awakeningMult: z.number().positive() }),
   /**
    * 데이터 명세 9.3 facilities (3단계 T30). 기획서 9장, 20.1절.
    * barracksCapacity·foundAbility는 병영 등급 1~5 순서다. foundAbility·foundCohesion은 기획서 9장 표의 수다.
@@ -1063,7 +1067,7 @@ export const dungeonsSchema = z.array(
   z.strictObject({
     id: z.string().min(1),
     /** remnant는 dungeons.json에 두지 않는다. 멸망 영지에 생기는 잔당 던전(campaign.remnant의 틀, T33). */
-    kind: z.enum(["frontier", "supply", "remnant"]),
+    kind: z.enum(["frontier", "supply", "trial", "remnant"]),
     army: dungeonArmySchema,
     reward: z.strictObject({ tribute: z.number() }),
     targetKingdom: z.string().min(1).optional(),

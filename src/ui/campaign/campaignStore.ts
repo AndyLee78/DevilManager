@@ -16,6 +16,7 @@ import {
   type WeekChoice,
 } from "@game/expedition";
 import { endingNow } from "@game/ending";
+import { newAwakenings, type Awakening } from "@game/bloodline";
 import { conquer, type ConquestChoice } from "@game/conquest";
 import { chooseAnnual } from "@game/council";
 import {
@@ -136,6 +137,9 @@ interface CampaignStore {
   /** 성년 의식(4단계 T46). 봄에 아이가 장군이 되면 채우고, 하나씩 닫는다. */
   ceremonies: Ceremony[];
   dismissCeremony: () => void;
+  /** 피가 깨어난 사람(T147). 장면을 하나씩 보고 닫는다. */
+  awakenings: Awakening[];
+  dismissAwakening: () => void;
   /** 연합군의 선전포고나 방어전 결과를 알리는 창(T115). 보고 닫으면 비운다. */
   coalitionNotice: CoalitionNotice | null;
   dismissCoalitionNotice: () => void;
@@ -246,6 +250,8 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
           return child === undefined ? [] : [{ generalId: g.id, child }];
         });
       if (grown.length > 0) set({ ceremonies: [...get().ceremonies, ...grown] });
+      const awake = newAwakenings(prev, next);
+      if (awake.length > 0) set({ awakenings: [...get().awakenings, ...awake] });
     }
     const notice = prev === null ? undefined : coalitionNotice(prev, next);
     if (notice !== undefined) set({ coalitionNotice: notice });
@@ -288,6 +294,10 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
     dismissCeremony: () => {
       set({ ceremonies: get().ceremonies.slice(1) });
     },
+    awakenings: [],
+    dismissAwakening: () => {
+      set({ awakenings: get().awakenings.slice(1) });
+    },
     coalitionNotice: null,
     dismissCoalitionNotice: () => {
       set({ coalitionNotice: null });
@@ -318,6 +328,7 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
         error: null,
         rankUp: null,
         ceremonies: [],
+        awakenings: [],
         coalitionNotice: null,
         heroesNotice: null,
       });
@@ -328,6 +339,7 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
         keptFormation: null,
         error: null,
         rankUp: null,
+        awakenings: [],
         coalitionNotice: null,
         heroesNotice: null,
       });
@@ -356,6 +368,7 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
         selected: null,
         error: null,
         rankUp: null,
+        awakenings: [],
         coalitionNotice: null,
         heroesNotice: null,
       });

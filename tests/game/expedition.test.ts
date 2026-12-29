@@ -118,6 +118,8 @@ function upkeepTotal(s: GameState): number {
 const majors = new Set(content.kingdoms.filter((k) => k.size === "major").map((k) => k.id));
 const targets: ExpeditionTarget[] = content.map.nodes
   .filter((n) => (n.kind === "kingdom" && !majors.has(n.id)) || n.kind === "dungeon")
+  // 시련 던전은 악마부터다(T147). trial.test.ts가 본다.
+  .filter((n) => content.dungeons.find((d) => d.id === n.id)?.kind !== "trial")
   .map((n) => ({ kind: n.kind as "kingdom" | "dungeon", id: n.id }));
 
 describe("원정 (작업 지시서 T19)", () => {

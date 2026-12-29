@@ -6,6 +6,7 @@ import { loadContent } from "@content/load";
 import { autoRun } from "@game/autoplay";
 import { CURRENT_SAVE_VERSION, migrate } from "@game/migrations";
 import { parseSave, serializeGame } from "@game/save";
+import { withoutTrial } from "../helpers/trial";
 
 /**
  * 세이브 20 → 21(T117 용사 원정).
@@ -32,7 +33,7 @@ describe("세이브 20 → 21", () => {
     expect(s.coalition).toBeDefined();
     expect(s.heroRaid).toBeUndefined();
     expect(s.fallenHeroes).toBeUndefined();
-    expect(withoutTraditions(withoutPrinces(JSON.parse(serializeGame(s))))).toEqual({
+    expect(withoutTraditions(withoutPrinces(withoutTrial(JSON.parse(serializeGame(s)))))).toEqual({
       ...raw,
       saveVersion: CURRENT_SAVE_VERSION,
     });

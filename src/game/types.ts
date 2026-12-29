@@ -264,10 +264,14 @@ export interface Courtship {
   startedAt: Clock;
 }
 
-/** 던전은 고정 편성(dungeons.json)이라 상태에는 보상 시점만 둔다(기획서 14장: 보상은 계절당 한 번). */
+/**
+ * 던전은 고정 편성(dungeons.json)이라 상태에는 보상 시점만 둔다(기획서 14장: 보상은 계절당 한 번).
+ * enteredAt은 시련 던전에서 마지막으로 싸운 때다(T147, 해마다 한 번).
+ */
 export interface DungeonState {
   id: string;
   lastRewardAt: Clock | null;
+  enteredAt?: Clock;
 }
 
 /** 데이터 명세 8.5 리포트 투영. 등급보다 높은 정보는 절대 들어가지 않는다. */

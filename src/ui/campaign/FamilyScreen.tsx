@@ -20,6 +20,7 @@ import type { Child, EduPolicy, FamilyMember, GameState } from "@game/types";
 import { Bar, MenuItem, Win } from "@ui/theme/Win";
 import { useState } from "react";
 import { campaignContent, useCampaignStore } from "./campaignStore";
+import { BloodMark } from "./BloodMark";
 import { CoupleScene } from "./CoupleScene";
 import { GrowthHistory } from "./GrowthHistory";
 import { PortraitZoom } from "./PortraitZoom";
@@ -309,7 +310,14 @@ function ChildRow({ c, game }: { c: Child; game: GameState }) {
         <td>
           <Crest />
         </td>
-        <td className="gold">{nameText(c.name)}</td>
+        <td className="gold">
+          {nameText(c.name)}
+          {c.bloodTrait !== undefined && (
+            <div className="tiny">
+              <BloodMark trait={c.bloodTrait} />
+            </div>
+          )}
+        </td>
         <td className="num">{c.age}</td>
         <td className="tiny dim">{nameText(mother) ?? "—"}</td>
         <td className="tiny family-pot">

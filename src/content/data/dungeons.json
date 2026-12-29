@@ -106,5 +106,26 @@
       ]
     },
     "reward": { "tribute": 0 }
+  },
+  {
+    "id": "clanTomb",
+    "kind": "trial",
+    "army": {
+      "bossCell": "M4",
+      "units": [
+        { "cell": "F3", "troop": "shield", "ability": 72, "cohesion": 60 },
+        { "cell": "F4", "troop": "shield", "ability": 74, "cohesion": 64 },
+        { "cell": "F5", "troop": "shield", "ability": 72, "cohesion": 60 },
+        { "cell": "F1", "troop": "cavalry", "ability": 71, "cohesion": 56 },
+        { "cell": "F7", "troop": "cavalry", "ability": 71, "cohesion": 56 },
+        { "cell": "M3", "troop": "priest", "ability": 71, "cohesion": 58 },
+        { "cell": "M4", "troop": "priest", "ability": 76, "cohesion": 68 },
+        { "cell": "M5", "troop": "priest", "ability": 71, "cohesion": 58 },
+        { "cell": "B3", "troop": "archer", "ability": 72, "cohesion": 60 },
+        { "cell": "B4", "troop": "archer", "ability": 74, "cohesion": 62 },
+        { "cell": "B5", "troop": "archer", "ability": 72, "cohesion": 60 }
+      ]
+    },
+    "reward": { "tribute": 0 }
   }
 ]

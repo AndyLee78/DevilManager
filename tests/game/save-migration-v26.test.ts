@@ -4,6 +4,7 @@ import { loadContent } from "@content/load";
 import { CURRENT_SAVE_VERSION, migrate } from "@game/migrations";
 import { parseSave, serializeGame } from "@game/save";
 import { withoutPrinces } from "../helpers/princes";
+import { withoutTrial } from "../helpers/trial";
 
 /**
  * 세이브 25 → 26(T143 왕자).
@@ -32,7 +33,7 @@ describe("세이브 25 → 26", () => {
       expect(r.prince !== undefined).toBe(r.sex === "m" && r.age >= adult);
       if (r.sex === "m") expect(r.profile).toBeUndefined();
     }
-    expect(withoutPrinces(JSON.parse(serializeGame(s)))).toEqual({
+    expect(withoutPrinces(withoutTrial(JSON.parse(serializeGame(s))))).toEqual({
       ...raw,
       saveVersion: CURRENT_SAVE_VERSION,
     });
