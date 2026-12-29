@@ -1914,8 +1914,8 @@
 .family-couple-line {
   font-style: italic;
 }
-/* 부부의 시간 장면(T103). 그림은 320×180이고, 글은 닫힌 커튼 위에 뜬다. */
-.couple-veil {
+/* 코드로 그린 장면: 부부의 시간(T103), 피가 깨어남(T147). 그림은 320×180이고, 글은 끝난 그림 위에 뜬다. */
+.scene-veil {
   position: fixed;
   inset: 0;
   z-index: 50;
@@ -1927,17 +1927,17 @@
   background: rgb(6 5 9 / 97%);
   animation: rankup-in 0.25s ease-out;
 }
-.couple-stage {
+.scene-stage {
   position: relative;
   width: min(960px, calc(96 * var(--vw)), calc((calc(100 * var(--vh)) - 72px) * 16 / 9));
   border: 2px solid var(--edge-lo);
 }
-.couple-stage canvas {
+.scene-stage canvas {
   display: block;
   width: 100%;
   image-rendering: pixelated;
 }
-.couple-text {
+.scene-text {
   position: absolute;
   inset: 0;
   display: flex;
@@ -1948,12 +1948,12 @@
   padding: 0 8%;
   text-align: center;
 }
-.couple-text > div {
+.scene-text > div {
   padding: 4px 10px;
   background: rgb(8 7 12 / 82%);
   animation: rankup-in 0.4s ease-out;
 }
-.couple-calm .couple-text {
+.scene-calm .scene-text {
   justify-content: flex-end;
   gap: 2px;
   padding-bottom: 6px;
@@ -2524,6 +2524,52 @@
 
 .relic-line {
   color: var(--strong);
+}
+
+/* 깨어난 피(T147): 핏방울. 유물의 마름모와 모양도 색도 다르다. */
+.blood-mark {
+  display: inline-block;
+  width: 10px;
+  height: 13px;
+  vertical-align: -2px;
+  background: #e0524a;
+  clip-path: polygon(50% 0, 78% 38%, 96% 64%, 84% 90%, 50% 100%, 16% 90%, 4% 64%, 22% 38%);
+}
+
+.blood-line {
+  color: #f08a7a;
+}
+
+/* 할 일의 까닭이 되는 줄이라 효과까지 밝게 둔다. */
+.trial-ready {
+  color: #f08a7a;
+}
+
+.trial-note {
+  margin: 4px 0;
+  display: grid;
+  gap: 2px;
+}
+
+/* 글이 벽의 문장도 사람도 가리지 않게 그림 아래에 둔다. 자리는 미리 비워 둔다. */
+.scene-low {
+  width: min(960px, calc(96 * var(--vw)), calc((calc(100 * var(--vh)) - 168px) * 16 / 9));
+}
+.scene-low .scene-text {
+  position: static;
+  justify-content: flex-start;
+  min-height: 92px;
+  padding: 6px 4%;
+}
+@media (max-width: 600px) {
+  .scene-low .scene-text {
+    min-height: 116px;
+  }
+}
+
+/* 표가 옆으로 밀리는 좁은 화면에서 출신 칸이 한 낱말 폭으로 줄지 않게 한다. */
+.origin-cell {
+  min-width: 170px;
 }
 
 .unit-history ol,

@@ -8,6 +8,7 @@ import { CURRENT_SAVE_VERSION, migrate } from "@game/migrations";
 import { loadedPowers, powersSealedUntil } from "@game/powers";
 import { parseSave, serializeGame } from "@game/save";
 import type { GameState } from "@game/types";
+import { withoutTrial } from "../helpers/trial";
 
 /**
  * 세이브 21 → 22(T121 권능).
@@ -40,7 +41,7 @@ describe("세이브 21 → 22", () => {
     expect(s.lord.powers).toBeUndefined();
     expect(loadedPowers(s, content)).toEqual(["dreadCry", "bloodPact"]);
     expect(powersSealedUntil(s)).toBeUndefined();
-    expect(withoutTraditions(withoutPrinces(JSON.parse(serializeGame(s))))).toEqual({
+    expect(withoutTraditions(withoutPrinces(withoutTrial(JSON.parse(serializeGame(s)))))).toEqual({
       ...raw,
       saveVersion: CURRENT_SAVE_VERSION,
     });

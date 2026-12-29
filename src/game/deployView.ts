@@ -1,6 +1,7 @@
 import type { Content } from "@content/schema";
 import type { CellId, TroopId } from "@engine/battle/types";
 import type {
+  TraitId,
   Clock,
   FormationState,
   GameState,
@@ -48,6 +49,8 @@ export interface DeployUnit {
   traditions?: UnitTradition["id"][];
   /** 지닌 유물(T132). 적을 가리지 않고 듣는다. 없으면 이 칸도 없다. */
   relic?: string;
+  /** 이끄는 장군의 깨어난 혈통 특성(T147). */
+  blood?: TraitId;
 }
 
 /** 실루엣 한 칸. origin은 연합군(T115)에만 있다: 그 부대의 나라. */
@@ -116,6 +119,7 @@ const LIST_LEVEL = 2;
 /** foe가 없으면 전통을 싣지 않는 전투다(탈환전, 선발대). */
 function deployUnit(state: GameState, u: UnitState, content: Content, foe?: Foe): DeployUnit {
   const gear = gearBonus(state, u.troop, content);
+  const blood = state.player.generals.find((g) => g.id === u.generalId)?.bloodTrait;
   const heard = foe === undefined ? [] : heardTraditions(u, foe, content);
   return {
     id: u.id,
@@ -127,6 +131,7 @@ function deployUnit(state: GameState, u: UnitState, content: Content, foe?: Foe)
     ...(u.generalId === undefined ? {} : { generalId: u.generalId }),
     ...(heard.length === 0 ? {} : { traditions: heard.map((x) => x.id) }),
     ...(u.relic === undefined ? {} : { relic: u.relic }),
+    ...(blood === undefined ? {} : { blood }),
   };
 }
 

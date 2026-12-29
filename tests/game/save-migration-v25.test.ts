@@ -6,6 +6,7 @@ import { CURRENT_SAVE_VERSION, migrate } from "@game/migrations";
 import { assignRelic } from "@game/relics";
 import { parseSave, serializeGame } from "@game/save";
 import { withoutPrinces, withoutReportPrinces } from "../helpers/princes";
+import { withoutTrial } from "../helpers/trial";
 
 /**
  * 세이브 24 → 25(T131 유물).
@@ -32,7 +33,7 @@ describe("세이브 24 → 25", () => {
     expect(s.player.relics).toBeUndefined();
     expect(s.player.workshop).toEqual({ gear: { archer: 1 } });
     expect(assignRelic(s, "A", s.player.units[0]!.id)).toEqual({ ok: false, error: "noRelic" });
-    expect(withoutPrinces(JSON.parse(serializeGame(s)))).toEqual({
+    expect(withoutPrinces(withoutTrial(JSON.parse(serializeGame(s))))).toEqual({
       ...raw,
       saveVersion: CURRENT_SAVE_VERSION,
     });

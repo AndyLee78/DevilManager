@@ -323,6 +323,7 @@
     "frontierDungeon": 80,
     "supplyDungeon": 120,
     "remnantDungeon": 120,
+    "trialDungeon": 180,
     "repeatDungeonMult": 0.25,
     "fieldWin": { "minor": 180, "middle": 210, "major": 330 },
     "conquest": { "minor": 120, "middle": 250, "major": 550 },
@@ -349,6 +350,7 @@
     "age": [20, 26]
   },
   "bloodline": { "chance": 0.25, "minRank": "greatDemon", "arcanaMind": 10 },
+  "trial": { "minRank": "demon", "awakeningMult": 2 },
   "facilities": {
     "buildSeasons": 1,
     "trainingMax": 5,

@@ -1,3 +1,4 @@
+import { trialLock } from "./trial";
 import type { Content } from "@content/schema";
 import { foughtThisSeason, shortestPath } from "./expedition";
 import { duePolicyCosts, familyUpkeep, homeIncome } from "./family";
@@ -126,6 +127,8 @@ export interface MapNodeView {
     | "rankNoWar"
     | "rankTooLowForSize"
     | "dungeonClosed"
+    | "trialRankTooLow"
+    | "trialEntered"
     | "notAdjacent"
     | "finaleRankTooLow"
     | "occupiedLand";
@@ -172,7 +175,9 @@ export function mapView(state: GameState, content: Content): MapView {
                   !frontier &&
                   content.dungeons.find((d) => d.id === n.id)?.kind === "frontier"
                 ? "dungeonClosed"
-                : undefined;
+                : n.kind === "dungeon"
+                  ? trialLock(state, n.id, content)
+                  : undefined;
     const report = state.intel[n.id];
     const pending = state.pendingScouts.find((p) => p.kingdomId === n.id);
     const heroes = n.kind === "home" && knownRaid(state) !== undefined;

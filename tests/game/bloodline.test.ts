@@ -172,7 +172,7 @@ describe("시련 던전을 이긴 뒤", () => {
     const at = s.player.generals.indexOf(base.g);
     for (let i = 0; i < N; i += 1) {
       s.player.generals[at] = structuredClone(before);
-      const { awakened, news } = rollBloodTrial(s, [base.unit.id], content, createRng(i));
+      const { awakened, news } = rollBloodTrial(s, [before], content, createRng(i));
       if (awakened.length === 0) {
         expect(news).toEqual([]);
         continue;
@@ -180,7 +180,7 @@ describe("시련 던전을 이긴 뒤", () => {
       hit += 1;
       expect(awakened[0]).toMatchObject({ id: base.g.id, bloodTrait: "spear", naturalRow: "B" });
       expect(news[0]).toMatchObject({ textKey: "news.person.bloodAwakened" });
-      expect(rollBloodTrial(s, [base.unit.id], content, createRng(i)).awakened).toEqual([]);
+      expect(rollBloodTrial(s, [before], content, createRng(i)).awakened).toEqual([]);
     }
     expect(hit / N).toBeGreaterThan(rule.chance - 0.04);
     expect(hit / N).toBeLessThan(rule.chance + 0.04);

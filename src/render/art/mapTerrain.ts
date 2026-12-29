@@ -20,7 +20,8 @@ export interface MapPoint {
   y: number;
 }
 
-export type MapIconKind = "home" | "castle" | "ruined" | "cave" | "watch" | "canal" | "camp";
+export type MapIconKind =
+  "home" | "castle" | "ruined" | "cave" | "watch" | "canal" | "camp" | "tomb";
 
 export interface MapIcon {
   id: string;
@@ -521,6 +522,30 @@ function camp(r: Raster, x: number, y: number) {
   r.set(x, y + 1, "#ffd06a");
 }
 
+/** 시련 던전: 계단식 묘와 붉게 빛나는 문, 양옆의 비석(T147). */
+function tomb(r: Raster, x: number, y: number) {
+  const k = "#120c14";
+  const [a, b] = ["#5a5060", "#4a4250"];
+  for (const [w, h, top] of [
+    [13, 5, 5],
+    [10, 5, 10],
+    [6, 5, 15],
+  ] as const) {
+    r.rect(x - w - 1, y - top - 1, w * 2 + 3, h + 1, k);
+    r.rect(x - w, y - top, w * 2 + 1, h, b);
+    r.rect(x - w, y - top, w * 2 + 1, 1, a);
+  }
+  r.rect(x - 3, y - 9, 7, 9, k);
+  r.rect(x - 2, y - 8, 5, 8, "#7a1a20");
+  r.rect(x - 1, y - 6, 3, 6, "#c2383a");
+  r.rect(x, y - 19, 1, 4, k);
+  r.set(x, y - 18, "#ff5a4a");
+  for (const s of [x - 17, x + 16]) {
+    r.rect(s - 1, y - 8, 4, 9, k);
+    r.rect(s, y - 7, 2, 7, a);
+  }
+}
+
 /** 지형 복사본에 노드 그림과 안개를 얹는다. 그림의 바닥이 노드 좌표 8픽셀 아래다. */
 export function drawMapIcons(base: Raster, icons: readonly MapIcon[]): Raster {
   const r = new Raster(base.width, base.height);
@@ -550,6 +575,9 @@ export function drawMapIcons(base: Raster, icons: readonly MapIcon[]): Raster {
         break;
       case "camp":
         camp(r, x, y);
+        break;
+      case "tomb":
+        tomb(r, x, y);
         break;
     }
   }

@@ -37,6 +37,9 @@ import { DuelStrip } from "./DuelStrip";
 import type { ShownDuel } from "./duelPair";
 import { HeroRoster } from "./HeroesPanels";
 import { FinaleBanner } from "./FinaleBanner";
+import { isTrial, trialOutlook } from "@game/trial";
+import { BloodMark } from "./BloodMark";
+import { TrialNote } from "./TrialNote";
 import { FormationKeep } from "./FormationKeep";
 import { PowerLoad } from "./PowerLoad";
 import { RecommendNote } from "./RecommendNote";
@@ -49,11 +52,27 @@ import { PlanStep, TacticAdviceLines, TacticPanel, type TacticOption } from "./T
  * 누를 때만 전장 오른쪽 적 진영 위에 겹쳐 연다. 우리 편 칸은 가리지 않는다.
  */
 
-function EnemyInfo({ view, advice }: { view: DeployView; advice: TacticAdvice }) {
+function EnemyInfo({
+  game,
+  view,
+  fielded,
+  advice,
+}: {
+  game: GameState;
+  view: DeployView;
+  /** 지금 칸에 세운 부대. 시련 던전(T147)의 판정은 이 부대들을 본다. */
+  fielded: readonly string[];
+  advice: TacticAdvice;
+}) {
   const e = view.enemy;
   const nations = nationsOf(view.members ?? []);
   if (view.targetKind === "dungeon") {
-    return <div className="tiny dim">{t("ui.exp.dungeonNote")}</div>;
+    return (
+      <>
+        <div className="tiny dim">{t("ui.exp.dungeonNote")}</div>
+        {isTrial(view.targetId, campaignContent()) && <TrialNote game={game} unitIds={fielded} />}
+      </>
+    );
   }
   const siege =
     view.targetKind === "prologue" ? (
@@ -267,6 +286,16 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
     change({ cells: next, reserves: [...reserves, selected] });
   };
 
+  /** 이 편성으로 시련을 이기면 피가 깨어날 수 있는 장군(T147). */
+  const trialReady = useMemo(
+    () =>
+      new Set<string | undefined>(
+        view.targetKind === "dungeon" && isTrial(view.targetId, content)
+          ? trialOutlook(game, Object.values(cells), content).ready.map((g) => g.id)
+          : [],
+      ),
+    [game, view, cells, content],
+  );
   const advice = useMemo(() => tacticAdvice(view, content), [view, content]);
   const options = useMemo((): TacticOption[] => {
     // 전술을 보여 주는 서랍이 열렸을 때만 셈한다.
@@ -469,6 +498,19 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
                           {traditionName(id)} {traditionShortText(id, content)}
                         </span>
                       ))}
+                      {u.blood !== undefined && (
+                        <span className="tiny deploy-unit-stats">
+                          <BloodMark trait={u.blood} effect />
+                        </span>
+                      )}
+                      {trialReady.has(u.generalId) && (
+                        <span className="tiny deploy-unit-stats blood-line">
+                          <i className="blood-mark" aria-hidden="true" />{" "}
+                          {t("ui.trial.card", {
+                            p: Math.round(content.campaign.bloodline.chance * 100),
+                          })}
+                        </span>
+                      )}
                       {u.relic !== undefined && (
                         <span className="tiny deploy-unit-stats relic-line">
                           <i className="relic-mark" aria-hidden="true" /> {relicName(u.relic)}{" "}
@@ -495,7 +537,9 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
                 }}
               />
             )}
-            {tab === "enemy" && <EnemyInfo view={view} advice={advice} />}
+            {tab === "enemy" && (
+              <EnemyInfo game={game} view={view} fielded={Object.values(cells)} advice={advice} />
+            )}
             {tab === "tactic" && (
               <>
                 <FormationKeep

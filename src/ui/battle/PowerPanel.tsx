@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { t } from "@content/text";
+import { arcanaLanes } from "@engine/battle/powers";
 import type { Balance, PowerId } from "@engine/battle/types";
 import type { UnitSnapshot } from "@render/battle/timeline";
 import { Win } from "@ui/theme/Win";
@@ -55,6 +56,7 @@ export function PowerPanel({
     };
   }, []);
   const targets = pick === null ? [] : powerTargets(units, pick.power, balance);
+  const arcana = arcanaLanes(units, "a");
   const chosen = targets.find(
     (x) => pick !== null && x.aim.lane === pick.lane && x.aim.unitId === pick.unitId,
   );
@@ -76,6 +78,15 @@ export function PowerPanel({
         title={t("ui.power.title")}
       >
         <p className="small">{t("ui.power.hint", { n: left })}</p>
+        {arcana.length > 0 && (
+          <p className="small blood-line">
+            <i className="blood-mark" aria-hidden="true" />{" "}
+            {t("ui.power.arcana", {
+              lanes: [...new Set(arcana)].sort((a, b) => a - b).join(", "),
+              n: balance.bloodTraits.arcana.powerMult,
+            })}
+          </p>
+        )}
         <ul className="power-list">
           {options.map(({ power, state }) => (
             <li key={power}>
@@ -140,6 +151,13 @@ export function PowerPanel({
                           ? t("ui.power.lane", { n: aim.lane })
                           : unitName(aim.unitId!)}
                       </b>
+                      {changes.length > 0 &&
+                        changes.every((c) => arcana.includes(Number(c.unit.cell.slice(1)))) && (
+                          <span className="tiny blood-line">
+                            <i className="blood-mark" aria-hidden="true" />{" "}
+                            {t("ui.power.arcanaLane", { n: balance.bloodTraits.arcana.powerMult })}
+                          </span>
+                        )}
                       <span className="tiny">{changesText(changes)}</span>
                     </button>
                   );

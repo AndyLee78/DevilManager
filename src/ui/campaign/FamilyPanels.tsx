@@ -1,3 +1,4 @@
+import { BloodMark } from "./BloodMark";
 import { useEffect } from "react";
 import { nameText, t } from "@content/text";
 import type { StatId } from "@engine/battle/types";
@@ -269,6 +270,11 @@ export function ComingOfAgeCeremony() {
                 : c.traits.map((x) => t(`trait.${x}`)).join("·")}
               {c.personal !== undefined && <> · {t(`ui.coa.personal.${c.personal}`)}</>}
             </div>
+            {g.bloodTrait !== undefined && (
+              <div className="small">
+                <BloodMark trait={g.bloodTrait} effect />
+              </div>
+            )}
           </div>
         </div>
         <table className="table small coa-stats">

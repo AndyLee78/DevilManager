@@ -6,6 +6,7 @@ import { loadContent } from "@content/load";
 import { autoRun } from "@game/autoplay";
 import { CURRENT_SAVE_VERSION, migrate } from "@game/migrations";
 import { parseSave, serializeGame } from "@game/save";
+import { withoutTrial } from "../helpers/trial";
 
 /**
  * 세이브 19 → 20(T114 연합군).
@@ -30,7 +31,7 @@ describe("세이브 19 → 20", () => {
     const s = load("v19-demon");
     expect(s.coalition).toBeUndefined();
     expect(s.occupied).toBeUndefined();
-    expect(withoutTraditions(withoutPrinces(JSON.parse(serializeGame(s))))).toEqual({
+    expect(withoutTraditions(withoutPrinces(withoutTrial(JSON.parse(serializeGame(s)))))).toEqual({
       ...raw,
       saveVersion: CURRENT_SAVE_VERSION,
     });

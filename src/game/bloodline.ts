@@ -37,6 +37,16 @@ export function awakenBlood(g: GeneralState, trait: TraitId, content: Content): 
   }
 }
 
+/** 군주와 같은 특성이 아직 잠들어 있는 왕자와 가문의 자식. 은퇴한 사람은 뺀다. */
+export function sleepingBlood(generals: readonly GeneralState[], trait: TraitId): GeneralState[] {
+  return activeGenerals(generals).filter(
+    (g) =>
+      (g.origin === "prince" || g.origin === "family") &&
+      g.bloodTrait === undefined &&
+      g.traits?.includes(trait) === true,
+  );
+}
+
 /**
  * 이 부대들을 이끌고 시련 던전에 들어가면 판정을 받을 장군. 등급이 모자라면 없다.
  * 태업하는 장군은 전투를 돕지 않으므로 뺀다.
@@ -52,29 +62,25 @@ export function bloodCandidates(
   const leaders = new Set(
     state.player.units.flatMap((u) => (ids.has(u.id) && u.generalId ? [u.generalId] : [])),
   );
-  return activeGenerals(state.player.generals).filter(
-    (g) =>
-      leaders.has(g.id) &&
-      (g.origin === "prince" || g.origin === "family") &&
-      g.bloodTrait === undefined &&
-      g.traits?.includes(trait) === true &&
-      !isSlacking(g, content),
+  return sleepingBlood(state.player.generals, trait).filter(
+    (g) => leaders.has(g.id) && !isSlacking(g, content),
   );
 }
 
 /**
- * 시련 던전을 이긴 뒤의 판정. unitIds는 출전한 부대다. 장군마다 rng를 갈라 쓴다. state를 직접 바꾼다.
- * 싸우다 죽은 장군은 명부에 없으므로 저절로 빠진다.
+ * 시련 던전을 이긴 뒤의 판정. candidates는 싸우기 전의 bloodCandidates다. 화면이 알린 사람과 같아진다.
+ * 싸우다 죽은 장군은 빠진다. 장군마다 rng를 갈라 쓴다. state를 직접 바꾼다.
  */
 export function rollBloodTrial(
   state: GameState,
-  unitIds: Iterable<string>,
+  candidates: readonly GeneralState[],
   content: Content,
   rng: Rng,
 ): { awakened: GeneralState[]; news: NewsItem[] } {
   const { trait } = lineageDef(state.lord.lineage, content);
-  const awakened = bloodCandidates(state, unitIds, content).filter((g) =>
-    bloodRoll(rng.fork(`blood:${g.id}`), content),
+  const ids = new Set(candidates.map((g) => g.id));
+  const awakened = sleepingBlood(state.player.generals, trait).filter(
+    (g) => ids.has(g.id) && bloodRoll(rng.fork(`blood:${g.id}`), content),
   );
   for (const g of awakened) awakenBlood(g, trait, content);
   return { awakened, news: awakened.map((g) => bloodNews(g, trait, state.clock)) };
@@ -90,4 +96,32 @@ function bloodNews(g: GeneralState, trait: TraitId, when: Clock): NewsItem {
     confirmed: true,
     wrong: false,
   };
+}
+
+/** 방금 피가 깨어난 사람(각성 장면). child면 깨어난 채 태어난 아이다. */
+export interface Awakening {
+  id: string;
+  name: string;
+  trait: TraitId;
+  child?: true;
+}
+
+/** 두 상태 사이에 깨어난 사람. 깨어난 채 어른이 된 아이나 새로 든 장군은 세지 않는다. */
+export function newAwakenings(prev: GameState, next: GameState): Awakening[] {
+  const asleep = new Set(
+    prev.player.generals.filter((g) => g.bloodTrait === undefined).map((g) => g.id),
+  );
+  const born = new Set((prev.children ?? []).map((c) => c.id));
+  return [
+    ...next.player.generals.flatMap((g) =>
+      g.bloodTrait !== undefined && asleep.has(g.id)
+        ? [{ id: g.id, name: g.name, trait: g.bloodTrait }]
+        : [],
+    ),
+    ...(next.children ?? []).flatMap((c) =>
+      c.bloodTrait !== undefined && !born.has(c.id)
+        ? [{ id: c.id, name: c.name, trait: c.bloodTrait, child: true as const }]
+        : [],
+    ),
+  ];
 }

@@ -365,6 +365,29 @@ export const ENDING_PAL = {
 } as const;
 
 /** 부부의 시간 장면(T103). 그림자는 벽보다 어둡고, 창과 바닥의 달빛만 밝다. */
+/** 피가 깨어나는 장면(T147)의 방. */
+export const BLOOD_PAL = {
+  wall: "#2a2530",
+  wallDark: "#1c1822",
+  seam: "#131018",
+  floor: "#2c2530",
+  floorDark: "#17131c",
+  niche: "#0d0a12",
+  frame: "#4a4250",
+  frameDark: "#322b38",
+  wax: "#b8b090",
+  flame: "#e8b84a",
+  figure: "#07050c",
+} as const;
+
+/** 혈통 특성의 빛: 어두운, 가운데, 밝은. */
+export const BLOOD_TRAIT = {
+  spear: ["#5a1a18", "#c2442e", "#ffb06a"],
+  fortress: ["#22344e", "#5a84b4", "#cfe4f4"],
+  arcana: ["#3a1e58", "#8a52c8", "#e2c0ff"],
+  riding: ["#2a4020", "#74983a", "#e4ec9a"],
+} as const;
+
 export const COUPLE_PAL = {
   wall: "#241c38",
   wallDark: "#1a142a",

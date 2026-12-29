@@ -1,4 +1,12 @@
-import type { BattleEvent, BattleUnit, CellId, Phase, PowerId, Side } from "@engine/battle/types";
+import type {
+  BloodTrait,
+  BattleEvent,
+  BattleUnit,
+  CellId,
+  Phase,
+  PowerId,
+  Side,
+} from "@engine/battle/types";
 import { DUEL_BAR } from "@engine/battle/duel";
 import { duelTiming, isGeneralDuel } from "@render/duel/plan";
 import { parseCell } from "@render/layout";
@@ -147,6 +155,8 @@ export interface UnitSnapshot {
   hero?: true;
   /** 섞인 군대(T113)에서 그 부대의 나라. */
   origin?: string;
+  /** 장군의 깨어난 혈통 특성(T147). 비술이 선 레인은 권능이 세다. */
+  bloodTrait?: BloodTrait;
 }
 
 function hashScatter(seed: string): number {
@@ -175,6 +185,7 @@ export function snapshotUnits(units: readonly BattleUnit[]): UnitSnapshot[] {
     generalId: u.generalId,
     ...(u.duelDamageMult === undefined ? {} : { hero: true as const }),
     ...(u.origin === undefined ? {} : { origin: u.origin }),
+    ...(u.bloodTrait === undefined ? {} : { bloodTrait: u.bloodTrait }),
   }));
 }
 

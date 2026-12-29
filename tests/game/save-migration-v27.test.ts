@@ -5,6 +5,7 @@ import { autoSeason } from "@game/autoplay";
 import { CURRENT_SAVE_VERSION, migrate } from "@game/migrations";
 import { parseSave, serializeGame } from "@game/save";
 import type { GameState } from "@game/types";
+import { withoutTrial } from "../helpers/trial";
 
 /**
  * 세이브 26 → 27(T146 혈통 각성).
@@ -26,7 +27,7 @@ describe("세이브 26 → 27", () => {
   it("군주와 어머니가 같은 특성이면 자식에게 그 특성을 돌려준다. 나머지는 그대로다", () => {
     const raw = JSON.parse(read("v26-grown")) as Raw;
     expect(raw.saveVersion).toBe(26);
-    const s = JSON.parse(serializeGame(load("v26-grown"))) as Raw;
+    const s = withoutTrial(JSON.parse(serializeGame(load("v26-grown")))) as Raw;
     const child = s.player.generals.find((g) => g.origin === "family")!;
     expect(child).toMatchObject({ id: "arden-r1-c1", traits: ["spear"] });
     expect(child.bloodTrait).toBeUndefined();

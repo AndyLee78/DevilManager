@@ -1,3 +1,4 @@
+import { powerStrength, strengthened } from "./powers";
 import type { Content } from "@content/schema";
 import type { Rng } from "../rng";
 import { record } from "./events";
@@ -174,8 +175,7 @@ function powerMult(
 ): number {
   if (!under(power, unit, powers)) return 1;
   const caster = power === "shadowVeil" ? opposite(unit.side) : unit.side;
-  if (powers?.arcana[caster].includes(laneOf(unit.cell)) !== true) return mult;
-  return Math.max(0, 1 + (mult - 1) * balance.bloodTraits.arcana.powerMult);
+  return strengthened(mult, powerStrength(powers?.arcana[caster] ?? [], unit.cell, balance));
 }
 
 /** 후열이 쏘는 피해: 장막에 덮이면 줄고 불비를 받으면 는다. 성문에 드는 피해도 이 값에서 나온다. */

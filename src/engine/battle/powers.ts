@@ -169,6 +169,16 @@ export function arcanaLanes(
     .map((u) => Number(u.cell.slice(1)));
 }
 
+/** 이 칸에 듣는 권능의 세기: 비술이 선 레인(arcanaLanes)이면 커지고, 아니면 1이다. */
+export function powerStrength(arcana: readonly number[], cell: CellId, balance: Balance): number {
+  return arcana.includes(Number(cell.slice(1))) ? balance.bloodTraits.arcana.powerMult : 1;
+}
+
+/** 배율로 듣는 권능(장막, 불비, 철벽, 질풍)을 세기만큼 키운다: 1에서 벌어진 만큼에 곱한다. */
+export function strengthened(mult: number, strength: number): number {
+  return Math.max(0, 1 + (mult - 1) * strength);
+}
+
 /** 권능이 닿은 부대의 체력과 사기. 사기는 0 아래로도 내려간다. strength는 비술(5.6)이 키운 몫이다. */
 export function powerAfter(
   unit: Pick<BattleUnit, "hp" | "maxHp" | "morale">,
@@ -216,8 +226,7 @@ function applyOne(
     changed = powerReach(session.units, order, session.balance);
     // 사기가 0 이하가 되어도 여기서 빼지 않는다. 이 라운드의 사기 단계가 이탈로 만든다.
     for (const u of changed) {
-      const strong = active.arcana[side].includes(Number(u.cell.slice(1)));
-      const strength = strong ? session.balance.bloodTraits.arcana.powerMult : 1;
+      const strength = powerStrength(active.arcana[side], u.cell, session.balance);
       Object.assign(u, powerAfter(u, power, session.balance, strength));
     }
   }
