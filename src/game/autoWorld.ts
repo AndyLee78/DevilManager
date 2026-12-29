@@ -62,6 +62,8 @@ export interface AutoWorldOptions {
   wall?: number;
   /** 왕자와 동맹의 방침(T150 측정, autoHouse.ts). 없으면 하지 않는다. */
   house?: AutoHouse;
+  /** 새 왕자를 교섭하기 전에 남길 공물(T150). 없으면 살피지 않는다. */
+  houseSpare?: number;
 }
 
 /** 4단계까지의 세월 넘기기와 같은 결과. */

@@ -46,12 +46,12 @@ function kindred(state: GameState, traits: readonly string[] | undefined, conten
   return traits?.includes(lineageDef(state.lord.lineage, content).trait) === true;
 }
 
-/** 왕자와 충성 교섭을 한다. 가문이 비었으면 구애가 먼저다(자리를 나눠 쓴다). */
-function persuade(state: GameState, content: Content): GameState {
+/** 왕자와 충성 교섭을 한다. 공물이 spare보다 적으면 시작하지 않는다. 가문이 비었으면 구애가 먼저다(자리를 나눠 쓴다). */
+function persuade(state: GameState, content: Content, spare: number): GameState {
   if (state.courtship !== null || state.decisionsLeft <= 0 || state.family.length === 0) {
     return state;
   }
-  if (princes(state).length >= HOLD) return state;
+  if (princes(state).length >= HOLD || state.tribute < spare) return state;
   const list = Object.keys(state.kingdoms)
     .sort()
     .flatMap((kingdomId) =>
@@ -155,12 +155,13 @@ export function houseDecide(
   house: AutoHouse | undefined,
   content: Content,
   worth: Worth = () => true,
+  spare = 0,
 ): GameState {
   if (house === undefined) return state;
   let next = state;
   if (house === "puppet") next = claim(next, content, worth);
   if (house !== "keep") next = wed(next, content);
-  return promote(persuade(next, content), content);
+  return promote(persuade(next, content, spare), content);
 }
 
 /** 올해 들어갈 시련 던전. 지금 편성에 깨어날 수 있는 장군이 있고 막히지 않았을 때만. */

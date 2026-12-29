@@ -8,7 +8,7 @@ import { NO_WORLD } from "@game/autoWorld";
 import { atRank } from "@game/levels";
 import { lineageDef } from "@game/lineage";
 import type { GameState } from "@game/types";
-import { allianceReady } from "../helpers/alliance";
+import { allianceReady, seen } from "../helpers/alliance";
 
 /** T150: 왕자와 동맹의 자동 방침. 게임 명령만 부른다. */
 
@@ -68,6 +68,17 @@ describe("왕자와 동맹의 자동 방침 (T150)", () => {
       const after = houseDecide(s, house, content);
       expect(claimant(after, kingdomId) !== undefined).toBe(house === "puppet");
     }
+  });
+
+  it("남길 공물보다 적으면 새 교섭을 시작하지 않는다", () => {
+    const { s } = allianceReady(content);
+    s.player.generals = s.player.generals.filter((g) => g.origin !== "prince");
+    // 가문이 비면 구애가 먼저라 교섭하지 않는다. 방침은 수만 본다.
+    s.family = [{} as never];
+    for (const id of Object.keys(s.kingdoms)) seen(s, id, 4, content);
+    const { tribute } = s;
+    expect(houseDecide(s, "keep", content, () => true, tribute + 1).courtship).toBeNull();
+    expect(houseDecide(s, "keep", content, () => true, tribute).courtship).not.toBeNull();
   });
 
   it("시련 던전은 깨어날 수 있는 장군이 출전할 때만, 해마다 한 번 간다", () => {

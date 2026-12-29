@@ -1139,7 +1139,7 @@ export function autoSeason(
   // 이전 계절에서 넘어온 원정이 있으면 먼저 마친다.
   next = runExpedition(next, policy, content, out, fam, war, world);
   if (sameSeason(next.clock, clock)) {
-    next = houseDecide(next, world.house, content, war.attack);
+    next = houseDecide(next, world.house, content, war.attack, world.houseSpare);
     next = familyDecide(next, fam, content);
     // 월드 방침(T60): 평의회, 망명 장군, 성장. 기본값(NO_WORLD)이면 아무것도 하지 않는다.
     next = worldDecide(next, world, content);
