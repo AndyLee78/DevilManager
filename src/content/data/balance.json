@@ -53,9 +53,9 @@
     "gale": { "chargeMult": 3 }
   },
   "bloodTraits": {
-    "spear": { "critChance": 0.05 },
-    "fortress": { "duelTakenMult": 0.9 },
-    "arcana": { "powerMult": 1.2 },
-    "riding": { "chargeMult": 1.15 }
+    "spear": { "critChance": 0.1 },
+    "fortress": { "duelTakenMult": 0.5 },
+    "arcana": { "powerMult": 2 },
+    "riding": { "chargeMult": 1.25 }
   }
 }

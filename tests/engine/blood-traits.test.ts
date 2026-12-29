@@ -60,7 +60,7 @@ function pair(trait: Partial<Record<CellId, BloodTrait>>, order?: PowerOrder, al
       b: army("b", "wedge"),
     });
     if (all) for (const u of s.units) u.initiative = true;
-    for (const u of s.units) u.hp = u.maxHp / 2;
+    for (const u of s.units) u.hp = u.maxHp * 0.3;
     const before = s.units.map((u) => ({ ...u }));
     stepRound(s, order === undefined ? {} : { powers: [order] });
     expect(s.lastPowerFailures).toEqual([]);
@@ -82,7 +82,7 @@ function hitRatios(plain: BattleSession, blood: BattleSession) {
 }
 
 describe("창성: 치명 확률", () => {
-  it("이끄는 후열 부대의 치명 확률만 +5%p다", () => {
+  it("이끄는 후열 부대의 치명 확률만 오른다", () => {
     const [mine, other] = cellsOf("B") as [CellId, CellId];
     const n = 4000;
     const count = (traits: Partial<Record<CellId, BloodTrait>>) => {
@@ -100,7 +100,7 @@ describe("창성: 치명 확률", () => {
       return crits;
     };
     const [plain, blood] = [count({}), count({ [mine]: "spear" })];
-    // 짝지은 난수라 늘어난 몫의 표준 오차는 sqrt(0.05×0.95/n) ≈ 0.35%p다.
+    // 짝지은 난수라 늘어난 몫의 표준 오차는 sqrt(0.1×0.9/n) ≈ 0.47%p다.
     expect((blood.mine - plain.mine) / n).toBeGreaterThan(T.spear.critChance - 0.015);
     expect((blood.mine - plain.mine) / n).toBeLessThan(T.spear.critChance + 0.015);
     expect(blood.other).toBe(plain.other);
@@ -113,7 +113,7 @@ describe("창성: 치명 확률", () => {
 });
 
 describe("성채: 결투에서 받는 피해", () => {
-  it("받는 피해만 10% 준다. 주는 피해는 그대로다", () => {
+  it("받는 피해만 준다. 주는 피해는 그대로다", () => {
     const run = (traits: Partial<Record<CellId, BloodTrait>>) =>
       of(start({ a: army("a", "bulwark", traits), b: army("b", "wedge") }), "duel");
     const plain = run({});
@@ -140,7 +140,7 @@ describe("성채: 결투에서 받는 피해", () => {
 
 describe("기마: 돌격 피해", () => {
   const front = cellsOf("F")[0]!;
-  it("이끄는 전열 부대가 전열 충돌에서 주는 피해만 15% 는다", () => {
+  it("이끄는 전열 부대가 전열 충돌에서 주는 피해만 는다", () => {
     const { plain, blood } = pair({ [front]: "riding" });
     const hits = hitRatios(plain.s, blood.s);
     const mine = hits.filter((h) => h.from.side === "a" && h.from.cell === front);
@@ -222,7 +222,7 @@ describe("비술: 그 레인의 권능", () => {
     ["fireRain", K.fireRain.rangedMult],
     ["ironWall", K.ironWall.takenMult],
     ["gale", K.gale.chargeMult],
-  ] as const)("%s의 세기가 20퍼센트 커진다", (power: PowerId, mult) => {
+  ] as const)("%s의 1에서 벌어진 만큼이 커진다", (power: PowerId, mult) => {
     // 모든 레인에 비술 장군을 세우고, 듣는 레인을 찾아 쓴다.
     const traits = every([...cellsOf("F"), ...cellsOf("M"), ...cellsOf("B")], "arcana");
     let checked = 0;
@@ -298,12 +298,12 @@ describe("장군이 이끄는 부대에만", () => {
     expect(s.units.find((u) => u.id === "r")!.bloodTrait).toBe("riding");
   });
 
-  it("값은 기획서 16.1절과 같다", () => {
+  it("값은 기획서 16.1절과 같다(Q-099 A)", () => {
     expect(T).toEqual({
-      spear: { critChance: 0.05 },
-      fortress: { duelTakenMult: 0.9 },
-      arcana: { powerMult: 1.2 },
-      riding: { chargeMult: 1.15 },
+      spear: { critChance: 0.1 },
+      fortress: { duelTakenMult: 0.5 },
+      arcana: { powerMult: 2 },
+      riding: { chargeMult: 1.25 },
     });
     expect(DMG.critDivisor).toBeGreaterThan(0);
   });
