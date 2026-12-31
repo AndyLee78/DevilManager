@@ -14,6 +14,7 @@ import { campaignContent, useCampaignStore, type CampaignScreen as Screen } from
 import { placeName } from "./format";
 import { BloodScene } from "./BloodScene";
 import { CampBand } from "./CampBand";
+import { openExpeditions } from "@game/expeditionRoster";
 import { NAV_GROUPS, groupOf, navScreen, type NavGroup } from "./campNav";
 import { BarracksScreen } from "./BarracksScreen";
 import { ChronicleScreen } from "./ChronicleScreen";
@@ -158,6 +159,7 @@ function CampNav({
   onSettings: () => void;
 }) {
   const setScreen = useCampaignStore((s) => s.setScreen);
+  const marching = useCampaignStore((s) => s.game !== null && openExpeditions(s.game).length > 0);
   const last = useRef(new Map<NavGroup["id"], Screen>());
   const at = navScreen(shown);
   const group = groupOf(shown);
@@ -176,7 +178,10 @@ function CampNav({
               aria-current={g === group ? "true" : undefined}
               data-sfx="sfx.ui.tab"
               onClick={() => {
-                if (g !== group) setScreen(last.current.get(g.id) ?? g.screens[0]!);
+                if (g === group) return;
+                const seen = last.current.get(g.id) ?? g.screens[0]!;
+                // 끝난 원정 화면에는 볼 것이 없으니 지도부터 연다(T152).
+                setScreen(seen === "expedition" && !marching ? g.screens[0]! : seen);
               }}
             >
               {t(`ui.camp.group.${g.id}`)}

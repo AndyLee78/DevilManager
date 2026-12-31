@@ -159,6 +159,8 @@ function Sortie({ game, exp }: { game: GameState; exp: Expedition }) {
 /** 야전 승리 뒤: 공성으로 가거나 배상받고 회군한다. 공성 주가 되면 배치로 간다(T31). */
 function SiegeActions({ exp, game }: { exp: Expedition; game: GameState }) {
   const advance = useCampaignStore((s) => s.advance);
+  const assault = useCampaignStore((s) => s.assault);
+  const fightAsIs = useCampaignStore((s) => s.fightAsIs);
   const setScreen = useCampaignStore((s) => s.setScreen);
   const def = campaignContent().kingdoms.find((k) => k.id === exp.targetId);
   // 원정이 둘이면 전투는 선포 순서대로 치른다(5단계 T52).
@@ -183,12 +185,22 @@ function SiegeActions({ exp, game }: { exp: Expedition; game: GameState }) {
           type="button"
           autoFocus
           onClick={() => {
-            advance("continue", exp.targetId);
+            assault(exp.targetId, false);
           }}
         >
           {t("ui.exp.toSiege")}
         </button>
       )}
+      {/* 야전에 이긴 편성 그대로 이어 싸우는 지름길(T152). */}
+      <button
+        type="button"
+        onClick={() => {
+          if (pending) fightAsIs();
+          else assault(exp.targetId, true);
+        }}
+      >
+        {t("ui.exp.siegeNow")}
+      </button>
       <button
         type="button"
         onClick={() => {
@@ -235,6 +247,7 @@ export function TripNotice({ trip, game }: { trip: Trip | null; game: GameState 
 function Actions({ exp, game }: { exp: Expedition; game: GameState }) {
   const advance = useCampaignStore((s) => s.advance);
   const toDecision = useCampaignStore((s) => s.advanceToDecision);
+  const fightAsIs = useCampaignStore((s) => s.fightAsIs);
   const setScreen = useCampaignStore((s) => s.setScreen);
   const [confirming, setConfirming] = useState(false);
   const content = campaignContent();
@@ -334,6 +347,11 @@ function Actions({ exp, game }: { exp: Expedition; game: GameState }) {
           }}
         >
           {t("ui.exp.toDeploy")}
+        </button>
+      )}
+      {arrived && (
+        <button type="button" onClick={fightAsIs}>
+          {t("ui.exp.fightNow")}
         </button>
       )}
       {arrived && exp.targetKind === "kingdom" && (

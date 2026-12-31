@@ -2,6 +2,7 @@ import { canLead } from "./generals";
 import type { Content } from "@content/schema";
 import { awayOnExpedition } from "./expeditionRoster";
 import { drillLimit } from "./facilities";
+import { generalSlots } from "./levels";
 import type { GameState } from "./types";
 
 /**
@@ -23,9 +24,12 @@ export function unitNeeds(state: GameState, content: Content): UnitNeeds {
   const units = state.player.units;
   const sortie = new Set(Object.values(state.player.formation.cells));
   const assigned = new Set(units.flatMap((u) => (u.generalId === undefined ? [] : [u.generalId])));
-  const freeGenerals = state.player.generals.filter(
-    (g) => canLead(g, content) && !assigned.has(g.id),
-  ).length;
+  // 장군 슬롯이 다 찼으면 놀고 있는 장군이 있어도 맡길 수 없다(assignGeneral과 같은 판정, T152).
+  const slots = Math.max(0, generalSlots(state, content) - assigned.size);
+  const freeGenerals = Math.min(
+    slots,
+    state.player.generals.filter((g) => canLead(g, content) && !assigned.has(g.id)).length,
+  );
   const drilling = units.filter((u) => u.drill !== null).length;
   const freeDrills = Math.max(0, drillLimit(state, content) - drilling);
   const ids = (list: typeof units) => new Set(list.map((u) => u.id));

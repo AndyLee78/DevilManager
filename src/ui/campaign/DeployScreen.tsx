@@ -211,7 +211,11 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
   const [focus, setFocus] = useState<{ side: Side; cell: CellId }>({ side: "a", cell: "F4" });
   const [tab, setTab] = useState<DeployTab | "plan" | null>(
     // 작전부터 고른다(T92). 탈환전은 가진 부대가 적고 배치를 처음 배우는 싸움이라 건너뛴다.
-    view.targetKind === "prologue" ? null : "plan",
+    // 왕국 공성은 방금 야전에서 고른 작전을 잇는다(T152). 최종전은 깃발을 보이려고 그대로 연다.
+    view.targetKind === "prologue" ||
+      (view.targetKind === "kingdom" && view.siege !== undefined && !finale)
+      ? null
+      : "plan",
   );
 
   const [opening, setOpening] = useState(true);

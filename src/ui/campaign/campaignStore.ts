@@ -10,6 +10,7 @@ import {
   advanceWeek,
   declareExpedition,
   battleExpedition,
+  siegePending,
   defaultSortie,
   playerSide as expeditionPlayerSide,
   setExpeditionFormation,
@@ -136,6 +137,8 @@ interface CampaignStore {
   /** 휴대폰 본부에서 켠 부분(T100). null이면 본부가 고른다. */
   hqPart: string | null;
   setHqPart: (part: string) => void;
+  /** 병영을 다시 열 때 켤 부분(T152). */
+  barracksPart: "units" | "build";
   /** 목표 줄이 가리키는 화면으로 간다. */
   follow: (jump: GoalJump) => void;
   /** 마지막 명령의 거부 코드(error.{code}). */
@@ -183,7 +186,8 @@ interface CampaignStore {
   found: (troop: TroopId) => void;
   /** 장비 벼리기(T129). 공물만 쓴다. */
   forge: (troop: TroopId) => void;
-  declare: (kind: "kingdom" | "dungeon", id: string) => boolean;
+  /** go면 선포하고 곧바로 다음 결정까지 간다(T152). */
+  declare: (kind: "kingdom" | "dungeon", id: string, go?: boolean) => boolean;
   /** targetId가 없으면 끝나지 않은 원정 중 첫째(5단계 T52). */
   advance: (choice: WeekChoice, targetId?: string) => void;
   /** 원정을 다음 결정까지 진행한다(T62). 멈춘 까닭은 trip에 남는다. */
@@ -207,6 +211,10 @@ interface CampaignStore {
   /** deceive는 「기만」으로 무승부로 만들 칸(T126). 고를 수 없는 칸이면 없는 것으로 친다. */
   fight: (cells: Partial<Record<CellId, string>>, reserves: string[], deceive?: CellId) => boolean;
   /** 끝난 전투의 결과를 반영하고 원정 화면(회군)으로 돌아간다. */
+  /** 배치 화면을 거치지 않고 지금 편성으로 싸운다(T152). 편성이 모자라면 배치 화면을 연다. */
+  fightAsIs: () => void;
+  /** 야전에 이긴 뒤 공성으로 간다. 공성할 수 있게 되면 배치 화면을 열거나(asIs가 아니면) 바로 싸운다. */
+  assault: (targetId: string, asIs: boolean) => void;
   resolveBattle: (result: BattleResult) => void;
   /** 진행 안내(캠페인 도입 4절): 본 것으로 남기기, 끄기·켜기, 다시 보기. 큰 결정을 쓰지 않는다. */
   seeGuide: (id: GuideId) => void;
@@ -304,6 +312,7 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
     selected: null,
     jumped: false,
     hqPart: null,
+    barracksPart: "units",
     setHqPart: (part) => {
       set({ hqPart: part });
     },
@@ -428,7 +437,7 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
     forge: (troop) => {
       apply((g) => forgeGear(g, troop, content));
     },
-    declare: (kind, id) => {
+    declare: (kind, id, go = false) => {
       // 둘째 전선(5단계 T52)은 본거지에 남은 부대에서 고른다(defaultSortie).
       const done = apply((g) => {
         const sortie = defaultSortie(g, content);
@@ -437,6 +446,7 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
           : declareExpedition(g, { kind, id }, sortie.units, sortie.reserves, content);
       });
       if (done) set({ screen: "expedition" });
+      if (done && go) get().advanceToDecision();
       return done;
     },
     advance: (choice, targetId) => {
@@ -553,6 +563,26 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
         .beginFromSession(session, expeditionPlayerSide(battleExpedition(game)!));
       set({ screen: "battle" });
       return true;
+    },
+    fightAsIs: () => {
+      const game = get().game;
+      const view = game === null ? undefined : deployView(game, content);
+      if (view === undefined) return;
+      const { cells, reserves } = view.formation;
+      const ready =
+        Object.keys(cells).length === view.fieldSize && reserves.length <= view.maxReserves;
+      if (ready) get().fight(cells, reserves);
+      else set({ screen: "deploy", error: null });
+    },
+    assault: (targetId, asIs) => {
+      if (!apply((g) => advanceWeek(g, "continue", content, targetId))) return;
+      const game = get().game!;
+      // 공성 준비가 계절을 넘겨 본거지에 싸울 일이 생겼거나, 다른 원정의 전투가 먼저면 원정 화면에 남는다.
+      if (homeBattleError(game) !== undefined) return;
+      const exp = battleExpedition(game);
+      if (exp?.targetId !== targetId || !siegePending(exp)) return;
+      if (asIs) get().fightAsIs();
+      else set({ screen: "deploy", error: null });
     },
     seeGuide: (id) => {
       const game = get().game;
