@@ -8,6 +8,7 @@ import {
 } from "react";
 import { nameText, t } from "@content/text";
 import { goalText } from "./format";
+import { GoalButton } from "./Guide";
 import { currentGoal, guideSpeaker, guideSpeakerGeneral, guideState, nextGuide } from "@game/guide";
 import { keepAlerts, type KeepAlert } from "@game/keepAlerts";
 import { keepView } from "@game/keepView";
@@ -171,7 +172,8 @@ export function KeepScreen({ game }: { game: GameState }) {
           return (
             <div
               key={p.id}
-              className="keep-place"
+              // 아래쪽 장소는 메뉴를 위로 펴야 그림 밖으로 잘리지 않는다(T151).
+              className={p.y > 50 ? "keep-place up" : "keep-place"}
               style={{ "--x": `${p.x}%`, "--y": `${p.y}%` } as CSSProperties}
               data-place={p.id}
             >
@@ -223,7 +225,13 @@ export function KeepScreen({ game }: { game: GameState }) {
         })}
       </div>
       <div className="keep-foot">
-        <div className="tiny dim">{t("ui.keep.hint", { n: places.length })}</div>
+        <div className="tiny dim keep-hint">{t("ui.keep.hint", { n: places.length })}</div>
+        {/* 휴대폰 가로에서는 말풍선과 목표 줄이 없으므로 여기서 알린다(T151). */}
+        {!guideState(game).off && (
+          <div className="keep-goal small">
+            <GoalButton game={game} goal={currentGoal(game, campaignContent())} />
+          </div>
+        )}
       </div>
     </div>
   );

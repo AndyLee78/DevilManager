@@ -1,5 +1,6 @@
 import { nameText, t } from "@content/text";
 import { goalText } from "./format";
+import { goalJump } from "./goalJump";
 import {
   currentGoal,
   guideSpeaker,
@@ -39,12 +40,41 @@ function guideParams(id: GuideId): Record<string, number> {
   return {};
 }
 
+/** 지금 목표. 누르면 그 일을 시작하는 화면으로 간다(T151). */
+export function GoalButton({
+  game,
+  goal,
+}: {
+  game: GameState;
+  goal: ReturnType<typeof currentGoal>;
+}) {
+  const follow = useCampaignStore((s) => s.follow);
+  const jump = goalJump(game, goal, campaignContent());
+  const text = (
+    <>
+      <span className="pill">{t("ui.guide.goal")}</span> {goalText(goal)}
+    </>
+  );
+  if (jump === undefined) return text;
+  return (
+    <button
+      type="button"
+      className="goal-button"
+      onClick={() => {
+        follow(jump);
+      }}
+    >
+      {text} <span className="gold">{t("ui.guide.go")}</span>
+    </button>
+  );
+}
+
 export function GoalLine({ game }: { game: GameState }) {
   if (guideState(game).off) return null;
   const goal = currentGoal(game, campaignContent());
   return (
     <div className="camp-goal small">
-      <span className="pill">{t("ui.guide.goal")}</span> {goalText(goal)}
+      <GoalButton game={game} goal={goal} />
     </div>
   );
 }

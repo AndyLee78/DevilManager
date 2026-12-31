@@ -394,14 +394,19 @@ export function MapScreen({ game }: { game: GameState }) {
     if (el !== null) el.scrollLeft = (el.scrollWidth * focusX) / 100 - el.clientWidth / 2;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  // 그때는 설명이 지도 아래로 밀려나 있으므로 고르면 보이는 데까지 내린다.
+  // 창이 낮으면 설명이 지도 아래로 밀려나 있으므로 고르면 보이는 데까지 내린다(T101, T151).
   const showDetail = () => {
     requestAnimationFrame(() => {
-      const el = scroller.current;
-      if (el === null || el.scrollWidth <= el.clientWidth) return;
-      el.closest(".map-screen")?.querySelector(".map-side")?.scrollIntoView({ block: "nearest" });
+      scroller.current
+        ?.closest(".map-screen")
+        ?.querySelector(".map-side")
+        ?.scrollIntoView({ block: "nearest" });
     });
   };
+  const jumped = useCampaignStore((s) => s.jumped);
+  useEffect(() => {
+    if (jumped && selected !== null) showDetail();
+  }, [jumped, selected]);
   return (
     <div className="map-screen">
       <Win
@@ -444,7 +449,7 @@ export function MapScreen({ game }: { game: GameState }) {
       <Win
         title={node === undefined ? t("ui.map.select") : placeName(node.id)}
         important
-        className="map-side"
+        className={node === undefined ? "map-side empty" : "map-side"}
       >
         {node !== undefined && <Detail key={node.id} node={node} game={game} />}
       </Win>

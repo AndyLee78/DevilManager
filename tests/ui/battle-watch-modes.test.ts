@@ -117,3 +117,28 @@ describe("T10 시청 모드", () => {
     expect(end.pendingMiddle).toEqual({});
   });
 });
+
+describe("지시 창을 그냥 닫으면 열기 전의 흐름으로 돌아간다 (T151)", () => {
+  const store = () => useBattleStore.getState();
+
+  it("흐르던 전투는 다시 흐르고, 손으로 멈춘 전투는 멈춘 채다", () => {
+    begin("bulwark", "wedge", "full");
+    store().openIntervene();
+    expect(store().phase).toBe("intervening");
+    store().closeIntervene();
+    expect(store().phase).toBe("playing");
+
+    store().togglePause();
+    store().openIntervene();
+    store().closeIntervene();
+    expect(store().phase).toBe("paused");
+  });
+
+  it("권능 창으로 넘어갔다가 닫아도 처음의 흐름이다", () => {
+    begin("bulwark", "wedge", "full");
+    store().openIntervene();
+    store().openPowers();
+    store().closePowers();
+    expect(store().phase).toBe("playing");
+  });
+});

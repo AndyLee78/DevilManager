@@ -85,6 +85,8 @@ interface BattleState {
   dismissedAdvice: string[];
   /** 제안 때문에 마지막으로 멈춘 제안의 id. 같은 제안으로 두 번 멈추지 않는다. */
   pausedFor: string | null;
+  /** 지시나 권능 창을 열기 전의 흐름(T151). 아무것도 고르지 않고 닫으면 이대로 돌아간다. */
+  before: { phase: BattlePhase; advicePaused: boolean } | null;
   /** 지금의 일시정지가 제안 때문인가. 그렇다면 답하면 다시 흐른다. */
   advicePaused: boolean;
   seed: number;
@@ -332,6 +334,16 @@ export function withIncomingSubs(
   return out;
 }
 
+/** 창을 처음 열 때의 흐름을 적어 둔다. 창에서 창으로 넘어갈 때는 처음 것을 지킨다. */
+function heldFlow(s: BattleState): Pick<BattleState, "before"> {
+  if (s.phase === "intervening") return { before: s.before };
+  return { before: { phase: s.phase, advicePaused: s.advicePaused } };
+}
+
+function flowBefore(s: BattleState): Pick<BattleState, "phase" | "advicePaused" | "before"> {
+  return { ...(s.before ?? { phase: "paused", advicePaused: false }), before: null };
+}
+
 function runToEnd(session: BattleSession, orders: RoundOrders): void {
   while (!isFinished(session)) {
     stepRound(session, orders);
@@ -361,6 +373,7 @@ function finishNow(
     subTarget: null,
     dismissedAdvice: [],
     pausedFor: null,
+    before: null,
     advicePaused: false,
   };
 }
@@ -386,6 +399,7 @@ export const useBattleStore = create<BattleState>((set, get) => ({
   lastPowerFailures: [],
   dismissedAdvice: [],
   pausedFor: null,
+  before: null,
   advicePaused: false,
   seed: content.devPresets.battleSeed,
 
@@ -440,6 +454,7 @@ export const useBattleStore = create<BattleState>((set, get) => ({
       lastPowerFailures: [...session.lastPowerFailures],
       dismissedAdvice: [],
       pausedFor: null,
+      before: null,
       advicePaused: false,
     });
   },
@@ -478,6 +493,7 @@ export const useBattleStore = create<BattleState>((set, get) => ({
   openIntervene() {
     if (get().phase === "playing" || get().phase === "paused" || get().powerOpen) {
       set({
+        ...heldFlow(get()),
         phase: "intervening",
         intervening: true,
         powerOpen: false,
@@ -489,13 +505,14 @@ export const useBattleStore = create<BattleState>((set, get) => ({
   },
   closeIntervene() {
     if (get().intervening) {
-      set({ phase: "paused", intervening: false, subTarget: null });
+      set({ ...flowBefore(get()), intervening: false, subTarget: null });
     }
   },
   openPowers() {
     const { phase, intervening } = get();
     if (phase === "playing" || phase === "paused" || intervening) {
       set({
+        ...heldFlow(get()),
         phase: "intervening",
         powerOpen: true,
         powerPick: null,
@@ -506,7 +523,7 @@ export const useBattleStore = create<BattleState>((set, get) => ({
     }
   },
   closePowers() {
-    if (get().powerOpen) set({ phase: "paused", powerOpen: false, powerPick: null });
+    if (get().powerOpen) set({ ...flowBefore(get()), powerOpen: false, powerPick: null });
   },
   pickPower(power) {
     const { session, playerSide, pendingPowers, powerOpen, powerPick } = get();
@@ -758,6 +775,7 @@ export const useBattleStore = create<BattleState>((set, get) => ({
       lastPowerFailures: [],
       dismissedAdvice: [],
       pausedFor: null,
+      before: null,
       advicePaused: false,
     });
   },

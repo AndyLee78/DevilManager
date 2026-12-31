@@ -346,6 +346,26 @@ main.app-shell {
   z-index: 2;
 }
 
+/* 고를 것이 길어도 닫는 단추는 늘 보인다(T151). */
+.battle-intervene .intervene-close {
+  position: sticky;
+  bottom: 0;
+  background: var(--panel);
+}
+
+.battle-paused {
+  position: absolute;
+  left: 50%;
+  top: 64px;
+  transform: translateX(-50%);
+  z-index: 3;
+  min-height: 44px;
+  padding: 6px 18px;
+  border-color: var(--gold);
+  color: var(--gold);
+  background: var(--panel);
+}
+
 .battle-intervene p {
   margin: 0 0 8px;
 }

@@ -363,6 +363,7 @@ function Actions({ exp, game }: { exp: Expedition; game: GameState }) {
 export function ExpeditionScreen({ game }: { game: GameState }) {
   const [picked, setPicked] = useState<string | null>(null);
   const trip = useCampaignStore((s) => s.trip);
+  const setScreen = useCampaignStore((s) => s.setScreen);
   const content = campaignContent();
   // 원정이 둘이면(5단계 T52) 고른 원정, 없으면 전투를 기다리는 원정, 그다음 선포 순서의 첫째를 본다.
   const exp =
@@ -373,6 +374,17 @@ export function ExpeditionScreen({ game }: { game: GameState }) {
     return (
       <Win title={t("ui.exp.title")}>
         <div className="small dim">{t("ui.exp.none")}</div>
+        <div className="small">{t("ui.exp.noneHow")}</div>
+        <div className="map-actions">
+          <button
+            type="button"
+            onClick={() => {
+              setScreen("map");
+            }}
+          >
+            {t("ui.exp.toMap")}
+          </button>
+        </div>
       </Win>
     );
   }
