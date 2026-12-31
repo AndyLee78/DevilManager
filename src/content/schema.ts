@@ -281,6 +281,12 @@ export const campaignSchema = z.strictObject({
     /** 작업 지시서 T15: 파산 중 계절마다 모든 부대 연대 변화. */
     bankruptCohPerSeason: z.number(),
   }),
+  /** 덤(T153, 기획서 20.2절). rate는 받은 보상에 곱해 얹는 몫, fromYear는 처음 받을 수 있는 해. */
+  bonus: z.strictObject({
+    fromYear: z.number().int(),
+    spoils: z.strictObject({ rate: z.number(), perYear: z.number().int() }),
+    relief: z.strictObject({ amount: z.number(), perYear: z.number().int() }),
+  }),
   growth: z.strictObject({
     drillStatPerWeek: z.number(),
     drillCohPerWeek: z.number(),

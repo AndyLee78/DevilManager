@@ -460,6 +460,8 @@ const gameStateSchema = z.object({
     })
     .optional(),
   fallenHeroes: z.array(z.string()).optional(),
+  // 덤(T153, 세이브 30).
+  bonuses: z.array(z.object({ kind: z.enum(["spoils", "relief"]), at: clock })).optional(),
   // 엔딩(T108). 최종전에서 이기기 전에는 없다.
   ending: z
     .object({

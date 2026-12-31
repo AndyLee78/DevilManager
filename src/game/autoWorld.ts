@@ -64,6 +64,8 @@ export interface AutoWorldOptions {
   house?: AutoHouse;
   /** 새 왕자를 교섭하기 전에 남길 공물(T150). 없으면 살피지 않는다. */
   houseSpare?: number;
+  /** 받을 수 있는 덤을 늘 받는다(T153 측정). 없으면 받지 않는다. */
+  bonus?: true;
 }
 
 /** 4단계까지의 세월 넘기기와 같은 결과. */

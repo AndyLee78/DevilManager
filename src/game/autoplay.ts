@@ -18,6 +18,7 @@ import {
   type ExpeditionTarget,
 } from "./expedition";
 import { assignGeneral } from "./barracks";
+import { takeBonus } from "./bonus";
 import { bloodTrialTarget, houseDecide } from "./autoHouse";
 import { effectiveAbility, NO_WORLD, worldDecide, type AutoWorldOptions } from "./autoWorld";
 import {
@@ -943,6 +944,17 @@ function fightHomeBattles(
 }
 
 /** 원정을 끝까지 진행한다. 도착하면 싸우거나 회군한다. */
+/** 받을 수 있는 덤을 모두 받는다(T153). 방침이 없으면 그대로다. */
+function takeBonuses(state: GameState, world: AutoWorldOptions, content: Content): GameState {
+  if (world.bonus === undefined) return state;
+  let next = state;
+  for (const kind of ["spoils", "relief"] as const) {
+    const r = takeBonus(next, kind, content);
+    if (r.ok) next = r.state;
+  }
+  return next;
+}
+
 function runExpedition(
   state: GameState,
   policy: AutoPolicy,
@@ -963,6 +975,7 @@ function runExpedition(
   // 원정 한 번은 유한한 주수로 끝난다. 거부가 되풀이되면 멈추도록 한 주씩만 나아간다.
   // 세월 넘기기는 전선 하나만 쓴다(원정을 하나씩 낸다).
   while (openExpeditions(next).length > 0) {
+    next = takeBonuses(next, world, content);
     // 원정이 계절을 넘기다 반란이 나거나 연합군이 오면 방어전부터(T33, T114).
     if (homeBattleError(next) !== undefined) {
       next = fightHomeBattles(next, content, out, war);
@@ -1048,7 +1061,7 @@ function runExpedition(
     }
     if (!step(advanceWeek(next, "continue", content))) break;
   }
-  return next;
+  return takeBonuses(next, world, content);
 }
 
 /**

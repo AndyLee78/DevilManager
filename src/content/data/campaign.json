@@ -13,6 +13,11 @@
     "foundPerBarracks": 10,
     "bankruptCohPerSeason": -3
   },
+  "bonus": {
+    "fromYear": 2,
+    "spoils": { "rate": 0.5, "perYear": 2 },
+    "relief": { "amount": 60, "perYear": 1 }
+  },
   "growth": {
     "drillStatPerWeek": 0.4,
     "drillCohPerWeek": 0.25,

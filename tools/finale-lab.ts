@@ -34,6 +34,7 @@ import { applyDecision } from "@game/season";
 import type {
   EndingKind,
   FormationState,
+  BonusKind,
   GameState,
   KingdomState,
   LineageId,
@@ -59,7 +60,7 @@ import {
  *   pnpm finale-lab [--n 24] [--years 40] [--seed 1] [--jobs 6] [--dare 0] [--train potential] [--troops mixed] [--only fixed,confirm]
  *                   [--keep vassal|ruin|mixed] [--guard strong] [--coalition off] [--wall 20] [--brief 1] [--saves 폴더]
  *                   [--power timed|first] [--load shadowVeil,dreadCry,dominion,bloodPact]
- *                   [--gear most|archer|even] [--spare 100] [--relics on] [--pairs off] [--house keep|ally|puppet] [--house-spare 100]
+ *                   [--gear most|archer|even] [--spare 100] [--relics on] [--pairs off] [--house keep|ally|puppet] [--house-spare 100] [--bonus on]
  *
  * - 방법: fixed 늘 방벽 / advice 등급 2 조언(추천 배치) / confirm 확인 정찰 뒤 등급 3 배치에 맞춤.
  * - keep: 점령한 나라를 vassal 속국으로(기본), ruin 멸망으로, mixed 둘 중 적은 쪽으로 둔다(세 엔딩 확인, T110).
@@ -80,6 +81,7 @@ import {
  *   공방은 다른 시설처럼 큰 결정과 공사 자리를 쓴다. 게임의 자동 진행은 벼리지 않는다. 없으면 벼리지 않는다.
  * - spare: 벼릴 때 가문에 쓸 몫 대신 남길 공물(T133). 없으면 가문에 쓸 몫이다.
  * - relics on: 얻은 유물을 계절마다 가장 센 부대부터 하나씩 붙인다(T133). 게임의 자동 진행은 붙이지 않는다.
+ * - bonus: 광고의 덤을 늘 받는다(T153). 없으면 한 번도 받지 않는다.
  * - house: 왕자와 동맹의 방침(T150, autoHouse.ts). keep 곁에 둔다, ally 보내서 동맹, puppet 괴뢰까지.
  * - house-spare: 새 왕자를 교섭하기 전에 남길 공물(T150). 없으면 살피지 않는다.
  *   셋 다 군주와 혈통이 같은 왕자를 먼저 설득하고 해마다 시련 던전에 간다. 없으면 셋 다 하지 않는다.
@@ -175,6 +177,8 @@ interface Options {
   /** 왕자와 동맹의 방침(T150). */
   house?: AutoHouse;
   houseSpare: number;
+  /** 덤을 늘 받는가(T153). */
+  bonus: boolean;
   /** 방어전마다 세 방법을 견주는가. */
   pairs: boolean;
   /** 전통의 효과가 있는가(T127). */
@@ -311,6 +315,8 @@ interface Game {
   relicFinale: boolean;
   /** 왕자와 동맹(T150). 모두 엔딩까지 센다. */
   house: HouseLog;
+  /** 엔딩까지 받은 덤(T153): [수, 공물]. */
+  bonus: Record<BonusKind, [number, number]>;
   leagues: League[];
   defenses: Defense[];
   /** 싸우지 않고 잃은 침공. */
@@ -374,6 +380,7 @@ function parseArgs(argv: string[]): Options {
     ...(gear === undefined ? {} : { gear }),
     ...(house === undefined ? {} : { house }),
     houseSpare: Number(get("--house-spare") ?? 0),
+    bonus: get("--bonus") === "on",
     spare: Number(get("--spare") ?? FAMILY_MIN),
     relics: get("--relics") === "on",
     pairs: get("--pairs") !== "off",
@@ -845,6 +852,7 @@ function play(method: Method, seed: number, o: Options, content: Content): Game 
     heroesFallen: 0,
     heroesUnfought: 0,
     relicAt: [],
+    bonus: { spoils: [0, 0], relief: [0, 0] },
     house: {
       princes: 0,
       awakened: 0,
@@ -940,6 +948,7 @@ function play(method: Method, seed: number, o: Options, content: Content): Game 
         ...(o.wall > 0 ? { wall: o.wall } : {}),
         ...(o.strong ? { guard: "strong" as const } : {}),
         ...(o.house === undefined ? {} : { house: o.house, houseSpare: o.houseSpare }),
+        ...(o.bonus ? { bonus: true as const } : {}),
         ...(o.troops === "mixed" ? { troops: "balanced" as const } : {}),
       },
       war,
@@ -955,6 +964,17 @@ function play(method: Method, seed: number, o: Options, content: Content): Game 
     }
     for (const u of state.player.units) {
       if (u.mercenary === undefined) seen.add(`${u.id}:${u.since}`);
+    }
+    if (g.ending === undefined) {
+      const { clock } = r.summary;
+      for (const l of state.log) {
+        if (l.when.year !== clock.year || l.when.season !== clock.season) continue;
+        const kind =
+          l.kind === "bonus.spoils" ? "spoils" : l.kind === "bonus.relief" ? "relief" : undefined;
+        if (kind === undefined) continue;
+        g.bonus[kind][0] += 1;
+        g.bonus[kind][1] += l.amount;
+      }
     }
     trackLeague(g, start, state, year);
     if (o.trace) {
@@ -1072,6 +1092,7 @@ function runWorker(dir: string, spec: string, o: Options): Promise<Game[]> {
         "--spare",
         String(o.spare),
         ...(o.relics ? ["--relics", "on"] : []),
+        ...(o.bonus ? ["--bonus", "on"] : []),
         ...(o.pairs ? [] : ["--pairs", "off"]),
         ...(o.traditions ? [] : ["--traditions", "off"]),
         ...(o.set === undefined ? [] : ["--set", o.set]),
@@ -1555,6 +1576,14 @@ function gearReport(o: Options, games: readonly Game[], content: Content): void 
         return `${at.filter((y) => y <= 6).length} / ${at.filter((y) => y > 6).length}`;
       }),
       row("빚으로 끝난 계절(판마다)", (gs) => num(average(gs.map((g) => g.debtSeasons)), 2)),
+      ...(o.bonus
+        ? (["spoils", "relief"] as const).map((k) =>
+            row(`덤 ${k}: 판마다 수 / 공물`, (gs) => {
+              const of = (i: 0 | 1) => num(average(gs.map((g) => g.bonus[k][i])), 1);
+              return `${of(0)} / ${of(1)}`;
+            }),
+          )
+        : []),
       ...(o.gear === undefined
         ? []
         : [
@@ -1714,7 +1743,7 @@ async function main(): Promise<void> {
     return;
   }
   process.stdout.write(
-    `최종전 측정: 시드 ${o.seed}~${o.seed + o.n - 1}, ${o.years}년, dare ${o.dare}, 훈련 ${o.train}, 병종 ${o.troops}, 점령 ${o.keep}${o.strong ? ", 강한 주둔" : ""}${o.coalition ? "" : ", 연합군 없음"}, 성벽 ${o.wall}${o.lineage === undefined ? "" : `, 출신 ${o.lineage}`}${o.traditions ? "" : ", 전통 효과 없음"}${o.power === undefined ? "" : `, 권능 ${o.power}`}${o.gear === undefined ? "" : `, 장비 ${o.gear}`}${o.spare === FAMILY_MIN ? "" : `, 남길 공물 ${o.spare}`}${o.relics ? ", 유물 붙임" : ""}${o.house === undefined ? "" : `, 왕자 ${o.house}`}${o.houseSpare === 0 ? "" : `(공물 ${o.houseSpare} 남김)`}${o.set === undefined ? "" : `, ${o.set}`}\n`,
+    `최종전 측정: 시드 ${o.seed}~${o.seed + o.n - 1}, ${o.years}년, dare ${o.dare}, 훈련 ${o.train}, 병종 ${o.troops}, 점령 ${o.keep}${o.strong ? ", 강한 주둔" : ""}${o.coalition ? "" : ", 연합군 없음"}, 성벽 ${o.wall}${o.lineage === undefined ? "" : `, 출신 ${o.lineage}`}${o.traditions ? "" : ", 전통 효과 없음"}${o.power === undefined ? "" : `, 권능 ${o.power}`}${o.gear === undefined ? "" : `, 장비 ${o.gear}`}${o.spare === FAMILY_MIN ? "" : `, 남길 공물 ${o.spare}`}${o.relics ? ", 유물 붙임" : ""}${o.house === undefined ? "" : `, 왕자 ${o.house}`}${o.houseSpare === 0 ? "" : `(공물 ${o.houseSpare} 남김)`}${o.bonus ? ", 덤 늘 받음" : ""}${o.set === undefined ? "" : `, ${o.set}`}\n`,
   );
   const games = await measure(o);
   report(o, games);

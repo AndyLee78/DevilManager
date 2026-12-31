@@ -430,6 +430,7 @@ export type LedgerKind =
   | "reward.dungeon"
   | "reward.vanguard"
   | "reward.heroes"
+  | `bonus.${BonusKind}`
   | "build.facility"
   | "found.unit"
   | "forge.gear"
@@ -444,6 +445,9 @@ export type LedgerKind =
   | "market.sell"
   | "market.exile"
   | "upkeep.mercenary";
+
+/** 덤의 종류(T153, bonus.ts). spoils 이긴 전투의 보상에 얹는 것, relief 공물이 모자랄 때의 지원금. */
+export type BonusKind = "spoils" | "relief";
 
 export interface LedgerEntry {
   when: Clock;
@@ -684,7 +688,7 @@ export interface AllianceState {
 }
 
 export interface GameState {
-  saveVersion: 29;
+  saveVersion: 30;
   seed: number;
   rngState: number[];
   clock: Clock;
@@ -772,6 +776,8 @@ export interface GameState {
   heroRaid?: HeroRaidState;
   /** 전투에서 쓰러져 다시 오지 않는 용사의 id(T117). 용사에 대해 남기는 것은 이것뿐이다. 없으면 없다. */
   fallenHeroes?: string[];
+  /** 올해 받은 덤(T153). spoils는 덤을 얹은 보상을 받은 때다. 없으면 받은 적이 없다. */
+  bonuses?: { kind: BonusKind; at: Clock }[];
   /** 엔딩(T108). 마지막 왕국을 점령했을 때 한 번만 정한다. 그 전에는 없다. */
   ending?: EndingState;
 }

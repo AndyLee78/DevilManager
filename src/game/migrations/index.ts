@@ -28,6 +28,7 @@ import { migrateV25toV26 } from "./v25to26";
 import { migrateV26toV27 } from "./v26to27";
 import { migrateV27toV28 } from "./v27to28";
 import { migrateV28toV29 } from "./v28to29";
+import { migrateV29toV30 } from "./v29to30";
 
 /**
  * 세이브 마이그레이션(기술 설계서 8절).
@@ -35,7 +36,7 @@ import { migrateV28toV29 } from "./v28to29";
  * 콘텐츠(계수)는 읽기만 한다.
  */
 
-export const CURRENT_SAVE_VERSION = 29;
+export const CURRENT_SAVE_VERSION = 30;
 
 export type Migration = (raw: Record<string, unknown>, content: Content) => Record<string, unknown>;
 
@@ -68,6 +69,7 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   26: migrateV26toV27,
   27: migrateV27toV28,
   28: migrateV28toV29,
+  29: migrateV29toV30,
 };
 
 /** 읽은 JSON 객체를 최신 버전으로 올린다. 검증은 하지 않는다(parseSave가 한다). */

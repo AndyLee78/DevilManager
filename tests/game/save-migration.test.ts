@@ -65,8 +65,8 @@ function pick(s: GameState) {
 }
 
 describe("세이브 1 → 2 (작업 지시서 T27)", () => {
-  it("현재 버전은 29이다(괴뢰 왕조). 1에서 올릴 때 2~28을 거친다", () => {
-    expect(CURRENT_SAVE_VERSION).toBe(29);
+  it("현재 버전은 30이다(덤). 1에서 올릴 때 2~29를 거친다", () => {
+    expect(CURRENT_SAVE_VERSION).toBe(30);
   });
 
   for (const name of SAVES) {
