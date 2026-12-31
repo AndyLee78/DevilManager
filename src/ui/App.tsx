@@ -26,6 +26,12 @@ const ReportGallery = import.meta.env.DEV
   ? lazy(() => import("@ui/campaign/ReportGallery").then((m) => ({ default: m.ReportGallery })))
   : null;
 
+/** 시험용 광고 화면(T154). 개발 서버와 VITE_TEST_ADS=1 빌드에만 든다. */
+const TestAd =
+  import.meta.env.DEV || import.meta.env.VITE_TEST_ADS === "1"
+    ? lazy(() => import("@ui/ads/TestAd").then((m) => ({ default: m.TestAd })))
+    : null;
+
 type View = "title" | "lineage" | "game" | "campaign" | "lab" | "labBattle" | "gallery";
 
 /** 새 게임 seed. 화면 쪽이라 시계를 써도 된다(게임 계산은 seed만 받는다). */
@@ -169,6 +175,11 @@ export function App() {
             setView("title");
           }}
         />
+        {TestAd !== null && (
+          <Suspense fallback={null}>
+            <TestAd />
+          </Suspense>
+        )}
       </main>
     );
   }
