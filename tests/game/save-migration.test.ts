@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { withoutTraditions } from "../helpers/traditions";
 import { loadContent } from "@content/load";
-import { prototypeContent, withoutShapes } from "../helpers/prototypeWorld";
+import { prototypeContent, slowMinors, withoutShapes } from "../helpers/prototypeWorld";
 import { ROW_TROOP } from "@engine/battle/build";
 import { finishBattle, isFinished, stepRound } from "@engine/battle/simulate";
 import type { Row } from "@engine/battle/types";
@@ -24,7 +24,7 @@ import { generalAbility } from "@game/units";
  */
 
 // 골든 세이브는 3국 지도의 코드로 만들었으므로 같은 지도로 돌린다(5단계 T50). 12국 올리기는 v6 테스트가 본다.
-const content = prototypeContent(loadContent());
+const content = slowMinors(prototypeContent(loadContent()));
 const DIR = "tests/fixtures/saves";
 const SAVES = ["v1-new", "v1-expedition", "v1-late"] as const;
 

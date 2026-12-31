@@ -76,6 +76,8 @@ interface Chance {
 
 interface Game {
   fights: Fight[];
+  /** 싸우지 않고 받은 항복(T156). */
+  yields: number;
   chances: Chance[];
   /** 연차 끝마다. */
   years: {
@@ -179,7 +181,7 @@ function play(seed: number, years: number, content: Content): Game {
   const sizeOf = new Map(content.kingdoms.map((k) => [k.id, k.size as Size]));
   const careful = arg("pick", "careful") === "careful";
   const duel = arg("duel", "on") === "on";
-  const g: Game = { fights: [], chances: [], years: [] };
+  const g: Game = { fights: [], yields: 0, chances: [], years: [] };
   const rest = new Map<string, number>();
   let now = 0;
   let sessions: { s: BattleSession; mine: number; theirs: number }[] = [];
@@ -246,6 +248,10 @@ function play(seed: number, years: number, content: Content): Game {
     for (const b of r.summary.battles) {
       const size = sizeOf.get(b.targetId);
       if (size === undefined) continue;
+      if (b.surrendered) {
+        g.yields += 1;
+        continue;
+      }
       const enemy = before.kingdoms[b.targetId]!;
       const hit = take(b.targetId, b.siege === undefined ? "b" : "a", b.siege !== undefined);
       if (hit === undefined) throw new Error(`no session for ${b.targetId} in year ${year}`);
@@ -347,6 +353,7 @@ function report(games: readonly Game[], years: number): void {
       ),
     );
   }
+  console.log(`\n항복을 받은 공성: 한 판에 ${num(mean(games.map((g) => g.yields)))}번`);
   const chances = games.flatMap((g) => g.chances);
   if (chances.length > 0) {
     const share = (xs: readonly number[]) => [
