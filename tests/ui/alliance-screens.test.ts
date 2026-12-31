@@ -40,9 +40,9 @@ describe("외교 혼인의 화면", () => {
     const mine = structuredClone(s);
     mine.territories[id] = { kingdomId: id, status: "ruined", since: s.clock, garrison: [] };
     expect(panel(mine, id)).toBe("");
-    const feared = { ...s, lord: { ...s.lord, threat: 55 } };
+    const feared = { ...s, lord: { ...s.lord, threat: 65 } };
     expect(panel(feared, id)).toContain(
-      t("error.allianceThreat", { n: content.campaign.alliance.threatBelow, now: 55 }),
+      t("error.allianceThreat", { n: content.campaign.alliance.threatBelow, now: 65 }),
     );
     const nobody = structuredClone(s);
     nobody.player.generals = nobody.player.generals.filter((g) => g.id !== envoy.id);

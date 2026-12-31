@@ -94,8 +94,8 @@ describe("외교 혼인의 조건 (T148, Q-094·Q-095)", () => {
       return allianceBlock(x, k, content);
     };
     expect(allianceBlock(atRank(s, "demon", content), id, content)).toBe("allianceRank");
-    expect(why((x) => (x.lord.threat = 39))).toBeUndefined();
-    expect(why((x) => (x.lord.threat = 40))).toBe("allianceThreat");
+    expect(why((x) => (x.lord.threat = 59))).toBeUndefined();
+    expect(why((x) => (x.lord.threat = 60))).toBe("allianceThreat");
     expect(why((x) => (x.intel[id]!.level = 1))).toBe("courtshipIntel");
     expect(why((x) => (x.tribute = allianceGift(id, content)! - 1))).toBe("notEnoughTribute");
     expect(why((x) => x.expeditions.push(marching(id)))).toBe("courtshipAtWar");
