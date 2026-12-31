@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { loadContent } from "@content/load";
 import type { CellId, TroopId } from "@engine/battle/types";
-import { useBattleStore, type WatchMode } from "@ui/battle/battleStore";
+import { nextSpeed, useBattleStore, type WatchMode } from "@ui/battle/battleStore";
+import { useSettings } from "@ui/theme/settings";
 import type { FormationUnit, GeneralSlot } from "@ui/formation/store";
 
 /**
@@ -140,5 +141,63 @@ describe("지시 창을 그냥 닫으면 열기 전의 흐름으로 돌아간다
     store().openPowers();
     store().closePowers();
     expect(store().phase).toBe("playing");
+  });
+});
+
+describe("배속은 이어지고 「결과만」은 한 전투로 끝난다 (T162)", () => {
+  const store = () => useBattleStore.getState();
+  const fight = () => {
+    store().beginFromFormation({
+      aField: field("a", "bulwark"),
+      bField: field("b", "wedge"),
+      aReserves: reserves("a"),
+      bReserves: reserves("b"),
+      generals,
+    });
+  };
+
+  it("싸우다 「결과만」으로 끝내도 다음 전투는 보던 대로 흐른다", () => {
+    for (const mode of ["full", "highlight"] as const) {
+      begin("bulwark", "wedge", mode);
+      store().setWatchMode("result");
+      expect(store().phase).toBe("finished");
+      store().reset();
+      fight();
+      expect(store().phase).toBe("playing");
+      expect(store().watchMode).toBe(mode);
+      expect(store().speed).toBe(4);
+    }
+  });
+
+  it("싸우기 전에 고른 「결과만」도 그 전투 하나다", () => {
+    begin("bulwark", "wedge", "highlight");
+    store().reset();
+    store().setWatchMode("result");
+    fight();
+    expect(store().phase).toBe("finished");
+    store().reset();
+    fight();
+    expect(store().phase).toBe("playing");
+    expect(store().watchMode).toBe("highlight");
+  });
+
+  it("끝난 전투에서 누른 「결과만」은 다음 전투에 남지 않는다", () => {
+    begin("bulwark", "wedge", "full");
+    store().setWatchMode("result");
+    store().setWatchMode("result");
+    expect(store().watchMode).toBe("full");
+  });
+
+  it("배속과 시청 모드는 기기 설정에 남고, 「결과만」은 남지 않는다", () => {
+    begin("bulwark", "wedge", "highlight");
+    store().setSpeed(2);
+    store().setWatchMode("result");
+    expect(useSettings.getState()).toMatchObject({ battleSpeed: 2, battleWatch: "highlight" });
+  });
+
+  it("한 단추로 1×, 2×, 4×를 돈다", () => {
+    expect(nextSpeed(1)).toBe(2);
+    expect(nextSpeed(2)).toBe(4);
+    expect(nextSpeed(4)).toBe(1);
   });
 });

@@ -1,3 +1,4 @@
+import { useSettings } from "@ui/theme/settings";
 import { create } from "zustand";
 import { loadContent } from "@content/load";
 import { isFinished, startBattle as engineStart, stepRound } from "@engine/battle/simulate";
@@ -41,6 +42,10 @@ import {
 
 export type WatchMode = "full" | "highlight" | "result";
 export type PlaybackSpeed = 1 | 2 | 4;
+/** 다음에 누르면 될 배속(T162): 1× → 2× → 4× → 1×. */
+export function nextSpeed(speed: PlaybackSpeed): PlaybackSpeed {
+  return speed === 1 ? 2 : speed === 2 ? 4 : 1;
+}
 export type BattlePhase = "idle" | "playing" | "paused" | "intervening" | "finished";
 type SceneKind = "duels" | "round";
 
@@ -68,6 +73,7 @@ interface BattleState {
   timeMs: number;
   /** 결투를 건너뛴 횟수. 바뀐 순간에는 건너뛴 사이의 소리를 울리지 않는다. */
   skips: number;
+  /** 「결과만」은 한 전투에만 쓴다(T162). 싸우는 중에 누르면 이 값은 그대로고, 미리 골랐으면 reset이 되돌린다. */
   watchMode: WatchMode;
   /** 바로 앞 전투의 「확인할 곳」(T157). 같은 말을 되풀이하지 않으려고 둔다. 세이브에 넣지 않는다. */
   lastNotes: ReviewNote[];
@@ -391,9 +397,9 @@ export const useBattleStore = create<BattleState>((set, get) => ({
   scene: null,
   timeMs: 0,
   skips: 0,
-  watchMode: "full",
+  watchMode: useSettings.getState().battleWatch,
   lastNotes: [],
-  speed: 1,
+  speed: useSettings.getState().battleSpeed,
   pendingSubs: [],
   pendingMiddle: {},
   intervening: false,
@@ -464,15 +470,25 @@ export const useBattleStore = create<BattleState>((set, get) => ({
   },
 
   setWatchMode(mode) {
-    set({ watchMode: mode });
+    if (mode !== "result") {
+      set({ watchMode: mode });
+      useSettings.getState().setBattleWatch(mode);
+      return;
+    }
     const state = get();
     const { session, phase } = state;
+    if (session === null || phase === "idle") {
+      set({ watchMode: mode });
+      return;
+    }
+    if (phase === "finished") return;
     // 「결과만」은 바로 결과 화면이다(기획서 13.5절). 전투 중에 눌러도 같다. 예약한 지시는 다음 라운드에 쓴다.
-    if (mode !== "result" || session === null || phase === "idle" || phase === "finished") return;
+    // 이 전투만 넘긴다. 다음 전투는 고르던 시청 모드로 본다.
     set(finishNow(session, drainOrders(state), state.playerSide === "b"));
   },
   setSpeed(speed) {
     set({ speed });
+    useSettings.getState().setBattleSpeed(speed);
   },
   togglePause() {
     const { phase } = get();
@@ -765,6 +781,7 @@ export const useBattleStore = create<BattleState>((set, get) => ({
     if (session !== null && phase === "finished") {
       set({ lastNotes: battleReview(session, playerSide).notes });
     }
+    if (get().watchMode === "result") set({ watchMode: useSettings.getState().battleWatch });
     set({
       phase: "idle",
       session: null,

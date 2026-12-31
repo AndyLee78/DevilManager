@@ -151,6 +151,13 @@ describe("쓴 권능의 결과", () => {
     );
   }
 
+  it("끝난 전투에는 메뉴와 배속 단추가 없어 결과 창을 덮지 않는다 (T162)", () => {
+    const html = page(85, 0);
+    expect(html).toContain(t("ui.result.victory"));
+    expect(html).not.toContain("drawer-toggle");
+    expect(html).not.toContain("battle-quick-speed");
+  });
+
   it("이기면 위협도까지, 지거나 던전이면 권능만 적는다", () => {
     const threat = t("ui.power.costThreat", { n: 1 });
     const used = t("ui.power.atLane", { power: t("power.dreadCry"), lane: 4 });
