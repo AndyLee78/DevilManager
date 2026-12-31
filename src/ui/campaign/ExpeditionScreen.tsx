@@ -17,6 +17,7 @@ import { ConquestCards } from "./ConquestCards";
 import { HostageOffer } from "./FamilyPanels";
 import { abilityText, clockText, placeName } from "./format";
 import { GradeBoxes } from "./ReportPanel";
+import { Word, WordText } from "./Words";
 
 /**
  * 원정(2단계 T22): 진행 단계, 손에 든 정보, 출전 부대, 한 주씩 고르는 행동.
@@ -88,14 +89,17 @@ function Info({ game, exp }: { game: GameState; exp: Expedition }) {
   return (
     <div className="small exp-info">
       {report === undefined ? (
-        <div className="red">{t("ui.exp.noReport")}</div>
+        <div className="red">
+          <WordText text={t("ui.exp.noReport")} words={["fog"]} />
+        </div>
       ) : (
         <>
           <div>
             {t("ui.exp.report", { when: clockText(report.takenAt), level: report.takenLevel })}
           </div>
           <div>
-            {t("ui.exp.trust")} <GradeBoxes level={report.level} taken={report.takenLevel} />{" "}
+            <Word id="intel">{t("ui.exp.trust")}</Word>{" "}
+            <GradeBoxes level={report.level} taken={report.takenLevel} />{" "}
             <span className="gold">{report.level}</span>
           </div>
           {report.detected && <div className="red">{t("ui.report.detectedNote")}</div>}
@@ -125,8 +129,12 @@ function Sortie({ game, exp }: { game: GameState; exp: Expedition }) {
           <tr>
             <th>{t("ui.barracks.col.unit")}</th>
             <th>{t("ui.barracks.col.troop")}</th>
-            <th>{t("ui.barracks.col.ability")}</th>
-            <th>{t("ui.barracks.col.cohesion")}</th>
+            <th>
+              <Word id="ability">{t("ui.barracks.col.ability")}</Word>
+            </th>
+            <th>
+              <Word id="cohesion">{t("ui.barracks.col.cohesion")}</Word>
+            </th>
             <th>{t("ui.barracks.col.general")}</th>
           </tr>
         </thead>

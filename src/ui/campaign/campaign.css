@@ -1556,6 +1556,50 @@
 .moment-toast .gains {
   margin: 0;
 }
+/* 풀이가 있는 말(T159). 글줄의 높이를 바꾸지 않고, 누를 자리만 글자 밖으로 넓힌다. */
+:root button.word.word {
+  position: relative;
+  display: inline;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
+  text-decoration: underline dotted;
+  text-decoration-color: var(--bone);
+  text-underline-offset: 3px;
+  cursor: help;
+}
+.word::after {
+  content: "";
+  position: absolute;
+  inset: -12px -6px;
+}
+:root button.word.word:hover,
+:root button.word.word[aria-expanded="true"] {
+  color: var(--gold);
+}
+.word-note {
+  position: fixed;
+  z-index: 30;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(640px, calc(calc(100 * var(--vw)) - 24px));
+  padding: 10px 14px;
+  border: 2px solid var(--gold);
+  background: var(--panel-2);
+}
+.word-note.at-top {
+  top: 8px;
+  bottom: auto;
+}
 @keyframes gains-fill {
   from {
     width: var(--xp-from);

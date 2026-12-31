@@ -5,6 +5,7 @@ import type { DuelForecast } from "@game/duelForecast";
 import type { TacticAdvice } from "@game/tacticAdvice";
 import type { TacticId } from "@game/types";
 import { type Cells, type CycleTacticId, TACTIC_ORDER } from "./deployPanel";
+import { WordText } from "./Words";
 
 /**
  * 배치 화면의 전술 탭. 기본 전술 셋의 상성을 그림으로 보이고(연대에 따라 화살표가 다르다, T92), 전술마다 한 줄 설명과 다시 배치 단추를 둔다.
@@ -163,9 +164,14 @@ export function TacticAdviceLines({ advice }: { advice: TacticAdvice }) {
         <div className="tiny">{t("ui.deploy.tacticObliqueToo")}</div>
       )}
       <div className="tiny dim">
-        {theirs === undefined
-          ? t("ui.deploy.tacticBasisOurs", { ours: Math.round(ours) })
-          : t("ui.deploy.tacticBasis", { ours: Math.round(ours), theirs: Math.round(theirs) })}
+        <WordText
+          text={
+            theirs === undefined
+              ? t("ui.deploy.tacticBasisOurs", { ours: Math.round(ours) })
+              : t("ui.deploy.tacticBasis", { ours: Math.round(ours), theirs: Math.round(theirs) })
+          }
+          words={["cohesion"]}
+        />
       </div>
     </>
   );

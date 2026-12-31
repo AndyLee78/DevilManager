@@ -7,6 +7,7 @@ import type { GameState } from "@game/types";
 import { vanguardPending } from "@game/vanguard";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 import { clockText, money, signed } from "./format";
+import { Word } from "./Words";
 
 /** 연합군은 가을이 끝나면 온다(기획서 21.1절, season.ts와 같은 구조 상수). */
 const AUTUMN = 2;
@@ -58,7 +59,7 @@ export function CampBand({
         <b>{t("ui.camp.legion")}</b>
         <span>{clockText(game.clock)}</span>
         <span>
-          {t("ui.camp.tribute")} <b>{money(game.tribute)}</b>
+          <Word id="tribute">{t("ui.camp.tribute")}</Word> <b>{money(game.tribute)}</b>
         </span>
         <span>
           {t("ui.camp.forecast")}{" "}
@@ -66,7 +67,7 @@ export function CampBand({
         </span>
         <span className="camp-band-right">
           <span>
-            {t("ui.camp.decisions")} <b>{game.decisionsLeft}</b> /{" "}
+            <Word id="decision">{t("ui.camp.decisions")}</Word> <b>{game.decisionsLeft}</b> /{" "}
             {campaignContent().campaign.season.decisions}
           </span>
           {canEnd && (

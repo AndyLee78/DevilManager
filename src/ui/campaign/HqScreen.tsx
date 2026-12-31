@@ -28,6 +28,7 @@ import { GuideToggles } from "./Guide";
 import { StaffAdvicePanel } from "./StaffAdvicePanel";
 import { StaffReport } from "./StaffScreen";
 import { Part, Parts } from "./Parts";
+import { Word } from "./Words";
 
 /**
  * 본부(2단계 T21): 소식, 수지, 큰 결정, 기다리는 일. 「계절 끝내기」는 위 띠에 있다(T99).
@@ -117,7 +118,9 @@ function Lord({ game }: { game: GameState }) {
           />
           <div className="hq-lord-stats small">
             <div>
-              <span className="gold hq-rank">{t(`rank.${game.lord.rank}`)}</span>{" "}
+              <span className="gold hq-rank">
+                <Word id={game.lord.rank}>{t(`rank.${game.lord.rank}`)}</Word>
+              </span>{" "}
               {t("ui.hq.lordLevel", { n: game.lord.level })}
             </div>
             <Bar ratio={xp.into / xp.need} color="var(--gold)" />

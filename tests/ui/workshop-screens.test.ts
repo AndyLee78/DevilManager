@@ -146,7 +146,10 @@ describe("부대의 능력", () => {
     s.player.units = [u, ...s.player.units.filter((x) => x !== u)];
     const text = abilityText(unitAbility(u, content), 1);
     expect(text).toMatch(/^\d+ \+1$/);
-    expect(barracks(s)).toContain(t("ui.barracks.display", { n: text, c: Math.round(u.cohesion) }));
+    // 말마다 풀이 단추(T159)가 끼므로 글만 견준다.
+    expect(barracks(s).replace(/<[^>]+>/g, "")).toContain(
+      t("ui.barracks.display", { n: text, c: Math.round(u.cohesion) }),
+    );
     expect(html(createElement(ExpeditionScreen, { game: s }))).toContain(`<td>${text}</td>`);
     const d = deployView(s, content)!.pool.find((x) => x.id === u.id)!;
     expect(abilityText(d.ability, d.gear)).toBe(text);

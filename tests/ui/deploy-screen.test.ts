@@ -31,6 +31,9 @@ import { PlanStep, TacticPanel, type TacticOption } from "@ui/campaign/TacticPan
 
 const content = loadContent();
 
+/** 말마다 풀이 단추(T159)가 끼므로 보이는 글만 견준다. */
+const plain = (html: string) => html.replace(/<[^>]+>/g, "");
+
 describe("배치 화면 배치", () => {
   it("처음에는 아래 띠만 있고 탭 서랍(부대 목록·적 정보)은 닫혀 있다", () => {
     const html = renderToStaticMarkup(createElement(DeployScreen, { game: newGame(1, content) }));
@@ -59,7 +62,7 @@ describe("배치 화면 배치", () => {
         rmax: view.maxReserves,
       }),
     );
-    expect(html).toContain(enemySummary(view));
+    expect(plain(html)).toContain(enemySummary(view));
   });
 });
 
@@ -167,7 +170,7 @@ describe("작전 고르기와 전술 탭", () => {
     expect(html).toContain(t("ui.deploy.planSkip"));
     expect(html.split(`${t("ui.deploy.tacticNow")}</span>`).length - 1).toBe(1);
     expect(html.split("mini-board").length - 1).toBe(TACTIC_IDS.length);
-    expect(html).toContain(t("ui.deploy.tacticBasisOurs", { ours: 50 }));
+    expect(plain(html)).toContain(t("ui.deploy.tacticBasisOurs", { ours: 50 }));
     expect(html).not.toContain(t("ui.duel.count", { n: 0 }));
   });
 

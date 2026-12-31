@@ -21,6 +21,7 @@ import { HeroRoster } from "./HeroesPanels";
 import { nationsOf } from "./nations";
 import { ReportCompare } from "./ReportCompare";
 import { Part } from "./Parts";
+import { Word } from "./Words";
 
 /**
  * 리포트(2단계 T21). IntelReport(찍은 사진과 표시 등급)만 받아 등급별로 그린다(기획서 11.2절 표).
@@ -98,7 +99,9 @@ function Summary({ view }: { view: ReportView | undefined }) {
   return (
     <>
       <div className="report-block">
-        <div className="tiny dim">{t("ui.report.power")}</div>
+        <div className="tiny dim">
+          <Word id="power">{t("ui.report.power")}</Word>
+        </div>
         {view === undefined ? (
           <div className="faint small">{t("ui.report.none")}</div>
         ) : (
@@ -454,7 +457,8 @@ export function ReportPanel({
                 <span className="gold">{report.takenLevel}</span>
               </div>
               <div>
-                {t("ui.report.nowLevel")} <GradeBoxes level={shown} taken={report.takenLevel} />{" "}
+                <Word id="intel">{t("ui.report.nowLevel")}</Word>{" "}
+                <GradeBoxes level={shown} taken={report.takenLevel} />{" "}
                 <span className="gold">{shown}</span>
               </div>
               {report.detected ? (

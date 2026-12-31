@@ -18,6 +18,7 @@ import { Win } from "@ui/theme/Win";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 import { HostageOffer, VassalCourtship } from "./FamilyPanels";
 import { clockText, money, placeName, signed } from "./format";
+import { WordText } from "./Words";
 
 /**
  * 영지(3단계 T34): 속국별 주둔 지정, 불만 요인 내역, 반란 확률. 멸망 영지는 수입과 잔당.
@@ -138,7 +139,7 @@ function VassalDetail({ tr, game }: { tr: TerritoryState; game: GameState }) {
         </div>
       )}
       <div className="small">
-        {t("ui.terr.unrestNow", { n: o.now })}
+        <WordText text={t("ui.terr.unrestNow", { n: o.now })} words={["unrest"]} />
         <div className="unrest-bar">
           <span style={{ width: `${o.now}%` }} />
         </div>

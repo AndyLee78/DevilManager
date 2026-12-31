@@ -29,6 +29,7 @@ import { campaignContent, useCampaignStore } from "./campaignStore";
 import { abilityText, placeName } from "./format";
 import { WorkshopPanel } from "./WorkshopPanel";
 import { Part, Parts } from "./Parts";
+import { Word, WordText } from "./Words";
 
 /**
  * 병영(2단계 T22): 부대 목록, 8능력, 훈련 방침, 장군 배속. 부대 창설은 3단계 T30.
@@ -84,10 +85,13 @@ function UnitDetail({ game, unit }: { game: GameState; unit: UnitState }) {
           {t("ui.barracks.found", { found: Math.round(unit.foundStat), cap: Math.round(cap) })}
         </div>
         <div>
-          {t("ui.barracks.display", {
-            n: abilityText(unitAbility(unit, content), gear),
-            c: Math.round(unit.cohesion),
-          })}
+          <WordText
+            text={t("ui.barracks.display", {
+              n: abilityText(unitAbility(unit, content), gear),
+              c: Math.round(unit.cohesion),
+            })}
+            words={["ability", "cohesion"]}
+          />
         </div>
         {away && <div className="red">{t("ui.barracks.away")}</div>}
       </div>
@@ -417,7 +421,9 @@ function UnitList({
             <tr>
               <th>{t("ui.barracks.col.unit")}</th>
               <th>{t("ui.barracks.col.troop")}</th>
-              <th>{t("ui.barracks.col.cohesion")}</th>
+              <th>
+                <Word id="cohesion">{t("ui.barracks.col.cohesion")}</Word>
+              </th>
               <th>{t("ui.barracks.col.general")}</th>
               <th>{t("ui.barracks.col.state")}</th>
             </tr>
