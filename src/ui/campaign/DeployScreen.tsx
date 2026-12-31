@@ -481,7 +481,7 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
             )}
             {tab === "units" && (
               <>
-                <div className="tiny dim">{t("ui.deploy.hint")}</div>
+                <div className="tiny dim deploy-units-hint">{t("ui.deploy.hint")}</div>
                 <div className="deploy-units">
                   {view.pool.map((u) => (
                     <button
