@@ -4,7 +4,7 @@ import { litPixels, rimLight } from "@render/battle/light/bake";
 import { LAMPS, emberGlows, lampGlows, strikeGlows } from "@render/battle/light/glows";
 import { canvasScaling } from "@render/battle/light/LightRig";
 import type { TimelineCue } from "@render/battle/timeline";
-import { LOGICAL_W } from "@render/layout";
+import { TALL, WIDE } from "@render/layout";
 import { STRIKE_LIGHT } from "@render/palette";
 
 const where = (id: string) =>
@@ -76,10 +76,22 @@ describe("배경의 빛(T96)", () => {
     expect(lampGlows(place, 0, true)).toEqual(lampGlows(place, 777, true));
   });
 
-  it("불티는 화면 너비를 벗어나지 않는다", () => {
+  it("세로 전장에서는 잘려 나간 불의 빛을 두지 않는다(T166)", () => {
+    // 던전의 횃불 넷 가운데 둘은 그림 안에, 둘은 빛이 닿는 바로 바깥에 있다.
+    const inside = lampGlows("dungeon", 0, true, TALL).filter((g) => g.x >= 0 && g.x < TALL.w);
+    expect(inside.map((g) => g.x)).toEqual([100, 100, 260, 260]);
+    for (const place of BACKDROPS) {
+      for (const g of lampGlows(place, 0, true, TALL)) {
+        expect(g.x).toBeGreaterThanOrEqual(-130);
+        expect(g.x).toBeLessThanOrEqual(TALL.w + 130);
+      }
+    }
+  });
+
+  it.each([WIDE, TALL])("$id: 불티는 전장의 너비를 벗어나지 않는다", (layout) => {
     for (let now = 0; now < 20000; now += 370) {
-      for (const g of emberGlows("siege", now, false)) {
-        expect(g.x).toBeLessThan(LOGICAL_W);
+      for (const g of emberGlows("siege", now, false, layout)) {
+        expect(g.x).toBeLessThan(layout.w);
         expect(g.alpha).toBeLessThanOrEqual(0.6);
       }
     }

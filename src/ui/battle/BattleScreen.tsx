@@ -466,8 +466,8 @@ export function BattleScreen({
         </DuelStage>
       </BattleCanvas>
 
-      {/* 멈춰 있는 까닭과 다시 트는 단추를 전장 위에 둔다(T151). 참모의 제안으로 멈춘 때는 제안이 그 일을 한다. */}
-      {phase === "paused" && !advicePaused && (
+      {/* 멈춰 있는 까닭과 다시 트는 단추를 전장 위에 둔다(T151). 참모의 제안으로 멈춘 때는 제안이, 메뉴를 열면 그 안의 「재생」이 그 일을 한다. */}
+      {phase === "paused" && !advicePaused && !hudOpen && (
         <button type="button" className="battle-paused" onClick={togglePause}>
           {t("ui.battle.pausedPlay")}
         </button>

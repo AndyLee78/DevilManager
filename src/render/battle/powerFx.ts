@@ -1,4 +1,4 @@
-import { cellBounds, LANE_H, laneFootY, LOGICAL_W, makeCell, MID_X } from "@render/layout";
+import { cellBounds, laneFootY, makeCell, WIDE, type BoardLayout } from "@render/layout";
 import { PAL_BASE, POWER_FX } from "@render/palette";
 import type { Standing } from "./light/glows";
 import type { TimelineCue } from "./timeline";
@@ -59,6 +59,7 @@ export function powerRects(
   local: number,
   where: (unitId: string) => Standing | undefined,
   calm: boolean,
+  layout: BoardLayout = WIDE,
 ): FxRect[] {
   if (local < 0 || local >= cue.dur) return [];
   const u = local / cue.dur;
@@ -66,22 +67,25 @@ export function powerRects(
   const units = cue.units.map(where).filter((at) => at !== undefined);
   const color = POWER_FX[cue.power];
   const out: FxRect[] = [];
+  const { laneH, midX } = layout;
+  // 가로지르는 효과가 나아가는 거리. 좁은 전장에서는 그만큼 짧다.
+  const reach = midX / WIDE.midX;
   switch (cue.power) {
     case "dreadCry": {
       const dir = cue.side === "a" ? 1 : -1;
       for (const lane of cue.lanes) {
-        const mid = laneFootY(lane) - 13;
+        const mid = laneFootY(lane, layout) - 13;
         out.push({
-          x: dir > 0 ? MID_X : 0,
-          y: laneFootY(lane) - LANE_H + 6,
-          w: LOGICAL_W - MID_X,
-          h: LANE_H,
+          x: dir > 0 ? midX : 0,
+          y: laneFootY(lane, layout) - laneH + 6,
+          w: layout.w - midX,
+          h: laneH,
           color,
           alpha: alpha * 0.16,
         });
         for (let k = 0; k < 4; k += 1) {
           const run = calm ? (k + 0.5) / 4 : (u * 1.5 + k / 4) % 1;
-          const x = MID_X + dir * (16 + run * 260);
+          const x = midX + dir * (16 + run * 260 * reach);
           for (let i = -8; i <= 8; i += 2) {
             out.push({
               x: Math.round(x - dir * Math.abs(i)),
@@ -113,11 +117,11 @@ export function powerRects(
       const side = cue.side === "a" ? "b" : "a";
       const drift = calm ? 0 : Math.floor(local / 90) % HATCH;
       for (const lane of cue.lanes) {
-        const b = cellBounds(side, makeCell("B", lane));
-        const y = laneFootY(lane) - LANE_H + 6;
-        out.push({ x: b.x, y, w: b.w, h: LANE_H, color: POWER_FX.veil, alpha: alpha * 0.55 });
+        const b = cellBounds(side, makeCell("B", lane), layout);
+        const y = laneFootY(lane, layout) - laneH + 6;
+        out.push({ x: b.x, y, w: b.w, h: laneH, color: POWER_FX.veil, alpha: alpha * 0.55 });
         for (let i = 0; i < b.w / HATCH; i += 1) {
-          for (let j = 0; j < LANE_H; j += 3) {
+          for (let j = 0; j < laneH; j += 3) {
             out.push({
               x: b.x + ((i * HATCH + j + drift) % b.w),
               y: y + j,
@@ -133,10 +137,10 @@ export function powerRects(
     }
     case "fireRain":
       for (const lane of cue.lanes) {
-        const b = cellBounds(cue.side, makeCell("B", lane));
+        const b = cellBounds(cue.side, makeCell("B", lane), layout);
         const dir = cue.side === "a" ? 1 : -1;
-        const foot = laneFootY(lane);
-        out.push({ x: b.x, y: foot - LANE_H + 6, w: b.w, h: LANE_H, color, alpha: alpha * 0.18 });
+        const foot = laneFootY(lane, layout);
+        out.push({ x: b.x, y: foot - laneH + 6, w: b.w, h: laneH, color, alpha: alpha * 0.18 });
         // 발밑에서 이는 불꽃.
         for (let i = 0; i < 7; i += 1) {
           const h = 5 + ((i * 5 + (calm ? 0 : Math.floor(local / 80) * 3)) % 9);
@@ -147,7 +151,7 @@ export function powerRects(
         // 적 쪽으로 쏟아지는 불똥. 앞이 밝고 꼬리가 뒤로 끌린다.
         for (let k = 0; k < 9; k += 1) {
           const run = calm ? (k + 0.5) / 9 : (local / 900 + k / 9) % 1;
-          const x = b.x + b.w / 2 + dir * (18 + run * 300);
+          const x = b.x + b.w / 2 + dir * (18 + run * 300 * reach);
           const y = foot - 6 - Math.sin(run * Math.PI) * 20 - (k % 3) * 2;
           for (let j = 0; j < 4; j += 1) {
             out.push({
@@ -164,8 +168,8 @@ export function powerRects(
       break;
     case "ironWall":
       for (const lane of cue.lanes) {
-        const b = cellBounds(cue.side, makeCell("F", lane));
-        const foot = laneFootY(lane);
+        const b = cellBounds(cue.side, makeCell("F", lane), layout);
+        const foot = laneFootY(lane, layout);
         const [w, h] = [6, 5];
         const x0 = cue.side === "a" ? b.x + b.w - w * 2 : b.x;
         const up = calm ? 6 : Math.min(6, Math.ceil(local / 60));
@@ -182,12 +186,12 @@ export function powerRects(
       break;
     case "gale":
       for (const lane of cue.lanes) {
-        const b = cellBounds(cue.side, makeCell("F", lane));
+        const b = cellBounds(cue.side, makeCell("F", lane), layout);
         const dir = cue.side === "a" ? 1 : -1;
-        const foot = laneFootY(lane);
+        const foot = laneFootY(lane, layout);
         for (let k = 0; k < 6; k += 1) {
           const run = calm ? (k + 0.5) / 6 : (local / 520 + k / 6) % 1;
-          const x = b.x + b.w / 2 + dir * (run * 190 - 50);
+          const x = b.x + b.w / 2 + dir * (run * 190 - 50) * reach;
           const long = 26 + (k % 3) * 10;
           const y = foot - 4 - ((k * 11) % 26);
           out.push({

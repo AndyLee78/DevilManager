@@ -1,6 +1,6 @@
-import type { BackdropId } from "@render/art/backdrop";
+import { backdropPoint, type BackdropId } from "@render/art/backdrop";
 import { noise } from "@render/duel/gfx";
-import { LOGICAL_H, LOGICAL_W } from "@render/layout";
+import { LOGICAL_W, WIDE, type BoardLayout } from "@render/layout";
 import { BATTLE_LIGHT, POWER_FX, STRIKE_LIGHT } from "@render/palette";
 import { projectileAt, type Point } from "../effects";
 import type { TimelineCue } from "../timeline";
@@ -8,7 +8,7 @@ import type { TimelineCue } from "../timeline";
 /**
  * 일반 전투의 빛(T96)이 언제 어디에 얼마나 서는지. 순수 함수다.
  * 시간표에 이미 있는 장면만 읽으므로, 일시정지하면 싸움의 빛도 그대로 멈춘다.
- * 자리와 크기는 전장의 논리 픽셀(640×360)이다.
+ * 자리와 크기는 전장의 논리 픽셀이다.
  */
 export interface Glow {
   x: number;
@@ -129,9 +129,17 @@ export const LAMPS: Record<BackdropId, readonly { x: number; y: number; r: numbe
 };
 
 /** 횃불과 모닥불. 싸움과 상관없이 늘 일렁인다. 번쩍임을 줄이면 일렁이지 않는다. */
-export function lampGlows(place: BackdropId, now: number, calm: boolean): Glow[] {
+export function lampGlows(
+  place: BackdropId,
+  now: number,
+  calm: boolean,
+  layout: BoardLayout = WIDE,
+): Glow[] {
   const t = now / 1000;
-  return LAMPS[place].flatMap(({ x, y, r }): Glow[] => {
+  return LAMPS[place].flatMap(({ x: wideX, y: wideY, r }): Glow[] => {
+    const { x, y } = backdropPoint(place, layout, wideX, wideY);
+    // 세로 전장이 잘라 낸 불은 빛이 닿을 때만 남는다.
+    if (x < -r || x > layout.w + r) return [];
     const flicker = calm ? 0.8 : 0.8 + 0.14 * Math.sin(t * 9 + x) * Math.sin(t * 5.3 + y + x * 2);
     return [
       {
@@ -153,15 +161,20 @@ const EMBERS = 26;
 const RISE_MS = 9000;
 
 /** 떠다니는 불티. 꾸밈일 뿐이라 번쩍임을 줄이면 없다. */
-export function emberGlows(place: BackdropId, now: number, calm: boolean): Glow[] {
+export function emberGlows(
+  place: BackdropId,
+  now: number,
+  calm: boolean,
+  { w, h }: BoardLayout = WIDE,
+): Glow[] {
   if (calm) return [];
   const colors = BATTLE_LIGHT[place].ember;
   return Array.from({ length: EMBERS }, (_, i): Glow => {
     const u = ((now / RISE_MS) * (1 + (i % 3) * 0.5) + noise(i * 7)) % 1;
-    const x = noise(i) * LOGICAL_W + Math.sin(u * Math.PI * 4 + i) * 12 + u * 30;
+    const x = noise(i) * w + Math.sin(u * Math.PI * 4 + i) * 12 + u * 30;
     return {
-      x: x % LOGICAL_W,
-      y: LOGICAL_H - u * (LOGICAL_H + 10) * (0.6 + 0.4 * noise(i * 5)),
+      x: x % w,
+      y: h - u * (h + 10) * (0.6 + 0.4 * noise(i * 5)),
       r: 1.5 + 1.5 * noise(i * 9),
       color: colors[i % 3 === 0 ? 1 : 0],
       alpha: 0.6 * Math.sin(u * Math.PI),

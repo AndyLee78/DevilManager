@@ -4,7 +4,7 @@ import { startBattle, stepRound } from "@engine/battle/simulate";
 import type { ArmyInput, CellId, PowerId, PowerOrder, Side, TroopId } from "@engine/battle/types";
 import { needsLane } from "@engine/battle/powers";
 import { createRng } from "@engine/rng";
-import { cellAnchor, laneFootY, LANE_H, LOGICAL_H, LOGICAL_W } from "@render/layout";
+import { cellAnchor, laneFootY, LANE_H, TALL, WIDE, type BoardLayout } from "@render/layout";
 import { powerRects, type PowerCue } from "@render/battle/powerFx";
 import { buildRoundTimeline, snapshotUnits, unitsAt } from "@render/battle/timeline";
 
@@ -44,10 +44,11 @@ const cue = (power: PowerId): PowerCue => ({
   units: power === "dreadCry" ? ["b-F3"] : needsLane(power) ? [] : ["a-F3"],
   dur: 1300,
 });
-const where = (id: string) => {
+const whereIn = (layout: BoardLayout) => (id: string) => {
   const side = id[0] as Side;
-  return { ...cellAnchor(side, id.slice(2) as CellId), side };
+  return { ...cellAnchor(side, id.slice(2) as CellId, layout), side };
 };
+const where = whereIn(WIDE);
 
 describe("권능의 장면", () => {
   it("권능이 든 라운드의 끝에서 체력과 사기 막대가 세션과 같다", () => {
@@ -82,20 +83,30 @@ describe("권능의 장면", () => {
     expect(tl.highlightSpans.some((s) => s.reason === "power")).toBe(true);
   });
 
-  it("권능마다 색과 모양이 다르고 전장 안에 그린다", () => {
+  it.each([WIDE, TALL])("$id: 권능마다 색과 모양이 다르고 전장 안에 그린다", (layout) => {
     const shapes = POWERS.map((p) => {
-      const rects = powerRects(cue(p), 600, where, false);
+      const rects = powerRects(cue(p), 600, whereIn(layout), false, layout);
       expect(rects.length).toBeGreaterThan(0);
       for (const r of rects) {
         expect(r.x).toBeGreaterThanOrEqual(0);
-        expect(r.x + r.w).toBeLessThanOrEqual(LOGICAL_W);
+        expect(r.x + r.w).toBeLessThanOrEqual(layout.w);
         expect(r.y).toBeGreaterThanOrEqual(0);
-        expect(r.y + r.h).toBeLessThanOrEqual(LOGICAL_H);
+        expect(r.y + r.h).toBeLessThanOrEqual(layout.h);
         expect(r.alpha).toBeLessThanOrEqual(1);
       }
       return JSON.stringify(rects.map(({ w, h }) => [w, h]));
     });
     expect(new Set(shapes).size).toBe(POWERS.length);
+  });
+
+  it("세로 전장에서 레인을 겨눈 권능은 그 레인에 선다(T166)", () => {
+    const foot = laneFootY(3, TALL);
+    for (const power of ["dreadCry", "fireRain", "ironWall", "gale"] as const) {
+      for (const r of powerRects({ ...cue(power), units: [] }, 600, whereIn(TALL), false, TALL)) {
+        expect(r.y + r.h).toBeGreaterThan(foot - TALL.laneH);
+        expect(r.y).toBeLessThanOrEqual(foot + 6);
+      }
+    }
   });
 
   it("외침의 꺾쇠는 고른 레인 안에 있다", () => {

@@ -40,7 +40,7 @@ export const WIDE: BoardLayout = {
 };
 
 /**
- * 휴대폰 세로 화면의 배치 전장(T165). 열 사이를 좁히고 줄을 높여, 폭 360px에서 1배로 그려도
+ * 휴대폰 세로 화면의 전장(배치 T165, 전투 T166). 열 사이를 좁히고 줄을 높여, 폭 360px에서 1배로 그려도
  * 칸이 58×44px다. 칸의 뜻과 순서는 넓은 전장과 같다.
  */
 export const TALL: BoardLayout = {
@@ -77,6 +77,11 @@ export function makeCell(row: Row, lane: number): CellId {
 /** Foot anchor Y for a lane (sample laneY). */
 export function laneFootY(lane: number, layout: BoardLayout = WIDE): number {
   return TOP + lane * layout.laneH - 6;
+}
+
+/** 레인이 끝나는 곳. 이 아래에는 부대가 서지 않는다. */
+export function fieldBottom(layout: BoardLayout = WIDE): number {
+  return TOP + 7 * layout.laneH;
 }
 
 /** Token foot position at cell center. */
