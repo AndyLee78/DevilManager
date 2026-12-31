@@ -1,8 +1,8 @@
 import type { Side } from "@engine/battle/types";
-import { bakeBackdropCanvas, type BackdropId } from "@render/art/backdrop";
+import { backdropPoint, bakeBackdropCanvas, type BackdropId } from "@render/art/backdrop";
 import { parseHex } from "@render/art/raster";
 import { H, W, blur, glow, makeCanvas, noise, polygon, rgba, type Ctx } from "@render/duel/gfx";
-import { FIELD_BOTTOM, MID_X, TOP } from "@render/layout";
+import { TOP, WIDE, fieldBottom, type BoardLayout } from "@render/layout";
 import { BATTLE_LIGHT, STRIKE_LIGHT } from "@render/palette";
 
 /** 일반 전투의 조명(T96) 가운데 미리 구워 두는 것: 병사 그림의 가장자리 빛, 배경, 앞 가림. */
@@ -69,19 +69,19 @@ export function litCanvas(src: HTMLCanvasElement, light: RimLight): HTMLCanvasEl
   return canvas;
 }
 
-/** 배경 도트의 두 배 크기(1280×720)로 굽는다. 하늘과 땅의 경계, 전장의 아래 끝. */
+/** 배경 도트의 두 배 크기로 굽는다(넓은 전장은 1280×720). 하늘과 땅의 경계. */
 const HORIZON = TOP * 2;
-const FLOOR = FIELD_BOTTOM * 2;
 
 /** 가운데는 짓밟힌 흙길, 바깥은 풀포기. 도트 하나가 2픽셀이라 배경의 도트와 크기가 같다. */
-function trampled(g: Ctx): void {
+function trampled(g: Ctx, layout: BoardLayout): void {
   const { soil, grass: blades } = BATTLE_LIGHT.field;
   g.save();
   g.globalAlpha = 0.55;
-  for (let i = 0; i < 620; i++) {
-    const x = Math.floor(noise(i) * (W / 2));
-    const y = TOP + 2 + Math.floor(noise(i + 0.5) * (FIELD_BOTTOM - TOP - 6));
-    const worn = Math.abs(x - MID_X) < 50 + 30 * noise(i * 3);
+  const count = Math.round((620 * layout.w * layout.h) / (WIDE.w * WIDE.h));
+  for (let i = 0; i < count; i++) {
+    const x = Math.floor(noise(i) * layout.w);
+    const y = TOP + 2 + Math.floor(noise(i + 0.5) * (fieldBottom(layout) - TOP - 6));
+    const worn = Math.abs(x - layout.midX) < 50 + 30 * noise(i * 3);
     g.fillStyle = (worn ? soil : blades)[i % 3 === 0 ? 1 : 0];
     g.fillRect(x * 2, y * 2, worn ? 6 : 2, worn ? 2 : 6);
     if (!worn) g.fillRect(x * 2 + 4, y * 2 + 2, 2, 4);
@@ -90,14 +90,15 @@ function trampled(g: Ctx): void {
 }
 
 /** 도트 배경에 땅빛, 웅덩이처럼 고인 빛, 먼 곳의 흐림과 안개 띠를 더한다. */
-export function litBackdrop(place: BackdropId): HTMLCanvasElement {
+export function litBackdrop(place: BackdropId, layout: BoardLayout = WIDE): HTMLCanvasElement {
   const look = BATTLE_LIGHT[place];
-  const src = bakeBackdropCanvas(place);
-  const [canvas, g] = makeCanvas(W, H);
-  g.drawImage(src, 0, 0, W, H);
+  const src = bakeBackdropCanvas(place, layout.id);
+  const [w, h] = [layout.w * 2, layout.h * 2];
+  const [canvas, g] = makeCanvas(w, h);
+  g.drawImage(src, 0, 0, w, h);
 
   const ramp = (colors: readonly string[]) => {
-    const fill = g.createLinearGradient(0, HORIZON, 0, H);
+    const fill = g.createLinearGradient(0, HORIZON, 0, h);
     colors.forEach((c, i) => {
       fill.addColorStop(i / (colors.length - 1), c);
     });
@@ -106,53 +107,59 @@ export function litBackdrop(place: BackdropId): HTMLCanvasElement {
   g.save();
   g.globalCompositeOperation = "multiply";
   g.fillStyle = ramp(look.wash);
-  g.fillRect(0, HORIZON, W, H - HORIZON);
+  g.fillRect(0, HORIZON, w, h - HORIZON);
   g.globalCompositeOperation = "lighter";
   g.fillStyle = ramp(look.lift);
-  g.fillRect(0, HORIZON, W, H - HORIZON);
+  g.fillRect(0, HORIZON, w, h - HORIZON);
   g.restore();
   const [center, far, left, right] = look.pools;
-  glow(g, 660, 340, 640, center, 0.24, 0.4);
-  glow(g, 1090, 100, 480, far, 0.26, 0.55);
-  glow(g, 40, 340, 460, left, 0.26, 0.8);
-  glow(g, 1240, 380, 420, right, 0.2, 0.8);
-  if (place === "field") trampled(g);
+  // 고인 빛은 전장의 모양에 맞춰 자리와 넓이를 줄인다.
+  const [kx, ky] = [w / W, h / H];
+  const pool = (x: number, y: number, r: number, color: string, alpha: number, squash: number) => {
+    glow(g, x * kx, y * ky, r * Math.sqrt(kx * ky), color, alpha, squash);
+  };
+  pool(660, 340, 640, center, 0.24, 0.4);
+  pool(1090, 100, 480, far, 0.26, 0.55);
+  pool(40, 340, 460, left, 0.26, 0.8);
+  pool(1240, 380, 420, right, 0.2, 0.8);
+  if (place === "field") trampled(g, layout);
 
   // 먼 곳은 초점이 나간 듯 흐리다. 땅과 부대는 도트 그대로 또렷하다.
-  const [sky, q] = makeCanvas(W, HORIZON + 60);
+  const [sky, q] = makeCanvas(w, HORIZON + 60);
   q.drawImage(canvas, 0, 0);
-  g.drawImage(blur(sky, 1), 0, 0, W, HORIZON - 6, 0, 0, W, HORIZON - 6);
+  g.drawImage(blur(sky, 1), 0, 0, w, HORIZON - 6, 0, 0, w, HORIZON - 6);
   if (place === "field") {
     // 달과 먼 성의 불빛(backdrop.ts의 자리)
-    glow(g, 1097, 20, 130, look.sky, 0.8);
-    glow(g, 1097, 20, 420, look.pools[1], 0.5, 0.3);
-    glow(g, 230, 78, 330, look.lamp, 0.4, 0.16);
+    const from = backdropPoint(place, layout, 0, 0).x * 2;
+    glow(g, 1097 + from, 20, 130, look.sky, 0.8);
+    glow(g, 1097 + from, 20, 420, look.pools[1], 0.5, 0.3);
+    glow(g, 230 + from, 78, 330, look.lamp, 0.4, 0.16);
   }
   const haze = g.createLinearGradient(0, HORIZON - 40, 0, HORIZON + 80);
   haze.addColorStop(0, rgba(look.haze, 0));
   haze.addColorStop(0.46, rgba(look.haze, 0.3));
   haze.addColorStop(1, rgba(look.haze, 0));
   g.fillStyle = haze;
-  g.fillRect(0, HORIZON - 40, W, 120);
+  g.fillRect(0, HORIZON - 40, w, 120);
   return canvas;
 }
 
-function grass(g: Ctx, dark: string, light: string): void {
+function grass(g: Ctx, dark: string, light: string, w: number, bottom: number): void {
   for (let i = 0; i < 230; i++) {
-    const x = noise(i * 1.7) * W;
-    const edge = Math.abs(x / W - 0.5) * 2;
+    const x = noise(i * 1.7) * w;
+    const edge = Math.abs(x / w - 0.5) * 2;
     const h = (18 + noise(i * 2.3) * 60) * (0.45 + edge);
     g.strokeStyle = i % 5 === 0 ? light : dark;
     g.lineWidth = 3 + noise(i) * 5;
     g.beginPath();
-    g.moveTo(x, H);
-    g.quadraticCurveTo(x + 4, H - h * 0.6, x + (noise(i * 5) - 0.5) * 44, H - h);
+    g.moveTo(x, bottom);
+    g.quadraticCurveTo(x + 4, bottom - h * 0.6, x + (noise(i * 5) - 0.5) * 44, bottom - h);
     g.stroke();
   }
 }
 
 /** 무너진 돌. 가운데는 낮다. */
-function rubble(g: Ctx, dark: string, light: string): void {
+function rubble(g: Ctx, dark: string, light: string, width: number, bottom: number): void {
   for (const [x, w, h] of [
     [0, 130, 110],
     [150, 80, 56],
@@ -161,32 +168,36 @@ function rubble(g: Ctx, dark: string, light: string): void {
     [1000, 90, 64],
     [1110, 170, 118],
   ] as const) {
+    const [left, wide] = [(x * width) / W, (w * width) / W];
     g.fillStyle = dark;
-    g.fillRect(x, H - h, w, h);
+    g.fillRect(left, bottom - h, wide, h);
     g.fillStyle = light;
-    g.fillRect(x, H - h, w, 5);
+    g.fillRect(left, bottom - h, wide, 5);
   }
 }
 
 /** 공성의 말뚝 울타리. 가운데는 비운다. */
-function stakes(g: Ctx, dark: string, light: string): void {
+function stakes(g: Ctx, dark: string, light: string, w: number, bottom: number): void {
   for (let i = 0; i < 26; i++) {
-    const x = i < 13 ? 10 + i * 30 : W - 10 - (i - 13) * 30;
+    const x = ((i < 13 ? 10 + i * 30 : W - 10 - (i - 13) * 30) * w) / W;
     const h = 112 - (i % 13) * 6 + noise(i) * 14;
     const tilt = (noise(i * 3) - 0.5) * 16;
     g.fillStyle = i % 4 === 0 ? light : dark;
     polygon(g, [
-      [x - 8, H],
-      [x - 7 + tilt, H - h + 18],
-      [x + tilt, H - h],
-      [x + 7 + tilt, H - h + 18],
-      [x + 8, H],
+      [x - 8, bottom],
+      [x - 7 + tilt, bottom - h + 18],
+      [x + tilt, bottom - h],
+      [x + 7 + tilt, bottom - h + 18],
+      [x + 8, bottom],
     ]);
     g.fill();
   }
 }
 
-const FRONT: Record<BackdropId, (g: Ctx, dark: string, light: string) => void> = {
+const FRONT: Record<
+  BackdropId,
+  (g: Ctx, dark: string, light: string, w: number, bottom: number) => void
+> = {
   field: grass,
   dungeon: rubble,
   siege: stakes,
@@ -194,19 +205,20 @@ const FRONT: Record<BackdropId, (g: Ctx, dark: string, light: string) => void> =
 };
 
 /** 눈앞을 가리는 흐린 물건과 어두워지는 가장자리. 전장의 레인 아래에만 물건을 둔다. */
-export function litFront(place: BackdropId): HTMLCanvasElement {
+export function litFront(place: BackdropId, layout: BoardLayout = WIDE): HTMLCanvasElement {
   const look = BATTLE_LIGHT[place];
-  const [things, q] = makeCanvas(W, H);
-  FRONT[place](q, look.front[0], look.front[1]);
+  const [w, h, floor] = [layout.w * 2, layout.h * 2, fieldBottom(layout) * 2];
+  const [things, q] = makeCanvas(w, h);
+  FRONT[place](q, look.front[0], look.front[1], w, h);
   q.fillStyle = look.front[0];
-  q.fillRect(0, H - 12, W, 12);
-  const [canvas, g] = makeCanvas(W, H);
-  g.drawImage(blur(things, 2), 0, FLOOR, W, H - FLOOR, 0, FLOOR, W, H - FLOOR);
-  const shade = g.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, W * 0.62);
+  q.fillRect(0, h - 12, w, 12);
+  const [canvas, g] = makeCanvas(w, h);
+  g.drawImage(blur(things, 2), 0, floor, w, h - floor, 0, floor, w, h - floor);
+  const shade = g.createRadialGradient(w / 2, h / 2, h * 0.45, w / 2, h / 2, w * 0.62);
   shade.addColorStop(0, rgba(look.ink, 0));
   shade.addColorStop(1, rgba(look.ink, 0.6));
   g.fillStyle = shade;
-  g.fillRect(0, 0, W, H);
+  g.fillRect(0, 0, w, h);
   return canvas;
 }
 

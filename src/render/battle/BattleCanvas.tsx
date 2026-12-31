@@ -2,12 +2,13 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Application, Container, Graphics, Sprite, Texture } from "pixi.js";
 import type { CellId, Side, TroopId } from "@engine/battle/types";
 import {
-  LOGICAL_H,
-  LOGICAL_W,
+  WIDE,
   cellAnchor,
   cellBounds,
   fitDisplayScale,
   hitTestAny,
+  pickLayout,
+  type BoardLayout,
 } from "@render/layout";
 import { CELL_SELECTED, DUEL_MARK, FX, PAL_BASE } from "@render/palette";
 import { squadCount, squadStep } from "@render/sprites";
@@ -163,6 +164,7 @@ interface PaintContext {
   layers: PaintLayers | null;
   toks: Map<string, Tok>;
   textures: Map<string, Texture>;
+  layout: BoardLayout;
 }
 
 function createPaintContext(): PaintContext {
@@ -170,6 +172,7 @@ function createPaintContext(): PaintContext {
     layers: null,
     toks: new Map(),
     textures: new Map(),
+    layout: WIDE,
   };
 }
 
@@ -197,7 +200,7 @@ export function BattleCanvas(props: BattleCanvasProps) {
   const ctxRef = useRef<PaintContext>(createPaintContext());
   const propsRef = useRef(props);
   const scaleRef = useRef(1);
-  const [display, setDisplay] = useState({ width: LOGICAL_W, height: LOGICAL_H });
+  const [display, setDisplay] = useState({ width: WIDE.w, height: WIDE.h });
   const lastTs = useRef<number | null>(null);
 
   useEffect(() => {
@@ -208,13 +211,22 @@ export function BattleCanvas(props: BattleCanvasProps) {
     const slot = slotRef.current;
     if (slot === null) return;
     const apply = (maxW: number, maxH: number) => {
-      const scale = fitDisplayScale(maxW, maxH);
+      const ctx = ctxRef.current;
+      const layout = pickLayout(maxW);
+      const scale = fitDisplayScale(maxW, maxH, layout);
+      const changed = ctx.layout !== layout;
       scaleRef.current = scale;
-      setDisplay({ width: LOGICAL_W * scale, height: LOGICAL_H * scale });
+      ctx.layout = layout;
+      setDisplay({ width: layout.w * scale, height: layout.h * scale });
       const app = appRef.current;
       if (app?.canvas) {
-        app.canvas.style.width = `${LOGICAL_W * scale}px`;
-        app.canvas.style.height = `${LOGICAL_H * scale}px`;
+        // 부대의 자리는 매 프레임 다시 잡는다. 크기와 배경만 바꾸면 된다.
+        if (changed) {
+          app.renderer.resize(layout.w, layout.h);
+          ctx.layers?.light.setPlace(propsRef.current.backdrop, layout);
+        }
+        app.canvas.style.width = `${layout.w * scale}px`;
+        app.canvas.style.height = `${layout.h * scale}px`;
         app.canvas.style.imageRendering = canvasScaling(scale, pixelRatio(slotRef.current));
       }
     };
@@ -237,8 +249,8 @@ export function BattleCanvas(props: BattleCanvasProps) {
 
     void (async () => {
       await app.init({
-        width: LOGICAL_W,
-        height: LOGICAL_H,
+        width: ctx.layout.w,
+        height: ctx.layout.h,
         backgroundAlpha: 0,
         antialias: false,
         resolution: STAGE_RESOLUTION,
@@ -249,13 +261,15 @@ export function BattleCanvas(props: BattleCanvasProps) {
         return;
       }
       const scale = scaleRef.current;
-      app.canvas.style.width = `${LOGICAL_W * scale}px`;
-      app.canvas.style.height = `${LOGICAL_H * scale}px`;
+      // 준비하는 사이에 자리의 모양이 바뀌었을 수 있다.
+      app.renderer.resize(ctx.layout.w, ctx.layout.h);
+      app.canvas.style.width = `${ctx.layout.w * scale}px`;
+      app.canvas.style.height = `${ctx.layout.h * scale}px`;
       app.canvas.style.imageRendering = canvasScaling(scale, pixelRatio(slotRef.current));
       host.appendChild(app.canvas);
 
       const light = new LightRig(ctx.textures);
-      light.setPlace(propsRef.current.backdrop);
+      light.setPlace(propsRef.current.backdrop, ctx.layout);
       const layers: PaintLayers = {
         light,
         highlights: new Graphics(),
@@ -286,7 +300,7 @@ export function BattleCanvas(props: BattleCanvasProps) {
         if (!p.pickMode || p.onPickCell === undefined) {
           return;
         }
-        const hit = hitTestAny(e.global.x, e.global.y);
+        const hit = hitTestAny(e.global.x, e.global.y, ctx.layout);
         if (hit !== null) {
           p.onPickCell(hit.side, hit.cell);
         }
@@ -323,7 +337,8 @@ export function BattleCanvas(props: BattleCanvasProps) {
   }, []);
 
   useEffect(() => {
-    ctxRef.current.layers?.light.setPlace(props.backdrop);
+    const ctx = ctxRef.current;
+    ctx.layers?.light.setPlace(props.backdrop, ctx.layout);
   }, [props.backdrop]);
 
   // Rebuild tokens when unit set identity changes
@@ -373,7 +388,7 @@ function rebuildTokens(ctx: PaintContext, props: BattleCanvasProps): void {
     const bars = new Graphics();
     layers.bars.addChild(bars);
     layers.shadows.addChild(shadow);
-    const pos = cellAnchor(u.side, u.cell);
+    const pos = cellAnchor(u.side, u.cell, ctx.layout);
     root.x = pos.x;
     root.y = pos.y;
     layers.tokens.addChild(root);
@@ -411,16 +426,17 @@ function paint(ctx: PaintContext, p: BattleCanvasProps, now: number) {
   const layers = ctx.layers;
   if (layers === null) return;
   const { fx, digits, highlights } = layers;
+  const { layout } = ctx;
   fx.clear();
   digits.clear();
   highlights.clear();
   if (p.selectedCell !== null && p.selectedCell !== undefined) {
-    const b = cellBounds(p.selectedCell.side, p.selectedCell.cell);
+    const b = cellBounds(p.selectedCell.side, p.selectedCell.cell, layout);
     highlights.rect(b.x, b.y, b.w, b.h).fill(CELL_SELECTED);
   }
 
   for (const at of p.aimedCells ?? []) {
-    const b = cellBounds(at.side, at.cell);
+    const b = cellBounds(at.side, at.cell, layout);
     highlights.rect(b.x, b.y, b.w, b.h).fill(CELL_SELECTED);
   }
 
@@ -442,7 +458,7 @@ function paint(ctx: PaintContext, p: BattleCanvasProps, now: number) {
     const tok = ctx.toks.get(id);
     return tok === undefined
       ? undefined
-      : { ...cellAnchor(tok.unit.side, tok.unit.cell), side: tok.unit.side };
+      : { ...cellAnchor(tok.unit.side, tok.unit.cell, layout), side: tok.unit.side };
   };
 
   if (p.timeline) {
@@ -522,7 +538,7 @@ function paint(ctx: PaintContext, p: BattleCanvasProps, now: number) {
           ).fill(s % 2 ? FX.heal : FX.healDark);
         }
       } else if (c.kind === "power") {
-        for (const r of powerRects(c, local, standing, calm)) {
+        for (const r of powerRects(c, local, standing, calm, layout)) {
           fx.rect(r.x, r.y, r.w, r.h).fill({ color: r.color, alpha: r.alpha });
         }
       } else if (c.kind === "damageNum" || c.kind === "healNum") {
@@ -547,7 +563,7 @@ function paint(ctx: PaintContext, p: BattleCanvasProps, now: number) {
       } else if (c.kind === "sub") {
         const incoming = ctx.toks.get(c.inUnit);
         if (incoming) {
-          const home = cellAnchor(incoming.unit.side, c.cell);
+          const home = cellAnchor(incoming.unit.side, c.cell, layout);
           const u = ease(Math.min(1, local / c.dur));
           const back = home.x + (incoming.unit.side === "a" ? -40 : 40);
           incoming.root.x = back + (home.x - back) * u;
@@ -572,9 +588,9 @@ function paint(ctx: PaintContext, p: BattleCanvasProps, now: number) {
 
   layers.light.paint(
     [
-      ...lampGlows(p.backdrop, now, calm),
+      ...lampGlows(p.backdrop, now, calm, layout),
       ...(p.timeline === null ? [] : strikeGlows(p.timeline.cues, p.timeMs, standing, calm)),
-      ...emberGlows(p.backdrop, now, calm),
+      ...emberGlows(p.backdrop, now, calm, layout),
     ],
     now,
     calm,
@@ -582,7 +598,7 @@ function paint(ctx: PaintContext, p: BattleCanvasProps, now: number) {
 
   const sorted = [...ctx.toks.values()].sort((a, b) => a.root.y - b.root.y);
   for (const tok of sorted) {
-    const home = cellAnchor(tok.unit.side, tok.unit.cell);
+    const home = cellAnchor(tok.unit.side, tok.unit.cell, layout);
     tok.root.x = home.x + tok.ox;
     tok.root.y = home.y + tok.oy;
     tok.root.alpha = tok.alpha;
@@ -631,7 +647,10 @@ function paint(ctx: PaintContext, p: BattleCanvasProps, now: number) {
       tok.bars.rect(bx, by + 3, Math.round(bw * mRatio), 2).fill(FX.morale);
     }
     // 위에는 윗줄의 체력 막대가 있어 부대의 뒤쪽 옆에 둔다.
-    if (tok.unit.id === p.bossId) drawCrown(tok.bars, tok.unit.side === "a" ? -36 : 36, -4, 2);
+    const beside = layout.halfW - 4;
+    if (tok.unit.id === p.bossId) {
+      drawCrown(tok.bars, tok.unit.side === "a" ? -beside : beside, -4, 2);
+    }
   }
 }
 

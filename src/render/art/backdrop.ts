@@ -445,6 +445,20 @@ export function bakeTallBackdropRaster(id: BackdropId): Raster {
   return out;
 }
 
+/** 넓은 그림의 한 점이 그 전장의 그림에서 서는 자리. 배경에 맞춰 빛을 얹을 때 쓴다. */
+export function backdropPoint(
+  id: BackdropId,
+  layout: BoardLayout,
+  x: number,
+  y: number,
+): { x: number; y: number } {
+  if (layout.id === "wide") return { x, y };
+  return {
+    x: x - TALL_FROM_X[id],
+    y: y < TOP ? y : TOP + ((y - TOP) * layout.laneH) / LANE_H,
+  };
+}
+
 export function bakeBackdropCanvas(
   id: BackdropId,
   layout: BoardLayout["id"] = "wide",

@@ -1,6 +1,6 @@
 import { Container, Sprite, type Texture } from "pixi.js";
 import type { BackdropId } from "@render/art/backdrop";
-import { LOGICAL_W } from "@render/layout";
+import { WIDE, type BoardLayout } from "@render/layout";
 import { textureFromCanvas } from "@render/textureFromCanvas";
 import { fogCanvas, glowCanvas, litBackdrop, litFront } from "./bake";
 import type { Glow } from "./glows";
@@ -20,6 +20,8 @@ export class LightRig {
   private readonly cover = new Sprite();
   private readonly fog = [new Sprite(), new Sprite()] as const;
 
+  private layout: BoardLayout = WIDE;
+
   /** 텍스처는 화면이 갖고 화면이 버린다. */
   constructor(private readonly textures: Map<string, Texture>) {
     // 두 배 크기로 구운 그림을 논리 크기로 놓는다.
@@ -33,10 +35,12 @@ export class LightRig {
     this.front.addChild(...this.fog, this.cover);
   }
 
-  setPlace(place: BackdropId): void {
-    this.backdrop.texture = this.texture(`light:back:${place}`, () => litBackdrop(place));
-    this.cover.texture = this.texture(`light:front:${place}`, () => litFront(place));
-    const fog = this.texture(`light:fog:${place}`, () => fogCanvas(place, LOGICAL_W, FOG_H), true);
+  setPlace(place: BackdropId, layout: BoardLayout = WIDE): void {
+    this.layout = layout;
+    const at = `${layout.id}:${place}`;
+    this.backdrop.texture = this.texture(`light:back:${at}`, () => litBackdrop(place, layout));
+    this.cover.texture = this.texture(`light:front:${at}`, () => litFront(place, layout));
+    const fog = this.texture(`light:fog:${at}`, () => fogCanvas(place, layout.w, FOG_H), true);
     for (const sheet of this.fog) sheet.texture = fog;
   }
 
@@ -49,9 +53,9 @@ export class LightRig {
       this.air,
       glows.filter((g) => g.layer === "air"),
     );
-    const drift = calm ? 0 : ((now % FOG_MS) / FOG_MS) * LOGICAL_W;
+    const drift = calm ? 0 : ((now % FOG_MS) / FOG_MS) * this.layout.w;
     this.fog[0].x = -drift;
-    this.fog[1].x = LOGICAL_W - drift;
+    this.fog[1].x = this.layout.w - drift;
   }
 
   /** 빛마다 스프라이트 하나. 남는 것은 숨겨 두고 다시 쓴다. */
