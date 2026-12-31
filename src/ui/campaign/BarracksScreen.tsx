@@ -1,11 +1,9 @@
 import { useRef, useState } from "react";
 import { nameText, t } from "@content/text";
-import type { StatId } from "@engine/battle/types";
+import type { StatId, TroopId } from "@engine/battle/types";
 import { awayOnExpedition } from "@game/expeditionRoster";
 import {
   barracksCapacity,
-  buildCost,
-  buildError,
   CONSTRUCTION_KINDS,
   foundAbility,
   foundCost,
@@ -26,7 +24,9 @@ import { AssignSleepNote, TraditionList } from "./TraditionList";
 import { UnitHistoryView } from "./UnitHistoryView";
 import { chronicleUnitNo } from "@game/chronicle";
 import { campaignContent, useCampaignStore } from "./campaignStore";
-import { abilityText, placeName } from "./format";
+import { abilityText, money, placeName } from "./format";
+import { BuildMenu } from "./BuildMenu";
+import { SpendConfirm } from "./SpendConfirm";
 import { WorkshopPanel } from "./WorkshopPanel";
 import { Part, Parts } from "./Parts";
 import { Word, WordText } from "./Words";
@@ -275,9 +275,6 @@ function SortieSwap({ game, unit }: { game: GameState; unit: UnitState }) {
 
 /** 시설 건설(3단계 T30·T34). 큰 결정 1회, 다음 계절 완공. */
 function FacilityPanel({ game }: { game: GameState }) {
-  const build = useCampaignStore((s) => s.build);
-  const content = campaignContent();
-  const none = game.decisionsLeft <= 0;
   return (
     <>
       <h3 className="win-sub-title">
@@ -289,30 +286,7 @@ function FacilityPanel({ game }: { game: GameState }) {
           {t("ui.hq.waitBuild", { facility: t(`facility.${game.construction.kind}`) })}
         </div>
       )}
-      <div className="menu barracks-menu">
-        {CONSTRUCTION_KINDS.map((kind) => {
-          const error = buildError(game, kind, content);
-          return (
-            <MenuItem
-              key={kind}
-              disabled={none || error !== undefined}
-              onClick={() => {
-                build(kind);
-              }}
-            >
-              {t(`facility.${kind}`)}{" "}
-              <span className="tiny dim">
-                ·{" "}
-                {t("ui.hq.buildHint", {
-                  now: game.player.facilities[kind],
-                  cost: buildCost(game, kind, content),
-                })}
-                {error !== undefined && error !== "notEnoughTribute" && ` · ${t(`error.${error}`)}`}
-              </span>
-            </MenuItem>
-          );
-        })}
-      </div>
+      <BuildMenu game={game} kinds={CONSTRUCTION_KINDS} level={(k) => game.player.facilities[k]} />
     </>
   );
 }
@@ -325,6 +299,8 @@ function FoundPanel({ game }: { game: GameState }) {
   const cost = foundCost(game, content);
   const full = game.player.units.length >= cap;
   const poor = game.tribute < cost;
+  const [asking, setAsking] = useState<TroopId | null>(null);
+  const [made, setMade] = useState<{ troop: TroopId; cost: number } | null>(null);
   return (
     <>
       <h3 className="win-sub-title">
@@ -344,19 +320,43 @@ function FoundPanel({ game }: { game: GameState }) {
           c: content.campaign.facilities.foundCohesion,
         })}
       </div>
-      <div className="menu barracks-menu">
+      <div className="menu boxed barracks-menu">
         {content.troops.map((troop) => (
           <MenuItem
             key={troop.id}
             disabled={full || poor}
             onClick={() => {
-              found(troop.id);
+              setMade(null);
+              setAsking(troop.id);
             }}
           >
             {t(`troop.${troop.id}`)}
           </MenuItem>
         ))}
       </div>
+      {asking !== null && (
+        <SpendConfirm
+          key={asking}
+          summary={t("ui.barracks.foundAsk", { troop: t(`troop.${asking}`), cost })}
+          note={t("ui.barracks.foundAfter", {
+            now: money(game.tribute),
+            left: money(game.tribute - cost),
+          })}
+          yes={t("ui.barracks.foundYes")}
+          onYes={() => {
+            if (found(asking)) setMade({ troop: asking, cost });
+            setAsking(null);
+          }}
+          onNo={() => {
+            setAsking(null);
+          }}
+        />
+      )}
+      {made !== null && (
+        <div className="small gold" role="status">
+          {t("ui.barracks.foundDone", { troop: t(`troop.${made.troop}`), cost: made.cost })}
+        </div>
+      )}
       {full && <div className="tiny red">{t("error.barracksFull")}</div>}
       {!full && poor && <div className="tiny red">{t("error.notEnoughTribute")}</div>}
     </>

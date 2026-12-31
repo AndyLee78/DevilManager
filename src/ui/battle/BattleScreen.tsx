@@ -193,15 +193,31 @@ export function BattleScreen({
       pauseForAdvice(adviceId);
     }
   }, [pauseOnAdvice, adviceId, pauseForAdvice]);
-  const middleUnits =
+  /** 전장에 선 위아래 순서대로. */
+  const middleUnits = (
     session?.units.filter(
       (u) => u.side === playerSide && u.alive && parseCellRow(u.cell) === "M",
-    ) ?? [];
+    ) ?? []
+  ).sort((a, b) => a.cell.localeCompare(b.cell));
   const reserves = session?.reserves[playerSide] ?? [];
   const canQueueMore =
     session !== null &&
     session.subsUsed[playerSide] + pendingSubs.filter((s) => s.side === playerSide).length <
       battleBalance.substitution.maxSubs;
+  /** 교체할 수 없는 까닭(T167). 없으면 고를 수 있다. */
+  const noSwap = !reserves.some((r) => !pendingSubs.some((s) => s.inReserveId === r.id))
+    ? "ui.battle.subNoReserve"
+    : !canQueueMore
+      ? "ui.battle.subFail.maxSubsExceeded"
+      : undefined;
+  /** 중열 지시의 줄 이름: 레인과 부대. */
+  const middleName = (id: string, cell: CellId): string => {
+    const unit = displayUnits.find((u) => u.id === id);
+    return t("ui.battle.middleUnit", {
+      lane: cell.slice(1),
+      name: unitName?.(id) ?? (unit === undefined ? id : t(`troop.${unit.troop}`)),
+    });
+  };
   /** 예비대의 표시 이름. 이름이 있으면 병종을 곁들인다. */
   const reserveName = (id: string): string => {
     const troop = reserves.find((r) => r.id === id)?.troop;
@@ -334,7 +350,7 @@ export function BattleScreen({
           </label>
           <span className="battle-subs">
             {t("ui.battle.subsLeft", {
-              a: subsRemaining(playerSide),
+              a: Math.min(subsRemaining(playerSide), reserves.length),
               b: subsRemaining(enemySide),
             })}
           </span>
@@ -492,13 +508,15 @@ export function BattleScreen({
         <Win as="div" important className="battle-intervene" title={t("ui.battle.interveneTitle")}>
           <p>{t("ui.battle.interveneHint")}</p>
           <p className="battle-intervene-step">
-            {subTarget === null
-              ? t("ui.battle.subPickTarget")
-              : subTarget.outUnitId !== undefined
-                ? t("ui.battle.subTargetOut", { cell: subTarget.cell })
-                : t("ui.battle.subTargetEmpty", { cell: subTarget.cell })}
+            {noSwap !== undefined
+              ? t(noSwap)
+              : subTarget === null
+                ? t("ui.battle.subPickTarget")
+                : subTarget.outUnitId !== undefined
+                  ? t("ui.battle.subTargetOut", { cell: subTarget.cell })
+                  : t("ui.battle.subTargetEmpty", { cell: subTarget.cell })}
           </p>
-          {subTarget !== null && (
+          {noSwap === undefined && subTarget !== null && (
             <div className="battle-intervene-section">
               <h4>{t("ui.battle.subPickReserve")}</h4>
               <div className="battle-intervene-actions">
@@ -511,7 +529,7 @@ export function BattleScreen({
                       queueReserveIn(r.id);
                     }}
                   >
-                    {t("ui.battle.subIn", { troop: t(`troop.${r.troop}`) })}
+                    {t("ui.battle.subIn", { troop: reserveName(r.id) })}
                   </button>
                 ))}
                 <button type="button" onClick={clearSubTarget}>
@@ -522,22 +540,29 @@ export function BattleScreen({
           )}
           <div className="battle-intervene-section">
             <h4>{t("ui.battle.middleTitle")}</h4>
-            <div className="battle-intervene-actions">
-              {middleUnits.map((u) =>
-                MIDDLE_DIRECTIVES.map((d) => (
-                  <button
-                    key={`${u.id}-${d}`}
-                    type="button"
-                    className={pendingMiddle[u.cell] === d ? "active" : undefined}
-                    onClick={() => {
-                      queueMiddle(u.cell, d);
-                    }}
-                  >
-                    {t(`ui.battle.middle.${d}`, { cell: u.cell })}
-                  </button>
-                )),
-              )}
-            </div>
+            <ul className="middle-orders">
+              {middleUnits.map((u) => (
+                <li key={u.id}>
+                  <span className="middle-unit">{middleName(u.id, u.cell)}</span>
+                  {MIDDLE_DIRECTIVES.map((d) => {
+                    const on = (pendingMiddle[u.cell] ?? "auto") === d;
+                    return (
+                      <button
+                        key={d}
+                        type="button"
+                        className={on ? "active" : undefined}
+                        aria-pressed={on}
+                        onClick={() => {
+                          queueMiddle(u.cell, d);
+                        }}
+                      >
+                        {t(`ui.battle.middle.${d}`)}
+                      </button>
+                    );
+                  })}
+                </li>
+              ))}
+            </ul>
           </div>
           <button type="button" className="intervene-close" onClick={closeIntervene}>
             {t("ui.battle.interveneClose")}
