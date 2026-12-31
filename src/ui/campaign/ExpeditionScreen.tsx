@@ -11,6 +11,7 @@ import { Win } from "@ui/theme/Win";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 import { isTrial } from "@game/trial";
 import { AdBonus } from "./AdBonus";
+import { GainsPanel } from "./Gains";
 import { TrialNote } from "./TrialNote";
 import { ConquestCards } from "./ConquestCards";
 import { HostageOffer } from "./FamilyPanels";
@@ -405,6 +406,7 @@ function Actions({ exp, game }: { exp: Expedition; game: GameState }) {
 export function ExpeditionScreen({ game }: { game: GameState }) {
   const [picked, setPicked] = useState<string | null>(null);
   const trip = useCampaignStore((s) => s.trip);
+  const gains = useCampaignStore((s) => s.gains);
   const setScreen = useCampaignStore((s) => s.setScreen);
   const content = campaignContent();
   // 원정이 둘이면(5단계 T52) 고른 원정, 없으면 전투를 기다리는 원정, 그다음 선포 순서의 첫째를 본다.
@@ -462,6 +464,8 @@ export function ExpeditionScreen({ game }: { game: GameState }) {
         important
         className="exp-main"
       >
+        {/* 휴대폰 가로의 첫 화면에 들게 맨 위에 둔다(T158). */}
+        {gains !== null && <GainsPanel gains={gains} />}
         <h3 className="win-sub-title">{t("ui.exp.progress")}</h3>
         <Timeline exp={exp} siege={exp.siege !== undefined || canSiege(game, content)} />
         <h3 className="win-sub-title">{t("ui.exp.info")}</h3>

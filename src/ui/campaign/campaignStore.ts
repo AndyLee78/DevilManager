@@ -52,6 +52,7 @@ import { newGame } from "@game/newGame";
 import { prologuePending, setPrologueFormation, startPrologueBattle } from "@game/prologue";
 import { setVanguardFormation, startVanguardBattle, vanguardError } from "@game/vanguard";
 import { heroesNotice, type HeroesNotice } from "@game/heroesNotice";
+import { gainsBetween, levelUpBetween, type Gains, type LevelUp } from "@game/gains";
 import { heroMember } from "@game/heroParty";
 import { setHomeDefense, startHeroBattle } from "@game/heroes";
 import { settleBattle } from "@game/battleOutcome";
@@ -150,6 +151,10 @@ interface CampaignStore {
   /** 등급 상승 의식(3단계 T34). 계절 끝에 등급이 오르면 채우고, 받들면 비운다. */
   rankUp: { from: RankId; to: RankId; level: number } | null;
   dismissRankUp: () => void;
+  /** 방금 얻은 것과 레벨업(T158). 주나 화면이 바뀌면 묵은 것을 지운다. 세이브에 넣지 않는다. */
+  gains: Gains | null;
+  levelUp: LevelUp | null;
+  clearMoments: () => void;
   /** 성년 의식(4단계 T46). 봄에 아이가 장군이 되면 채우고, 하나씩 닫는다. */
   ceremonies: Ceremony[];
   dismissCeremony: () => void;
@@ -280,6 +285,17 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
       const from = get().rankUp?.from ?? prev.lord.rank;
       set({ rankUp: { from, to: next.lord.rank, level: next.lord.level } });
     }
+    if (prev !== null) {
+      // 탈환전은 승리 장면이 따로 알린다.
+      const gained = prologuePending(prev) ? undefined : gainsBetween(prev, next, content);
+      const { year, season, week } = prev.clock;
+      const moved =
+        year !== next.clock.year || season !== next.clock.season || week !== next.clock.week;
+      if (gained !== undefined || moved) set({ gains: gained ?? null });
+      const up = levelUpBetween(prev, next, content);
+      if (up !== undefined) set({ levelUp: up });
+      else if (year !== next.clock.year || season !== next.clock.season) set({ levelUp: null });
+    }
     // 성년 의식(T46): 아이 목록에서 빠지고 장군 명부에 든 가문 자식.
     if (prev !== null) {
       const before = new Set(prev.player.generals.map((g) => g.id));
@@ -341,6 +357,11 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
       });
     },
     error: null,
+    gains: null,
+    levelUp: null,
+    clearMoments: () => {
+      set({ gains: null, levelUp: null });
+    },
     rankUp: null,
     dismissRankUp: () => {
       set({ rankUp: null });
@@ -382,6 +403,8 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
         selected: null,
         error: null,
         rankUp: null,
+        gains: null,
+        levelUp: null,
         ceremonies: [],
         awakenings: [],
         coalitionNotice: null,
@@ -394,6 +417,8 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
         keptFormation: null,
         error: null,
         rankUp: null,
+        gains: null,
+        levelUp: null,
         awakenings: [],
         coalitionNotice: null,
         heroesNotice: null,
@@ -423,6 +448,8 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
         selected: null,
         error: null,
         rankUp: null,
+        gains: null,
+        levelUp: null,
         awakenings: [],
         coalitionNotice: null,
         heroesNotice: null,
@@ -430,7 +457,7 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
       return true;
     },
     setScreen: (screen) => {
-      set({ screen, error: null, jumped: false, hqPart: null });
+      set({ screen, error: null, jumped: false, hqPart: null, gains: null });
     },
     select: (id) => {
       set({ selected: id, error: null, jumped: false });
