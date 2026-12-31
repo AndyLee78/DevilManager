@@ -78,6 +78,10 @@ function ProposeConfirm({
   const propose = useCampaignStore((s) => s.proposeAlliance);
   const a = content.campaign.alliance;
   const chance = allianceChance(game, content);
+  const threat = {
+    from: Math.round(game.lord.threat),
+    to: Math.round(easedThreat(game, a.threat, content)),
+  };
   const last = activeGenerals(game.player.generals).length === 1;
   const block = weddingBlock(game, kingdomId, envoy.general.id, royalId, content);
   return (
@@ -91,11 +95,11 @@ function ProposeConfirm({
       </div>
       <ul className="alliance-list tiny">
         <Effects />
-        <li className="green">
-          {t("ui.alliance.gain.threat", {
-            from: Math.round(game.lord.threat),
-            to: Math.round(easedThreat(game, a.threat, content)),
-          })}
+        <li className={threat.to < threat.from ? "green" : "dim"}>
+          {t(
+            threat.to < threat.from ? "ui.alliance.gain.threat" : "ui.alliance.gain.threatFloor",
+            threat,
+          )}
         </li>
         <VacantSeat game={game} envoy={envoy} />
         <li className="red">

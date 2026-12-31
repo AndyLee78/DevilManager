@@ -8,7 +8,9 @@ import { finishBattle, simulateBattle } from "@engine/battle/simulate";
 import type { ArmyInput, PowerId, TroopId } from "@engine/battle/types";
 import { createRng } from "@engine/rng";
 import type { TraditionId } from "@content/schema";
+import { allianceBlock, allianceOpen, envoys, matches } from "@game/alliance";
 import { NO_FAMILY } from "@game/autoFamily";
+import { AUTO_HOUSES, type AutoHouse } from "@game/autoHouse";
 import { arrangeDefense, arrangeHome, autoSeason, type AutoWarOptions } from "@game/autoplay";
 import { defenders, defenseFormation, startDefenseBattle } from "@game/coalition";
 import { homeDefense, startHeroBattle } from "@game/heroes";
@@ -57,7 +59,7 @@ import {
  *   pnpm finale-lab [--n 24] [--years 40] [--seed 1] [--jobs 6] [--dare 0] [--train potential] [--troops mixed] [--only fixed,confirm]
  *                   [--keep vassal|ruin|mixed] [--guard strong] [--coalition off] [--wall 20] [--brief 1] [--saves 폴더]
  *                   [--power timed|first] [--load shadowVeil,dreadCry,dominion,bloodPact]
- *                   [--gear most|archer|even] [--spare 100] [--relics on] [--pairs off]
+ *                   [--gear most|archer|even] [--spare 100] [--relics on] [--pairs off] [--house keep|ally|puppet] [--house-spare 100]
  *
  * - 방법: fixed 늘 방벽 / advice 등급 2 조언(추천 배치) / confirm 확인 정찰 뒤 등급 3 배치에 맞춤.
  * - keep: 점령한 나라를 vassal 속국으로(기본), ruin 멸망으로, mixed 둘 중 적은 쪽으로 둔다(세 엔딩 확인, T110).
@@ -78,6 +80,9 @@ import {
  *   공방은 다른 시설처럼 큰 결정과 공사 자리를 쓴다. 게임의 자동 진행은 벼리지 않는다. 없으면 벼리지 않는다.
  * - spare: 벼릴 때 가문에 쓸 몫 대신 남길 공물(T133). 없으면 가문에 쓸 몫이다.
  * - relics on: 얻은 유물을 계절마다 가장 센 부대부터 하나씩 붙인다(T133). 게임의 자동 진행은 붙이지 않는다.
+ * - house: 왕자와 동맹의 방침(T150, autoHouse.ts). keep 곁에 둔다, ally 보내서 동맹, puppet 괴뢰까지.
+ * - house-spare: 새 왕자를 교섭하기 전에 남길 공물(T150). 없으면 살피지 않는다.
+ *   셋 다 군주와 혈통이 같은 왕자를 먼저 설득하고 해마다 시련 던전에 간다. 없으면 셋 다 하지 않는다.
  * - pairs off: 방어전마다 세 방법을 견주는 모의 전투를 건너뛴다. 판의 흐름은 같다(따로 갈라 낸 난수를 쓴다).
  * - set: 표를 만들 때 campaign.json의 값을 잠깐 바꾼다(coalition.breakChance=1,threat.coalition.at=50). 파일은 그대로다.
  * - saves: 첫 강국 전투와 최종전이 난 계절의 첫머리를 저장 파일로 남긴다(화면에서 이어 확인할 때).
@@ -167,6 +172,9 @@ interface Options {
   spare: number;
   /** 유물을 부대에 붙이는가(T133). */
   relics: boolean;
+  /** 왕자와 동맹의 방침(T150). */
+  house?: AutoHouse;
+  houseSpare: number;
   /** 방어전마다 세 방법을 견주는가. */
   pairs: boolean;
   /** 전통의 효과가 있는가(T127). */
@@ -246,6 +254,32 @@ interface HeroFight {
   paired?: Record<Method, number>;
 }
 
+/** 왕자 장군, 각성, 동맹, 괴뢰 왕조가 처음 생긴 연차와 수(T150). */
+interface HouseLog {
+  /** 왕자 장군이 처음 든 연차와, 우리 군에 든 왕자의 수. */
+  princeAt?: number;
+  princes: number;
+  /** 혈통이 깨어난 장군의 수(왕자, 자식)와 첫 연차, 깨어난 채 태어난 아이. */
+  awakened: number;
+  awakenedAt?: number;
+  bornAwake: number;
+  /** 최종전 때 부대를 이끌던 각성 장군과 왕자 장군. */
+  finaleAwake?: number;
+  finalePrinces?: number;
+  /** 시련 던전 [이긴 수, 싸운 수]. */
+  trials: [number, number];
+  /** 정찰과 예물만 있으면 외교 혼인을 할 수 있던 첫 연차(Q-094)와 맺은 연차들. */
+  ableAt?: number;
+  allied: number[];
+  /** 등급이 열린 첫 계절의 위협도와 영지 수. */
+  opened?: { year: number; threat: number; lands: number };
+  /** 등급이 열린 뒤 맺지 않은 계절 가운데 [모두, 위협도에 막힘, 응할 나라 없음, 보낼 사람 없음]. 앞의 까닭부터 센다. */
+  shut: [number, number, number, number];
+  broken: number[];
+  puppetAt?: number;
+  puppetLostAt?: number;
+}
+
 interface Game {
   /** 엔딩까지 공물이 0보다 적은 채 끝난 계절 수. */
   debtSeasons: number;
@@ -275,6 +309,8 @@ interface Game {
   /** 유물마다 얻은 연차와, 유물을 하나라도 지니고 싸운 최종전(T133). */
   relicAt: number[];
   relicFinale: boolean;
+  /** 왕자와 동맹(T150). 모두 엔딩까지 센다. */
+  house: HouseLog;
   leagues: League[];
   defenses: Defense[];
   /** 싸우지 않고 잃은 침공. */
@@ -310,6 +346,7 @@ function parseArgs(argv: string[]): Options {
   const set = get("--set");
   const power = POWER_USES.find((p) => p === get("--power"));
   const gear = GEARS.find((x) => x === get("--gear"));
+  const house = AUTO_HOUSES.find((x) => x === get("--house"));
   const lineage = (Object.keys(ORIGIN_POWER) as LineageId[]).find((l) => l === get("--lineage"));
   return {
     n: Number(get("--n") ?? 24),
@@ -335,6 +372,8 @@ function parseArgs(argv: string[]): Options {
     ],
     ...(lineage === undefined ? {} : { lineage }),
     ...(gear === undefined ? {} : { gear }),
+    ...(house === undefined ? {} : { house }),
+    houseSpare: Number(get("--house-spare") ?? 0),
     spare: Number(get("--spare") ?? FAMILY_MIN),
     relics: get("--relics") === "on",
     pairs: get("--pairs") !== "off",
@@ -693,6 +732,63 @@ function trackGear(g: Game, state: GameState, year: number, content: Content): v
   if (g.gearEnd[0] === g.gearEnd[1]) g.gearFull ??= year;
 }
 
+/** 한 계절 동안 왕자, 각성, 동맹, 괴뢰 왕조에 생긴 일을 적는다(T150). */
+function trackHouse(
+  g: Game,
+  before: GameState,
+  after: GameState,
+  battles: readonly { targetId: string; won: boolean }[],
+  met: { princes: Set<string>; awake: Set<string>; born: Set<string> },
+  year: number,
+  content: Content,
+): void {
+  const h = g.house;
+  for (const x of after.player.generals) {
+    if (x.origin === "prince") met.princes.add(x.id);
+    if (x.bloodTrait !== undefined) met.awake.add(x.id);
+  }
+  for (const c of after.children ?? []) if (c.bloodTrait !== undefined) met.born.add(c.id);
+  h.princes = met.princes.size;
+  h.awakened = met.awake.size;
+  h.bornAwake = met.born.size;
+  if (h.princes > 0) h.princeAt ??= year;
+  if (h.awakened > 0) h.awakenedAt ??= year;
+  const trial = content.dungeons.find((d) => d.kind === "trial")?.id;
+  for (const b of battles) {
+    if (b.targetId === trial) h.trials = [h.trials[0] + (b.won ? 1 : 0), h.trials[1] + 1];
+  }
+  // 정찰과 예물은 사람이 마음먹으면 채우므로 뺀다(T148의 측정과 같다). 이미 맺었으면 할 수 있던 것이다.
+  if (allianceOpen(after, content)) {
+    h.opened ??= {
+      year,
+      threat: after.lord.threat,
+      lands: Object.keys(after.territories).length,
+    };
+    const willing = Object.keys(after.kingdoms).filter((id) =>
+      [undefined, "courtshipIntel", "notEnoughTribute"].includes(allianceBlock(after, id, content)),
+    );
+    const able = willing.some((id) =>
+      envoys(after, id, content).some(
+        (e) => e.block === undefined && matches(after, id, e.general).length > 0,
+      ),
+    );
+    if (able || after.alliance !== undefined) h.ableAt ??= year;
+    if (after.alliance === undefined) {
+      h.shut[0] += 1;
+      if (after.lord.threat >= content.campaign.alliance.threatBelow) h.shut[1] += 1;
+      else if (willing.length === 0) h.shut[2] += 1;
+      else if (!able) h.shut[3] += 1;
+    }
+  }
+  const same = (a?: GameState["alliance"], b?: GameState["alliance"]) =>
+    a?.kingdomId === b?.kingdomId && a?.person.id === b?.person.id;
+  if (after.alliance !== undefined && !same(before.alliance, after.alliance)) h.allied.push(year);
+  if (before.alliance !== undefined && !same(before.alliance, after.alliance)) h.broken.push(year);
+  const puppet = (s: GameState) => Object.values(s.territories).some((t) => t.king !== undefined);
+  if (puppet(after)) h.puppetAt ??= year;
+  if (puppet(before) && !puppet(after)) h.puppetLostAt ??= year;
+}
+
 /** 이번 계절에 쓸 점령 방침. mixed는 멸망과 속국 중 적은 쪽을 고른다. */
 function keepPolicy(state: GameState, keep: Keep): "conquestVassal" | "conquestRuin" {
   if (keep !== "mixed") return keep === "ruin" ? "conquestRuin" : "conquestVassal";
@@ -733,6 +829,7 @@ function play(method: Method, seed: number, o: Options, content: Content): Game 
   const { power } = o;
   /** 우리 군에 있던 부대. id는 다시 쓰일 수 있어 창설 연도와 함께 본다. */
   const seen = new Set<string>();
+  const met = { princes: new Set<string>(), awake: new Set<string>(), born: new Set<string>() };
   const g: Game = {
     debtSeasons: 0,
     gearAt: {},
@@ -748,6 +845,15 @@ function play(method: Method, seed: number, o: Options, content: Content): Game 
     heroesFallen: 0,
     heroesUnfought: 0,
     relicAt: [],
+    house: {
+      princes: 0,
+      awakened: 0,
+      bornAwake: 0,
+      trials: [0, 0],
+      allied: [],
+      broken: [],
+      shut: [0, 0, 0, 0],
+    },
     relicFinale: false,
     leagues: [],
     defenses: [],
@@ -833,6 +939,7 @@ function play(method: Method, seed: number, o: Options, content: Content): Game 
         exiles: true,
         ...(o.wall > 0 ? { wall: o.wall } : {}),
         ...(o.strong ? { guard: "strong" as const } : {}),
+        ...(o.house === undefined ? {} : { house: o.house, houseSpare: o.houseSpare }),
         ...(o.troops === "mixed" ? { troops: "balanced" as const } : {}),
       },
       war,
@@ -889,6 +996,10 @@ function play(method: Method, seed: number, o: Options, content: Content): Game 
     if (!hadMajor && g.field.length > 0) dump("major");
     if (!hadFinale && g.finale !== undefined) {
       g.relicFinale = start.player.units.some((u) => u.relic !== undefined);
+      const led = new Set(start.player.units.map((u) => u.generalId));
+      const leaders = start.player.generals.filter((x) => led.has(x.id));
+      g.house.finaleAwake = leaders.filter((x) => x.bloodTrait !== undefined).length;
+      g.house.finalePrinces = leaders.filter((x) => x.origin === "prince").length;
       dump("finale");
     }
     const gained = (state.player.relics?.length ?? 0) - g.relicAt.length;
@@ -896,7 +1007,10 @@ function play(method: Method, seed: number, o: Options, content: Content): Game 
       g.relicAt.push(...Array.from({ length: gained }, () => year));
       dump(`relic${g.relicAt.length}`);
     }
-    if (g.ending === undefined) trackGear(g, state, year, content);
+    if (g.ending === undefined) {
+      trackGear(g, state, year, content);
+      trackHouse(g, start, state, r.summary.battles, met, year, content);
+    }
     if (state.ending !== undefined) g.ending ??= { kind: state.ending.kind, year };
     const left = independentKingdoms(state, content).length;
     if (left <= 1) g.lastYear ??= year;
@@ -952,6 +1066,9 @@ function runWorker(dir: string, spec: string, o: Options): Promise<Game[]> {
         ...(o.power === undefined ? [] : ["--power", o.power, "--load", o.load.join(",")]),
         ...(o.lineage === undefined ? [] : ["--lineage", o.lineage]),
         ...(o.gear === undefined ? [] : ["--gear", o.gear]),
+        ...(o.house === undefined
+          ? []
+          : ["--house", o.house, "--house-spare", String(o.houseSpare)]),
         "--spare",
         String(o.spare),
         ...(o.relics ? ["--relics", "on"] : []),
@@ -1466,6 +1583,89 @@ function gearReport(o: Options, games: readonly Game[], content: Content): void 
   );
 }
 
+/** 왕자와 동맹의 표(T150). 엔딩까지만 센다. */
+function houseReport(o: Options, games: readonly Game[]): void {
+  const of = (m: Method) => games.filter((g) => g.method === m);
+  const row = (name: string, f: (gs: Game[]) => string) => [name, ...o.only.map((m) => f(of(m)))];
+  const has = (gs: Game[], f: (h: HouseLog) => boolean) =>
+    rate(gs.filter((g) => f(g.house)).length, gs.length);
+  const mean = (gs: Game[], f: (h: HouseLog) => number) =>
+    num(average(gs.map((g) => f(g.house))), 2);
+  const when = (gs: Game[], f: (h: HouseLog) => number | undefined) => {
+    const ys = gs.map((g) => f(g.house)).filter((y) => y !== undefined);
+    return ys.length === 0 ? "—" : num(median(ys));
+  };
+  const finale = (gs: Game[], on: (h: HouseLog) => boolean) => {
+    const fs = gs.filter((g) => g.finale !== undefined && on(g.house));
+    return rate(fs.filter((g) => g.finale!.siege === true).length, fs.length);
+  };
+  process.stdout.write(`왕자와 동맹: ${o.house ?? "방침 없음"}\n\n`);
+  table(
+    ["항목", ...o.only.map((m) => LABEL[m])],
+    [
+      row("왕자 장군이 있던 판", (gs) => has(gs, (h) => h.princes > 0)),
+      row(
+        "왕자 장군(판마다), 처음 든 연차",
+        (gs) => `${mean(gs, (h) => h.princes)}, ${when(gs, (h) => h.princeAt)}`,
+      ),
+      row("각성 장군이 나온 판", (gs) => has(gs, (h) => h.awakened > 0)),
+      row(
+        "각성 장군(판마다), 첫 연차",
+        (gs) => `${mean(gs, (h) => h.awakened)}, ${when(gs, (h) => h.awakenedAt)}`,
+      ),
+      row("깨어난 채 태어난 아이(판마다)", (gs) => mean(gs, (h) => h.bornAwake)),
+      row(
+        "시련 던전: 싸운 수(판마다), 승률",
+        (gs) =>
+          `${mean(gs, (h) => h.trials[1])}, ${rate(
+            gs.reduce((s, g) => s + g.house.trials[0], 0),
+            gs.reduce((s, g) => s + g.house.trials[1], 0),
+          )}`,
+      ),
+      row(
+        "최종전의 왕자 장군, 각성 장군(판마다)",
+        (gs) => `${mean(gs, (h) => h.finalePrinces ?? 0)}, ${mean(gs, (h) => h.finaleAwake ?? 0)}`,
+      ),
+      row(
+        "외교 혼인을 할 수 있던 판, 첫 연차",
+        (gs) => `${has(gs, (h) => h.ableAt !== undefined)}, ${when(gs, (h) => h.ableAt)}`,
+      ),
+      row("등급이 열린 때의 연차, 위협도, 영지(중앙값)", (gs) =>
+        (["year", "threat", "lands"] as const)
+          .map((k) =>
+            num(median(gs.map((g) => g.house.opened?.[k]).filter((x) => x !== undefined))),
+          )
+          .join(", "),
+      ),
+      row("맺지 못한 계절: 위협도 / 응할 나라 없음 / 보낼 사람이나 짝 없음", (gs) =>
+        ([1, 2, 3] as const)
+          .map((k) =>
+            rate(
+              gs.reduce((s, g) => s + g.house.shut[k], 0),
+              gs.reduce((s, g) => s + g.house.shut[0], 0),
+            ),
+          )
+          .join(" / "),
+      ),
+      row(
+        "동맹을 맺은 판, 첫 연차",
+        (gs) => `${has(gs, (h) => h.allied.length > 0)}, ${when(gs, (h) => h.allied[0])}`,
+      ),
+      row("동맹이 끝난 판", (gs) => has(gs, (h) => h.broken.length > 0)),
+      row(
+        "괴뢰 왕조를 세운 판, 연차",
+        (gs) => `${has(gs, (h) => h.puppetAt !== undefined)}, ${when(gs, (h) => h.puppetAt)}`,
+      ),
+      row("괴뢰 왕조를 잃은 판", (gs) => has(gs, (h) => h.puppetLostAt !== undefined)),
+      row(
+        "첫 도전에 점령: 동맹을 맺은 판 / 아닌 판",
+        (gs) =>
+          `${finale(gs, (h) => h.allied.length > 0)} / ${finale(gs, (h) => h.allied.length === 0)}`,
+      ),
+    ],
+  );
+}
+
 /** 전통 표(T127): 얻은 부대의 몫과 연차, 마지막 출전 부대가 가진 것과 깨어 있는 것. */
 function traditionReport(o: Options, games: readonly Game[]): void {
   const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
@@ -1514,7 +1714,7 @@ async function main(): Promise<void> {
     return;
   }
   process.stdout.write(
-    `최종전 측정: 시드 ${o.seed}~${o.seed + o.n - 1}, ${o.years}년, dare ${o.dare}, 훈련 ${o.train}, 병종 ${o.troops}, 점령 ${o.keep}${o.strong ? ", 강한 주둔" : ""}${o.coalition ? "" : ", 연합군 없음"}, 성벽 ${o.wall}${o.lineage === undefined ? "" : `, 출신 ${o.lineage}`}${o.traditions ? "" : ", 전통 효과 없음"}${o.power === undefined ? "" : `, 권능 ${o.power}`}${o.gear === undefined ? "" : `, 장비 ${o.gear}`}${o.spare === FAMILY_MIN ? "" : `, 남길 공물 ${o.spare}`}${o.relics ? ", 유물 붙임" : ""}${o.set === undefined ? "" : `, ${o.set}`}\n`,
+    `최종전 측정: 시드 ${o.seed}~${o.seed + o.n - 1}, ${o.years}년, dare ${o.dare}, 훈련 ${o.train}, 병종 ${o.troops}, 점령 ${o.keep}${o.strong ? ", 강한 주둔" : ""}${o.coalition ? "" : ", 연합군 없음"}, 성벽 ${o.wall}${o.lineage === undefined ? "" : `, 출신 ${o.lineage}`}${o.traditions ? "" : ", 전통 효과 없음"}${o.power === undefined ? "" : `, 권능 ${o.power}`}${o.gear === undefined ? "" : `, 장비 ${o.gear}`}${o.spare === FAMILY_MIN ? "" : `, 남길 공물 ${o.spare}`}${o.relics ? ", 유물 붙임" : ""}${o.house === undefined ? "" : `, 왕자 ${o.house}`}${o.houseSpare === 0 ? "" : `(공물 ${o.houseSpare} 남김)`}${o.set === undefined ? "" : `, ${o.set}`}\n`,
   );
   const games = await measure(o);
   report(o, games);
@@ -1522,6 +1722,7 @@ async function main(): Promise<void> {
   heroReport(o, games);
   gearReport(o, games, withValues(loadContent(), o.set));
   traditionReport(o, games);
+  houseReport(o, games);
   if (o.power !== undefined) powerReport(o, games);
 }
 

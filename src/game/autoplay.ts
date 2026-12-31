@@ -17,6 +17,7 @@ import {
   type ExpeditionTarget,
 } from "./expedition";
 import { assignGeneral } from "./barracks";
+import { bloodTrialTarget, houseDecide } from "./autoHouse";
 import { effectiveAbility, NO_WORLD, worldDecide, type AutoWorldOptions } from "./autoWorld";
 import {
   familyAfterBattle,
@@ -46,6 +47,7 @@ import { defenders, resolveDefense, setDefenseFormation, startDefenseBattle } fr
 import { HEROES_ID } from "./heroParty";
 import { COALITION_ID } from "./muster";
 import { isAdjacent } from "./territory";
+import { isTrial } from "./trial";
 import {
   defaultRebellionFormation,
   garrisonGauge,
@@ -445,11 +447,12 @@ function arrangeGarrisons(
   garrison = VASSAL_GARRISON,
   guard?: AutoWorldOptions["guard"],
 ): GameState {
-  if (policy === "conquestRuin") return state;
   let next = state;
-  const want = policy === "conquestVassal" ? garrison : 0;
+  const want = policy === "vassalNeglect" ? 0 : garrison;
   for (const id of Object.keys(next.territories).sort()) {
     const t = next.territories[id]!;
+    // 「멸망 위주」에는 괴뢰 왕조만 주둔이 필요하다(T150).
+    if (policy === "conquestRuin" && t.king === undefined) continue;
     if (t.status === "vassal" && guard === "strong") {
       const theirs = kingdomGauge(next, id, content);
       if (garrisonGauge(next, id, content) > theirs) continue;
@@ -610,9 +613,12 @@ function conquestChoice(
   state: GameState,
   policy: ConquestPolicy,
   kingdomId: string,
+  world: AutoWorldOptions,
 ): ConquestChoice {
+  const choices = conquestChoices(state, kingdomId);
+  if (world.house === "puppet" && choices.includes("puppet")) return "puppet";
   if (policy === "conquestRuin") return "ruin";
-  return conquestChoices(state, kingdomId).includes("vassal") ? "vassal" : "ruin";
+  return choices.includes("vassal") ? "vassal" : "ruin";
 }
 
 function scout(state: GameState, kingdomId: string, content: Content): GameState {
@@ -779,7 +785,11 @@ function atArrival(
   war: AutoWarOptions,
 ): { state: GameState; fight: boolean; basis?: FormationBasis } {
   const exp = battleExpedition(state)!;
-  if (exp.targetKind === "dungeon") return { state, fight: true };
+  if (exp.targetKind === "dungeon") {
+    // 시련 던전은 혈통을 노리는 방침(T150)만 간다. 추천 배치로 선다.
+    const planned = isTrial(exp.targetId, content) && war.formation !== "fixed";
+    return { state: planned ? recommended(state, content) : state, fight: true };
+  }
   if (policy === "scoutWeakest") {
     return { state, fight: currentLevel(state, exp.targetId) >= FIGHT_LEVEL };
   }
@@ -937,6 +947,7 @@ function runExpedition(
   out: Tally,
   fam: AutoFamilyOptions,
   war: AutoWarOptions,
+  world: AutoWorldOptions,
 ): GameState {
   let next = state;
   /** 한 주 나아간다. 계절을 넘기면 그 계절 끝의 반란을 센다. */
@@ -983,7 +994,9 @@ function runExpedition(
     }
     // 점령 선택(T32): 점령 방침은 방침대로, 그 밖의 방침은 멸망을 고른다.
     if (exp.phase === "conquest") {
-      const choice = isConquestPolicy(policy) ? conquestChoice(next, policy, exp.targetId) : "ruin";
+      const choice = isConquestPolicy(policy)
+        ? conquestChoice(next, policy, exp.targetId, world)
+        : "ruin";
       const r = conquer(next, choice, content);
       if (!r.ok) break;
       next = r.state;
@@ -1124,13 +1137,21 @@ export function autoSeason(
   // 지난 계절 끝에 난 반란의 주둔 전투와 연합군 방어전을 먼저 치른다(T33, T114).
   let next = fightHomeBattles(state, content, out, war);
   // 이전 계절에서 넘어온 원정이 있으면 먼저 마친다.
-  next = runExpedition(next, policy, content, out, fam, war);
+  next = runExpedition(next, policy, content, out, fam, war, world);
   if (sameSeason(next.clock, clock)) {
+    next = houseDecide(next, world.house, content, war.attack, world.houseSpare);
     next = familyDecide(next, fam, content);
     // 월드 방침(T60): 평의회, 망명 장군, 성장. 기본값(NO_WORLD)이면 아무것도 하지 않는다.
     next = worldDecide(next, world, content);
+    const trial = world.house === undefined ? undefined : bloodTrialTarget(next, content);
+    if (trial !== undefined) {
+      next = declare(next, { kind: "dungeon", id: trial }, content);
+      next = runExpedition(next, policy, content, out, fam, war, world);
+    }
+  }
+  if (sameSeason(next.clock, clock)) {
     next = decide(next, policy, content, world, war);
-    next = runExpedition(next, policy, content, out, fam, war);
+    next = runExpedition(next, policy, content, out, fam, war, world);
   }
   if (sameSeason(next.clock, clock)) {
     // 부부의 시간(2026-12-07 개정): 군사 결정과 원정 뒤 남은 결정으로. 원정이 계절을 넘기면 여기 오지 않는다.
