@@ -13,6 +13,7 @@ import { SettingsDialog } from "@ui/theme/SettingsDialog";
 import { campaignContent, useCampaignStore, type CampaignScreen as Screen } from "./campaignStore";
 import { placeName } from "./format";
 import { BloodScene } from "./BloodScene";
+import { AdBonus } from "./AdBonus";
 import { CampBand } from "./CampBand";
 import { openExpeditions } from "@game/expeditionRoster";
 import { NAV_GROUPS, groupOf, navScreen, type NavGroup } from "./campNav";
@@ -342,6 +343,7 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
         />
       )}
       <Advisor game={game} />
+      {(shown === "keep" || shown === "hq") && <AdBonus game={game} kind="relief" />}
       <div className="camp-body">
         {shown === "keep" && <KeepScreen game={game} />}
         {shown === "hq" && <HqScreen game={game} />}

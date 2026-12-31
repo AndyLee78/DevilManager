@@ -10,6 +10,7 @@ import { gearBonus } from "@game/workshop";
 import { Win } from "@ui/theme/Win";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 import { isTrial } from "@game/trial";
+import { AdBonus } from "./AdBonus";
 import { TrialNote } from "./TrialNote";
 import { ConquestCards } from "./ConquestCards";
 import { HostageOffer } from "./FamilyPanels";
@@ -466,6 +467,10 @@ export function ExpeditionScreen({ game }: { game: GameState }) {
         <h3 className="win-sub-title">{t("ui.exp.info")}</h3>
         <Info game={game} exp={exp} />
         <TripNotice trip={trip} game={game} />
+        {/* 이겨서 돌아오는 원정에만. 배치와 전투 앞에는 광고를 두지 않는다(T154). */}
+        {exp.result?.won === true && (exp.phase === "return" || exp.phase === "done") && (
+          <AdBonus game={game} kind="spoils" />
+        )}
         <Actions key={`${exp.phase}-${exp.weeksOut}`} exp={exp} game={game} />
         {exp.targetKind === "kingdom" && <HostageOffer game={game} kingdomId={exp.targetId} />}
       </Win>

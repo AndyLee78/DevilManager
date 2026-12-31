@@ -2511,6 +2511,64 @@
   background: var(--ink);
 }
 
+/* 광고를 보고 덤을 받는 자리(T154). */
+.ad-bonus {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 8px;
+}
+.campaign > .ad-bonus {
+  margin: 6px 18px 0;
+}
+/* 휴대폰 가로의 거점: 그림을 밀거나 줄이면 표지가 잘리거나 겹치므로, 그림 왼쪽의 빈 곳에 세운다.
+   가신의 안내가 떠 있으면 그 자리를 안내가 쓰므로 제 줄에 둔다. */
+@media (max-height: 520px) and (min-aspect-ratio: 2 / 1) {
+  .campaign:has(.keep):not(:has(.advisor)) {
+    position: relative;
+  }
+  .campaign:has(.keep):not(:has(.advisor)) > .ad-bonus {
+    position: absolute;
+    left: 6px;
+    top: 64px;
+    z-index: 2;
+    flex-direction: column;
+    align-items: stretch;
+    width: 120px;
+    margin: 0;
+  }
+  .campaign:has(.keep):not(:has(.advisor)) > .ad-bonus button {
+    white-space: normal;
+  }
+  /* 목표 줄이 그림 위에 있으면 그 아래에 선다. */
+  .campaign:has(.keep-goal):not(:has(.advisor)) > .ad-bonus {
+    top: 100px;
+  }
+}
+/* 가신의 안내처럼, 줄이 떠 있는 동안에는 그만큼 그림을 줄인다. */
+@media (min-height: 521px) {
+  .campaign:has(> .ad-bonus) .keep-stage {
+    width: min(100%, 1244px, calc((calc(100 * var(--vh)) - 246px) * 16 / 9));
+  }
+}
+.test-ad-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  background: rgb(8 7 12 / 94%);
+}
+.test-ad {
+  max-width: 420px;
+  padding: 18px;
+  border: 2px solid var(--edge-hi);
+  background: var(--panel);
+}
+
 /* 연대기(T70). */
 .chronicle {
   display: flex;
