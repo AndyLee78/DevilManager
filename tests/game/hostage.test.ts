@@ -5,7 +5,7 @@ import { createRng } from "@engine/rng";
 import { advanceWeek, declareExpedition, resolveExpeditionBattle } from "@game/expedition";
 import { hostageMode, takeHostage } from "@game/hostage";
 import { projectReport } from "@game/intel";
-import { atRank } from "@game/levels";
+import { atRank, kingdomSizeOpen } from "@game/levels";
 import { newGame } from "@game/newGame";
 import type { Result } from "@game/result";
 import { applyDecision, endSeason } from "@game/season";
@@ -38,12 +38,12 @@ function fake(winner: Side): BattleResult {
   };
 }
 
-/** 성년 공주가 있고 본거지와 이어진 왕국. */
+/** 성년 공주가 있고 지금 선포할 수 있는 왕국. */
 function setup(rank: "fiend" | "demon" = "fiend"): { s: GameState; id: string; royalId: string } {
   for (let seed = 1; seed < 300; seed += 1) {
     const g = atRank(newGame(seed, content), rank, content);
     for (const [id, k] of Object.entries(g.kingdoms)) {
-      if (!isAdjacent(g, id, content)) continue;
+      if (!isAdjacent(g, id, content) || !kingdomSizeOpen(g, id, content)) continue;
       const p = k.royals.filter((r) => r.profile !== undefined);
       if (p.length < 2) continue;
       return { s: g, id, royalId: p[0]!.id };

@@ -1640,6 +1640,7 @@
   "goal.ember": "Field battles vs kingdoms open at Fiend · Level {level}/{need} · Gain experience in frontier dungeons",
   "goal.fiend": "Sieges and conquest open at Demon · Level {level}/{need} · Scout, then strike kingdoms with a low power gauge",
   "goal.demonFirst": "First conquest · Win a field battle, then the siege",
+  "goal.demonMiddle": "Next target: middling realm {kingdom} · Scout, compare power gauges, win the battle and siege",
   "goal.demonMore": "{n} independent {n|one:kingdom|other:kingdoms} left · Watch vassal unrest on the Domains screen in the Throne Room",
   "goal.demonDone": "Every kingdom dealt with",
   "goal.finaleWait": "Become Demon King to strike the last kingdom, {kingdom} · Level {level}/{need}",

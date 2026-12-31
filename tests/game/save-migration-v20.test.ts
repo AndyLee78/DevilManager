@@ -7,7 +7,7 @@ import { autoRun } from "@game/autoplay";
 import { CURRENT_SAVE_VERSION, migrate } from "@game/migrations";
 import { parseSave, serializeGame } from "@game/save";
 import { withoutTrial } from "../helpers/trial";
-import { slowMinors } from "../helpers/prototypeWorld";
+import { noMeridanRoad, slowMinors } from "../helpers/prototypeWorld";
 
 /**
  * 세이브 19 → 20(T114 연합군).
@@ -15,7 +15,7 @@ import { slowMinors } from "../helpers/prototypeWorld";
  * v19-demon.next.json은 같은 코드로 그 세이브를 불러 2계절 더 돌린 결과다.
  */
 
-const content = slowMinors(loadContent());
+const content = noMeridanRoad(slowMinors(loadContent()));
 const read = (name: string) => readFileSync(`tests/fixtures/saves/${name}.json`, "utf8");
 type Raw = Record<string, unknown>;
 

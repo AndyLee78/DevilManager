@@ -17,7 +17,7 @@
     { "id": "jackalDen", "kind": "dungeon", "x": 4, "y": 66 },
     { "id": "kronCanal", "kind": "dungeon", "x": 38, "y": 31 },
     { "id": "saelSeaRoad", "kind": "dungeon", "x": 15, "y": 68 },
-    { "id": "meridanCaravan", "kind": "dungeon", "x": 33, "y": 60 },
+    { "id": "meridanCaravan", "kind": "dungeon", "x": 36, "y": 57 },
     { "id": "clanTomb", "kind": "dungeon", "x": 20, "y": 9 }
   ],
   "edges": [
@@ -36,6 +36,7 @@
     { "a": "bern", "b": "meridanCaravan", "weeks": 1 },
     { "a": "meridan", "b": "meridanCaravan", "weeks": 1 },
     { "a": "sael", "b": "meridan", "weeks": 2 },
+    { "a": "home", "b": "meridan", "weeks": 3 },
     { "a": "kron", "b": "harmat", "weeks": 2 },
     { "a": "rin", "b": "harmat", "weeks": 1 },
     { "a": "rin", "b": "ostera", "weeks": 2 },

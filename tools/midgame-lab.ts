@@ -11,6 +11,7 @@ import { armyFrom } from "@game/expedition";
 import { setFamilyPolicy, startMoraleBonus } from "@game/family";
 import { mapView } from "@game/forecast";
 import { assignFormation, MIRROR_TACTIC, mirrorFormation, TACTIC_IDS } from "@game/formation";
+import { currentGoal } from "@game/guide";
 import { unitsGauge } from "@game/intel";
 import { currentRank, withRankBonus } from "@game/levels";
 import { newGame } from "@game/newGame";
@@ -33,6 +34,7 @@ import { unitAbility } from "@game/units";
  * - set은 이번 측정에만 campaign.json의 값을 바꾼다. 파일은 그대로다.
  * - 시험용 규칙(T163, 게임에는 없다): truce N은 야전에서 이긴 나라를 N계절 동안 다시 치지 않는다.
  *   road a-b-주수,...는 지도에 길을 더한다. prefer middle은 칠 만한 중견국이 있으면 약소국보다 먼저 친다.
+ *   prefer goal은 게임의 목표 줄이 권하는 중견국을 먼저 친다(T164).
  * - out은 표 대신 판을 파일로 적고, merge는 나눠 돌린 파일을 모아 표로 낸다(시드를 나눠 동시에 돌릴 때).
  * 계수는 바꾸지 않는다. 결과와 선택지는 docs/질문.md에 적는다.
  */
@@ -228,6 +230,7 @@ function play(seed: number, years: number, content: Content): Game {
   const duel = arg("duel", "on") === "on";
   const truce = Number(arg("truce", "0"));
   const middleFirst = arg("prefer", "weak") === "middle";
+  const followGoal = arg("prefer", "weak") === "goal";
   const lastWin = new Map<string, number>();
   const g: Game = { fights: [], yields: 0, chances: [], why: [], years: [] };
   const rest = new Map<string, number>();
@@ -259,6 +262,16 @@ function play(seed: number, years: number, content: Content): Game {
         return !careful || theirs <= ours;
       };
       if (!can(id)) return false;
+      if (followGoal) {
+        // 목표 줄이 권한 나라를 칠 수 있으면 그 나라만 친다(T164).
+        const goal = currentGoal(s, content);
+        const to = goal.key === "goal.demonMiddle" ? goal.kingdomId : undefined;
+        const open =
+          to !== undefined &&
+          can(to) &&
+          mapView(s, content).nodes.some((n) => n.id === to && !n.foughtThisSeason);
+        return !open || id === to;
+      }
       if (!middleFirst || sizeOf.get(id) !== "minor") return true;
       return !mapView(s, content).nodes.some(
         (n) =>

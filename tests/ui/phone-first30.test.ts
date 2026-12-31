@@ -12,6 +12,7 @@ import { ExpeditionScreen } from "@ui/campaign/ExpeditionScreen";
 import { KeepScreen } from "@ui/campaign/KeepScreen";
 import { HqScreen } from "@ui/campaign/HqScreen";
 import { useCampaignStore } from "@ui/campaign/campaignStore";
+import { atRank } from "@game/levels";
 import { goalJump } from "@ui/campaign/goalJump";
 
 /** T151: 할 일로 가는 길이 끊기지 않는다. */
@@ -66,6 +67,10 @@ describe("목표 줄을 누르면 갈 곳", () => {
     expect(useCampaignStore.getState().hqPart).toBe("decide");
     useCampaignStore.getState().setScreen("hq");
     expect(useCampaignStore.getState().hqPart).toBeNull();
+  });
+
+  it("권하는 중견국을 고른 지도로 간다 (T164)", () => {
+    expect(jump(atRank(opened(), "demon", content))).toEqual({ screen: "map", select: "meridan" });
   });
 
   it("다 이룬 뒤에는 갈 곳이 없다", () => {

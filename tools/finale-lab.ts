@@ -17,13 +17,14 @@ import { homeDefense, startHeroBattle } from "@game/heroes";
 import { coalitionMuster } from "@game/muster";
 import { effectiveAbility } from "@game/autoWorld";
 import { awayOnExpedition } from "@game/expeditionRoster";
-import { armyFrom } from "@game/expedition";
+import { armyFrom, foughtThisSeason } from "@game/expedition";
 import { buildError } from "@game/facilities";
 import { seasonSettleTotal } from "@game/forecast";
 import { setFamilyPolicy, startMoraleBonus } from "@game/family";
 import { assignFormation, MIRROR_TACTIC, mirrorFormation, TACTIC_IDS } from "@game/formation";
 import { activeGenerals } from "@game/generals";
 import { independentKingdoms } from "@game/finale";
+import { currentGoal } from "@game/guide";
 import { unitsGauge } from "@game/intel";
 import { assignRelic } from "@game/relics";
 import { currentRank, generalSlots, withRankBonus } from "@game/levels";
@@ -89,6 +90,8 @@ import {
  * - set: 표를 만들 때 campaign.json의 값을 잠깐 바꾼다(coalition.breakChance=1,threat.coalition.at=50). 파일은 그대로다.
  * - saves: 첫 강국 전투와 최종전이 난 계절의 첫머리를 저장 파일로 남긴다(화면에서 이어 확인할 때).
  * - 셋 다 병영 위주, 평의회 따름, 망명 장군 영입, 구애85·교육 집중이다.
+ * - follow on: 목표 줄이 권하는 중견국을 칠 수 있으면 먼저 친다(T164). 없으면 가장 약한 나라부터 친다.
+ * - cut: 지도에서 길 하나를 뺀다(home-meridan). 길이 없던 때와 견준다. 파일은 그대로다.
  * - dare: 리포트의 왕국 전력 눈금이 내 출전 전력 눈금보다 이만큼 높은 곳까지 친다.
  * - 살림: 공물이 모자라면 가문의 선물과 행사를 쉰다. 빚이 있으면 전쟁을 쉰다. 진 왕국은 1년 쉬었다 다시 친다.
  * - train: potential은 상한이 높은 새 부대부터, weak는 능력이 낮은 부대부터(세월 넘기기의 기본) 훈련한다.
@@ -181,6 +184,10 @@ interface Options {
   bonus: boolean;
   /** 방어전마다 세 방법을 견주는가. */
   pairs: boolean;
+  /** 목표 줄이 권하는 중견국을 먼저 치는가(T164). */
+  follow: boolean;
+  /** 지도에서 뺄 길(T164). */
+  cut?: string;
   /** 전통의 효과가 있는가(T127). */
   traditions: boolean;
   /** campaign.json에서 이번 측정에만 바꿀 값. */
@@ -350,6 +357,7 @@ function parseArgs(argv: string[]): Options {
   const worker = get("--worker");
   const saves = get("--saves");
   const set = get("--set");
+  const cut = get("--cut");
   const power = POWER_USES.find((p) => p === get("--power"));
   const gear = GEARS.find((x) => x === get("--gear"));
   const house = AUTO_HOUSES.find((x) => x === get("--house"));
@@ -384,6 +392,8 @@ function parseArgs(argv: string[]): Options {
     spare: Number(get("--spare") ?? FAMILY_MIN),
     relics: get("--relics") === "on",
     pairs: get("--pairs") !== "off",
+    follow: get("--follow") === "on",
+    ...(cut === undefined ? {} : { cut }),
     traditions: get("--traditions") !== "off",
     ...(worker === undefined ? {} : { worker }),
   };
@@ -907,14 +917,21 @@ function play(method: Method, seed: number, o: Options, content: Content): Game 
           },
         }),
     attack: (s, id) => {
-      const theirs = s.intel[id]?.snapshot.powerGauge;
-      if (theirs === undefined || s.tribute < 0 || now < (rest.get(id) ?? 0)) return false;
       const cells = new Set(Object.values(s.player.formation.cells));
       const own = unitsGauge(
         sortie(s).filter((u) => cells.has(u.id)),
         content,
       );
-      return theirs <= own + o.dare;
+      const can = (k: string): boolean => {
+        const theirs = s.intel[k]?.snapshot.powerGauge;
+        if (theirs === undefined || s.tribute < 0 || now < (rest.get(k) ?? 0)) return false;
+        return theirs <= own + o.dare;
+      };
+      if (!can(id)) return false;
+      const goal = o.follow ? currentGoal(s, content) : undefined;
+      if (goal?.key !== "goal.demonMiddle") return true;
+      const to = goal.kingdomId!;
+      return id === to || !can(to) || foughtThisSeason(s, to);
     },
   };
   let state = autoPrologue(newGame(seed, content, o.lineage), content, PROLOGUE_TRIES);
@@ -1094,6 +1111,8 @@ function runWorker(dir: string, spec: string, o: Options): Promise<Game[]> {
         ...(o.relics ? ["--relics", "on"] : []),
         ...(o.bonus ? ["--bonus", "on"] : []),
         ...(o.pairs ? [] : ["--pairs", "off"]),
+        ...(o.follow ? ["--follow", "on"] : []),
+        ...(o.cut === undefined ? [] : ["--cut", o.cut]),
         ...(o.traditions ? [] : ["--traditions", "off"]),
         ...(o.set === undefined ? [] : ["--set", o.set]),
         ...(o.saves === undefined ? [] : ["--saves", o.saves]),
@@ -1305,6 +1324,14 @@ function withoutTraditions(content: Content): Content {
       },
     },
   };
+}
+
+/** 지도에서 길 하나를 뺀 복사본(T164). 없는 길이면 멈춘다. */
+function withoutRoad(content: Content, cut: string | undefined): Content {
+  if (cut === undefined) return content;
+  const edges = content.map.edges.filter((e) => `${e.a}-${e.b}` !== cut);
+  if (edges.length !== content.map.edges.length - 1) throw new Error(`no road ${cut}`);
+  return { ...content, map: { ...content.map, edges } };
 }
 
 /** campaign의 수 몇 개를 바꾼 복사본(견주기용). 없는 이름이면 멈춘다. */
@@ -1734,7 +1761,7 @@ async function main(): Promise<void> {
     // 오래 도는 측정이라 다른 작업에 양보한다. 결과는 같다.
     setPriority(constants.priority.PRIORITY_BELOW_NORMAL);
     const [m, seeds] = o.worker.split(":") as [Method, string];
-    const base = loadContent();
+    const base = withoutRoad(loadContent(), o.cut);
     const world = o.coalition ? base : withoutCoalition(base);
     const content = withValues(o.traditions ? world : withoutTraditions(world), o.set);
     for (const seed of seeds.split(",")) {
@@ -1743,7 +1770,7 @@ async function main(): Promise<void> {
     return;
   }
   process.stdout.write(
-    `최종전 측정: 시드 ${o.seed}~${o.seed + o.n - 1}, ${o.years}년, dare ${o.dare}, 훈련 ${o.train}, 병종 ${o.troops}, 점령 ${o.keep}${o.strong ? ", 강한 주둔" : ""}${o.coalition ? "" : ", 연합군 없음"}, 성벽 ${o.wall}${o.lineage === undefined ? "" : `, 출신 ${o.lineage}`}${o.traditions ? "" : ", 전통 효과 없음"}${o.power === undefined ? "" : `, 권능 ${o.power}`}${o.gear === undefined ? "" : `, 장비 ${o.gear}`}${o.spare === FAMILY_MIN ? "" : `, 남길 공물 ${o.spare}`}${o.relics ? ", 유물 붙임" : ""}${o.house === undefined ? "" : `, 왕자 ${o.house}`}${o.houseSpare === 0 ? "" : `(공물 ${o.houseSpare} 남김)`}${o.bonus ? ", 덤 늘 받음" : ""}${o.set === undefined ? "" : `, ${o.set}`}\n`,
+    `최종전 측정: 시드 ${o.seed}~${o.seed + o.n - 1}, ${o.years}년, dare ${o.dare}, 훈련 ${o.train}, 병종 ${o.troops}, 점령 ${o.keep}${o.strong ? ", 강한 주둔" : ""}${o.coalition ? "" : ", 연합군 없음"}, 성벽 ${o.wall}${o.lineage === undefined ? "" : `, 출신 ${o.lineage}`}${o.traditions ? "" : ", 전통 효과 없음"}${o.power === undefined ? "" : `, 권능 ${o.power}`}${o.gear === undefined ? "" : `, 장비 ${o.gear}`}${o.spare === FAMILY_MIN ? "" : `, 남길 공물 ${o.spare}`}${o.relics ? ", 유물 붙임" : ""}${o.house === undefined ? "" : `, 왕자 ${o.house}`}${o.houseSpare === 0 ? "" : `(공물 ${o.houseSpare} 남김)`}${o.bonus ? ", 덤 늘 받음" : ""}${o.follow ? ", 목표 줄 따름" : ""}${o.cut === undefined ? "" : `, ${o.cut} 길 없음`}${o.set === undefined ? "" : `, ${o.set}`}\n`,
   );
   const games = await measure(o);
   report(o, games);

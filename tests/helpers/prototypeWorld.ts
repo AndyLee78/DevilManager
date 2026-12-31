@@ -51,6 +51,12 @@ export function slowMinors(content: Content): Content {
   };
 }
 
+/** 본거지와 메리단을 잇는 길이 없던 때(T164, Q-111 전)의 콘텐츠. 그때 만든 기록(골든 세이브)과 비교할 때 쓴다. */
+export function noMeridanRoad(content: Content): Content {
+  const edges = content.map.edges.filter((e) => !(e.a === "home" && e.b === "meridan"));
+  return { ...content, map: { ...content.map, edges } };
+}
+
 /** 전투 기록에서 배치 모양(Q-037)을 뺀다. 그 칸이 없던 코드의 기록과 비교할 때 쓴다. */
 export function withoutShapes<T extends { shape?: unknown }>(history: readonly T[]): T[] {
   return history.map((b) => {
