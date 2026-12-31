@@ -1242,6 +1242,12 @@
     width: 100%;
     box-sizing: border-box;
     padding: 3px;
+    /* 세로 전장(T165, layout.ts의 TALL)의 비율. 칸이 손가락만 해진다. */
+    aspect-ratio: 360 / 362;
+  }
+
+  /* 서랍을 보는 동안은 전장을 줄여 목록에 자리를 준다. 부대를 고르면 서랍이 닫힌다(DeployScreen). */
+  .deploy-stage:has(.deploy-drawer) .formation-canvas-slot {
     aspect-ratio: 16 / 9;
   }
 

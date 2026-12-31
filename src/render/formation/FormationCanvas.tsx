@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import { Application, Container, Graphics, Sprite, Texture } from "pixi.js";
 import type { CellId, Side, TroopId } from "@engine/battle/types";
 import {
-  LOGICAL_H,
-  LOGICAL_W,
+  WIDE,
   allCells,
   cellAnchor,
   cellBounds,
   fitDisplayScale,
   hitTestAny,
+  pickLayout,
+  type BoardLayout,
 } from "@render/layout";
 import {
   PAL_BASE,
@@ -153,9 +154,10 @@ export function FormationCanvas(props: FormationCanvasProps) {
   const texturesRef = useRef(new Map<string, Texture>());
   const dragRef = useRef<DragState | null>(null);
   const scaleRef = useRef(1);
+  const layoutRef = useRef<BoardLayout>(WIDE);
   const propsRef = useRef(props);
   const groundRef = useRef<Sprite | null>(null);
-  const [display, setDisplay] = useState({ scale: 1, width: LOGICAL_W, height: LOGICAL_H });
+  const [display, setDisplay] = useState({ layout: WIDE, width: WIDE.w, height: WIDE.h });
 
   useEffect(() => {
     propsRef.current = props;
@@ -163,9 +165,9 @@ export function FormationCanvas(props: FormationCanvasProps) {
 
   useEffect(() => {
     if (groundRef.current !== null) {
-      setBackdropTexture(groundRef.current, texturesRef.current, props.backdrop);
+      setBackdropTexture(groundRef.current, texturesRef.current, props.backdrop, display.layout.id);
     }
-  }, [props.backdrop]);
+  }, [props.backdrop, display.layout]);
 
   useEffect(() => {
     const slot = slotRef.current;
@@ -173,17 +175,21 @@ export function FormationCanvas(props: FormationCanvasProps) {
       return;
     }
     const applySize = (maxW: number, maxH: number) => {
-      const scale = fitDisplayScale(maxW, maxH);
+      const layout = pickLayout(maxW);
+      const scale = fitDisplayScale(maxW, maxH, layout);
+      const changed = layoutRef.current !== layout;
       scaleRef.current = scale;
-      setDisplay({
-        scale,
-        width: LOGICAL_W * scale,
-        height: LOGICAL_H * scale,
-      });
+      layoutRef.current = layout;
+      setDisplay({ layout, width: layout.w * scale, height: layout.h * scale });
       const app = appRef.current;
       if (app?.canvas !== undefined) {
-        app.canvas.style.width = `${LOGICAL_W * scale}px`;
-        app.canvas.style.height = `${LOGICAL_H * scale}px`;
+        // 끌던 중에 전장이 바뀌면 칸의 자리도 바뀐다. 끌기를 놓는다.
+        if (changed) {
+          dragRef.current = null;
+          app.renderer.resize(layout.w, layout.h);
+        }
+        app.canvas.style.width = `${layout.w * scale}px`;
+        app.canvas.style.height = `${layout.h * scale}px`;
       }
     };
     const ro = new ResizeObserver((entries) => {
@@ -207,12 +213,13 @@ export function FormationCanvas(props: FormationCanvasProps) {
       return;
     }
     const p = propsRef.current;
+    const layout = layoutRef.current;
     const { highlights, tokens, overlays } = layers;
 
     highlights.clear();
     for (const cell of allCells()) {
       for (const side of ["a", "b"] as const) {
-        const b = cellBounds(side, cell);
+        const b = cellBounds(side, cell, layout);
         const isFocus = p.focus.side === side && p.focus.cell === cell;
         const isHover = p.hover?.side === side && p.hover.cell === cell;
         const occupant = p.units.find((u) => u.side === side && u.cell === cell);
@@ -233,7 +240,7 @@ export function FormationCanvas(props: FormationCanvasProps) {
     }
 
     const sorted = [...p.units].sort((a, b) => {
-      return cellAnchor(a.side, a.cell).y - cellAnchor(b.side, b.cell).y;
+      return cellAnchor(a.side, a.cell, layout).y - cellAnchor(b.side, b.cell, layout).y;
     });
 
     for (const unit of sorted) {
@@ -244,7 +251,7 @@ export function FormationCanvas(props: FormationCanvasProps) {
         texturesRef.current,
         unit.coat ?? (unit.side === "b" ? p.enemyCoat : undefined),
       );
-      const pos = cellAnchor(unit.side, unit.cell);
+      const pos = cellAnchor(unit.side, unit.cell, layout);
       token.x = pos.x;
       token.y = pos.y;
       if (p.interactive) {
@@ -265,7 +272,7 @@ export function FormationCanvas(props: FormationCanvasProps) {
     overlays.clear();
     if (p.fogSide !== undefined) {
       for (const cell of allCells()) {
-        const b = cellBounds(p.fogSide, cell);
+        const b = cellBounds(p.fogSide, cell, layout);
         overlays.rect(b.x, b.y, b.w, b.h).fill(FOG_FILL);
         for (let y = b.y; y < b.y + b.h; y += 4) {
           overlays.rect(b.x + ((y / 4) % 2) * 2, y, b.w - 2, 1).fill(FOG_DITHER);
@@ -273,7 +280,7 @@ export function FormationCanvas(props: FormationCanvasProps) {
       }
     }
     if (p.bossCell !== undefined) {
-      const b = cellBounds("b", p.bossCell);
+      const b = cellBounds("b", p.bossCell, layout);
       overlays.rect(b.x, b.y, b.w, b.h).fill(CELL_BOSS);
       for (const [x, y, w, h] of [
         [b.x, b.y, b.w, 1],
@@ -289,7 +296,7 @@ export function FormationCanvas(props: FormationCanvasProps) {
     for (const [cell, glyph] of p.duelCells) {
       const dots = glyphDots(glyph);
       for (const side of ["a", "b"] as const) {
-        const { x, y } = cellAnchor(side, cell);
+        const { x, y } = cellAnchor(side, cell, layout);
         // 부대 그림에 묻히지 않게 검은 테를 먼저 깐다.
         for (const d of dots) overlays.rect(x + d.x - 1, y - 28 + d.y - 1, 3, 3).fill(PAL_BASE.k);
         for (const d of dots) overlays.rect(x + d.x, y - 28 + d.y, 1, 1).fill(d.color);
@@ -297,8 +304,15 @@ export function FormationCanvas(props: FormationCanvasProps) {
       const hero = p.units.some((u) => u.side === "b" && u.cell === cell && u.hero !== undefined);
       if (hero && p.heroDuel !== undefined) {
         const label = `x${p.heroDuel}`;
-        const { x, y } = cellAnchor("b", cell);
-        drawDigits(overlays, x + 38 - digitsWidth(label), y - 16, label, DUEL_MARK, PAL_BASE.k);
+        const { x, y } = cellAnchor("b", cell, layout);
+        drawDigits(
+          overlays,
+          x + layout.halfW - 2 - digitsWidth(label),
+          y - 16,
+          label,
+          DUEL_MARK,
+          PAL_BASE.k,
+        );
       }
     }
   };
@@ -314,8 +328,8 @@ export function FormationCanvas(props: FormationCanvasProps) {
 
     void (async () => {
       await app.init({
-        width: LOGICAL_W,
-        height: LOGICAL_H,
+        width: layoutRef.current.w,
+        height: layoutRef.current.h,
         backgroundAlpha: 0,
         antialias: false,
         resolution: 1,
@@ -328,14 +342,17 @@ export function FormationCanvas(props: FormationCanvasProps) {
       }
 
       const scale = scaleRef.current;
-      app.canvas.style.width = `${LOGICAL_W * scale}px`;
-      app.canvas.style.height = `${LOGICAL_H * scale}px`;
+      const layout = layoutRef.current;
+      // 준비하는 사이에 자리의 모양이 바뀌었을 수 있다.
+      app.renderer.resize(layout.w, layout.h);
+      app.canvas.style.width = `${layout.w * scale}px`;
+      app.canvas.style.height = `${layout.h * scale}px`;
       app.canvas.style.imageRendering = "pixelated";
       app.canvas.style.touchAction = "none";
       host.appendChild(app.canvas);
 
       const ground = new Sprite();
-      setBackdropTexture(ground, texturesRef.current, propsRef.current.backdrop);
+      setBackdropTexture(ground, texturesRef.current, propsRef.current.backdrop, layout.id);
       groundRef.current = ground;
       const highlights = new Graphics();
       const tokens = new Container();
@@ -352,7 +369,7 @@ export function FormationCanvas(props: FormationCanvasProps) {
         if (!p.interactive) {
           return;
         }
-        const hit = hitTestAny(e.global.x, e.global.y);
+        const hit = hitTestAny(e.global.x, e.global.y, layoutRef.current);
         p.onHover(hit);
         const drag = dragRef.current;
         if (drag !== null && !drag.moved) {
@@ -369,7 +386,7 @@ export function FormationCanvas(props: FormationCanvasProps) {
         if (!p.interactive) {
           return;
         }
-        const hit = hitTestAny(e.global.x, e.global.y);
+        const hit = hitTestAny(e.global.x, e.global.y, layoutRef.current);
         const drag = dragRef.current;
         dragRef.current = null;
         if (drag !== null && drag.moved && hit !== null) {
