@@ -6,6 +6,7 @@ import { duelForecast } from "@game/duelForecast";
 import { isFinale } from "@game/finale";
 import { assignFormation, TACTIC_IDS } from "@game/formation";
 import { recommendFormation, type Recommendation } from "@game/recommendFormation";
+import { planHint } from "@game/planHint";
 import { tacticAdvice, type TacticAdvice } from "@game/tacticAdvice";
 import { deceptionReady, unlockedPowers } from "@game/powers";
 import type { GameState, TacticId } from "@game/types";
@@ -306,6 +307,7 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
     [game, view, cells, content],
   );
   const advice = useMemo(() => tacticAdvice(view, content), [view, content]);
+  const hint = useMemo(() => planHint(view, cells, content), [view, cells, content]);
   const options = useMemo((): TacticOption[] => {
     // 전술을 보여 주는 서랍이 열렸을 때만 셈한다.
     if (tab !== "plan" && tab !== "tactic") return [];
@@ -466,6 +468,7 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
             {tab === "plan" && (
               <PlanStep
                 advice={advice}
+                hint={hint}
                 options={options}
                 onApply={(tactic) => {
                   applyTactic(tactic);

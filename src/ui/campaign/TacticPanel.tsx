@@ -2,6 +2,7 @@ import { HelpTitle } from "@ui/theme/Help";
 import { t } from "@content/text";
 import type { CellId } from "@engine/battle/types";
 import type { DuelForecast } from "@game/duelForecast";
+import { planReason, type PlanHint } from "@game/planHint";
 import type { TacticAdvice } from "@game/tacticAdvice";
 import type { TacticId } from "@game/types";
 import { type Cells, type CycleTacticId, TACTIC_ORDER } from "./deployPanel";
@@ -144,9 +145,23 @@ function MiniBoard({ cells, shared }: { cells: readonly CellId[]; shared: Readon
   );
 }
 
+/** 상성을 어느 연대로 보았는가. */
+function CohesionBasis({ advice: { ours, theirs } }: { advice: TacticAdvice }) {
+  return (
+    <WordText
+      text={
+        theirs === undefined
+          ? t("ui.deploy.tacticBasisOurs", { ours: Math.round(ours) })
+          : t("ui.deploy.tacticBasis", { ours: Math.round(ours), theirs: Math.round(theirs) })
+      }
+      words={["cohesion"]}
+    />
+  );
+}
+
 /** 조언 줄들. 적의 전술을 모르면 상성의 근거(연대)만 적는다. */
 export function TacticAdviceLines({ advice }: { advice: TacticAdvice }) {
-  const { enemy, good, ours, theirs } = advice;
+  const { enemy, good } = advice;
   return (
     <>
       {enemy !== undefined && (
@@ -164,14 +179,7 @@ export function TacticAdviceLines({ advice }: { advice: TacticAdvice }) {
         <div className="tiny">{t("ui.deploy.tacticObliqueToo")}</div>
       )}
       <div className="tiny dim">
-        <WordText
-          text={
-            theirs === undefined
-              ? t("ui.deploy.tacticBasisOurs", { ours: Math.round(ours) })
-              : t("ui.deploy.tacticBasis", { ours: Math.round(ours), theirs: Math.round(theirs) })
-          }
-          words={["cohesion"]}
-        />
+        <CohesionBasis advice={advice} />
       </div>
     </>
   );
@@ -192,7 +200,8 @@ export function TacticChoices({
   onApply,
 }: {
   options: readonly TacticOption[];
-  good?: TacticId | undefined;
+  /** 유리하다고 표시할 전술. */
+  good: readonly TacticId[];
   onApply: (tactic: TacticId) => void;
 }) {
   return (
@@ -201,7 +210,7 @@ export function TacticChoices({
         const wins = duels?.filter((d) => d.mark === "good").length;
         const losses = duels?.filter((d) => d.mark === "bad").length;
         return (
-          <li key={tactic} className={tactic === good ? "good" : undefined}>
+          <li key={tactic} className={good.includes(tactic) ? "good" : undefined}>
             <button
               type="button"
               onClick={() => {
@@ -215,7 +224,7 @@ export function TacticChoices({
               <span>{t(`tactic.${tactic}`)}</span>
             </button>
             <span className="tiny">
-              {tactic === good && <span className="gold">{t("ui.deploy.tacticGood")} </span>}
+              {good.includes(tactic) && <span className="gold">{t("ui.deploy.tacticGood")} </span>}
               {current && <span className="green">{t("ui.deploy.tacticNow")}</span>}
               <span className="tactic-desc">{t(`ui.deploy.tacticDesc.${tactic}`)}</span>
               {duels !== undefined && (
@@ -243,21 +252,66 @@ interface PanelProps {
   onApply: (tactic: TacticId) => void;
 }
 
+/** 무엇을 고르면 좋은지와 그 까닭(T160). */
+export function PlanHintLines({ hint }: { hint: PlanHint }) {
+  if (hint.kind === "heroes") return <div className="small gold">{t("ui.heroes.tipText")}</div>;
+  if (hint.kind === "dungeon" || hint.kind === "unknown") {
+    return (
+      <>
+        <div className="small gold">{t(`ui.deploy.plan.${hint.kind}`)}</div>
+        <div className="small">{t("ui.deploy.plan.keep")}</div>
+      </>
+    );
+  }
+  const ours = hint.kind === "already" ? hint.now : hint.tactics[0]!;
+  return (
+    <>
+      {hint.kind === "already" ? (
+        <div className="small gold">
+          {t("ui.deploy.plan.already", { tactic: t(`tactic.${hint.now}`) })}
+        </div>
+      ) : (
+        <div className="small gold">
+          {t("ui.deploy.plan.better", {
+            tactic: hint.tactics.map((x) => t(`tactic.${x}`)).join(" · "),
+          })}
+        </div>
+      )}
+      <div className="small">{t(`ui.deploy.plan.why.${planReason(ours, hint.enemy)}`)}</div>
+    </>
+  );
+}
+
 /** 배치의 첫 단계(T92). 고르지 않고 지금 편성 그대로 시작할 수도 있다. */
 export function PlanStep({
   advice,
+  hint,
   options,
   onApply,
   onSkip,
-}: PanelProps & { onSkip: () => void }) {
+}: PanelProps & { hint: PlanHint; onSkip: () => void }) {
+  const better = hint.kind === "better";
   return (
     <div className="tactic-panel plan-step">
       <div className="small plan-intro">{t("ui.deploy.planIntro")}</div>
-      <TacticAdviceLines advice={advice} />
-      <button type="button" onClick={onSkip}>
+      {advice.enemy !== undefined && (
+        <div className="tiny dim">
+          {t(advice.enemy.seen ? "ui.deploy.tacticSeen" : "ui.deploy.tacticUsual", {
+            tactic: t(`tactic.${advice.enemy.tactic}`),
+          })}
+        </div>
+      )}
+      <PlanHintLines hint={hint} />
+      {/* 적을 모르면 상성의 근거를 적어도 쓸 데가 없다. 전술 탭에는 늘 있다. */}
+      {advice.enemy !== undefined && (
+        <div className="tiny dim plan-basis">
+          <CohesionBasis advice={advice} />
+        </div>
+      )}
+      <button type="button" className={better ? undefined : "plan-good"} onClick={onSkip}>
         {t("ui.deploy.planSkip")}
       </button>
-      <TacticChoices options={options} good={advice.good} onApply={onApply} />
+      <TacticChoices options={options} good={better ? hint.tactics : []} onApply={onApply} />
     </div>
   );
 }
@@ -278,7 +332,11 @@ export function TacticPanel({ advice, options, onApply }: PanelProps) {
       </HelpTitle>
       <TacticCycle advice={advice} />
       <TacticAdviceLines advice={advice} />
-      <TacticChoices options={options} good={advice.good} onApply={onApply} />
+      <TacticChoices
+        options={options}
+        good={advice.good === undefined ? [] : [advice.good]}
+        onApply={onApply}
+      />
     </div>
   );
 }

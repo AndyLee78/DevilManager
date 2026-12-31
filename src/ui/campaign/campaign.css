@@ -999,6 +999,7 @@
   flex-basis: 100%;
 }
 
+.plan-step > button.plan-good,
 .deploy-tactics li.good button {
   border-color: var(--gold);
 }
@@ -1164,19 +1165,45 @@
     width: min(360px, 52%);
   }
 
+  .campaign:has(.deploy-drawer) .advisor {
+    width: calc(100% - min(360px, 52%) - 32px);
+  }
+
+  .campaign:has(.deploy-screen) .advisor {
+    bottom: 56px;
+    padding: 4px 8px;
+  }
+
+  .deploy-units {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-height: 520px), (max-width: 600px) {
   /* 작전 고르기: 다섯 전술을 한눈에 놓는다. 긴 설명은 전술 탭에 있다. */
   .plan-step .plan-intro,
+  .plan-step .plan-basis,
   .plan-step .tactic-desc {
     display: none;
   }
 
-  .plan-step .deploy-tactics {
+  /* 다섯 전술과 「지금 편성 그대로」가 세 칸씩 두 줄이다(T160). */
+  .plan-step {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    order: 1;
+    gap: 4px;
+  }
+
+  .plan-step > div {
+    grid-column: 1 / -1;
+  }
+
+  .plan-step .deploy-tactics {
+    display: contents;
   }
 
   .plan-step .deploy-tactics li {
+    order: 1;
     flex-direction: column;
     gap: 2px;
   }
@@ -1195,19 +1222,19 @@
 
   .plan-step > button {
     order: 2;
+    align-self: start;
+    padding: 2px 4px;
+  }
+}
+
+/* 휴대폰 세로: 작전을 고르는 동안은 전장을 덮고 넓게 편다. 안내는 고른 뒤에 뜬다(T160). */
+@media (max-width: 600px) {
+  .deploy-drawer:has(.plan-step) {
+    width: 100%;
   }
 
-  .campaign:has(.deploy-drawer) .advisor {
-    width: calc(100% - min(360px, 52%) - 32px);
-  }
-
-  .campaign:has(.deploy-screen) .advisor {
-    bottom: 56px;
-    padding: 4px 8px;
-  }
-
-  .deploy-units {
-    grid-template-columns: 1fr;
+  .campaign:has(.plan-step) .advisor {
+    display: none;
   }
 }
 
