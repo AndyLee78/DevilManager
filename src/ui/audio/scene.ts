@@ -1,4 +1,5 @@
 import type { BgmId, JingleId, SoundId } from "@content/audio";
+import { rewardBetween } from "@game/gains";
 import type { GameState } from "@game/types";
 import type { BackdropId } from "@render/art/backdrop";
 import type { CampaignScreen } from "@ui/campaign/campaignStore";
@@ -60,6 +61,7 @@ export type HeardGame = Pick<
   | "news"
   | "children"
   | "lord"
+  | "log"
   | "player"
 >;
 
@@ -86,6 +88,8 @@ export function campaignSounds(prev: HeardGame | null, next: HeardGame | null): 
   else {
     if (next.decisionsLeft < prev.decisionsLeft) out.push("sfx.decision");
     if (to.week !== from.week) out.push("sfx.march");
+    // 싸워 얻은 공물(T158).
+    if (rewardBetween(prev.log, next.log) > 0) out.push("sfx.coin");
   }
   if (next.pendingScouts.length > prev.pendingScouts.length) out.push("sfx.scout.depart");
   const shot = next.coalition?.report;

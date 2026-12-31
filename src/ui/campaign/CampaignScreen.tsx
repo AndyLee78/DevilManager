@@ -14,6 +14,7 @@ import { campaignContent, useCampaignStore, type CampaignScreen as Screen } from
 import { placeName } from "./format";
 import { BloodScene } from "./BloodScene";
 import { AdBonus } from "./AdBonus";
+import { MomentToast } from "./Gains";
 import { CampBand } from "./CampBand";
 import { openExpeditions } from "@game/expeditionRoster";
 import { NAV_GROUPS, groupOf, navScreen, type NavGroup } from "./campNav";
@@ -365,6 +366,7 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
           </Suspense>
         )}
       </div>
+      <MomentToast gainsHere={shown !== "expedition" && shown !== "deploy"} />
       <RankUpCeremony />
       <ComingOfAgeCeremony />
       <BloodScene />

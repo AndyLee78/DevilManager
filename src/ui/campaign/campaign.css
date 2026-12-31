@@ -1488,6 +1488,92 @@
   justify-content: center;
   margin-top: 14px;
 }
+/* 방금 얻은 것과 레벨업(T158) */
+.gains {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0;
+  padding: 8px 10px;
+  text-align: left;
+  background: var(--panel-2);
+  border: 2px solid var(--gold);
+}
+.gains-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+}
+.gains-row b {
+  color: var(--gold);
+  font: var(--font-title);
+}
+.gains-bar {
+  height: 12px;
+}
+.gains-bar > i {
+  width: var(--xp-to);
+  animation: gains-fill 0.9s 0.35s ease-out backwards;
+}
+.gains-pop {
+  display: inline-block;
+  animation: gains-pop 0.35s ease-out backwards;
+}
+.gains-late {
+  animation-delay: 0.2s;
+}
+.levelup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 14px;
+  padding: 8px 16px;
+  background: var(--panel-2);
+  border: 2px solid var(--gold);
+}
+.levelup-step {
+  font: var(--font-title);
+}
+.levelup-step i {
+  color: var(--blood);
+  font-style: normal;
+}
+/* 자리를 차지하지 않고 아래에 잠깐 떴다 사라진다. */
+.moment-toast {
+  position: fixed;
+  z-index: 20;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(calc(100 * var(--vw)) - 24px);
+  padding: 0;
+  border: 0;
+  background: none;
+  animation: rankup-in 0.3s ease-out;
+}
+.moment-toast .gains {
+  margin: 0;
+}
+@keyframes gains-fill {
+  from {
+    width: var(--xp-from);
+  }
+}
+@keyframes gains-pop {
+  from {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gains-bar > i,
+  .gains-pop,
+  .moment-toast {
+    animation: none;
+  }
+}
 @keyframes rankup-in {
   from {
     opacity: 0;
