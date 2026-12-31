@@ -3,8 +3,8 @@ import type { BattleUnit, CellId } from "@engine/battle/types";
 import type { DeployView } from "./deployView";
 import { duelForecaster, fieldUnits, type DuelForecast } from "./duelForecast";
 import { classifyTactic } from "./expedition";
-import { assignCells, assignFormation, MIRROR_TACTIC } from "./formation";
-import { tacticAdvice } from "./tacticAdvice";
+import { assignCells, assignFormation } from "./formation";
+import { alreadyGood, tacticAdvice } from "./tacticAdvice";
 import type { FormationState, GameState, TacticId, UnitState } from "./types";
 
 /**
@@ -122,10 +122,8 @@ function stepAside(shape: readonly CellId[], foe: ReadonlySet<CellId>): CellId[]
 
 /** 모양을 바꿀 만한 유리한 전술. 지금 모양이 이미 유리하면(그 전술이거나, 고루 선 적 앞의 사선) 없다. */
 function betterTactic(view: DeployView, now: TacticId, content: Content): TacticId | undefined {
-  const { enemy, good } = tacticAdvice(view, content);
-  if (enemy === undefined || good === undefined || good === now) return undefined;
-  const oblique = (t: TacticId) => MIRROR_TACTIC[t] !== undefined;
-  return oblique(now) && !oblique(enemy.tactic) ? undefined : good;
+  const advice = tacticAdvice(view, content);
+  return alreadyGood(now, advice) ? undefined : advice.good;
 }
 
 /** 두 칸의 부대를 맞바꾸거나 쉬는 부대를 넣어 가장 나아지는 한 수를, 더 나아지지 않을 때까지 둔다. */

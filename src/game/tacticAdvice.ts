@@ -2,6 +2,7 @@ import type { Content } from "@content/schema";
 import type { CellId } from "@engine/battle/types";
 import type { DeployView } from "./deployView";
 import { classifyTactic } from "./expedition";
+import { MIRROR_TACTIC } from "./formation";
 import type { TacticId } from "./types";
 
 /**
@@ -29,6 +30,16 @@ export function countersAt(
 ): Partial<Record<TacticId, TacticId>> {
   const rows = content.campaign.tacticMatchups;
   return (rows.filter((r) => cohesion >= r.minCohesion).at(-1) ?? rows[0]!).counters;
+}
+
+export function isOblique(tactic: TacticId): boolean {
+  return MIRROR_TACTIC[tactic] !== undefined;
+}
+
+/** 지금 모양이 이미 유리한가. 권하는 그 전술이거나, 고루 선 적 앞의 사선이다. */
+export function alreadyGood(now: TacticId, { enemy, good }: TacticAdvice): boolean {
+  if (enemy === undefined) return false;
+  return now === good || (isOblique(now) && !isOblique(enemy.tactic));
 }
 
 export function tacticAdvice(view: DeployView, content: Content): TacticAdvice {

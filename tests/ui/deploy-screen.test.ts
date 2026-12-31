@@ -162,6 +162,7 @@ describe("작전 고르기와 전술 탭", () => {
     const html = renderToStaticMarkup(
       createElement(PlanStep, {
         advice: advice(50),
+        hint: { kind: "unknown" },
         options,
         onApply: () => undefined,
         onSkip: () => undefined,
@@ -170,7 +171,9 @@ describe("작전 고르기와 전술 탭", () => {
     expect(html).toContain(t("ui.deploy.planSkip"));
     expect(html.split(`${t("ui.deploy.tacticNow")}</span>`).length - 1).toBe(1);
     expect(html.split("mini-board").length - 1).toBe(TACTIC_IDS.length);
-    expect(plain(html)).toContain(t("ui.deploy.tacticBasisOurs", { ours: 50 }));
+    // 적을 모르면 상성의 근거 대신 무엇을 하면 되는지 적는다(T160).
+    expect(plain(html)).not.toContain(t("ui.deploy.tacticBasisOurs", { ours: 50 }));
+    expect(html).toContain(t("ui.deploy.plan.unknown"));
     expect(html).not.toContain(t("ui.duel.count", { n: 0 }));
   });
 
