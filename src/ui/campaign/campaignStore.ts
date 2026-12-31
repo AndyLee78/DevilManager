@@ -2,6 +2,7 @@ import { create } from "zustand";
 import type { GoalJump } from "./goalJump";
 import { loadContent } from "@content/load";
 import type { BattleResult, CellId, PowerId, TroopId } from "@engine/battle/types";
+import { bonusOffer, takeBonus } from "@game/bonus";
 import { assignGeneral, swapSortie } from "@game/barracks";
 import { setDefenseFormation, startDefenseBattle } from "@game/coalition";
 import { coalitionNotice, type CoalitionNotice } from "@game/coalitionView";
@@ -65,6 +66,7 @@ import type {
   Child,
   ConstructionKind,
   DrillPolicy,
+  BonusKind,
   EduPolicy,
   FamilyPolicy,
   GameState,
@@ -72,6 +74,7 @@ import type {
   RankId,
   StaffRole,
 } from "@game/types";
+import { rewardedAds, type AdOutcome } from "@platform/ads";
 import type { BackdropId } from "@render/art/backdrop";
 import type { Coat } from "@render/art/flag";
 import { setPortraitFiles, type PortraitFile } from "@render/art/portrait";
@@ -240,6 +243,8 @@ interface CampaignStore {
   /** 동맹을 깬다(T148). 큰 결정을 쓰지 않는다. */
   breakAlliance: () => boolean;
   setEducation: (childId: string, policy: EduPolicy | null) => void;
+  /** 광고를 끝까지 보고 덤을 받는다(T153). 광고가 없거나 중간에 닫으면 아무 일도 없다. */
+  watchForBonus: (kind: BonusKind) => Promise<AdOutcome>;
   /** 이적 시장(5단계 T53·T54). 큰 결정을 쓰지 않는다. */
   buyUnit: (listingId: string) => boolean;
   /** 본거지 출전 칸의 부대를 맞바꾼다(5단계 T59). 큰 결정을 쓰지 않는다. */
@@ -592,6 +597,15 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
       if (!waiting() && !apply((g) => advanceWeek(g, "continue", content, targetId))) return;
       if (homeBattleError(get().game!) !== undefined || !waiting()) return;
       apply((g) => takeSurrender(g, content));
+    },
+    watchForBonus: async (kind) => {
+      const ads = rewardedAds();
+      const game = get().game;
+      if (game === null || !ads.available()) return "none";
+      if (bonusOffer(game, kind, content) === undefined) return "none";
+      const outcome = await ads.show();
+      if (outcome === "rewarded") apply((g) => takeBonus(g, kind, content));
+      return outcome;
     },
     seeGuide: (id) => {
       const game = get().game;
