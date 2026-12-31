@@ -1,8 +1,11 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it } from "vitest";
 import { loadContent } from "@content/load";
 import { t } from "@content/text";
 import type { BattleEvent } from "@engine/battle/types";
 import { buildRoundTimeline, duelAt, duelSkipTo, type UnitSnapshot } from "@render/battle/timeline";
+import { DuelWords, roomForWords } from "@render/duel/DuelStage";
 import { useBattleStore } from "@ui/battle/battleStore";
 import { duelText } from "@ui/battle/duelText";
 
@@ -95,5 +98,23 @@ describe("결투 장면", () => {
     expect(text({ result: "bWin" }).outcome).toBe(t("ui.duelStage.loss", pct(balance.lossHpRatio)));
     expect(text({ result: "bWin", rout: true }).outcome).toBe(t("ui.duelStage.routed"));
     expect(text({ result: "draw" }).outcome).toBe(t("ui.duelStage.draw", pct(balance.drawHpRatio)));
+  });
+});
+
+describe("작은 장면의 글 (T169)", () => {
+  const cue = cues[0]!;
+  const text = { title: "결투", a: "왼쪽", b: "오른쪽", place: "레인 4", outcome: "승리" };
+  const at = (ms: number) => renderToStaticMarkup(createElement(DuelWords, { cue, text, ms }));
+
+  it("이름과 칸은 처음부터 적고, 결과는 마지막 합 뒤에 적는다", () => {
+    for (const word of ["왼쪽", "오른쪽", "레인 4"]) expect(at(0)).toContain(word);
+    expect(at(0)).not.toContain("승리");
+    expect(at(cue.dur - 1)).toContain("승리");
+  });
+
+  it("세로 전장에서만 바깥에 적는다", () => {
+    expect(roomForWords(360, 360)).toBe(true);
+    expect(roomForWords(336, 336)).toBe(true);
+    expect(roomForWords(640, 360)).toBe(false);
   });
 });

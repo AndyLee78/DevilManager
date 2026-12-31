@@ -43,6 +43,11 @@ export function duelTiming(exchanges: number, general: boolean, deceived = false
   return { open: s.open, hits, dur: hits[n - 1]! + s.settle + (deceived ? DECEIVED_MS : 0) };
 }
 
+/** 결과를 적기 시작하는 때. 마지막 합보다 먼저 알리지 않는다. */
+export function outcomeAt(timing: DuelTiming): number {
+  return timing.hits.at(-1)! + 180;
+}
+
 /** 장군이나 용사(T118)가 한쪽이라도 나선 결투인가. */
 export function isGeneralDuel(
   a: Pick<UnitSnapshot, "generalId" | "hero"> | undefined,

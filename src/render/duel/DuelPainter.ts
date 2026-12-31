@@ -24,6 +24,7 @@ import {
   duelTiming,
   duelTrack,
   hitStop,
+  outcomeAt,
   sampleTrack,
   type DuelFacts,
   type DuelHit,
@@ -63,6 +64,8 @@ export interface DuelOptions {
   shake: boolean;
   /** 번쩍임과 화면 번짐을 줄인다. */
   calm: boolean;
+  /** 이름, 칸, 결과를 그림 안에 적는다. 장면이 작으면 끄고 바깥에 적는다(T169). */
+  words: boolean;
 }
 
 interface Prepared {
@@ -243,8 +246,8 @@ export class DuelPainter {
       g.fillRect(0, 0, W, H);
     }
     vignette(g);
-    this.drawHud(g, plan, ms);
-    if (scene.facts.general) this.drawCutIn(g, scene, ms, timing.open);
+    this.drawHud(g, plan, ms, options.words);
+    if (scene.facts.general) this.drawCutIn(g, scene, ms, timing.open, options.words);
     const fade = Math.max(clamp((ms - timing.dur + 110) / 110), clamp(1 - ms / 90));
     if (fade > 0) {
       g.fillStyle = rgba(PAL_BASE.k, fade);
@@ -436,7 +439,7 @@ export class DuelPainter {
     }
   }
 
-  private drawHud(g: Ctx, plan: Prepared, ms: number): void {
+  private drawHud(g: Ctx, plan: Prepared, ms: number, words: boolean): void {
     const { scene, timing } = plan;
     const { facts, text } = scene;
     const shown = smooth((ms - timing.open + (facts.general ? 60 : 120)) / 180);
@@ -476,9 +479,9 @@ export class DuelPainter {
         18,
         hp > 0.5 ? FX.hpHigh : hp > 0.25 ? FX.hpMid : FX.hpLow,
       );
-      label(g, text[side], x, 40, 26, side === "a" ? "left" : "right");
+      if (words) label(g, text[side], x, 40, 26, side === "a" ? "left" : "right");
     }
-    label(g, text.place, CENTER, 40, 24, "center", UI.gold);
+    if (words) label(g, text.place, CENTER, 40, 24, "center", UI.gold);
     facts.exchanges.forEach((_, i) => {
       g.save();
       g.translate(CENTER + (i - (facts.exchanges.length - 1) / 2) * 24, 80);
@@ -491,8 +494,8 @@ export class DuelPainter {
     });
     g.restore();
 
-    const end = smooth((ms - timing.hits.at(-1)! - 180) / 160);
-    if (end > 0) {
+    const end = smooth((ms - outcomeAt(timing)) / 160);
+    if (words && end > 0) {
       g.save();
       g.globalAlpha = end;
       const band = g.createLinearGradient(120, 0, W - 120, 0);
@@ -510,7 +513,7 @@ export class DuelPainter {
   }
 
   /** 맞붙기 전, 두 얼굴이 양쪽에서 밀려 들어온다. */
-  private drawCutIn(g: Ctx, scene: DuelScene, ms: number, open: number): void {
+  private drawCutIn(g: Ctx, scene: DuelScene, ms: number, open: number, words: boolean): void {
     const leave = smooth((ms - open + 170) / 190);
     if (leave >= 1) return;
     const enter = smooth(ms / 170);
@@ -562,14 +565,15 @@ export class DuelPainter {
       g.strokeStyle = UI.gold;
       g.lineWidth = 5;
       g.stroke();
-      label(
-        g,
-        scene.text[side],
-        side === "a" ? 40 : W - 40,
-        560,
-        34,
-        side === "a" ? "left" : "right",
-      );
+      if (words)
+        label(
+          g,
+          scene.text[side],
+          side === "a" ? 40 : W - 40,
+          560,
+          34,
+          side === "a" ? "left" : "right",
+        );
       g.restore();
     }
     const pop = smooth((ms - 140) / 120) * (1 - leave);

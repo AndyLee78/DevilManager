@@ -283,6 +283,49 @@ main.app-shell {
   background: rgb(4 3 10 / 0.8);
 }
 
+/* 세로 전장의 결투 글(T169). 가운데 줄은 16:9 장면의 자리다. */
+.duel-words {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
+  color: var(--bone);
+  pointer-events: none;
+}
+
+.duel-words::before {
+  content: "";
+  grid-row: 2;
+  aspect-ratio: 16 / 9;
+}
+
+.duel-words-who {
+  grid-row: 1;
+  align-self: end;
+  padding: 0 8px 4px;
+  text-align: center;
+}
+
+.duel-words-who div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.duel-words-end {
+  grid-row: 3;
+  padding: 8px;
+  text-align: center;
+}
+
+.duel-words-end.aWin {
+  color: var(--gold);
+}
+
+.duel-words-end.bWin {
+  color: #ff8a80;
+}
+
 .duel-skip {
   position: absolute;
   right: 8px;
@@ -303,6 +346,23 @@ main.app-shell {
   .duel-skip {
     top: calc(100% + 11px);
     bottom: auto;
+  }
+}
+
+/* 짧은 세로 화면에서는 전황판이 전장 바로 아래까지 올라온다. 단추를 전장 안 아래쪽에 두고,
+   결과는 그 위에 적는다. 두 줄이면 위로 늘어난다(T169). */
+@media (orientation: portrait) and (max-height: 700px) {
+  .duel-skip {
+    top: auto;
+    bottom: 10px;
+  }
+
+  .duel-words-end {
+    align-self: end;
+    padding-bottom: 56px;
+    text-shadow:
+      0 0 4px #000,
+      0 0 4px #000;
   }
 }
 

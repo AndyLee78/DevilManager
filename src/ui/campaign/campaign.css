@@ -843,18 +843,33 @@
   padding: 10px 12px;
 }
 
+/* 제목 줄과 「닫기」는 목록을 내려도 위에 붙어 있다(T169). 창의 위 여백은 제목이 갖는다.
+   창에 두면 그 틈으로 목록이 비친다. 창의 안쪽 테도 제목이 이어 그린다. */
+.deploy-drawer.win {
+  padding-top: 0;
+}
+
 .deploy-drawer .win-title {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   min-height: 32px;
-  margin-bottom: 4px;
-  padding-right: 64px;
+  margin: 0 -11px 4px;
+  padding: 11px 70px 10px 11px;
+  background: var(--panel);
+  box-shadow:
+    inset 0 3px 0 var(--ink),
+    inset 0 5px 0 var(--edge-lo);
   line-height: 32px;
 }
 
 .deploy-drawer-close {
-  position: absolute;
-  top: 6px;
-  right: 8px;
+  position: sticky;
+  top: 8px;
+  z-index: 3;
+  display: block;
   min-height: 32px;
+  margin: -49px -4px 5px auto;
 }
 
 .deploy-units {
@@ -1354,13 +1369,14 @@
     flex: 1 0 auto;
   }
 
-  /* 안내는 띠의 단추를 가리지 않게 맨 아래에 선다. 서랍을 보는 동안은 기다린다. */
+  /* 안내는 전장과 띠 사이의 빈 곳에 뜬다. 전장도 단추도 움직이지 않는다(T168).
+     서랍을 보는 동안은 기다린다. */
   .campaign:has(.deploy-screen) .advisor {
-    position: static;
-    order: 1;
+    right: 8px;
+    bottom: 189px;
+    left: 8px;
     transform: none;
     width: auto;
-    margin: 0 8px 8px;
   }
 
   .campaign:has(.deploy-drawer) .advisor {
@@ -1368,22 +1384,23 @@
   }
 }
 
-/* 긴 세로 화면: 안내가 위에 서면 띠의 단추가 늘 맨 아래 제자리에 있다(T168). */
-@media (max-width: 600px) and (min-height: 741px) {
+/* 빈 곳이 모자란 세로 화면: 안내를 납작하게 줄여 결투 줄과 띠의 설명 위에 얹는다(T169).
+   전장과 단추는 보인다. 부대를 고르면 그 자리에 단추가 나오므로 기다린다. */
+@media (max-width: 600px) and (max-height: 819px) {
   .campaign:has(.deploy-screen) .advisor {
-    order: 0;
-    margin: 8px 8px 0;
+    bottom: 110px;
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding: 4px 8px;
   }
-}
 
-/* 더 길면 전장과 띠 사이의 빈 곳에 뜬다. 전장도 단추도 움직이지 않는다. */
-@media (max-width: 600px) and (min-height: 820px) {
-  .campaign:has(.deploy-screen) .advisor {
-    position: fixed;
-    right: 8px;
-    bottom: 189px;
-    left: 8px;
-    margin: 0;
+  .campaign:has(.deploy-screen) .advisor .advisor-actions {
+    flex: none;
+  }
+
+  .campaign:has(.deploy-screen) .advisor > :first-child,
+  .campaign:has(.deploy-bar-selected button) .advisor {
+    display: none;
   }
 }
 
