@@ -48,6 +48,8 @@
   "ui.formation.tip.duel": "Expected duel: {troop} ({cell})",
   "ui.battle.round": "Round {current} / {max}",
   "ui.battle.speed": "{n}×",
+  "ui.battle.speedNext": "Speed {n}×. Tap to change",
+  "ui.battle.toResult": "Skip to result",
   "ui.battle.pause": "Pause",
   "ui.battle.resume": "Play",
   "ui.battle.pausedPlay": "Paused · tap to play",

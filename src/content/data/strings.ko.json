@@ -48,6 +48,8 @@
   "ui.formation.tip.duel": "예상 결투 상대: {troop} ({cell})",
   "ui.battle.round": "라운드 {current} / {max}",
   "ui.battle.speed": "{n}×",
+  "ui.battle.speedNext": "지금 {n}×. 누르면 배속을 바꾼다",
+  "ui.battle.toResult": "결과 바로 보기",
   "ui.battle.pause": "일시정지",
   "ui.battle.resume": "재생",
   "ui.battle.pausedPlay": "멈춤 · 눌러서 재생",

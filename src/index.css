@@ -143,7 +143,8 @@ main.app-shell {
 }
 
 /* 휴대폰 가로에서 패널을 여닫는 서랍 단추. 넓은 화면에서는 숨긴다. */
-.drawer-toggle {
+.drawer-toggle,
+.battle-quick-speed {
   display: none;
 }
 
@@ -571,6 +572,29 @@ main.app-shell {
     background: var(--panel);
   }
 
+  /* 배속은 메뉴 왼쪽에 늘 보인다(T162). */
+  .battle-quick-speed {
+    display: block;
+    position: absolute;
+    right: 78px;
+    top: 8px;
+    z-index: 4;
+    width: 48px;
+    min-height: 44px;
+    padding: 0;
+    color: var(--gold);
+    background: var(--panel);
+  }
+
+  /* 메뉴를 열면 그 안의 배속 단추가 대신한다. 권능 창의 자리도 비운다. */
+  .battle-screen.drawer-open .battle-quick-speed {
+    display: none;
+  }
+
+  .battle-screen.drawer-open .battle-hud {
+    right: 72px;
+  }
+
   .formation-panel {
     position: absolute;
     top: 0;
@@ -592,10 +616,15 @@ main.app-shell {
     position: absolute;
     top: 4px;
     left: 4px;
-    right: 72px;
+    right: 132px;
     z-index: 3;
     padding: 4px 8px;
     font: var(--font-note);
+  }
+
+  /* 영어의 긴 시청 모드 이름도 한 줄에 든다. */
+  .battle-hud .battle-progress {
+    flex-basis: 40px;
   }
 
   /* 전황판은 부대가 서지 않는 아래쪽 땅 위에 얹는다. */
@@ -650,6 +679,18 @@ main.app-shell {
 
   .battle-screen:not(.drawer-open) .battle-hud > :not(:first-child) {
     display: none;
+  }
+}
+
+/* 휴대폰 가로: 결투의 이름을 가리지 않게 배속을 메뉴 아래, 전장 바깥에 둔다(T162). */
+@media (max-height: 520px) and (orientation: landscape) {
+  .battle-quick-speed {
+    top: 60px;
+    right: 8px;
+  }
+
+  .battle-hud {
+    right: 72px;
   }
 }
 

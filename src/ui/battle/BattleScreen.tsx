@@ -20,7 +20,7 @@ import { BattleReviewPanel } from "./BattleReviewPanel";
 import { PowerPanel } from "./PowerPanel";
 import { hasAim, powerOptions, powerOrderText, powersLeft, powerTarget } from "./powerMenu";
 import { duelText } from "./duelText";
-import { useBattleStore, type PlaybackSpeed, type WatchMode } from "./battleStore";
+import { nextSpeed, useBattleStore, type PlaybackSpeed, type WatchMode } from "./battleStore";
 
 const content = loadContent();
 const MIDDLE_DIRECTIVES: MiddleDirective[] = ["auto", "heal", "attack"];
@@ -227,17 +227,33 @@ export function BattleScreen({
   const shownSide = (side: Side): Side => (playerSide === "a" ? side : side === "a" ? "b" : "a");
 
   return (
-    <div className={hudOpen ? "battle-screen drawer-open" : "battle-screen"}>
-      <button
-        type="button"
-        className="drawer-toggle"
-        aria-expanded={hudOpen}
-        onClick={() => {
-          setHudOpen((o) => !o);
-        }}
-      >
-        {hudOpen ? t("ui.drawer.close") : t("ui.drawer.open")}
-      </button>
+    <div className={hudOpen && !finished ? "battle-screen drawer-open" : "battle-screen"}>
+      {/* 끝난 전투에는 고를 것이 없다. 결과 창을 덮지 않게 메뉴를 접는다(T162). */}
+      {!finished && (
+        <button
+          type="button"
+          className="drawer-toggle"
+          aria-expanded={hudOpen}
+          onClick={() => {
+            setHudOpen((o) => !o);
+          }}
+        >
+          {hudOpen ? t("ui.drawer.close") : t("ui.drawer.open")}
+        </button>
+      )}
+      {/* 휴대폰: 메뉴를 열지 않고 배속을 바꾼다(T162). 넓은 화면은 아래 단추 셋이 늘 보인다. */}
+      {!finished && !intervening && !powerOpen && (
+        <button
+          type="button"
+          className="battle-quick-speed"
+          aria-label={t("ui.battle.speedNext", { n: speed })}
+          onClick={() => {
+            setSpeed(nextSpeed(speed));
+          }}
+        >
+          {t("ui.battle.speed", { n: speed })}
+        </button>
+      )}
       <div className="battle-hud">
         <div className="battle-hud-row">
           <span>{t("ui.battle.round", { current: Math.max(1, round), max: maxRounds })}</span>
@@ -265,10 +281,10 @@ export function BattleScreen({
               {t("ui.battle.speed", { n: s })}
             </button>
           ))}
-          <button type="button" onClick={togglePause}>
+          <button type="button" disabled={finished} onClick={togglePause}>
             {phase === "playing" ? t("ui.battle.pause") : t("ui.battle.resume")}
           </button>
-          {(["full", "highlight", "result"] as WatchMode[]).map((m) => (
+          {(["full", "highlight"] as WatchMode[]).map((m) => (
             <button
               key={m}
               type="button"
@@ -280,6 +296,15 @@ export function BattleScreen({
               {t(`ui.battle.mode.${m}`)}
             </button>
           ))}
+          <button
+            type="button"
+            disabled={finished}
+            onClick={() => {
+              setWatchMode("result");
+            }}
+          >
+            {t("ui.battle.toResult")}
+          </button>
           <button
             type="button"
             aria-expanded={intervening}

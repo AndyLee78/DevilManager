@@ -24,6 +24,9 @@ const storedSchema = z.object({
   pauseOnAdvice: z.boolean().catch(false),
   /** 큰 화면에서 글자와 그림을 함께 키울까(T104). 끄면 원래 크기이고 브라우저 확대가 그대로 먹는다. */
   fitScreen: z.boolean().catch(true),
+  /** 전투의 재생 속도와 시청 모드(T162). 「결과만」은 그 전투 한 번이라 남기지 않는다. */
+  battleSpeed: z.union([z.literal(1), z.literal(2), z.literal(4)]).catch(1),
+  battleWatch: z.enum(["full", "highlight"]).catch("full"),
   volumes: z
     .object({ master: volume, music: volume, sfx: volume, ui: volume })
     .catch({ master: 1, music: 1, sfx: 1, ui: 1 }),
@@ -56,12 +59,22 @@ function save({
   reduceFlash,
   pauseOnAdvice,
   fitScreen,
+  battleSpeed,
+  battleWatch,
   volumes,
 }: StoredSettings): void {
   try {
     window.localStorage.setItem(
       SETTINGS_KEY,
-      JSON.stringify({ screenShake, reduceFlash, pauseOnAdvice, fitScreen, volumes }),
+      JSON.stringify({
+        screenShake,
+        reduceFlash,
+        pauseOnAdvice,
+        fitScreen,
+        battleSpeed,
+        battleWatch,
+        volumes,
+      }),
     );
   } catch {
     // 저장할 수 없으면(사생활 보호 모드 등) 이번 실행에만 쓴다.
@@ -76,6 +89,8 @@ interface SettingsState extends StoredSettings {
   setReduceFlash: (on: boolean) => void;
   setPauseOnAdvice: (on: boolean) => void;
   setFitScreen: (on: boolean) => void;
+  setBattleSpeed: (speed: StoredSettings["battleSpeed"]) => void;
+  setBattleWatch: (mode: StoredSettings["battleWatch"]) => void;
   setVolume: (channel: VolumeChannel, value: number) => void;
 }
 
@@ -99,6 +114,14 @@ export const useSettings = create<SettingsState>((set, get) => ({
   },
   setFitScreen(fitScreen) {
     set({ fitScreen });
+    save(get());
+  },
+  setBattleSpeed(battleSpeed) {
+    set({ battleSpeed });
+    save(get());
+  },
+  setBattleWatch(battleWatch) {
+    set({ battleWatch });
     save(get());
   },
   setVolume(channel, value) {
