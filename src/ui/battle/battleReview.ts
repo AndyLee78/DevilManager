@@ -76,6 +76,13 @@ export type ReviewNote =
   | { kind: "firstOut"; cell: CellId; round: number }
   | { kind: "openLane"; lane: number; hits: number };
 
+/** 두 확인할 곳이 같은 자리인가. 횟수와 라운드는 보지 않는다(T157). */
+export function sameNote(a: ReviewNote, b: ReviewNote): boolean {
+  if (a.kind === "duelWing") return b.kind === "duelWing" && a.wing === b.wing;
+  if (a.kind === "firstOut") return b.kind === "firstOut" && a.cell === b.cell;
+  return b.kind === "openLane" && a.lane === b.lane;
+}
+
 export interface BattleReview {
   /** 결투가 난 구역만. */
   wings: WingDuels[];

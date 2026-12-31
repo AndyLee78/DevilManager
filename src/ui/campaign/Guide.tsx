@@ -12,7 +12,12 @@ import {
 } from "@game/guide";
 import type { GameState } from "@game/types";
 import { Portrait } from "@ui/theme/Portrait";
-import { campaignContent, useCampaignStore, type CampaignScreen } from "./campaignStore";
+import {
+  campaignContent,
+  guidePlace,
+  useCampaignStore,
+  type CampaignScreen,
+} from "./campaignStore";
 
 /** 진행 안내(캠페인 도입 4절): 지금 목표 한 줄과, 화면 아래 가신의 한두 줄. */
 
@@ -83,11 +88,12 @@ export function Advisor({ game }: { game: GameState }) {
   const screen = useCampaignStore((s) => s.screen);
   const rankUp = useCampaignStore((s) => s.rankUp);
   const notice = useCampaignStore((s) => s.coalitionNotice !== null || s.heroesNotice !== null);
+  const resting = useCampaignStore((s) => s.guideRest === guidePlace(s.screen, game));
   const seeGuide = useCampaignStore((s) => s.seeGuide);
   const setGuideOff = useCampaignStore((s) => s.setGuideOff);
   // 등급 의식이나 연합군, 용사의 창이 떠 있는 동안에는 기다린다.
   if (rankUp !== null || notice) return null;
-  const id = nextGuide(game, viewOf(screen), campaignContent());
+  const id = nextGuide(game, viewOf(screen), campaignContent(), resting);
   if (id === undefined) return null;
   const speaker = guideSpeaker(id);
   const general = guideSpeakerGeneral(game, speaker);
@@ -98,6 +104,16 @@ export function Advisor({ game }: { game: GameState }) {
         <div className="tiny dim">
           {nameText(general?.name) ?? t("ui.guide.speaker")} ·{" "}
           {t(speaker === "front" ? "ui.guide.frontRole" : "ui.guide.backRole")}
+          {/* 「알겠다」 바로 옆에 두면 잘못 누른다(T157). */}
+          <button
+            type="button"
+            className="link-button tiny advisor-off"
+            onClick={() => {
+              setGuideOff(true);
+            }}
+          >
+            {t("ui.guide.off")}
+          </button>
         </div>
         <div className="small">{t(`tutorial.${id}`, guideParams(id))}</div>
       </div>
@@ -109,15 +125,6 @@ export function Advisor({ game }: { game: GameState }) {
           }}
         >
           {t("ui.guide.ok")}
-        </button>
-        <button
-          type="button"
-          className="link-button tiny"
-          onClick={() => {
-            setGuideOff(true);
-          }}
-        >
-          {t("ui.guide.off")}
         </button>
       </div>
     </aside>

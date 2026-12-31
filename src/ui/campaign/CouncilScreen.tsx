@@ -1,30 +1,14 @@
-import type { AnnualTaskId } from "@content/schema";
 import { t } from "@content/text";
 import { ANNUAL_PICKS } from "@game/council";
 import type { GameState } from "@game/types";
 import { Win } from "@ui/theme/Win";
+import { annualTaskText } from "./annualTask";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 
 /**
  * 마계 평의회(5단계 T59). 기획서 5.3절, 데이터 명세 11.9절.
  * 연간 과제 고르기(봄), 특전, 지난 겨울의 판정.
  */
-
-/** 과제 문장의 인자. 수치는 데이터에서 읽는다. */
-function taskParams(): Record<string, string | number> {
-  const g = campaignContent().campaign.council.goals;
-  return {
-    vet: g.veteranCohesion,
-    vets: g.veterans,
-    threat: g.lowThreat,
-    treasury: g.treasury,
-    sea: t(`culture.${g.seaCulture}`),
-  };
-}
-
-function annualTaskText(id: AnnualTaskId): string {
-  return t(`council.annual.${id}`, taskParams());
-}
 
 function AnnualTasks({ game }: { game: GameState }) {
   const content = campaignContent();

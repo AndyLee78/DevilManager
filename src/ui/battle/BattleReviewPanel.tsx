@@ -1,6 +1,13 @@
 import { t } from "@content/text";
 import { powerOrderText } from "./powerMenu";
-import type { BattleReview, DuelRecord, OutRecord, SubRecord } from "./battleReview";
+import {
+  sameNote,
+  type BattleReview,
+  type DuelRecord,
+  type OutRecord,
+  type ReviewNote,
+  type SubRecord,
+} from "./battleReview";
 
 /**
  * 결과 화면의 전투 복기(T61). 요약 줄을 누르면 근거 기록이 그 자리에서 펼쳐진다.
@@ -54,14 +61,20 @@ function sideText(ours: boolean): string {
 
 export function BattleReviewPanel({
   review,
+  previous = [],
   unitName,
 }: {
   review: BattleReview;
+  /** 바로 앞 전투의 확인할 곳. 같은 자리는 한 줄로 줄인다(T157). */
+  previous?: readonly ReviewNote[];
   /** 아군 부대의 표시 이름. 없으면 병종으로 부른다. */
   unitName?: (id: string) => string | undefined;
 }) {
   const name: UnitName = (id, fallback) => unitName?.(id) ?? fallback;
   const { wings, firstOut, rounds, notes } = review;
+  const isAgain = (n: ReviewNote) => previous.some((p) => sameNote(p, n));
+  const fresh = notes.filter((n) => !isAgain(n));
+  const again = notes.filter(isAgain);
   return (
     <div className="battle-review">
       <h3 className="win-sub-title">{t("ui.review.title")}</h3>
@@ -137,7 +150,7 @@ export function BattleReviewPanel({
         <>
           <h3 className="win-sub-title">{t("ui.review.next")}</h3>
           <ul className="small">
-            {notes.map((n) => (
+            {fresh.map((n) => (
               <li key={n.kind}>
                 {n.kind === "duelWing"
                   ? t("ui.review.note.duelWing", {
@@ -150,6 +163,21 @@ export function BattleReviewPanel({
                     : t("ui.review.note.openLane", { lane: n.lane, n: n.hits })}
               </li>
             ))}
+            {again.length > 0 && (
+              <li className="dim">
+                {t("ui.review.again", {
+                  places: again
+                    .map((n) =>
+                      n.kind === "duelWing"
+                        ? t("ui.review.again.duelWing", { wing: t(`ui.review.wing.${n.wing}`) })
+                        : n.kind === "firstOut"
+                          ? t("ui.review.again.firstOut", { cell: n.cell })
+                          : t("ui.review.again.openLane", { lane: n.lane }),
+                    )
+                    .join(", "),
+                })}
+              </li>
+            )}
           </ul>
         </>
       )}

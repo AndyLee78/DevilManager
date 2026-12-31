@@ -33,10 +33,16 @@ export function CampBand({
   const screen = useCampaignStore((s) => s.screen);
   const setScreen = useCampaignStore((s) => s.setScreen);
   const endSeason = useCampaignStore((s) => s.endSeason);
-  const [notice, setNotice] = useState(false);
   const f = seasonForecast(game, campaignContent());
   const home = homeBattleError(game);
   const blocked = home !== undefined || openExpeditions(game).length > 0;
+  // 묻던 까닭이 바뀌면 창을 접는다. 막혔다는 알림이 그 자리에서 「끝낸다」로 바뀌지 않게(T157).
+  const [asked, setAsked] = useState<string | null>(null);
+  const reason = `${game.clock.year}.${game.clock.season}:${blocked ? (home ?? "away") : "open"}`;
+  const notice = asked === reason;
+  const setNotice = (on: boolean) => {
+    setAsked(on ? reason : null);
+  };
   const vanguard = vanguardPending(game);
   const coming = game.coalition?.phase === "declared" && game.clock.season === AUTUMN;
   const heroes = game.heroRaid?.phase === "declared" && game.clock.season === SUMMER;

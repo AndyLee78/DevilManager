@@ -1,3 +1,4 @@
+import { annualTaskText } from "./annualTask";
 import { useId, useState } from "react";
 import { t } from "@content/text";
 import { seasonForecast } from "@game/forecast";
@@ -214,14 +215,27 @@ function Lord({ game }: { game: GameState }) {
 
 function News({ game }: { game: GameState }) {
   const now = game.clock;
-  const items = game.news.filter((n) => n.when.year === now.year && n.when.season === now.season);
+  const fresh = game.news.filter((n) => n.when.year === now.year && n.when.season === now.season);
+  // 우리 일과 확인된 사실이 먼저다. 떠도는 소문에 묻히지 않게(T157).
+  const items = [...fresh.filter((n) => n.confirmed), ...fresh.filter((n) => !n.confirmed)];
+  // 겨울에 판정한 연간 과제는 봄의 소식이다.
+  const annual = now.season === 0 ? game.council.last : [];
   return (
     <Win
       title={t("ui.hq.news")}
-      sub={t("ui.hq.newsCount", { n: items.length })}
+      sub={t("ui.hq.newsCount", { n: items.length + annual.length })}
       className="hq-news"
     >
-      {items.length === 0 && <div className="small dim">{t("ui.hq.noNews")}</div>}
+      {annual.map((r) => (
+        <div key={r.id} className="news-item">
+          <span className="pill">{t("ui.council.last")}</span>{" "}
+          <span className={r.done ? "pill ok" : "pill rumor"}>
+            {t(r.done ? "ui.council.done" : "ui.council.notDone")}
+          </span>{" "}
+          <span>{annualTaskText(r.id)}</span>
+        </div>
+      ))}
+      {items.length + annual.length === 0 && <div className="small dim">{t("ui.hq.noNews")}</div>}
       {items.map((n) => {
         const params: Record<string, string> = {};
         for (const [k, v] of Object.entries(n.params)) {
