@@ -13,6 +13,7 @@ export type GoalJump =
 /** 본부의 단추로 치르는 목표. 나머지는 지도에서 시작한다. */
 const AT_HQ: ReadonlySet<GoalKey> = new Set<GoalKey>([
   "goal.vanguard",
+  "goal.emberRest",
   "goal.rebellion",
   "goal.defense",
   "goal.heroDefense",
@@ -21,6 +22,7 @@ const AT_HQ: ReadonlySet<GoalKey> = new Set<GoalKey>([
 /** 싸우러 나가서 이루는 목표. 더 나갈 수 없으면 나가 있는 원정으로 간다. */
 const BY_MARCH: ReadonlySet<GoalKey> = new Set<GoalKey>([
   "goal.ember",
+  "goal.emberRest",
   "goal.fiend",
   "goal.demonFirst",
   "goal.demonMiddle",
@@ -28,13 +30,13 @@ const BY_MARCH: ReadonlySet<GoalKey> = new Set<GoalKey>([
   "goal.finale",
 ]);
 
-/** 이번 계절에 아직 치르지 않은 변방 던전. 다 치렀으면 고르지 않는다. */
+/** 이번 계절의 보상을 아직 받지 않은 변방 던전(T168). */
 function freshFrontier(state: GameState, content: Content): string | undefined {
   return mapView(state, content).nodes.find(
     (n) =>
       n.kind === "dungeon" &&
       n.locked === undefined &&
-      !n.foughtThisSeason &&
+      !n.rewardedThisSeason &&
       dungeonDef(n.id, content)?.kind === "frontier",
   )?.id;
 }
@@ -46,10 +48,10 @@ export function goalJump(
   content: Content,
 ): GoalJump | undefined {
   if (goal.key === "goal.demonDone") return undefined;
-  if (AT_HQ.has(goal.key)) return { screen: "hq", part: "decide" };
   if (BY_MARCH.has(goal.key) && openExpeditions(state).length >= frontLimit(state, content)) {
     return { screen: "expedition" };
   }
+  if (AT_HQ.has(goal.key)) return { screen: "hq", part: "decide" };
   const select =
     goal.key === "goal.ember"
       ? freshFrontier(state, content)

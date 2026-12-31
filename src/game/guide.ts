@@ -317,6 +317,7 @@ export function guideSpeakerGeneral(
 
 export type GoalKey =
   | "goal.ember"
+  | "goal.emberRest"
   | "goal.fiend"
   | "goal.demonFirst"
   | "goal.demonMiddle"
@@ -357,6 +358,16 @@ function middleGoal(state: GameState, content: Content): string | undefined {
   return best;
 }
 
+/** 이번 계절의 변방 던전 보상을 모두 받았는가(T168). 다시 깨면 경험이 줄고 공물은 없다(기획서 14장). */
+function frontierRewarded(state: GameState, content: Content): boolean {
+  return content.dungeons
+    .filter((d) => d.kind === "frontier")
+    .every((d) => {
+      const at = state.dungeons[d.id]?.lastRewardAt;
+      return at != null && at.year === state.clock.year && at.season === state.clock.season;
+    });
+}
+
 /** 지금 목표 한 줄(캠페인 도입 4절 「지금 목표 줄」). 문자열 키와 인자. kingdomId는 목표로 삼는 왕국이다. */
 export function currentGoal(
   state: GameState,
@@ -375,7 +386,10 @@ export function currentGoal(
   if (state.heroRaid?.phase === "declared") return { key: "goal.heroes", params: {} };
   const level = state.lord.level;
   if (!rankAtLeast(state.lord.rank, "fiend", content)) {
-    return { key: "goal.ember", params: { level, need: rankDef("fiend", content).level } };
+    return {
+      key: frontierRewarded(state, content) ? "goal.emberRest" : "goal.ember",
+      params: { level, need: rankDef("fiend", content).level },
+    };
   }
   if (!rankAtLeast(state.lord.rank, "demon", content)) {
     return { key: "goal.fiend", params: { level, need: rankDef("demon", content).level } };

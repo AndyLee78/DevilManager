@@ -1652,6 +1652,7 @@
   "tutorial.familyFirst": "The hostage is at your side, but her heart is not yet. She accepts marriage only past affinity {min}. Open her heart with gifts and joint events.",
   "tutorial.affinityFirst": "You may now ask for her hand. But wait longer and the child will be more gifted.",
   "goal.ember": "Field battles vs kingdoms open at Fiend · Level {level}/{need} · Gain experience in frontier dungeons",
+  "goal.emberRest": "All frontier dungeon rewards taken this season · Level {level}/{need} · Use your remaining decisions, then end the season",
   "goal.fiend": "Sieges and conquest open at Demon · Level {level}/{need} · Scout, then strike kingdoms with a low power gauge",
   "goal.demonFirst": "First conquest · Win a field battle, then the siege",
   "goal.demonMiddle": "Next target: middling realm {kingdom} · Scout, compare power gauges, win the battle and siege",

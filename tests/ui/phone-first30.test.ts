@@ -51,6 +51,26 @@ describe("목표 줄을 누르면 갈 곳", () => {
     });
   });
 
+  it("이번 계절 보상을 받은 던전은 권하지 않는다. 다 받았으면 본부로 간다 (T168)", () => {
+    const s = opened();
+    const pick = () => {
+      const to = jump(s);
+      return to?.screen === "map" ? to.select : undefined;
+    };
+    const first = pick()!;
+    s.dungeons[first]!.lastRewardAt = { ...s.clock };
+    const second = pick()!;
+    expect(second).not.toBe(first);
+    expect(dungeonDef(second, content)?.kind).toBe("frontier");
+    s.dungeons[second]!.lastRewardAt = { ...s.clock };
+    expect(currentGoal(s, content).key).toBe("goal.emberRest");
+    expect(jump(s)).toEqual({ screen: "hq", part: "decide" });
+    // 다음 계절에는 다시 권한다.
+    s.clock.season = 1;
+    expect(currentGoal(s, content).key).toBe("goal.ember");
+    expect(pick()).toBe(first);
+  });
+
   it("더 나갈 수 없으면 나가 있는 원정으로 간다", () => {
     const to = jump(opened());
     const id = to?.screen === "map" ? to.select! : "";
