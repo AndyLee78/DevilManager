@@ -173,7 +173,7 @@
   "alliance": {
     "rank": "archdemon",
     "minIntel": 2,
-    "threatBelow": 40,
+    "threatBelow": 60,
     "gift": { "minor": 80, "middle": 175 },
     "minLoyalty": 50,
     "intelFloor": 2,
