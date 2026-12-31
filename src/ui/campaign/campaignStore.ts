@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import type { GoalJump } from "./goalJump";
 import { loadContent } from "@content/load";
 import type { BattleResult, CellId, PowerId, TroopId } from "@engine/battle/types";
 import { assignGeneral, swapSortie } from "@game/barracks";
@@ -130,6 +131,13 @@ interface CampaignStore {
   screen: CampaignScreen;
   /** 지도·리포트에서 고른 노드 id. */
   selected: string | null;
+  /** 목표 줄을 눌러 왔는가(T151). 지도가 고른 곳의 설명까지 내려간다. */
+  jumped: boolean;
+  /** 휴대폰 본부에서 켠 부분(T100). null이면 본부가 고른다. */
+  hqPart: string | null;
+  setHqPart: (part: string) => void;
+  /** 목표 줄이 가리키는 화면으로 간다. */
+  follow: (jump: GoalJump) => void;
   /** 마지막 명령의 거부 코드(error.{code}). */
   error: string | null;
   /** 등급 상승 의식(3단계 T34). 계절 끝에 등급이 오르면 채우고, 받들면 비운다. */
@@ -294,6 +302,20 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
     game: null,
     screen: "keep",
     selected: null,
+    jumped: false,
+    hqPart: null,
+    setHqPart: (part) => {
+      set({ hqPart: part });
+    },
+    follow: (jump) => {
+      set({
+        screen: jump.screen,
+        error: null,
+        jumped: jump.screen === "map",
+        hqPart: jump.screen === "hq" ? jump.part : null,
+        ...(jump.screen === "map" && jump.select !== undefined ? { selected: jump.select } : {}),
+      });
+    },
     error: null,
     rankUp: null,
     dismissRankUp: () => {
@@ -384,10 +406,10 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
       return true;
     },
     setScreen: (screen) => {
-      set({ screen, error: null });
+      set({ screen, error: null, jumped: false, hqPart: null });
     },
     select: (id) => {
-      set({ selected: id, error: null });
+      set({ selected: id, error: null, jumped: false });
     },
     clearError: () => {
       set({ error: null });

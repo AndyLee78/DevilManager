@@ -126,6 +126,7 @@ export function BattleScreen({
   const acceptAdvice = useBattleStore((s) => s.acceptAdvice);
   const dismissAdvice = useBattleStore((s) => s.dismissAdvice);
   const pauseForAdvice = useBattleStore((s) => s.pauseForAdvice);
+  const advicePaused = useBattleStore((s) => s.advicePaused);
   const [hudOpen, setHudOpen] = useState(false);
   const [shownAdvice, setShownAdvice] = useState<string | undefined>(undefined);
 
@@ -278,7 +279,16 @@ export function BattleScreen({
               {t(`ui.battle.mode.${m}`)}
             </button>
           ))}
-          <button type="button" onClick={openIntervene}>
+          <button
+            type="button"
+            aria-expanded={intervening}
+            onClick={() => {
+              // 휴대폰에서는 서랍을 닫아 창이 적 쪽에 서게 한다. 고를 우리 부대를 가리지 않는다(T151).
+              setHudOpen(false);
+              if (intervening) closeIntervene();
+              else openIntervene();
+            }}
+          >
             {t("ui.battle.intervene")}
           </button>
           {powers.length > 0 && (
@@ -430,6 +440,13 @@ export function BattleScreen({
         </DuelStage>
       </BattleCanvas>
 
+      {/* 멈춰 있는 까닭과 다시 트는 단추를 전장 위에 둔다(T151). 참모의 제안으로 멈춘 때는 제안이 그 일을 한다. */}
+      {phase === "paused" && !advicePaused && (
+        <button type="button" className="battle-paused" onClick={togglePause}>
+          {t("ui.battle.pausedPlay")}
+        </button>
+      )}
+
       {powerOpen && session !== null && (
         <PowerPanel
           options={powers}
@@ -496,7 +513,7 @@ export function BattleScreen({
               )}
             </div>
           </div>
-          <button type="button" onClick={closeIntervene}>
+          <button type="button" className="intervene-close" onClick={closeIntervene}>
             {t("ui.battle.interveneClose")}
           </button>
         </Win>

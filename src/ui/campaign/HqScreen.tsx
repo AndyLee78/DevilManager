@@ -527,11 +527,15 @@ function Waiting({ game }: { game: GameState }) {
 }
 
 export function HqScreen({ game }: { game: GameState }) {
+  const part = useCampaignStore((s) => s.hqPart);
+  const setPart = useCampaignStore((s) => s.setHqPart);
+  // 먼저 치를 방어전(T115)이나 선발대(T151)가 있으면 휴대폰에서도 그 단추가 바로 보인다.
+  const waiting = homeBattleError(game) !== undefined || vanguardPending(game);
   return (
     <Parts
       className="hq"
-      // 먼저 치를 방어전이 있으면 휴대폰에서도 그 단추가 바로 보인다(T115).
-      {...(homeBattleError(game) === undefined ? {} : { first: "decide" })}
+      value={part ?? (waiting ? "decide" : "news")}
+      onChange={setPart}
       tabs={[
         { id: "news", label: t("ui.part.news") },
         { id: "decide", label: t("ui.part.decide") },
@@ -550,8 +554,10 @@ export function HqScreen({ game }: { game: GameState }) {
         <Ledger game={game} />
       </Part>
       <Part id="decide">
+        {/* 휴대폰에서는 기다리는 전투의 단추가 결정 목록 아래로 밀리지 않게 먼저 둔다. */}
+        {waiting && <Waiting game={game} />}
         <Decisions game={game} />
-        <Waiting game={game} />
+        {!waiting && <Waiting game={game} />}
       </Part>
     </Parts>
   );

@@ -47,6 +47,11 @@ function landsText(def: LineageDef, content: Content): string {
     : t("ui.lineage.lands", { list: lands.join(", ") });
 }
 
+/** 시작 단추에 초점을 주되 화면은 맨 위에 둔다. */
+function focusStart(el: HTMLButtonElement | null) {
+  el?.focus({ preventScroll: true });
+}
+
 /** 방향키가 옮기는 칸 수. 얼굴 고르기는 한 줄이라 위아래도 앞뒤로 움직인다. */
 const STEP: Readonly<Record<string, number>> = {
   ArrowRight: 1,
@@ -165,7 +170,8 @@ export function LineageScreen({
       <div className="confirm-actions">
         <button
           type="button"
-          autoFocus
+          // 초점이 화면을 끌어내리면 혈족 카드를 못 보고 시작하게 된다(T151).
+          ref={focusStart}
           data-sfx="sfx.ui.confirm"
           onClick={() => {
             onPick(chosen.id, face);
