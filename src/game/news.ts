@@ -18,6 +18,12 @@ function seasonIndex(c: Clock): number {
   return c.year * 4 + c.season;
 }
 
+/** 틀린 소문이 가리킬 왕국. 멸망한 곳은 빼되(T157), 남는 곳이 없으면 모두에서 고른다. 난수는 늘 한 번 쓴다. */
+function otherKingdom(state: GameState, ids: readonly string[], not: string, rng: Rng): string {
+  const alive = ids.filter((id) => !isRuined(state, id));
+  return pickOther(alive.some((id) => id !== not) ? alive : ids, not, rng);
+}
+
 function pickOther<T>(items: readonly T[], not: T, rng: Rng): T {
   const others = items.filter((x) => x !== not);
   return others[rng.int(0, others.length - 1)]!;
@@ -58,7 +64,7 @@ function drafts(state: GameState, content: Content): { events: Draft[]; trends: 
         kind: "war",
         textKey: b.won ? "news.war.playerWon" : "news.war.playerLost",
         params: { kingdom: b.kingdomId },
-        falsify: (rng) => ({ kingdom: pickOther(kingdomIds, b.kingdomId, rng) }),
+        falsify: (rng) => ({ kingdom: otherKingdom(state, kingdomIds, b.kingdomId, rng) }),
       });
     } else if (dungeonIds.includes(b.kingdomId)) {
       events.push({

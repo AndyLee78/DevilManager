@@ -93,6 +93,37 @@ const SPEAKER: Record<GuideId, GuideSpeaker> = {
   secondFront: "front",
 };
 
+/**
+ * 미룰 수 없는 안내(T157): 지금 답하거나 준비해야 하는 일과, 배치 화면에서 바로 쓰는 말.
+ * 나머지는 한 화면에서 잇따라 뜨지 않고 다음 화면이나 다음 계절을 기다린다.
+ */
+const URGENT: ReadonlySet<GuideId> = new Set<GuideId>([
+  "rebellionFirst",
+  "defenseFirst",
+  "coalitionFirst",
+  "heroDefenseFirst",
+  "heroesFirst",
+  "debtFirst",
+  "vanguardFirst",
+  "conquestChoice",
+  "siegeFirst",
+  "powerFirst",
+  "deployColumns",
+  "deployBoss",
+  "deployOverlap",
+]);
+
+/** 배치 화면의 안내는 전장 위에 뜬다. 그 전투에 쓸 말만 하고 나머지는 나온 뒤에 한다(T157). */
+const ON_DEPLOY: ReadonlySet<GuideId> = new Set<GuideId>([
+  "rebellionFirst",
+  "defenseFirst",
+  "heroDefenseFirst",
+  "powerFirst",
+  "deployColumns",
+  "deployBoss",
+  "deployOverlap",
+]);
+
 /** 안내가 뜨는 화면. 화면 이름은 UI의 것이지만 여기서는 문자열로만 본다. */
 export type GuideView =
   "hq" | "deploy" | "expedition" | "barracks" | "family" | "council" | "other";
@@ -225,16 +256,26 @@ function triggered(
   }
 }
 
-/** 지금 띄울 안내. 끄였거나 띄울 것이 없으면 undefined. GUIDE_IDS 순서가 우선순위다. */
+/**
+ * 지금 띄울 안내. 끄였거나 띄울 것이 없으면 undefined. GUIDE_IDS 순서가 우선순위다.
+ * resting이면 이 화면에서 방금 하나를 읽었다. 미룰 수 없는 안내만 띄운다(T157).
+ */
 export function nextGuide(
   state: GameState,
   view: GuideView,
   content: Content,
+  resting = false,
 ): GuideId | undefined {
   const g = guideState(state);
   if (g.off) return undefined;
   const seen = seenSet(state);
-  return GUIDE_IDS.find((id) => !seen.has(id) && triggered(id, state, view, seen, content));
+  return GUIDE_IDS.find(
+    (id) =>
+      !seen.has(id) &&
+      (!resting || URGENT.has(id)) &&
+      (view !== "deploy" || ON_DEPLOY.has(id)) &&
+      triggered(id, state, view, seen, content),
+  );
 }
 
 function withGuide(state: GameState, guide: GuideState): GameState {

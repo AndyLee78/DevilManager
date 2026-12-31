@@ -85,6 +85,7 @@ export function BattleScreen({
   const timeline = useBattleStore((s) => s.timeline);
   const timeMs = useBattleStore((s) => s.timeMs);
   const watchMode = useBattleStore((s) => s.watchMode);
+  const lastNotes = useBattleStore((s) => s.lastNotes);
   const speed = useBattleStore((s) => s.speed);
   const pendingSubs = useBattleStore((s) => s.pendingSubs);
   const pendingMiddle = useBattleStore((s) => s.pendingMiddle);
@@ -574,7 +575,11 @@ export function BattleScreen({
           </table>
           {board !== null && <JudgeRows board={board} reason={battleResult.reason} />}
           {review !== null && (
-            <BattleReviewPanel review={review} {...(unitName === undefined ? {} : { unitName })} />
+            <BattleReviewPanel
+              review={review}
+              previous={lastNotes}
+              {...(unitName === undefined ? {} : { unitName })}
+            />
           )}
           <h3 className="win-sub-title">{t("ui.result.fallen")}</h3>
           {battleResult.fallenGenerals.length === 0 ? (

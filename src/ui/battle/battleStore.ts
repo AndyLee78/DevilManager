@@ -29,6 +29,7 @@ import {
 } from "@render/battle/timeline";
 import { parseCell } from "@render/layout";
 import type { FormationUnit, GeneralSlot } from "@ui/formation/store";
+import { battleReview, type ReviewNote } from "./battleReview";
 import {
   aimsAlly,
   needsLane,
@@ -68,6 +69,8 @@ interface BattleState {
   /** 결투를 건너뛴 횟수. 바뀐 순간에는 건너뛴 사이의 소리를 울리지 않는다. */
   skips: number;
   watchMode: WatchMode;
+  /** 바로 앞 전투의 「확인할 곳」(T157). 같은 말을 되풀이하지 않으려고 둔다. 세이브에 넣지 않는다. */
+  lastNotes: ReviewNote[];
   speed: PlaybackSpeed;
   pendingSubs: Substitution[];
   pendingMiddle: Partial<Record<CellId, MiddleDirective>>;
@@ -389,6 +392,7 @@ export const useBattleStore = create<BattleState>((set, get) => ({
   timeMs: 0,
   skips: 0,
   watchMode: "full",
+  lastNotes: [],
   speed: 1,
   pendingSubs: [],
   pendingMiddle: {},
@@ -757,6 +761,10 @@ export const useBattleStore = create<BattleState>((set, get) => ({
   },
 
   reset() {
+    const { session, phase, playerSide } = get();
+    if (session !== null && phase === "finished") {
+      set({ lastNotes: battleReview(session, playerSide).notes });
+    }
     set({
       phase: "idle",
       session: null,

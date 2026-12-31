@@ -1803,6 +1803,11 @@
   gap: 2px;
 }
 
+.advisor-off {
+  /* 누르는 자리는 그대로 두고 상자를 높이지 않는다. */
+  margin: -12px 0 -12px 14px;
+}
+
 .advisor-actions {
   display: grid;
   gap: 4px;

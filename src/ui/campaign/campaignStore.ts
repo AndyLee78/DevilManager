@@ -224,6 +224,8 @@ interface CampaignStore {
   resolveBattle: (result: BattleResult) => void;
   /** 진행 안내(캠페인 도입 4절): 본 것으로 남기기, 끄기·켜기, 다시 보기. 큰 결정을 쓰지 않는다. */
   seeGuide: (id: GuideId) => void;
+  /** 방금 안내를 읽은 화면과 계절(T157). 여기 있는 동안 급하지 않은 다음 안내는 쉰다. */
+  guideRest: string | null;
   setGuideOff: (off: boolean) => void;
   replayGuide: () => void;
   /** 가문(4단계 T41~T46). 혼인과 구애는 큰 결정, 나머지는 결정을 쓰지 않는다. */
@@ -261,6 +263,11 @@ interface CampaignStore {
   chooseAnnual: (id: AnnualTaskId) => boolean;
   /** 장전할 권능을 고른다(T122). */
   setPowers: (powers: PowerId[]) => boolean;
+}
+
+/** 안내를 쉬는 자리: 화면이나 계절이 바뀌면 달라진다(T157). */
+export function guidePlace(screen: CampaignScreen, game: GameState): string {
+  return `${screen}:${game.clock.year}.${game.clock.season}`;
 }
 
 export const useCampaignStore = create<CampaignStore>((set, get) => {
@@ -607,15 +614,19 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
       if (outcome === "rewarded") apply((g) => takeBonus(g, kind, content));
       return outcome;
     },
+    guideRest: null,
     seeGuide: (id) => {
       const game = get().game;
-      if (game !== null) commit(markGuideSeen(game, id));
+      if (game === null) return;
+      set({ guideRest: guidePlace(get().screen, game) });
+      commit(markGuideSeen(game, id));
     },
     setGuideOff: (off) => {
       const game = get().game;
       if (game !== null) commit(setGuideOff(game, off));
     },
     replayGuide: () => {
+      set({ guideRest: null });
       const game = get().game;
       if (game !== null) commit(resetGuide(game));
     },
