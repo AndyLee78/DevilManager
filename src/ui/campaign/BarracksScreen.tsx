@@ -26,7 +26,7 @@ import { AssignSleepNote, TraditionList } from "./TraditionList";
 import { UnitHistoryView } from "./UnitHistoryView";
 import { chronicleUnitNo } from "@game/chronicle";
 import { campaignContent, useCampaignStore } from "./campaignStore";
-import { abilityText } from "./format";
+import { abilityText, placeName } from "./format";
 import { WorkshopPanel } from "./WorkshopPanel";
 import { Part, Parts } from "./Parts";
 
@@ -371,6 +371,10 @@ function UnitList({
 }) {
   const content = campaignContent();
   const [needOnly, setNeedOnly] = useState(false);
+  // 주둔 부대는 원정에 나갈 수 없다. 목록에서 바로 보이게 한다(T152).
+  const posted = new Map(
+    Object.values(game.territories).flatMap((x) => x.garrison.map((id) => [id, x.kingdomId])),
+  );
   const needs = unitNeeds(game, content);
   const needy = game.player.units.filter(
     (u) => needs.noGeneral.has(u.id) || needs.idleDrill.has(u.id),
@@ -455,6 +459,11 @@ function UnitList({
                 </td>
                 <td className="tiny barracks-state">
                   {isAway(game, u.id) && <div className="red">{t("ui.barracks.away")}</div>}
+                  {posted.has(u.id) && (
+                    <div className="red">
+                      {t("ui.barracks.garrison", { kingdom: placeName(posted.get(u.id)!) })}
+                    </div>
+                  )}
                   {u.drill !== null && <div className="gold">{t(`drill.${u.drill}`)}</div>}
                   {needs.noGeneral.has(u.id) && (
                     <div className="dim">{t("ui.barracks.need.noGeneral")}</div>
@@ -476,7 +485,12 @@ export function BarracksScreen({ game }: { game: GameState }) {
   const [selected, setSelected] = useState<string>(game.player.units[0]?.id ?? "");
   const root = useRef<HTMLDivElement>(null);
   // 휴대폰에서는 목록과 상세가 다른 탭이라 부대를 고르면 상세로 옮긴다.
-  const [part, setPart] = useState("units");
+  // 「시설과 창설」을 보다 나갔으면 다시 올 때도 거기부터 연다(T152).
+  const [part, setOwn] = useState<string>(useCampaignStore.getState().barracksPart);
+  const setPart = (id: string) => {
+    setOwn(id);
+    useCampaignStore.setState({ barracksPart: id === "build" ? "build" : "units" });
+  };
   const unit = game.player.units.find((u) => u.id === selected);
   const select = (id: string) => {
     setSelected(id);

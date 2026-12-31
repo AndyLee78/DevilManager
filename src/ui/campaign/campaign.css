@@ -3140,3 +3140,16 @@
     display: none;
   }
 }
+
+/* 중반의 반복(T152) */
+
+/* 휴대폰 가로에서는 원정의 다음 단추와 점령 확인을 화면 아래에 붙인다. 매번 끌어내리지 않게 한다. */
+@media (max-height: 520px) {
+  .expedition .exp-actions,
+  .expedition .confirm-box {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    background: var(--panel);
+  }
+}

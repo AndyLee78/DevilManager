@@ -16,7 +16,7 @@ import {
   tutorCount,
 } from "@game/family";
 import { marriageBlock, spouseCap, spouseCount } from "@game/marriage";
-import type { Child, EduPolicy, FamilyMember, GameState } from "@game/types";
+import type { Child, Clock, EduPolicy, FamilyMember, GameState } from "@game/types";
 import { Bar, MenuItem, Win } from "@ui/theme/Win";
 import { useState } from "react";
 import { campaignContent, useCampaignStore } from "./campaignStore";
@@ -34,6 +34,13 @@ import { Part, Parts } from "./Parts";
 
 const STATS: readonly StatId[] = ["hp", "def", "thr", "atk", "crit", "mind", "spd", "sup"];
 const EDU: readonly EduPolicy[] = ["front", "middle", "back", "lead", "neg"];
+
+/** 부부의 시간 대사의 가짓수. 계절마다 다음 대사로 넘어간다(T152). */
+const COUPLE_LINES = 3;
+const SEASONS = 4;
+function coupleLineAt(c: Clock): number {
+  return (c.year * SEASONS + c.season) % COUPLE_LINES;
+}
 
 /**
  * 이번 계절 행동 하나(선물·공동 행사). 누르면 켜고 끄는 단추다. 행동은 계절 끝에 한다(기획서 15.4절).
@@ -212,7 +219,9 @@ function CoupleTime({ m, game }: { m: FamilyMember; game: GameState }) {
     const child = (game.children ?? []).find((c) => c.id === done.childId);
     const result = (
       <>
-        <div className="family-couple-line">{t(`ui.family.coupleLine.${grade}`)}</div>
+        <div className="family-couple-line">
+          {t(`ui.family.coupleLine.${grade}.${coupleLineAt(game.clock)}`)}
+        </div>
         <div className={child === undefined ? "dim" : "gold"}>
           {child === undefined
             ? t("ui.family.coupleNone")

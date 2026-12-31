@@ -202,8 +202,10 @@ describe("가문 화면의 부부의 시간 (작업 지시서 M3)", () => {
     s.coupleTime = [{ memberId: "a", childId: s.children[0]!.id }, { memberId: "b" }];
     const html = render(s);
     expect(html.split(t("ui.family.coupleDone")).length - 1).toBe(2);
-    expect(html).toContain(t("ui.family.coupleLine.high"));
-    expect(html).toContain(t("ui.family.coupleLine.mid"));
+    // 대사는 계절마다 바뀐다(T152).
+    const line = (s.clock.year * 4 + s.clock.season) % 3;
+    expect(html).toContain(t(`ui.family.coupleLine.high.${line}`));
+    expect(html).toContain(t(`ui.family.coupleLine.mid.${line}`));
     expect(html).toContain(t("ui.family.coupleBorn", { child: "아이1" }));
     expect(html).toContain(t("ui.family.coupleNone"));
     // 보낸 배우자에게는 단추가 없다.

@@ -160,6 +160,18 @@ export function ConquestCards({ exp, game }: { exp: Expedition; game: GameState 
                 {net !== undefined &&
                   t("ui.conquest.netLine", { now: signed(now), next: signed(net) })}
               </div>
+              {/* 고르는 단추를 긴 설명 위에 두어 휴대폰에서 끝까지 내리지 않게 한다(T152). */}
+              {!ok && <div className="tiny red">{t("ui.conquest.betrayed")}</div>}
+              <button
+                type="button"
+                disabled={!ok || picked !== null}
+                autoFocus={choice === allowed[0] && picked === null}
+                onClick={() => {
+                  setPicked(choice);
+                }}
+              >
+                {t("ui.conquest.pick")}
+              </button>
               <ul className="conquest-list small">
                 {choice === "puppet" && king !== undefined && (
                   <li className="gold">
@@ -213,17 +225,6 @@ export function ConquestCards({ exp, game }: { exp: Expedition; game: GameState 
                 </li>
                 <LongTerm game={game} kingdomId={exp.targetId} choice={choice} />
               </ul>
-              {!ok && <div className="tiny red">{t("ui.conquest.betrayed")}</div>}
-              <button
-                type="button"
-                disabled={!ok || picked !== null}
-                autoFocus={choice === allowed[0] && picked === null}
-                onClick={() => {
-                  setPicked(choice);
-                }}
-              >
-                {t("ui.conquest.pick")}
-              </button>
             </div>
           );
         })}

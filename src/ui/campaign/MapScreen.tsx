@@ -209,6 +209,15 @@ function DeclareConfirm({
         >
           {t("ui.declare.confirm")}
         </button>
+        <button
+          type="button"
+          onClick={() => {
+            if (node.kind === "home") return;
+            if (declare(node.kind, node.id, true)) onDone();
+          }}
+        >
+          {t("ui.declare.go")}
+        </button>
         <button type="button" onClick={onDone}>
           {t("ui.declare.cancel")}
         </button>
