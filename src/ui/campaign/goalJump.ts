@@ -23,6 +23,7 @@ const BY_MARCH: ReadonlySet<GoalKey> = new Set<GoalKey>([
   "goal.ember",
   "goal.fiend",
   "goal.demonFirst",
+  "goal.demonMiddle",
   "goal.demonMore",
   "goal.finale",
 ]);

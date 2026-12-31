@@ -4,14 +4,14 @@ import { loadContent } from "@content/load";
 import { autoSeason } from "@game/autoplay";
 import { CURRENT_SAVE_VERSION } from "@game/migrations";
 import { parseSave, serializeGame } from "@game/save";
-import { slowMinors } from "../helpers/prototypeWorld";
+import { noMeridanRoad, slowMinors } from "../helpers/prototypeWorld";
 
 /**
  * 세이브 28 → 29(T149 괴뢰 왕조).
  * v28-allied.json은 T148 코드로 외교 혼인을 막 맺은 판이고, v28-allied.next.json은 같은 코드로 2계절 돌린 결과다.
  */
 
-const content = slowMinors(loadContent());
+const content = noMeridanRoad(slowMinors(loadContent()));
 const read = (name: string) => readFileSync(`tests/fixtures/saves/${name}.json`, "utf8");
 
 function load(name: string) {

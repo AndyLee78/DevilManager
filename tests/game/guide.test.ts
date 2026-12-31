@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { loadContent } from "@content/load";
+import { createRng } from "@engine/rng";
 import { autoSeason } from "@game/autoplay";
 import {
   GUIDE_IDS,
@@ -11,6 +12,7 @@ import {
   setGuideOff,
 } from "@game/guide";
 import { seasonSettleTotal } from "@game/forecast";
+import { openReport } from "@game/intel";
 import { atRank } from "@game/levels";
 import { newGame } from "@game/newGame";
 import { parseSave, serializeGame } from "@game/save";
@@ -132,7 +134,38 @@ describe("진행 안내", () => {
   });
 });
 
+/** 전력 눈금이 gauge인 리포트가 있다. */
+function seen(s: GameState, id: string, gauge: number): void {
+  openReport(s, id, 2, content, createRng(1));
+  s.intel[id]!.snapshot.powerGauge = gauge;
+}
+
 describe("지금 목표", () => {
+  it("악마가 되면 길이 닿는 중견국을 권하고, 차지하면 다음 중견국을 권한다 (T164, Q-111)", () => {
+    const f = atRank(newGame(1, content), "fiend", content);
+    expect(currentGoal(f, content).key).toBe("goal.fiend");
+    const d = atRank(newGame(1, content), "demon", content);
+    const middle = { key: "goal.demonMiddle", params: {}, kingdomId: "meridan" };
+    // 정찰하기 전에도, 우리보다 약하다고 알아도 권한다.
+    expect(currentGoal(d, content)).toEqual(middle);
+    seen(d, "meridan", 1);
+    expect(currentGoal(d, content)).toEqual(middle);
+    // 동맹은 칠 수 없다.
+    const allied = { ...d, alliance: { kingdomId: "meridan" } } as GameState;
+    expect(currentGoal(allied, content).key).toBe("goal.demonFirst");
+    d.territories.meridan = {
+      kingdomId: "meridan",
+      status: "ruined",
+      since: { ...d.clock },
+      garrison: [],
+      tax: 0,
+    };
+    // 메리단에서 오스테라(1주)와 바이엔(2주)으로 길이 닿는다. 본거지에서 가까운 쪽을 권한다.
+    expect(currentGoal(d, content)).toEqual({ ...middle, kingdomId: "ostera" });
+    for (const id of ["ostera", "baien"]) seen(d, id, 10);
+    expect(currentGoal(d, content).key).toBe("goal.demonMore");
+  });
+
   it("등급마다 다음 등급의 레벨을 데이터에서 읽는다", () => {
     const s = newGame(1, content);
     const fiend = content.campaign.levels.ranks.find((r) => r.id === "fiend")!.level;
@@ -147,6 +180,8 @@ describe("지금 목표", () => {
       params: { level: f.lord.level, need: demon },
     });
     const d = atRank(s, "demon", content);
+    // 메리단이 우리보다 세면 중견국을 권하지 않는다(T164).
+    seen(d, "meridan", 10);
     expect(currentGoal(d, content).key).toBe("goal.demonFirst");
     d.territories.edel = {
       kingdomId: "edel",

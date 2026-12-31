@@ -2,11 +2,14 @@ import type { Content } from "@content/schema";
 import { battleExpedition, openExpeditions } from "./expeditionRoster";
 import { buildError } from "./facilities";
 import { independentKingdoms, isFinale, lastKingdom } from "./finale";
+import { shortestPath } from "./expedition";
 import { seasonSettleTotal } from "./forecast";
-import { rankAtLeast, rankDef } from "./levels";
+import { unitsGauge } from "./intel";
+import { kingdomSizeOpen, rankAtLeast, rankDef } from "./levels";
 import { heroesPending, invasionPending } from "./homeBattle";
 import { unlockedPowers } from "./powers";
 import { KEEP_ID, prologuePending } from "./prologue";
+import { isAdjacent } from "./territory";
 import type { GameState, GeneralState, GuideState } from "./types";
 import { vanguardPending } from "./vanguard";
 
@@ -316,6 +319,7 @@ export type GoalKey =
   | "goal.ember"
   | "goal.fiend"
   | "goal.demonFirst"
+  | "goal.demonMiddle"
   | "goal.demonMore"
   | "goal.demonDone"
   | "goal.finaleWait"
@@ -327,7 +331,33 @@ export type GoalKey =
   | "goal.heroes"
   | "goal.vanguard";
 
-/** 지금 목표 한 줄(캠페인 도입 4절 「지금 목표 줄」). 문자열 키와 인자. kingdomId는 마지막 왕국(T107). */
+/**
+ * 다음 상대로 권할 중견국(T164, Q-111): 선포할 수 있는 곳 가운데 가장 가까운 나라다.
+ * 리포트의 전력 눈금이 우리 출전 부대보다 높은 나라는 권하지 않는다.
+ * 하나를 차지한 뒤에도 권한다. 첫 나라에서 그치면 5~7년 차가 그대로 쉬웠다(98%).
+ */
+function middleGoal(state: GameState, content: Content): string | undefined {
+  const middles = content.kingdoms.filter((k) => k.size === "middle").map((k) => k.id);
+  const cells = new Set(Object.values(state.player.formation.cells));
+  const ours = unitsGauge(
+    state.player.units.filter((u) => cells.has(u.id)),
+    content,
+  );
+  let best: string | undefined;
+  let bestWeeks = Infinity;
+  for (const id of middles) {
+    if (!kingdomSizeOpen(state, id, content) || !isAdjacent(state, id, content)) continue;
+    if ((state.intel[id]?.snapshot.powerGauge ?? 0) > ours) continue;
+    const weeks = shortestPath(id, content)?.weeks ?? Infinity;
+    if (weeks < bestWeeks) {
+      best = id;
+      bestWeeks = weeks;
+    }
+  }
+  return best;
+}
+
+/** 지금 목표 한 줄(캠페인 도입 4절 「지금 목표 줄」). 문자열 키와 인자. kingdomId는 목표로 삼는 왕국이다. */
 export function currentGoal(
   state: GameState,
   content: Content,
@@ -351,7 +381,8 @@ export function currentGoal(
     return { key: "goal.fiend", params: { level, need: rankDef("demon", content).level } };
   }
   const owned = Object.keys(state.territories).length;
-  if (owned === 0) return { key: "goal.demonFirst", params: {} };
+  const middle = middleGoal(state, content);
+  if (owned === 0 && middle === undefined) return { key: "goal.demonFirst", params: {} };
   // 엔딩 뒤에 속국이 독립해도 최종전을 다시 말하지 않는다(T108).
   const last = state.ending === undefined ? lastKingdom(state, content) : undefined;
   if (last !== undefined) {
@@ -363,6 +394,7 @@ export function currentGoal(
           kingdomId: last,
         };
   }
+  if (middle !== undefined) return { key: "goal.demonMiddle", params: {}, kingdomId: middle };
   const left = independentKingdoms(state, content).length;
   return left > 0
     ? { key: "goal.demonMore", params: { n: left } }

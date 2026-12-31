@@ -1640,6 +1640,7 @@
   "goal.ember": "흉마귀가 되면 왕국 야전이 열린다 · 레벨 {level}/{need} · 변방 던전에서 경험을 쌓는다",
   "goal.fiend": "악마가 되면 공성과 점령이 열린다 · 레벨 {level}/{need} · 정찰하고 전력 눈금이 낮은 왕국을 친다",
   "goal.demonFirst": "첫 점령 · 야전에서 이기고 공성에서 이긴다",
+  "goal.demonMiddle": "다음 상대는 중견국 {kingdom} · 정찰해 전력 눈금을 견주고 야전과 공성에서 이긴다",
   "goal.demonMore": "남은 독립 왕국 {n}곳 · 속국 불만은 왕좌의 방의 영지 화면에서 본다",
   "goal.demonDone": "모든 왕국을 정리했다",
   "goal.finaleWait": "마왕이 되면 마지막 왕국 {kingdom}에 선포할 수 있다 · 레벨 {level}/{need}",

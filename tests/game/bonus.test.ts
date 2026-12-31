@@ -9,6 +9,7 @@ import { autoPrologue } from "@game/prologue";
 import { parseSave, serializeGame } from "@game/save";
 import { endSeason } from "@game/season";
 import type { BonusKind, GameState } from "@game/types";
+import { noMeridanRoad } from "../helpers/prototypeWorld";
 
 const content = loadContent();
 const rule = content.campaign.bonus;
@@ -140,14 +141,15 @@ describe("덤과 나머지 규칙", () => {
  * v29-year7.json은 덤이 없던 코드(T156)로 저장한 7년 차 세이브, v29-year7.next.json은 같은 코드로 2계절 더 돌린 결과다.
  */
 describe("세이브 29 → 30", () => {
+  const old = noMeridanRoad(content);
   const read = (name: string) => readFileSync(`tests/fixtures/saves/${name}.json`, "utf8");
   it("덤을 받지 않으면 덤이 없던 코드와 똑같이 흐른다", () => {
     expect((JSON.parse(read("v29-year7")) as { saveVersion: number }).saveVersion).toBe(29);
-    const r = parseSave(read("v29-year7"), content);
+    const r = parseSave(read("v29-year7"), old);
     if (!r.ok) throw new Error(r.error);
     let s = r.state;
     for (let i = 0; i < 2; i += 1) {
-      s = autoSeason(s, "conquestRuin", content, undefined, undefined, {
+      s = autoSeason(s, "conquestRuin", old, undefined, undefined, {
         formation: "advice",
         defend: true,
         train: "potential",

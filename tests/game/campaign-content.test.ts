@@ -51,7 +51,7 @@ describe("캠페인 콘텐츠", () => {
     expect(weeks("kron", "kronCanal")).toBe(1);
   });
 
-  it("지도 12국: 왕국끼리의 길만으로 모든 왕국에 닿고, 중견·강국은 본거지와 바로 잇지 않는다 (T50)", () => {
+  it("지도 12국: 왕국끼리의 길만으로 모든 왕국에 닿고, 본거지와 바로 잇는 중견국은 메리단뿐이고 강국은 없다 (T50, T164)", () => {
     const size = new Map(content.kingdoms.map((k) => [k.id, k.size]));
     for (const e of content.map.edges) {
       expect(e.weeks).toBeGreaterThanOrEqual(1);
@@ -80,7 +80,8 @@ describe("캠페인 콘텐츠", () => {
       .filter((e) => e.a === "home" || e.b === "home")
       .map((e) => (e.a === "home" ? e.b : e.a))
       .filter((id) => size.has(id));
-    for (const id of homeNeighbors) expect(size.get(id), id).toBe("minor");
+    expect(homeNeighbors.filter((id) => size.get(id) !== "minor")).toEqual(["meridan"]);
+    expect(size.get("meridan")).toBe("middle");
     // 보급로 던전은 노리는 왕국과 길 하나로 잇는다.
     for (const d of content.dungeons.filter((x) => x.kind === "supply")) {
       const t = d.targetKingdom!;

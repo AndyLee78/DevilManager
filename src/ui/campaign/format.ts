@@ -42,7 +42,7 @@ export function abilityText(ability: number, gear = 0): string {
   return gear === 0 ? String(Math.round(ability)) : `${Math.round(ability)} +${gear}`;
 }
 
-/** 목표 줄의 글. 마지막 왕국(T107)이 있으면 이름을 넣는다. */
+/** 목표 줄의 글. 목표로 삼는 왕국이 있으면 이름을 넣는다. */
 export function goalText(goal: ReturnType<typeof currentGoal>): string {
   const { kingdomId } = goal;
   return t(goal.key, {

@@ -9,7 +9,7 @@ import {
   mirrorFormation,
 } from "@game/intelPolicy";
 import { BEATS } from "@game/kingdomAi";
-import { atRank } from "@game/levels";
+import { atRank, kingdomSizeOpen } from "@game/levels";
 import { newGame as freshGame } from "@game/newGame";
 import type { Result } from "@game/result";
 import { isAdjacent } from "@game/territory";
@@ -94,9 +94,15 @@ describe("T24 방침", () => {
   const battles = (p: keyof typeof runs) => runs[p].seasons.flatMap((s) => s.battles);
 
   it("세 방침 모두 계절마다 같은 순서로 왕국과 싸운다", () => {
-    // 본거지와 이어진 왕국만 돈다(3단계 T32, 기획서 10.3절 인접).
+    // 본거지와 이어지고(3단계 T32, 기획서 10.3절 인접) 규모가 열린 왕국만 돈다.
     const start = newGame(5, content);
-    const ids = content.kingdoms.map((k) => k.id).filter((id) => isAdjacent(start, id, content));
+    const ids = content.kingdoms
+      .map((k) => k.id)
+      .filter(
+        (id) =>
+          isAdjacent(start, id, content) &&
+          kingdomSizeOpen({ ...start, lord: { ...start.lord, rank: "fiend" } }, id, content),
+      );
     const order = battles("blind").map((b) => b.targetId);
     expect(order).toHaveLength(SEASONS);
     // 왕국 목록을 차례로 돈다.
