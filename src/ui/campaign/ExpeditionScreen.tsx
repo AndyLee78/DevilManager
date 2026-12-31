@@ -253,6 +253,8 @@ function SiegeActions({ exp, game }: { exp: Expedition; game: GameState }) {
  */
 /** 「다음 결정까지」가 멈춘 까닭(T62). 그 뒤 판이 바뀌었으면 보이지 않는다. */
 export function TripNotice({ trip, game }: { trip: Trip | null; game: GameState }) {
+  const select = useCampaignStore((s) => s.select);
+  const setScreen = useCampaignStore((s) => s.setScreen);
   if (trip === null || trip.state !== game || trip.stop.reason === "refused") return null;
   const stop = trip.stop;
   return (
@@ -264,6 +266,18 @@ export function TripNotice({ trip, game }: { trip: Trip | null; game: GameState 
             {t(`ui.trip.${e.kind}`, { target: placeName(e.targetId) })}
             {e.kind === "scout" && e.detected && (
               <span className="red"> {t("ui.trip.detected")}</span>
+            )}
+            {e.kind === "scout" && (
+              <button
+                type="button"
+                className="trip-report"
+                onClick={() => {
+                  select(e.targetId);
+                  setScreen("report");
+                }}
+              >
+                {t("ui.map.openReport")}
+              </button>
             )}
           </div>
         ))}

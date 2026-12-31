@@ -42,6 +42,7 @@ import { PrologueScene } from "./PrologueScene";
 import { RankUpCeremony } from "./RankUp";
 import { Part, Parts } from "./Parts";
 import { ReportPanel } from "./ReportPanel";
+import { reportToOpen } from "./reportPick";
 import { RosterScreen } from "./RosterScreen";
 import { TerritoryScreen } from "./TerritoryScreen";
 import "./campaign.css";
@@ -65,9 +66,12 @@ function ReportScreen({ game }: { game: GameState }) {
     ...(coalition === undefined || coalition.phase === "fought" ? [] : [COALITION_ID]),
     ...campaignContent().kingdoms.map((k) => k.id),
   ];
-  const id = selected !== null && targets.includes(selected) ? selected : targets[0]!;
+  const reportOf = (k: string) =>
+    k === HEROES_ID ? raid?.report : k === COALITION_ID ? coalition?.report : game.intel[k];
+  const urgent = targets.find((k) => k === HEROES_ID || k === COALITION_ID);
+  const id = reportToOpen(selected, targets, urgent, reportOf);
   const heroes = id === HEROES_ID && raid !== undefined;
-  const report = heroes ? raid.report : id === COALITION_ID ? coalition?.report : game.intel[id];
+  const report = reportOf(id);
   const prev = id === COALITION_ID ? coalition?.prevReport : game.prevIntel[id];
   return (
     <div className="report-screen">
@@ -83,8 +87,14 @@ function ReportScreen({ game }: { game: GameState }) {
             }}
           >
             {placeName(k)}
+            {reportOf(k) !== undefined && (
+              <i className="report-mark" role="img" aria-label={t("ui.report.has")} />
+            )}
           </button>
         ))}
+      </div>
+      <div className="tiny dim report-legend">
+        <i className="report-mark" aria-hidden="true" /> {t("ui.report.has")}
       </div>
       <Parts
         className="report-parts"

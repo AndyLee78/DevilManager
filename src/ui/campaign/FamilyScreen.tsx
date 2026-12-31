@@ -5,7 +5,7 @@ import { birthChance, compatibility } from "@game/compat";
 import { coupleTimeBlock } from "@game/coupleTime";
 import { eduSlots, inSchoolAge, projectChild } from "@game/education";
 import { childGrowth } from "@game/growth";
-import { buildCost, buildError, FAMILY_CONSTRUCTION_KINDS } from "@game/facilities";
+import { FAMILY_CONSTRUCTION_KINDS } from "@game/facilities";
 import {
   actGains,
   affinityForecast,
@@ -17,10 +17,11 @@ import {
 } from "@game/family";
 import { marriageBlock, spouseCap, spouseCount } from "@game/marriage";
 import type { Child, Clock, EduPolicy, FamilyMember, GameState } from "@game/types";
-import { Bar, MenuItem, Win } from "@ui/theme/Win";
+import { Bar, Win } from "@ui/theme/Win";
 import { useState } from "react";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 import { BloodMark } from "./BloodMark";
+import { BuildMenu } from "./BuildMenu";
 import { CoupleScene } from "./CoupleScene";
 import { GrowthHistory } from "./GrowthHistory";
 import { PortraitZoom } from "./PortraitZoom";
@@ -489,8 +490,6 @@ function Expenses({ game }: { game: GameState }) {
 
 function Facilities({ game }: { game: GameState }) {
   const content = campaignContent();
-  const build = useCampaignStore((s) => s.build);
-  const now = { manor: manorLevel(game), tutor: tutorCount(game) } as Record<string, number>;
   return (
     <Win title={t("ui.family.facilities")} className="family-facilities">
       <div className="small">
@@ -505,30 +504,11 @@ function Facilities({ game }: { game: GameState }) {
           {t("ui.hq.waitBuild", { facility: t(`facility.${game.construction.kind}`) })}
         </div>
       )}
-      <div className="menu">
-        {FAMILY_CONSTRUCTION_KINDS.map((kind) => {
-          const error = buildError(game, kind, content);
-          return (
-            <MenuItem
-              key={kind}
-              disabled={game.decisionsLeft <= 0 || error !== undefined}
-              onClick={() => {
-                build(kind);
-              }}
-            >
-              {t(`facility.${kind}`)}{" "}
-              <span className="tiny dim">
-                ·{" "}
-                {t("ui.hq.buildHint", {
-                  now: now[kind] ?? 0,
-                  cost: buildCost(game, kind, content),
-                })}
-                {error !== undefined && error !== "notEnoughTribute" && ` · ${t(`error.${error}`)}`}
-              </span>
-            </MenuItem>
-          );
-        })}
-      </div>
+      <BuildMenu
+        game={game}
+        kinds={FAMILY_CONSTRUCTION_KINDS}
+        level={(k) => (k === "manor" ? manorLevel(game) : tutorCount(game))}
+      />
     </Win>
   );
 }

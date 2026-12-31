@@ -363,6 +363,26 @@
 }
 
 /* 리포트 */
+.report-mark {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 6px;
+  background: var(--gold);
+}
+
+.report-legend {
+  margin: -6px 0 12px;
+}
+
+.report-legend .report-mark {
+  margin-left: 0;
+}
+
+.trip-report {
+  margin-left: 8px;
+}
+
 .report-pick {
   display: flex;
   flex-wrap: wrap;

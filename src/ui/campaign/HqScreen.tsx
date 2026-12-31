@@ -28,6 +28,7 @@ import { GuideToggles } from "./Guide";
 import { StaffAdvicePanel } from "./StaffAdvicePanel";
 import { StaffReport } from "./StaffScreen";
 import { Part, Parts } from "./Parts";
+import { SpendConfirm } from "./SpendConfirm";
 import { Word } from "./Words";
 
 /**
@@ -311,6 +312,7 @@ function Decisions({ game }: { game: GameState }) {
   const setScreen = useCampaignStore((s) => s.setScreen);
   const pass = useCampaignStore((s) => s.pass);
   const none = game.decisionsLeft <= 0;
+  const [resting, setResting] = useState(false);
   return (
     <Win
       title={t("ui.hq.decisions")}
@@ -318,7 +320,7 @@ function Decisions({ game }: { game: GameState }) {
       important
       className="hq-decisions"
     >
-      <div className="menu">
+      <div className="menu boxed">
         <MenuItem
           disabled={none}
           onClick={() => {
@@ -335,11 +337,30 @@ function Decisions({ game }: { game: GameState }) {
         >
           {t("ui.hq.expedition")} <span className="tiny dim">· {t("ui.hq.expeditionHint")}</span>
         </MenuItem>
-        <MenuItem disabled={none} onClick={pass}>
+        <MenuItem
+          disabled={none}
+          onClick={() => {
+            setResting(true);
+          }}
+        >
           {t("ui.hq.pass")} <span className="tiny dim">· {t("ui.hq.passHint")}</span>
         </MenuItem>
       </div>
-      <div className="menu">
+      {resting && !none && (
+        <SpendConfirm
+          summary={t("ui.hq.passAsk", { n: game.decisionsLeft })}
+          note={t("ui.hq.passNote")}
+          yes={t("ui.hq.passYes")}
+          onYes={() => {
+            pass();
+            setResting(false);
+          }}
+          onNo={() => {
+            setResting(false);
+          }}
+        />
+      )}
+      <div className="menu boxed">
         <MenuItem
           onClick={() => {
             setScreen("barracks");

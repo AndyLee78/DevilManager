@@ -350,11 +350,34 @@ main.app-shell {
   z-index: 2;
 }
 
-/* 고를 것이 길어도 닫는 단추는 늘 보인다(T151). */
-.battle-intervene .intervene-close {
+/* 고를 것이 길어도 닫는 단추는 늘 보인다(T151). 「닫기」는 제목 줄 오른쪽에 붙어 아래 줄을 덮지 않는다(T167). */
+.battle-intervene:has(> .intervene-close) {
+  display: flex;
+  flex-direction: column;
+  padding-top: 5px;
+}
+
+.battle-intervene:has(> .intervene-close) > * {
+  flex: none;
+}
+
+.battle-intervene:has(> .intervene-close) > .win-title {
   position: sticky;
-  bottom: 0;
+  top: 5px;
+  z-index: 1;
+  margin-bottom: 4px;
   background: var(--panel);
+  box-shadow: 0 -5px 0 var(--ink);
+  line-height: 44px;
+}
+
+.battle-intervene .intervene-close {
+  order: -1;
+  position: sticky;
+  top: 5px;
+  z-index: 2;
+  align-self: flex-end;
+  margin-bottom: -44px;
 }
 
 .battle-paused {
@@ -393,6 +416,33 @@ main.app-shell {
 
 .battle-intervene-step {
   color: var(--bone);
+}
+
+/* 중열 지시(T167): 한 부대가 한 줄이다. */
+.middle-orders {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.middle-orders li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.middle-unit {
+  flex: 1;
+  min-width: 0;
+}
+
+.middle-orders button {
+  flex: none;
+  min-width: 48px;
+  padding: 6px;
 }
 
 .battle-sub-failures {
@@ -711,17 +761,6 @@ main.app-shell {
     max-width: none;
     /* 전장(약 370px)과 그 위의 줄을 뺀 나머지. 짧은 화면에서도 단추 한 줄은 보인다. */
     max-height: max(36%, calc(100% - 436px));
-  }
-
-  /* 밀어 보는 목록 위에 뜨므로 한 줄을 다 덮는다. */
-  .battle-intervene .intervene-close {
-    width: 100%;
-  }
-
-  /* 중열 지시는 한 부대에 셋씩이다. */
-  .battle-intervene:not(.battle-powers) .battle-intervene-actions {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
   }
 
   /* 일곱 레인이 다 보이게, 단추 줄을 접고 전장을 위로 붙인다. */

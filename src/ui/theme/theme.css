@@ -183,6 +183,23 @@ input[type="search"] {
   color: var(--text);
 }
 
+/* 누르면 무언가를 쓰는 메뉴는 글자처럼 보이지 않게 단추 테를 두른다(T167). */
+.menu.boxed .menu-item {
+  background: var(--panel-2);
+  border: 2px solid var(--edge-lo);
+  padding: 8px 10px 8px 22px;
+  min-height: 44px;
+}
+
+.menu.boxed + .menu.boxed,
+.confirm-box + .menu.boxed {
+  margin-top: 6px;
+}
+
+.menu.boxed .menu-item::before {
+  left: 6px;
+}
+
 .menu-item.sel,
 .menu-item:focus-visible {
   color: var(--gold);

@@ -192,7 +192,7 @@ interface CampaignStore {
   /** 시설 건설(3단계 T30). 큰 결정 1회. */
   build: (facility: ConstructionKind) => void;
   /** 부대 창설(3단계 T30). 병영 행동이라 큰 결정을 쓰지 않는다. */
-  found: (troop: TroopId) => void;
+  found: (troop: TroopId) => boolean;
   /** 장비 벼리기(T129). 공물만 쓴다. */
   forge: (troop: TroopId) => void;
   /** go면 선포하고 곧바로 다음 결정까지 간다(T152). */
@@ -474,7 +474,7 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
       apply((g) => applyDecision(g, { kind: "build", facility }, content));
     },
     found: (troop) => {
-      apply((g) => foundUnit(g, troop, content));
+      return apply((g) => foundUnit(g, troop, content));
     },
     forge: (troop) => {
       apply((g) => forgeGear(g, troop, content));

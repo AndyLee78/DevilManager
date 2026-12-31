@@ -662,12 +662,13 @@ export const useBattleStore = create<BattleState>((set, get) => ({
     }
   },
   queueMiddle(cell, directive) {
-    set((s) => ({
-      pendingMiddle: { ...s.pendingMiddle, [cell]: directive },
-      intervening: false,
-      phase: "paused",
-      subTarget: null,
-    }));
+    // 창을 닫지 않는다. 고른 것이 그 자리에 표시되고, 이어서 다른 부대도 고를 수 있다(T167).
+    set((s) => {
+      const pendingMiddle = { ...s.pendingMiddle };
+      if (directive === "auto") delete pendingMiddle[cell];
+      else pendingMiddle[cell] = directive;
+      return { pendingMiddle };
+    });
   },
 
   tick(deltaMs) {
