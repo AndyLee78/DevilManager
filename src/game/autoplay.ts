@@ -13,6 +13,7 @@ import {
   setExpeditionFormation,
   shortestPath,
   siegePending,
+  takeSurrender,
   startExpeditionBattle,
   type ExpeditionTarget,
 } from "./expedition";
@@ -208,6 +209,8 @@ export interface AutoBattle {
   basis?: FormationBasis;
   /** 공성 전투만(T36). 야전 뒤 이탈하지 않고 남은 부대 수. 플레이어는 원정 부대, 왕국은 전 부대 기준. */
   siege?: { playerLeft: number; kingdomLeft: number };
+  /** 싸우지 않고 항복을 받은 공성(T156). */
+  surrendered?: true;
 }
 
 /** 주둔 전투 하나(5단계 T60 측정). unrest는 반란이 난 속국의 그때 불만. */
@@ -1013,6 +1016,12 @@ function runExpedition(
             kingdomLeft: next.kingdoms[exp.targetId]!.units.filter((u) => !kingdomOut.has(u.id))
               .length,
           };
+          const yielded = takeSurrender(next, content);
+          if (yielded.ok) {
+            next = yielded.state;
+            out.battles.push({ targetId: exp.targetId, won: true, siege, surrendered: true });
+            continue;
+          }
           const at = next;
           const session = openBattle(
             (o) => startExpeditionBattle(at, content, o),

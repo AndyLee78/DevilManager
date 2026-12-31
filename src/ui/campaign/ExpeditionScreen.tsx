@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { nameText, t } from "@content/text";
-import { battleExpedition, siegePending } from "@game/expedition";
+import { battleExpedition, castleLeft, siegePending, willSurrender } from "@game/expedition";
 import { detectChance } from "@game/intel";
 import { canSiege } from "@game/levels";
 import type { Trip } from "@game/nextDecision";
@@ -160,11 +160,41 @@ function Sortie({ game, exp }: { game: GameState; exp: Expedition }) {
 function SiegeActions({ exp, game }: { exp: Expedition; game: GameState }) {
   const advance = useCampaignStore((s) => s.advance);
   const assault = useCampaignStore((s) => s.assault);
+  const acceptSurrender = useCampaignStore((s) => s.acceptSurrender);
   const fightAsIs = useCampaignStore((s) => s.fightAsIs);
   const setScreen = useCampaignStore((s) => s.setScreen);
   const def = campaignContent().kingdoms.find((k) => k.id === exp.targetId);
   // 원정이 둘이면 전투는 선포 순서대로 치른다(5단계 T52).
   const pending = siegePending(exp) && battleExpedition(game) === exp;
+  const reparations = (
+    <button
+      type="button"
+      onClick={() => {
+        advance("retreat", exp.targetId);
+      }}
+    >
+      {t("ui.exp.reparations", { n: def?.production ?? 0 })}
+    </button>
+  );
+  // 성에 남은 부대가 패주 기준 이하면 싸우지 않는다(T156).
+  if (willSurrender(game, exp, campaignContent())) {
+    return (
+      <div className="exp-actions">
+        <span className="gold small">{t("ui.exp.surrender", { n: castleLeft(game, exp) })}</span>
+        <button
+          type="button"
+          autoFocus
+          className="active"
+          onClick={() => {
+            acceptSurrender(exp.targetId);
+          }}
+        >
+          {t("ui.exp.takeSurrender")}
+        </button>
+        {reparations}
+      </div>
+    );
+  }
   return (
     <div className="exp-actions">
       <span className="gold small">
@@ -201,14 +231,7 @@ function SiegeActions({ exp, game }: { exp: Expedition; game: GameState }) {
       >
         {t("ui.exp.siegeNow")}
       </button>
-      <button
-        type="button"
-        onClick={() => {
-          advance("retreat", exp.targetId);
-        }}
-      >
-        {t("ui.exp.reparations", { n: def?.production ?? 0 })}
-      </button>
+      {reparations}
     </div>
   );
 }

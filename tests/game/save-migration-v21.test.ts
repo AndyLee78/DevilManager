@@ -7,6 +7,7 @@ import { autoRun } from "@game/autoplay";
 import { CURRENT_SAVE_VERSION, migrate } from "@game/migrations";
 import { parseSave, serializeGame } from "@game/save";
 import { withoutTrial } from "../helpers/trial";
+import { slowMinors } from "../helpers/prototypeWorld";
 
 /**
  * 세이브 20 → 21(T117 용사 원정).
@@ -15,7 +16,7 @@ import { withoutTrial } from "../helpers/trial";
  * 새 봄의 위협도가 용사의 문턱 아래고 연합도 다시 맺어지므로 용사 판정은 없다.
  */
 
-const content = loadContent();
+const content = slowMinors(loadContent());
 const read = (name: string) => readFileSync(`tests/fixtures/saves/${name}.json`, "utf8");
 type Raw = Record<string, unknown>;
 

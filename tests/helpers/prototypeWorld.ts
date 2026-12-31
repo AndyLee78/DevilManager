@@ -39,6 +39,18 @@ export function noKingdomEval(content: Content): Content {
   };
 }
 
+/** 약소국의 훈련 시설이 1곳이던 때(T156, Q-109 전)의 콘텐츠. 그때 만든 기록(골든 세이브)과 비교할 때 쓴다. */
+export function slowMinors(content: Content): Content {
+  const { kingdomAi } = content.campaign;
+  return {
+    ...content,
+    campaign: {
+      ...content.campaign,
+      kingdomAi: { ...kingdomAi, facilities: { ...kingdomAi.facilities, minor: 1 } },
+    },
+  };
+}
+
 /** 전투 기록에서 배치 모양(Q-037)을 뺀다. 그 칸이 없던 코드의 기록과 비교할 때 쓴다. */
 export function withoutShapes<T extends { shape?: unknown }>(history: readonly T[]): T[] {
   return history.map((b) => {

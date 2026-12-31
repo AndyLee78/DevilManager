@@ -11,6 +11,7 @@ import {
   declareExpedition,
   battleExpedition,
   siegePending,
+  takeSurrender,
   defaultSortie,
   playerSide as expeditionPlayerSide,
   setExpeditionFormation,
@@ -215,6 +216,8 @@ interface CampaignStore {
   fightAsIs: () => void;
   /** 야전에 이긴 뒤 공성으로 간다. 공성할 수 있게 되면 배치 화면을 열거나(asIs가 아니면) 바로 싸운다. */
   assault: (targetId: string, asIs: boolean) => void;
+  /** 무너진 성으로 나아가 항복을 받고 점령 선택으로 간다(T156). */
+  acceptSurrender: (targetId: string) => void;
   resolveBattle: (result: BattleResult) => void;
   /** 진행 안내(캠페인 도입 4절): 본 것으로 남기기, 끄기·켜기, 다시 보기. 큰 결정을 쓰지 않는다. */
   seeGuide: (id: GuideId) => void;
@@ -583,6 +586,12 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
       if (exp?.targetId !== targetId || !siegePending(exp)) return;
       if (asIs) get().fightAsIs();
       else set({ screen: "deploy", error: null });
+    },
+    acceptSurrender: (targetId) => {
+      const waiting = () => battleExpedition(get().game!)?.targetId === targetId;
+      if (!waiting() && !apply((g) => advanceWeek(g, "continue", content, targetId))) return;
+      if (homeBattleError(get().game!) !== undefined || !waiting()) return;
+      apply((g) => takeSurrender(g, content));
     },
     seeGuide: (id) => {
       const game = get().game;

@@ -20,6 +20,7 @@ import { useBattleStore } from "@ui/battle/battleStore";
 import { BarracksScreen } from "@ui/campaign/BarracksScreen";
 import { placeName } from "@ui/campaign/format";
 import { useCampaignStore } from "@ui/campaign/campaignStore";
+import { ExpeditionScreen } from "@ui/campaign/ExpeditionScreen";
 
 /** T152: 중반에 되풀이되는 누르기를 줄인 지름길. 규칙과 결과는 하나씩 누를 때와 같다. */
 
@@ -111,6 +112,39 @@ describe("원정의 지름길", () => {
     store().replaceGame(won);
     store().assault(id, true);
     expect(store().screen).toBe("battle");
+  });
+});
+
+describe("성의 항복 (T156)", () => {
+  function broken() {
+    const s = strong();
+    const id = target(s);
+    store().replaceGame(s);
+    store().declare("kingdom", id, true);
+    while (store().game!.expeditions[0]!.phase !== "battle") store().advance("continue");
+    const at = store().game!;
+    const ids = at.kingdoms[id]!.units.map((u) => u.id);
+    const result = finishBattle(startExpeditionBattle(at, content));
+    const won = must(
+      resolveExpeditionBattle(
+        at,
+        { ...result, winner: "a", outUnits: { a: [], b: ids.slice(4) } },
+        content,
+      ),
+    );
+    store().replaceGame(won);
+    return { id, won };
+  }
+
+  it("단추 하나로 한 주를 보내고 점령 선택까지 간다", () => {
+    const { id, won } = broken();
+    const html = renderToStaticMarkup(createElement(ExpeditionScreen, { game: won }));
+    expect(html).toContain(t("ui.exp.takeSurrender"));
+    expect(html).toContain(t("ui.exp.surrender", { n: 4 }));
+    expect(html).not.toContain(t("ui.exp.siegeNow"));
+    store().acceptSurrender(id);
+    expect(store().game!.expeditions[0]!.phase).toBe("conquest");
+    expect(store().screen).toBe("expedition");
   });
 });
 

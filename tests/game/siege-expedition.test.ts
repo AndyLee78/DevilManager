@@ -9,6 +9,8 @@ import {
   setExpeditionFormation,
   siegeOptions,
   startExpeditionBattle,
+  takeSurrender,
+  willSurrender,
 } from "@game/expedition";
 import { deployView } from "@game/deployView";
 import { foundUnit } from "@game/facilities";
@@ -101,6 +103,51 @@ function strong(s: GameState): GameState {
     },
   };
 }
+
+/** 야전에서 이기고, 성에 나올 왕국 부대를 left개만 남긴 채 공성 앞까지 간다. */
+function broken(left: number, seed = 3, outA: string[] = []): GameState {
+  const s = arrive("demon", seed, strong);
+  const ids = s.kingdoms[TARGET]!.units.map((u) => u.id);
+  const gone = ids.slice(0, ids.length - left);
+  const won = must(resolveExpeditionBattle(s, fake("a", "rout", outA, gone), content));
+  return must(advanceWeek(won, "continue", content));
+}
+
+describe("성의 항복 (T156, Q-108)", () => {
+  const limit = content.balance.outcome.routAtOrBelow;
+
+  it("패주 기준 이하로 남은 성은 싸워도 첫 라운드에 끝나고, 항복은 그 전투와 같은 상태를 남긴다", () => {
+    for (const seed of [3, 4, 5, 6]) {
+      const s = broken(limit, seed);
+      expect(willSurrender(s, s.expeditions[0]!, content)).toBe(true);
+      const fought = fight(s);
+      expect(fought.result).toMatchObject({ winner: "b", reason: "rout", endRound: 1 });
+      const yielded = must(takeSurrender(s, content));
+      expect(yielded.expeditions[0]!.phase).toBe("conquest");
+      expect(yielded).toEqual(fought.state);
+    }
+  });
+
+  it("하나라도 더 남았으면 항복하지 않는다", () => {
+    const s = broken(limit + 1);
+    expect(willSurrender(s, s.expeditions[0]!, content)).toBe(false);
+    expect(takeSurrender(s, content)).toEqual({ ok: false, error: "noSurrender" });
+  });
+
+  it("공성 주가 되기 전에는 받을 수 없고, 우리도 패주 기준 이하면 싸운다", () => {
+    const early = arrive("demon", 3, strong);
+    const ids = early.kingdoms[TARGET]!.units.map((u) => u.id);
+    const won = must(
+      resolveExpeditionBattle(early, fake("a", "rout", [], ids.slice(limit)), content),
+    );
+    expect(willSurrender(won, won.expeditions[0]!, content)).toBe(true);
+    expect(takeSurrender(won, content)).toEqual({ ok: false, error: "noSurrender" });
+
+    const all = [...early.expeditions[0]!.units, ...early.expeditions[0]!.reserves];
+    const worn = broken(limit, 3, all.slice(limit));
+    expect(willSurrender(worn, worn.expeditions[0]!, content)).toBe(false);
+  });
+});
 
 describe("원정에 공성 붙이기 (작업 지시서 T31)", () => {
   it("통합: 야전 → 공성 → 승리 → 점령 선택", () => {

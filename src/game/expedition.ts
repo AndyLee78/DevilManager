@@ -754,6 +754,50 @@ export function startExpeditionBattle(
   );
 }
 
+/** 공성에 나올 수 있는 왕국 부대의 수. 야전에서 이탈한 부대는 빠진다. */
+export function castleLeft(state: GameState, exp: Expedition): number {
+  const out = new Set(exp.siege?.kingdomOut ?? []);
+  return state.kingdoms[exp.targetId]?.units.filter((u) => !out.has(u.id)).length ?? 0;
+}
+
+/**
+ * 성이 싸우지 않고 항복하는가(T156, Q-108). 공성에 나올 왕국 부대가 패주 기준 이하라 전투를 열자마자
+ * 끝날 때다. 우리도 그만큼 적으면 정해진 결과가 아니므로 싸운다.
+ */
+export function willSurrender(state: GameState, exp: Expedition, content: Content): boolean {
+  const limit = content.balance.outcome.routAtOrBelow;
+  return (
+    exp.phase === "siege" &&
+    exp.result === undefined &&
+    exp.units.length > limit &&
+    castleLeft(state, exp) <= limit
+  );
+}
+
+/** 항복을 받는다: 피해 없이 이긴 공성과 똑같이 처리하고 점령 선택으로 간다(T156). */
+export function takeSurrender(state: GameState, content: Content): Result<GameState> {
+  const exp = battleExpedition(state);
+  if (exp === undefined || !willSurrender(state, exp, content)) return fail("noSurrender");
+  const a = Object.values(state.kingdoms[exp.targetId]!.formation.cells);
+  const b = [...exp.units];
+  return resolveExpeditionBattle(
+    state,
+    {
+      winner: "b",
+      reason: "rout",
+      endRound: 0,
+      duels: [],
+      survivors: { a: a.length, b: b.length },
+      outUnits: { a: [], b: [] },
+      fielded: { a: [...a], b },
+      stood: { a: [...a], b },
+      fallenGenerals: [],
+      events: [],
+    },
+    content,
+  );
+}
+
 /** 원정에서 싸우는 상대(부대 전통, T124). 던전은 왕국도 용사도 아니다. */
 export function expeditionFoe(exp: Expedition): Foe {
   return exp.targetKind === "kingdom"
