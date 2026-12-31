@@ -4,13 +4,18 @@ import {
   MID_X,
   TOP,
   LANE_H,
+  TALL,
+  WIDE,
+  allCells,
   cellAnchor,
   cellBounds,
   cellScreenSize,
   fitDisplayScale,
+  hitTestAny,
   hitTestCell,
   meetsMinTouch,
   moveFocus,
+  pickLayout,
 } from "@render/layout";
 
 describe("render/layout", () => {
@@ -67,6 +72,43 @@ describe("render/layout", () => {
   it("hit-tests the anchor cell", () => {
     const a = cellAnchor("a", "M3");
     expect(hitTestCell("a", a.x, a.y - 8)).toBe("M3");
+  });
+
+  it("세로 화면의 배치 전장은 칸이 손가락만 하고 서로 겹치지 않는다(T165)", () => {
+    // 390px 휴대폰에서 전장이 서는 자리는 테두리를 빼고 368×370이다.
+    const layout = pickLayout(368);
+    expect(layout).toBe(TALL);
+    const scale = fitDisplayScale(368, 370, layout);
+    expect(scale).toBe(1);
+    expect(meetsMinTouch(scale, layout)).toBe(true);
+    const boxes = (["a", "b"] as const).flatMap((side) =>
+      allCells().map((cell) => cellBounds(side, cell, layout)),
+    );
+    for (const [i, p] of boxes.entries()) {
+      expect(p.x).toBeGreaterThanOrEqual(0);
+      expect(p.x + p.w).toBeLessThanOrEqual(layout.w);
+      expect(p.y + p.h).toBeLessThanOrEqual(layout.h);
+      for (const q of boxes.slice(i + 1)) {
+        const apart = p.x + p.w <= q.x || q.x + q.w <= p.x || p.y + p.h <= q.y || q.y + q.h <= p.y;
+        expect(apart).toBe(true);
+      }
+    }
+  });
+
+  it.each([WIDE, TALL])("$id 전장에서 칸의 가운데를 누르면 그 칸이다", (layout) => {
+    for (const side of ["a", "b"] as const) {
+      for (const cell of allCells()) {
+        const b = cellBounds(side, cell, layout);
+        expect(hitTestAny(b.x + b.w / 2, b.y + b.h / 2, layout)).toEqual({ side, cell });
+      }
+    }
+  });
+
+  it("폭 600px까지만 세로 전장을 쓴다", () => {
+    expect(pickLayout(600)).toBe(TALL);
+    expect(pickLayout(601)).toBe(WIDE);
+    // 아직 자리를 재지 못했을 때
+    expect(pickLayout(0)).toBe(WIDE);
   });
 
   it("moves focus toward the center for ally with ArrowRight", () => {

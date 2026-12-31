@@ -1,7 +1,16 @@
 import type { Sprite, Texture } from "pixi.js";
 import { createRng, type Rng } from "@engine/rng";
 import { textureFromCanvas } from "@render/textureFromCanvas";
-import { FIELD_BOTTOM, LANE_H, LOGICAL_H, LOGICAL_W, MID_X, TOP } from "@render/layout";
+import {
+  FIELD_BOTTOM,
+  LANE_H,
+  LOGICAL_H,
+  LOGICAL_W,
+  MID_X,
+  TALL,
+  TOP,
+  type BoardLayout,
+} from "@render/layout";
 import { DUNGEON_PAL, FIELD_PAL, SIEGE_PAL } from "@render/palette";
 import { Raster, bayer, dither } from "./raster";
 
@@ -391,8 +400,56 @@ export function bakeBackdropRaster(id: BackdropId): Raster {
   return raster;
 }
 
-export function bakeBackdropCanvas(id: BackdropId): HTMLCanvasElement {
-  return bakeBackdropRaster(id).toCanvas();
+/** 세로 전장이 넓은 그림의 어디서부터 보이는가. 공성은 성벽이 끝에 걸리게 한쪽으로 민다. */
+const TALL_FROM_X: Record<BackdropId, number> = {
+  field: 40,
+  dungeon: 140,
+  siege: 250,
+  defense: 30,
+};
+
+const tallCache = new Map<BackdropId, Raster>();
+
+/** 세로 전장의 배경(T165): 넓은 그림에서 폭만큼 떼고, 레인마다 줄을 늘린다. 가운데 줄은 다시 긋는다. */
+export function bakeTallBackdropRaster(id: BackdropId): Raster {
+  const hit = tallCache.get(id);
+  if (hit !== undefined) return hit;
+  const src = bakeBackdropRaster(id);
+  const { w, h, laneH, midX } = TALL;
+  const out = new Raster(w, h);
+  const bottom = TOP + LANES * laneH;
+  // 넓은 그림의 가운데 줄은 바로 옆 픽셀로 지운다. 뒤집은 그림은 한 칸 왼쪽에 있다.
+  const oldMid = id === "defense" ? LOGICAL_W - 1 - MID_X : MID_X;
+  for (let y = 0; y < h; y++) {
+    const inField = y - TOP;
+    const sy =
+      y < TOP
+        ? y
+        : y < bottom
+          ? TOP +
+            Math.floor(inField / laneH) * LANE_H +
+            Math.floor(((inField % laneH) * LANE_H) / laneH)
+          : FIELD_BOTTOM + Math.floor(((y - bottom) * (LOGICAL_H - FIELD_BOTTOM)) / (h - bottom));
+    for (let x = 0; x < w; x++) {
+      const sx = TALL_FROM_X[id] + x;
+      const from = (sy * src.width + (sx === oldMid ? sx - 2 : sx)) * 4;
+      out.data.set(src.data.subarray(from, from + 4), (y * w + x) * 4);
+    }
+  }
+  const at = (TOP * src.width + oldMid) * 4;
+  const line = src.data.subarray(at, at + 4);
+  for (let y = TOP; y < bottom; y++) {
+    if ((y - TOP) % 4 < 2) out.data.set(line, (y * w + midX) * 4);
+  }
+  tallCache.set(id, out);
+  return out;
+}
+
+export function bakeBackdropCanvas(
+  id: BackdropId,
+  layout: BoardLayout["id"] = "wide",
+): HTMLCanvasElement {
+  return (layout === "tall" ? bakeTallBackdropRaster(id) : bakeBackdropRaster(id)).toCanvas();
 }
 
 /** 이미 만든 배경 스프라이트의 그림을 바꾼다. 텍스처는 화면마다 따로 갖는다. */
@@ -400,11 +457,12 @@ export function setBackdropTexture(
   sprite: Sprite,
   textures: Map<string, Texture>,
   id: BackdropId,
+  layout: BoardLayout["id"] = "wide",
 ): void {
-  const key = `__backdrop:${id}`;
+  const key = `__backdrop:${layout}:${id}`;
   let texture = textures.get(key);
   if (texture === undefined) {
-    texture = textureFromCanvas(bakeBackdropCanvas(id));
+    texture = textureFromCanvas(bakeBackdropCanvas(id, layout));
     textures.set(key, texture);
   }
   sprite.texture = texture;

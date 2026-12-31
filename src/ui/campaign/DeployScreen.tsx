@@ -176,6 +176,9 @@ function EnemyInfo({
   );
 }
 
+/** 휴대폰 세로 화면. campaign.css의 같은 조건과 함께 바꾼다. */
+const PORTRAIT = "(max-width: 600px) and (min-height: 521px)";
+
 function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
   const fight = useCampaignStore((s) => s.fight);
   const setScreen = useCampaignStore((s) => s.setScreen);
@@ -490,7 +493,10 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
                       className={selected === u.id ? "deploy-unit sel" : "deploy-unit"}
                       aria-pressed={selected === u.id}
                       onClick={() => {
-                        setSelected(selected === u.id ? null : u.id);
+                        const picked = selected !== u.id;
+                        setSelected(picked ? u.id : null);
+                        // 세로 화면은 서랍을 닫아야 전장의 칸이 커진다(T165). 이어서 칸을 누른다.
+                        if (picked && window.matchMedia(PORTRAIT).matches) setTab(null);
                       }}
                     >
                       <span className="deploy-where">{where(u.id)}</span>
