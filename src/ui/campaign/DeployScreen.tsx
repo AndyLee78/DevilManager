@@ -44,6 +44,7 @@ import { FormationKeep } from "./FormationKeep";
 import { PowerLoad } from "./PowerLoad";
 import { RecommendNote } from "./RecommendNote";
 import { PlanStep, TacticAdviceLines, TacticPanel, type TacticOption } from "./TacticPanel";
+import { WordText } from "./Words";
 
 /**
  * 원정 배치(2단계 T22). 우리 편 21칸만 고친다. 적 쪽은 deployView가 리포트에서 만든 것만 그린다:
@@ -134,7 +135,9 @@ function EnemyInfo({
     return (
       <div className="small">
         {siege}
-        <div className="gold">{t("ui.deploy.silhouette", { n: e.level })}</div>
+        <div className="gold">
+          <WordText text={t("ui.deploy.silhouette", { n: e.level })} words={["silhouette"]} />
+        </div>
         <div>{t("ui.deploy.reserveCount", { n: e.reserveCount })}</div>
         {e.stale && <div className="tiny red">{t("ui.deploy.stale")}</div>}
       </div>
@@ -143,7 +146,9 @@ function EnemyInfo({
   return (
     <div className="small">
       {siege}
-      <div className="dim">{t("ui.deploy.fog", { n: e.level })}</div>
+      <div className="dim">
+        <WordText text={t("ui.deploy.fog", { n: e.level })} words={["fog", "intel"]} />
+      </div>
       {e.usualTactic !== undefined && <TacticAdviceLines advice={advice} />}
       {e.list !== undefined && (
         <>
@@ -585,7 +590,8 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
             </span>
           </div>
           <div className="small deploy-bar-enemy">
-            {t("ui.deploy.enemy")}: {enemySummary(view)}
+            {t("ui.deploy.enemy")}:{" "}
+            <WordText text={enemySummary(view)} words={["fog", "silhouette"]} />
           </div>
         </div>
         <div className="deploy-bar-selected small">

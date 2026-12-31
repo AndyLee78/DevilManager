@@ -18,6 +18,8 @@ import {
   useCampaignStore,
   type CampaignScreen,
 } from "./campaignStore";
+import { GUIDE_WORDS } from "./wordBook";
+import { WordText } from "./Words";
 
 /** 진행 안내(캠페인 도입 4절): 지금 목표 한 줄과, 화면 아래 가신의 한두 줄. */
 
@@ -115,7 +117,9 @@ export function Advisor({ game }: { game: GameState }) {
             {t("ui.guide.off")}
           </button>
         </div>
-        <div className="small">{t(`tutorial.${id}`, guideParams(id))}</div>
+        <div className="small">
+          <WordText text={t(`tutorial.${id}`, guideParams(id))} words={GUIDE_WORDS} />
+        </div>
       </div>
       <div className="advisor-actions">
         <button

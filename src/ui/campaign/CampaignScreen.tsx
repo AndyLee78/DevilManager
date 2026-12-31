@@ -45,6 +45,7 @@ import { ReportPanel } from "./ReportPanel";
 import { RosterScreen } from "./RosterScreen";
 import { TerritoryScreen } from "./TerritoryScreen";
 import "./campaign.css";
+import { WordNote } from "./Words";
 
 /** 캠페인 껍데기(2단계 T21): 위 띠, 화면 전환, 거부 사유 한 줄. */
 
@@ -367,6 +368,7 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
         )}
       </div>
       <MomentToast gainsHere={shown !== "expedition" && shown !== "deploy"} />
+      <WordNote key={shown} />
       <RankUpCeremony />
       <ComingOfAgeCeremony />
       <BloodScene />
