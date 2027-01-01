@@ -9,7 +9,7 @@ import { useSettings } from "@ui/theme/settings";
 import { FormationPanel } from "./FormationPanel";
 import { useFormationStore } from "./store";
 
-export function FormationScreen() {
+export function FormationScreen({ onTitle }: { onTitle: () => void }) {
   const aField = useFormationStore((s) => s.aField);
   const bField = useFormationStore((s) => s.bField);
   const aReserves = useFormationStore((s) => s.aReserves);
@@ -115,6 +115,9 @@ export function FormationScreen() {
         onPlace={placeOnCell}
         onDragDrop={dragDrop}
       />
+      <button type="button" className="formation-exit" onClick={onTitle}>
+        {t("ui.result.toTitle")}
+      </button>
       <button
         type="button"
         className="drawer-toggle"

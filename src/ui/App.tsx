@@ -249,7 +249,11 @@ export function App() {
 
   return (
     <main className="app-shell">
-      <FormationScreen />
+      <FormationScreen
+        onTitle={() => {
+          setView("title");
+        }}
+      />
       {LabScreen !== null && (
         <button type="button" className="lab-open-link" onClick={openLab}>
           {t("ui.lab.title")}

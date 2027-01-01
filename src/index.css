@@ -137,6 +137,16 @@ main.app-shell {
   color: var(--gold);
 }
 
+/* 연습 전투에서 첫 화면으로 나간다(T177). 부대가 서지 않는 하늘 쪽 왼쪽 위에 둔다. */
+.formation-exit {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  z-index: 2;
+  min-height: 44px;
+  background: var(--panel);
+}
+
 /* 좁은 화면에서만 보이는 시작 단추(T176). */
 .formation-quick-start {
   display: none;
