@@ -18,7 +18,7 @@ import {
 import { marriageBlock, spouseCap, spouseCount } from "@game/marriage";
 import type { Child, Clock, EduPolicy, FamilyMember, GameState } from "@game/types";
 import { Bar, Win } from "@ui/theme/Win";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { campaignContent, useCampaignStore } from "./campaignStore";
 import { BloodMark } from "./BloodMark";
 import { BuildMenu } from "./BuildMenu";
@@ -27,6 +27,7 @@ import { GrowthHistory } from "./GrowthHistory";
 import { PortraitZoom } from "./PortraitZoom";
 import { money, placeName } from "./format";
 import { Part, Parts } from "./Parts";
+import { Word } from "./Words";
 
 /**
  * 가문(4단계 T46): 배우자·후보 카드, 아이 목록, 축제, 가문 시설, 이번 계절 가문 지출.
@@ -115,20 +116,37 @@ function MemberCard({
             </span>{" "}
             <span className="pill">{t(`ui.family.joined.${m.joinedBy}`)}</span>
             {married && <span className="pill ok">{t("ui.family.married")}</span>}
-            {m.grudge === true && <span className="pill rumor">{t("ui.family.grudge")}</span>}
-            {m.twistedPride === true && <span className="pill">{t("ui.family.twistedPride")}</span>}
+            {m.grudge === true && (
+              <span className="pill rumor">
+                <Word id="grudge">{t("ui.family.grudge")}</Word>
+              </span>
+            )}
+            {m.twistedPride === true && (
+              <span className="pill">
+                <Word id="pride">{t("ui.family.twistedPride")}</Word>
+              </span>
+            )}
           </div>
           <div className="small family-affinity">
-            <span className="dim">{t("ui.family.affinity")}</span> <b>{Math.round(m.affinity)}</b>
+            <span className="dim">
+              <Word id="affinity">{t("ui.family.affinity")}</Word>
+            </span>{" "}
+            <b>{Math.round(m.affinity)}</b>
             <Bar ratio={m.affinity / f.affinityMax} />
           </div>
           <div className="tiny">
             {t("ui.family.aura")}{" "}
             <span className={m.grudge === true ? "red" : "gold"}>
-              {t(`aura.${m.profile.aura}`)}
+              <Word id={`aura.${m.profile.aura}`}>{t(`aura.${m.profile.aura}`)}</Word>
             </span>
             {m.grudge === true && <span className="dim"> ({t("ui.family.auraPenalty")})</span>} ·{" "}
-            {t("ui.family.traits")} {m.profile.traits.map((x) => t(`trait.${x}`)).join("·")}
+            {t("ui.family.traits")}{" "}
+            {m.profile.traits.map((x, i) => (
+              <Fragment key={x}>
+                {i > 0 && "·"}
+                <Word id={`trait.${x}`}>{t(`trait.${x}`)}</Word>
+              </Fragment>
+            ))}
           </div>
           <CompatLine m={m} game={game} />
         </div>
@@ -191,7 +209,7 @@ function CompatLine({ m, game }: { m: FamilyMember; game: GameState }) {
   const c = compatibility(game, m, content);
   return (
     <div className="tiny family-compat">
-      {t("ui.family.compat")}{" "}
+      <Word id="compat">{t("ui.family.compat")}</Word>{" "}
       <b className={c.grade === "high" ? "gold" : c.grade === "low" ? "red" : ""}>
         {t(`ui.family.compat.${c.grade}`)}
       </b>
@@ -413,9 +431,13 @@ function Children({ game }: { game: GameState }) {
               <th>{t("ui.roster.col.name")}</th>
               <th className="num">{t("ui.roster.col.age")}</th>
               <th>{t("ui.family.col.mother")}</th>
-              <th>{t("ui.family.col.potential")}</th>
+              <th>
+                <Word id="potential">{t("ui.family.col.potential")}</Word>
+              </th>
               <th className="num">{t("ui.family.col.edu")}</th>
-              <th>{t("ui.family.col.aptitude")}</th>
+              <th>
+                <Word id="aptitude">{t("ui.family.col.aptitude")}</Word>
+              </th>
               <th>{t("ui.family.eduPolicy")}</th>
             </tr>
           </thead>

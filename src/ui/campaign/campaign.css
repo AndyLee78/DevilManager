@@ -1781,6 +1781,10 @@
   position: absolute;
   inset: -12px -6px;
 }
+/* 말이 줄마다 있는 곳(T170)에서는 윗줄과 아랫줄의 누를 자리가 겹치지 않게 한다. */
+:is(.family-card, .battle-board, .battle-result) .word::after {
+  inset: -1px -6px;
+}
 :root button.word.word:hover,
 :root button.word.word[aria-expanded="true"] {
   color: var(--gold);

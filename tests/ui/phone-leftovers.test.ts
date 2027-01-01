@@ -138,8 +138,12 @@ describe("전투 뒤 확인할 곳", () => {
   const wing: ReviewNote = { kind: "duelWing", wing: "left", lanes: [1, 2], lost: 2, total: 3 };
   const lane: ReviewNote = { kind: "openLane", lane: 3, hits: 4 };
   const review: BattleReview = { wings: [], rounds: [], notes: [wing, lane] };
+  // 누르는 말(T170)이 글을 나누므로 태그를 걷고 글만 본다.
   const html = (previous: ReviewNote[]) =>
-    renderToStaticMarkup(createElement(BattleReviewPanel, { review, previous }));
+    renderToStaticMarkup(createElement(BattleReviewPanel, { review, previous })).replace(
+      /<[^>]+>/g,
+      "",
+    );
 
   it("횟수가 달라도 자리가 같으면 같은 곳이다", () => {
     expect(sameNote(wing, { ...wing, lost: 1 })).toBe(true);

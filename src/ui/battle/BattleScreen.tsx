@@ -6,6 +6,8 @@ import type { BackdropId } from "@render/art/backdrop";
 import type { Coat } from "@render/art/flag";
 import type { HeroLook } from "@render/art/hero";
 import { BattleCanvas } from "@render/battle/BattleCanvas";
+import { useWordStore } from "@ui/campaign/wordBook";
+import { WordNote, WordText } from "@ui/campaign/Words";
 import { useSettings } from "@ui/theme/settings";
 import { NationTags } from "@ui/theme/NationTags";
 import { Win } from "@ui/theme/Win";
@@ -128,6 +130,8 @@ export function BattleScreen({
   const dismissAdvice = useBattleStore((s) => s.dismissAdvice);
   const pauseForAdvice = useBattleStore((s) => s.pauseForAdvice);
   const advicePaused = useBattleStore((s) => s.advicePaused);
+  /** 말의 풀이를 읽는 동안은 장면이 기다린다(T170). 멈춤 단추의 상태는 바꾸지 않는다. */
+  const reading = useWordStore((s) => s.open !== null);
   const [hudOpen, setHudOpen] = useState(false);
   const [shownAdvice, setShownAdvice] = useState<string | undefined>(undefined);
 
@@ -423,7 +427,7 @@ export function BattleScreen({
         reduceFlash={reduceFlash}
         timeline={timeline}
         timeMs={timeMs}
-        playing={phase === "playing"}
+        playing={phase === "playing" && !reading}
         pickMode={intervening || powerPick !== null}
         aimedCells={aimed}
         selectedCell={
@@ -581,7 +585,12 @@ export function BattleScreen({
             <tbody>
               <tr>
                 <th>{t("ui.result.reason")}</th>
-                <td>{t(endReasonKey(battleResult.reason))}</td>
+                <td>
+                  <WordText
+                    text={t(endReasonKey(battleResult.reason))}
+                    words={["rout", "gate", "boss"]}
+                  />
+                </td>
               </tr>
               <tr>
                 <th>{t("ui.result.rounds")}</th>
@@ -660,6 +669,7 @@ export function BattleScreen({
           </div>
         </Win>
       )}
+      <WordNote />
     </div>
   );
 }
