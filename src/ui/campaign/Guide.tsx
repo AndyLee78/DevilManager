@@ -6,6 +6,7 @@ import {
   guideSpeaker,
   guideSpeakerGeneral,
   guideState,
+  guideTextKey,
   nextGuide,
   type GuideId,
   type GuideView,
@@ -118,7 +119,7 @@ export function Advisor({ game }: { game: GameState }) {
           </button>
         </div>
         <div className="small">
-          <WordText text={t(`tutorial.${id}`, guideParams(id))} words={GUIDE_WORDS} />
+          <WordText text={t(guideTextKey(game, id), guideParams(id))} words={GUIDE_WORDS} />
         </div>
       </div>
       <div className="advisor-actions">

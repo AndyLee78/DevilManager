@@ -1,5 +1,5 @@
 import { t } from "@content/text";
-import { detectChance, scoutCost, type ScoutMode } from "@game/intel";
+import { detectChance, scoutCost, scoutMayBeLate, type ScoutMode } from "@game/intel";
 import { HEROES_ID } from "@game/heroParty";
 import { COALITION_ID } from "@game/muster";
 import { campaignContent, useCampaignStore } from "./campaignStore";
@@ -44,6 +44,11 @@ export function ScoutConfirm({
           })}
         </span>
       </div>
+      {game !== null && scoutMayBeLate(game, id, mode, content) && (
+        <div className="red">
+          {t("ui.scout.late", { n: content.campaign.season.weeks - game.clock.week })}
+        </div>
+      )}
       <div className="tiny dim">
         {t(id === COALITION_ID || id === HEROES_ID ? "ui.coalition.scoutNote" : "ui.scout.note")}
       </div>

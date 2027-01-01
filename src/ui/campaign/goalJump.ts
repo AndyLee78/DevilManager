@@ -77,8 +77,10 @@ export function goalJump(
       ? freshFrontier(state, content)
       : goal.key === "goal.fiendFirst"
         ? (beatableKingdom(state, content) ?? freshFrontier(state, content))
-        : goal.key === "goal.heroes"
-          ? content.map.nodes.find((n) => n.kind === "home")?.id
-          : goal.kingdomId;
+        : goal.key === "goal.fiend"
+          ? beatableKingdom(state, content)
+          : goal.key === "goal.heroes"
+            ? content.map.nodes.find((n) => n.kind === "home")?.id
+            : goal.kingdomId;
   return select === undefined ? { screen: "map" } : { screen: "map", select };
 }
