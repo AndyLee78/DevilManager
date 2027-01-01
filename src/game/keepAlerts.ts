@@ -1,5 +1,5 @@
 import type { Content } from "@content/schema";
-import { ANNUAL_PICKS } from "./council";
+import { annualPicksLeft } from "./council";
 import { coupleTimeReady } from "./coupleTime";
 import { eduSlots, inSchoolAge } from "./education";
 import { openExpeditions } from "./expeditionRoster";
@@ -60,9 +60,6 @@ export interface KeepAlert {
   count: number;
 }
 
-/** 봄. 연간 과제는 봄에만 고른다(council.ts와 같은 구조 상수). */
-const FIRST_SEASON = 0;
-
 export function keepAlerts(state: GameState, content: Content): KeepAlert[] {
   const out: KeepAlert[] = [];
   const add = (place: string, reason: KeepAlertReason, count: number) => {
@@ -103,14 +100,7 @@ export function keepAlerts(state: GameState, content: Content): KeepAlert[] {
   add("inner", "noEducation", Math.min(waiting, Math.max(0, eduSlots(state, content) - taught)));
 
   // 마계 제단(평의회)
-  const co = state.council;
-  if (c.season === FIRST_SEASON) {
-    const left = Math.min(
-      ANNUAL_PICKS - co.annual.length,
-      co.offer.filter((id) => !co.annual.some((a) => a.id === id)).length,
-    );
-    add("altar", "annualPick", left);
-  }
+  add("altar", "annualPick", annualPicksLeft(state));
 
   // 성문(원정)
   add("gate", "expedition", openExpeditions(state).length);

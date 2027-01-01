@@ -195,7 +195,7 @@ describe("알림", () => {
   it("처음 지을 수 있을 때 가신이 한 번 알린다", () => {
     const seen = (s: GameState): GameState => ({
       ...s,
-      guide: { seen: ["hqFirst", "demonUp", "rankUp", "debtFirst"], off: false },
+      guide: { seen: ["hqFirst", "councilFirst", "demonUp", "rankUp", "debtFirst"], off: false },
     });
     expect(nextGuide(seen(game()), "hq", content)).toBe("workshopFirst");
     expect(nextGuide(seen(game("ember")), "hq", content)).not.toBe("workshopFirst");

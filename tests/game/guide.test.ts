@@ -43,7 +43,9 @@ describe("진행 안내", () => {
   it("배치 화면 안내는 배치 화면에서만, 던전이면 우두머리 안내가 붙는다", () => {
     let s = markGuideSeen(newGame(1, content), "hqFirst");
     delete s.prologue; // 탈환전을 마친 판(T49)
-    expect(nextGuide(s, "hq", content)).toBeUndefined();
+    // 첫해 봄의 본부에는 평의회 과제 안내 하나뿐이다(T176).
+    expect(nextGuide(s, "hq", content)).toBe("councilFirst");
+    expect(nextGuide(markGuideSeen(s, "councilFirst"), "hq", content)).toBeUndefined();
     s = autoSeason(s, "idle", content).state; // 계절이 지나 훈련 안내가 열린다
     s = markGuideSeen(s, "trainingPolicy");
     expect(nextGuide(s, "deploy", content)).toBe("deployColumns");

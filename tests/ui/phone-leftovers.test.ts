@@ -17,7 +17,7 @@ import { guidePlace, useCampaignStore } from "@ui/campaign/campaignStore";
 
 const content = loadContent();
 
-/** 첫해 여름: 훈련과 평의회 안내가 잇따라 기다린다. */
+/** 첫해 여름: 훈련 안내가 기다린다. */
 function summer(): GameState {
   const s = newGame(1, content);
   delete s.prologue;
@@ -31,10 +31,12 @@ describe("안내는 한 화면에서 하나씩", () => {
   });
 
   it("하나를 읽으면 급하지 않은 다음 안내는 쉰다", () => {
+    // 이듬해 봄: 평의회와 훈련 안내가 함께 기다린다.
     const s = summer();
-    expect(nextGuide(s, "hq", content)).toBe("trainingPolicy");
-    const read = markGuideSeen(s, "trainingPolicy");
-    expect(nextGuide(read, "hq", content)).toBeDefined();
+    s.clock = { ...s.clock, year: 2, season: 0 };
+    expect(nextGuide(s, "hq", content)).toBe("councilFirst");
+    const read = markGuideSeen(s, "councilFirst");
+    expect(nextGuide(read, "hq", content)).toBe("trainingPolicy");
     expect(nextGuide(read, "hq", content, true)).toBeUndefined();
   });
 

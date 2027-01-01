@@ -1105,6 +1105,8 @@
   "ui.barracks.foundAfter": "Tribute now {now} → {left} after. This cannot be undone.",
   "ui.barracks.foundYes": "Found it",
   "ui.barracks.foundDone": "{troop} founded · Tribute -{cost}. It is in the unit list.",
+  "ui.barracks.foundReserve": "It joins the next expedition as a reserve.",
+  "ui.barracks.foundBench": "The reserve is full, so it stays outside the lineup.",
   "ui.barracks.buildAsk": "Build {facility} · Tribute {cost} · 1 major decision",
   "ui.barracks.buildAfter": "Tribute now {now} → {left} after. Decisions left: {n}. This cannot be undone.",
   "ui.barracks.buildYes": "Build it",

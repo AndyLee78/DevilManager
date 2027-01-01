@@ -5,7 +5,7 @@ import { createRng, type Rng } from "@engine/rng";
 import { perkReady, consumePerk } from "./council";
 import { awayOnExpedition } from "./expeditionRoster";
 import { barracksCapacity, nextUnitId } from "./facilities";
-import { TACTIC_IDS } from "./formation";
+import { TACTIC_IDS, joinReserves } from "./formation";
 import { cultureWeights } from "./kingdomGen";
 import { rankAtLeast } from "./levels";
 import { personName, unitName } from "./names";
@@ -360,6 +360,7 @@ export function buyUnit(state: GameState, listingId: string, content: Content): 
   delete unit.generalId;
   unit.since = next.clock.year;
   next.player.units.push(unit);
+  joinReserves(next, unit.id, content);
   takeListing(next, listingId);
   addLedger(next, "market.buy", -price);
   return ok(next);
@@ -384,6 +385,7 @@ export function buySoldiers(
   delete unit.generalId;
   unit.since = next.clock.year;
   next.player.units.push(unit);
+  joinReserves(next, unit.id, content);
   takeListing(next, listingId);
   addLedger(next, "market.buy", -price);
   return ok(next);
@@ -537,6 +539,7 @@ export function hireMercenary(
     kingdomId: listing.kingdomId,
   };
   next.player.units.push(unit);
+  joinReserves(next, unit.id, content);
   takeListing(next, listingId);
   return ok(next);
 }

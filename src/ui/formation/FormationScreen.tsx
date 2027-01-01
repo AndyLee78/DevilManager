@@ -28,6 +28,11 @@ export function FormationScreen() {
   const pickOrPlaceAtFocus = useFormationStore((s) => s.pickOrPlaceAtFocus);
   const startFormationBattle = useFormationStore((s) => s.startBattle);
   const beginBattle = useBattleStore((s) => s.beginFromFormation);
+  const gate = useFormationStore((s) => s.startGate)();
+  const start = () => {
+    beginBattle({ aField, bField, aReserves, bReserves, generals });
+    startFormationBattle();
+  };
   const [drawerOpen, setDrawerOpen] = useState(false);
   const backdrop = useSettings((s) => s.backdrop);
 
@@ -120,12 +125,18 @@ export function FormationScreen() {
       >
         {drawerOpen ? t("ui.drawer.close") : t("ui.drawer.open")}
       </button>
-      <FormationPanel
-        onStartBattle={() => {
-          beginBattle({ aField, bField, aReserves, bReserves, generals });
-          startFormationBattle();
-        }}
-      />
+      {/* 좁은 화면에서는 패널이 서랍에 들어가므로 시작 단추를 밖에도 둔다(T176). */}
+      {!drawerOpen && (
+        <div className="formation-quick-start">
+          <button type="button" className="primary" disabled={!gate.ok} onClick={start}>
+            {t("ui.formation.start")}
+          </button>
+          {!gate.ok && gate.reasonKey !== undefined && (
+            <p className="formation-start-reason">{t(gate.reasonKey)}</p>
+          )}
+        </div>
+      )}
+      <FormationPanel onStartBattle={start} />
     </div>
   );
 }

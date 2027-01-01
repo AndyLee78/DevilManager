@@ -1,4 +1,5 @@
 import type { Content } from "@content/schema";
+import { annualPicksLeft } from "./council";
 import { battleExpedition, openExpeditions } from "./expeditionRoster";
 import { buildError } from "./facilities";
 import { independentKingdoms, isFinale, lastKingdom } from "./finale";
@@ -30,6 +31,8 @@ export const GUIDE_IDS = [
   "vanguardFirst",
   "conquestChoice",
   "siegeFirst",
+  // 봄에만 고를 수 있어 등급이나 시설 안내보다 먼저 말한다(T176).
+  "councilFirst",
   "demonUp",
   "rankUp",
   "powerFirst",
@@ -50,7 +53,6 @@ export const GUIDE_IDS = [
   "familyFirst",
   "affinityFirst",
   "marketFirst",
-  "councilFirst",
   "staffFirst",
   "secondFront",
 ] as const;
@@ -244,13 +246,13 @@ function triggered(
           m.marriedAt === undefined &&
           m.affinity >= content.campaign.marriage.minAffinity,
       );
-    // 5단계(T59): 시장이 열리는 흉마귀, 평의회 첫 화면(또는 첫 계절을 넘긴 뒤 본부), 첫 은퇴 장군, 두 전선의 상급 악마.
+    // 5단계(T59): 시장이 열리는 흉마귀, 평의회 첫 화면(또는 과제를 고를 수 있는 봄의 본부), 첫 은퇴 장군, 두 전선의 상급 악마.
     case "marketFirst":
       return rankAtLeast(state.lord.rank, content.campaign.market.rank, content);
     case "councilFirst":
       return (
         !prologuePending(state) &&
-        (view === "council" || (view === "hq" && seen.has("trainingPolicy")))
+        (view === "council" || (view === "hq" && annualPicksLeft(state) > 0))
       );
     case "staffFirst":
       return state.player.generals.some((g) => g.retired);
