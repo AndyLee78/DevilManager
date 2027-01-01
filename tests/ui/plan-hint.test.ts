@@ -21,13 +21,20 @@ const shape = (tactic: TacticId) =>
     Record<CellId, string>
   >;
 
-/** 우리 연대가 모두 같고, 적은 자주 쓰는 전술만 아는 배치 화면. */
-function view(cohesion: number, usualTactic?: TacticId): DeployView {
+/** 우리 연대가 모두 같고, 적은 자주 쓰는 전술만 아는 배치 화면. 병종은 fit의 예시 배치대로다. */
+function view(cohesion: number, usualTactic?: TacticId, fit: TacticId = "bulwark"): DeployView {
   const base = deployView(newGame(1, content), content)!;
   return {
     ...base,
     targetKind: "kingdom",
-    pool: base.pool.map((u) => ({ ...u, cohesion })),
+    pool: content.tactics[fit].map((s, i) => ({
+      id: `u${i}`,
+      name: "",
+      troop: s.troop,
+      ability: 60,
+      cohesion,
+    })),
+    formation: { cells: shape(fit), reserves: [] },
     enemy: {
       kind: "fog",
       level: usualTactic === undefined ? 0 : 2,
@@ -48,7 +55,7 @@ describe("무엇을 권하는가", () => {
       enemy: "wedge",
     });
     // 연대가 낮으면 상성이 뒤집힌다.
-    expect(planHint(view(20, "bulwark"), shape("wings"), content)).toMatchObject({
+    expect(planHint(view(20, "bulwark", "wedge"), shape("wings"), content)).toMatchObject({
       tactics: ["wedge"],
     });
   });
@@ -64,7 +71,9 @@ describe("무엇을 권하는가", () => {
 
   it("지금 편성이 이미 유리하면 그대로 두라고 한다", () => {
     expect(planHint(view(60, "wedge"), shape("bulwark"), content).kind).toBe("already");
-    expect(planHint(view(60, "wedge"), shape("obliqueLeft"), content).kind).toBe("already");
+    expect(planHint(view(60, "wedge", "obliqueLeft"), shape("obliqueLeft"), content).kind).toBe(
+      "already",
+    );
     // 같은 쪽에 몰린 사선끼리는 유리하지 않다.
     expect(planHint(view(60, "obliqueLeft"), shape("obliqueLeft"), content)).toMatchObject({
       kind: "better",
@@ -109,6 +118,8 @@ describe("까닭과 화면", () => {
         advice: {
           ours: 60,
           counters: countersAt(60, content),
+          picks: [],
+          out: {},
           ...("enemy" in hint ? { enemy: { tactic: hint.enemy, seen: false } } : {}),
         },
         hint,
@@ -129,6 +140,17 @@ describe("까닭과 화면", () => {
         /<li class="good"/g,
       ),
     ).toHaveLength(2);
+  });
+
+  it("상성이 이기는 전술을 권하지 않을 때는 그 까닭을 적는다 (T174)", () => {
+    for (const locale of LOCALES) {
+      setLocale(locale);
+      const passed = { tactic: "bulwark", out: 3 } as const;
+      const line = t("ui.deploy.plan.passed", { tactic: t("tactic.bulwark"), n: 3 });
+      const hint = { kind: "better", tactics: ["obliqueLeft"], enemy: "wedge" } as const;
+      expect(plain(page({ ...hint, passed }))).toContain(line);
+      expect(plain(page(hint))).not.toContain(line);
+    }
   });
 
   it("그대로 두면 될 때는 「지금 편성으로 배치하기」에 금테를 두른다", () => {
@@ -156,7 +178,7 @@ describe("전력에서 밀릴 때 (T172)", () => {
     plain(
       renderToStaticMarkup(
         createElement(PlanStep, {
-          advice: { ours: 20, counters: {} },
+          advice: { ours: 20, counters: {}, picks: [], out: {} },
           hint: { kind: "already", now: "wings", enemy: "bulwark" },
           odds: { mark, ours: 3.7, theirs: 5 },
           options: [],

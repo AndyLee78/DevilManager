@@ -18,9 +18,10 @@ import {
   tacticWeights,
   type Shape,
 } from "@game/kingdomAi";
+import type { DeployView } from "@game/deployView";
 import { currentRank, withRankBonus } from "@game/levels";
 import { newGame } from "@game/newGame";
-import { countersAt } from "@game/tacticAdvice";
+import { countersAt, tacticAdvice } from "@game/tacticAdvice";
 import type { FormationState, GameState, KingdomState, TacticId, UnitState } from "@game/types";
 import { garrisonOf } from "@game/vassal";
 
@@ -80,6 +81,8 @@ interface Known {
   usual: TacticId;
   seen: TacticId;
   counters: Partial<Record<TacticId, TacticId>>;
+  /** 그 전술을 쓰는 적 앞에서 게임이 권하는 전술(T174: 우리 병종도 본다). 여럿이면 차례로 쓴다. */
+  told: (enemy: TacticId) => TacticId;
   /** 이번 적을 상대로 그 편성이 이기는 비율(모의 전투 8번). */
   trial: (f: FormationState) => number;
   make: (t: TacticId) => FormationState;
@@ -97,8 +100,10 @@ const POLICIES: Record<string, (k: Known) => FormationState> = {
   날개만: (k) => k.make("wings"),
   "사선(좌)만": (k) => k.make("obliqueLeft"),
   "사선 좌우 번갈아": (k) => k.make(other(k.last)),
-  "조언대로, 자주 쓰는 전술(등급 2)": (k) => k.make(k.counters[k.usual] ?? turn(k)),
-  "조언대로, 보이는 배치(등급 3)": (k) => k.make(k.counters[k.seen] ?? turn(k)),
+  "상성만 보고, 자주 쓰는 전술(등급 2)": (k) => k.make(k.counters[k.usual] ?? turn(k)),
+  "상성만 보고, 보이는 배치(등급 3)": (k) => k.make(k.counters[k.seen] ?? turn(k)),
+  "조언대로, 자주 쓰는 전술(등급 2)": (k) => k.make(k.told(k.usual)),
+  "조언대로, 보이는 배치(등급 3)": (k) => k.make(k.told(k.seen)),
   "사선 + 정찰: 사선이면 반대쪽(등급 3)": (k) =>
     k.make(isOblique(k.seen) ? other(k.seen) : other(k.last)),
   "가운데 비우기만": (k) => k.split,
@@ -191,6 +196,17 @@ function measure(state: GameState, seed: number, out: Tally): number {
     const weights = tacticWeights(k, ctx, content);
     const usual = TACTIC_IDS.reduce((p, t) => (weights[t] > weights[p] ? t : p));
     const counters = countersAt(Math.max(mean(k.units), mean(pool)), content);
+    const told = (enemy: TacticId, round: number): TacticId => {
+      const view = {
+        targetKind: "kingdom",
+        fieldSize: SORTIE,
+        pool,
+        formation: make("wedge"),
+        enemy: { kind: "fog", level: 2, usualTactic: enemy, cohesion: mean(k.units) },
+      } as unknown as DeployView;
+      const { picks } = tacticAdvice(view, content);
+      return picks[round % picks.length]!;
+    };
     for (const [name, policy] of Object.entries(POLICIES)) {
       const rng = createRng(seed * 31 + cases).fork(name);
       let last: TacticId | undefined;
@@ -217,6 +233,7 @@ function measure(state: GameState, seed: number, out: Tally): number {
           usual,
           seen,
           counters,
+          told: (x) => told(x, round),
           make,
           split,
           trial: (x) => rate(x, k, enemy, 8, (tag += 1)),

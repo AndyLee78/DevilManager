@@ -152,12 +152,13 @@ describe("조언이 쓰는 정보", () => {
   it("두 군대 중 높은 쪽의 연대로 상성을 고른다", () => {
     const view = deployView(arrived(2), content)!;
     const low: DeployView = { ...view, pool: view.pool.map((u) => ({ ...u, cohesion: 10 })) };
+    // 상성만 본다. 우리 병종에 맞는지는 T174가 따로 본다.
     const at = (cohesion: number) =>
       tacticAdvice(
         { ...low, enemy: { kind: "fog", level: 2, usualTactic: "wings", cohesion } },
         content,
       );
-    expect(at(10).good).toBe("bulwark");
-    expect(at(60).good).toBe("wedge");
+    expect(at(10).counters.wings).toBe("bulwark");
+    expect(at(60).counters.wings).toBe("wedge");
   });
 });

@@ -128,6 +128,8 @@ describe("작전 고르기와 전술 탭", () => {
       ours: cohesion,
       counters,
       ...(enemy === undefined ? {} : { enemy, theirs: cohesion }),
+      picks: good === undefined ? [] : [good],
+      out: {},
       ...(good === undefined ? {} : { good }),
     };
   };
@@ -195,9 +197,14 @@ describe("작전 고르기와 전술 탭", () => {
   });
 
   it("이 연대에서 뚜렷한 상대가 없으면 없다고 하고 화살표도 없다(T92)", () => {
-    const html = panel(advice(25, { tactic: "wedge", seen: true }));
+    const html = panel({
+      ...advice(25, { tactic: "wedge", seen: true }),
+      good: "obliqueLeft",
+      picks: ["obliqueLeft", "obliqueRight"],
+    });
     expect(html).toContain(t("ui.deploy.tacticSeen", { tactic: t("tactic.wedge") }));
     expect(html).toContain(t("ui.deploy.tacticNoCounter"));
+    expect(html.match(/<li class="good"/g)).toHaveLength(2);
     expect(html).not.toContain("tactic-node good");
     expect(arrows(html)).toBe(1);
   });

@@ -37,6 +37,10 @@ export function mirrorFormation(f: FormationState): FormationState {
   return { cells, reserves: [...f.reserves] };
 }
 
+const ALL_CELLS: readonly CellId[] = (["F", "M", "B"] as const).flatMap((row) =>
+  ([1, 2, 3, 4, 5, 6, 7] as const).map((lane) => `${row}${lane}` as CellId),
+);
+
 /** 빈 가중치 표(전술마다 0). */
 export function zeroTactics(): Record<TacticId, number> {
   return Object.fromEntries(TACTIC_IDS.map((t) => [t, 0])) as Record<TacticId, number>;
@@ -58,6 +62,11 @@ export function pickTactic(weights: Record<TacticId, number>, rng: Rng): TacticI
   return TACTIC_IDS[TACTIC_IDS.length - 1]!;
 }
 
+/** 배정이 읽는 것만. 배치 화면의 요약(DeployUnit)으로도 셈할 수 있게 한다. */
+export type PlacedUnit = Pick<UnitState, "id" | "troop" | "cohesion" | "aptitudeBonus"> & {
+  generalId?: string | undefined;
+};
+
 function cellRow(cell: CellId): Row {
   return cell[0] as Row;
 }
@@ -66,7 +75,7 @@ function cellLane(cell: CellId): number {
   return Number(cell[1]);
 }
 
-export function unitAptitude(unit: UnitState, cell: CellId, content: Content): number {
+export function unitAptitude(unit: PlacedUnit, cell: CellId, content: Content): number {
   const troop = content.troops.find((t) => t.id === unit.troop);
   if (troop === undefined) {
     throw new Error(`unknown troop ${unit.troop}`);
@@ -78,6 +87,21 @@ export function unitAptitude(unit: UnitState, cell: CellId, content: Content): n
     content.balance.grid.hybridLanes,
   );
   return base + (unit.aptitudeBonus[cell] ?? 0);
+}
+
+/** 그 전술로 세우면 본래 자리가 아닌 칸에 서는 부대 수(T174). 본래 자리는 그 부대의 적성이 가장 높은 칸들이다. */
+export function outOfPlace(
+  units: readonly PlacedUnit[],
+  tactic: TacticId,
+  content: Content,
+): number {
+  const byId = new Map(units.map((u) => [u.id, u]));
+  const { cells } = assignFormation(units, tactic, content, { allowShort: true });
+  return (Object.entries(cells) as [CellId, string][]).filter(([cell, id]) => {
+    const unit = byId.get(id)!;
+    const natural = Math.max(...ALL_CELLS.map((c) => unitAptitude(unit, c, content)));
+    return unitAptitude(unit, cell, content) < natural;
+  }).length;
 }
 
 const ROW_ORDER: Record<Row, number> = { F: 0, M: 1, B: 2 };
@@ -116,7 +140,7 @@ export function fillOrder(cells: readonly CellId[]): CellId[] {
  * allowShort면 부대가 칸보다 적어도 된다(공성, 3단계 T31). 전술 순서의 앞 칸만 쓴다.
  */
 export function assignFormation(
-  units: readonly UnitState[],
+  units: readonly PlacedUnit[],
   tactic: TacticId,
   content: Content,
   opts: { allowShort?: boolean } = {},
@@ -131,7 +155,7 @@ export function assignFormation(
 
 /** assignFormation의 배정을 정해진 칸에 한다. 부대는 칸보다 적지 않아야 한다. 추천 배치(T95)도 여기서 출발한다. */
 export function assignCells(
-  units: readonly UnitState[],
+  units: readonly PlacedUnit[],
   slots: readonly CellId[],
   content: Content,
 ): FormationState {
@@ -140,7 +164,7 @@ export function assignCells(
   const left = [...units];
   const placed: Partial<Record<CellId, string>> = {};
 
-  const take = (unit: UnitState, cell: CellId) => {
+  const take = (unit: PlacedUnit, cell: CellId) => {
     placed[cell] = unit.id;
     free.delete(cell);
     left.splice(left.indexOf(unit), 1);

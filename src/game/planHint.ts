@@ -17,10 +17,16 @@ export type PlanHint =
   | { kind: "unknown" }
   /** 지금 편성이 이미 유리하다. now는 지금 편성에 가장 가까운 전술이다. */
   | { kind: "already"; now: TacticId; enemy: TacticId }
-  /** tactics 가운데 하나가 낫다. */
-  | { kind: "better"; tactics: readonly TacticId[]; enemy: TacticId };
-
-const OBLIQUES: readonly TacticId[] = ["obliqueLeft", "obliqueRight"];
+  /**
+   * tactics 가운데 하나가 낫다. passed는 상성으로는 이기지만 우리 부대가 덜 맞아 권하지 않은 전술과,
+   * 그렇게 세웠을 때 본래 자리가 아닌 부대 수다(T174).
+   */
+  | {
+      kind: "better";
+      tactics: readonly TacticId[];
+      enemy: TacticId;
+      passed?: { tactic: TacticId; out: number };
+    };
 
 export function planHint(
   view: DeployView,
@@ -33,8 +39,15 @@ export function planHint(
   if (enemy === undefined) return { kind: view.targetKind === "dungeon" ? "dungeon" : "unknown" };
   const now = classifyTactic({ cells: current, reserves: [] }, content);
   if (alreadyGood(now, advice)) return { kind: "already", now, enemy };
-  // 뚜렷이 이기는 기본 전술이 없는 연대에서도 사선은 고루 선 적에 강하다(기획서 13.7절).
-  return { kind: "better", tactics: advice.good === undefined ? OBLIQUES : [advice.good], enemy };
+  const counter = advice.counters[enemy];
+  return {
+    kind: "better",
+    tactics: advice.picks,
+    enemy,
+    ...(counter === undefined || advice.picks.includes(counter)
+      ? {}
+      : { passed: { tactic: counter, out: advice.out[counter]! } }),
+  };
 }
 
 /** 까닭 문장의 열쇠. 사선이 고루 선 적을 이기는 까닭은 상대가 누구든 같다. */
