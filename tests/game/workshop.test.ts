@@ -251,7 +251,6 @@ describe("부대에 듣는다", () => {
     ["공성", siege, (s) => startExpeditionBattle(s, content), "b"],
     [
       "던전",
-      // 변방 던전은 잔불일 때만 열린다.
       () => sent({ kind: "dungeon", id: "ruinedWatch" }, "ember"),
       (s) => startExpeditionBattle(s, content),
       "a",

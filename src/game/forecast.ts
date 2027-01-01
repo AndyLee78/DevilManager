@@ -166,7 +166,7 @@ const REMNANT_OFFSET = { x: 6, y: 12 };
 
 export function mapView(state: GameState, content: Content): MapView {
   const war = canWar(state, content);
-  const frontier = frontierOpen(state, content);
+  const frontier = frontierOpen(state);
   const targeted = state.coalition?.phase === "fought" ? undefined : state.coalition?.target;
   const nodes = content.map.nodes.map((n): MapNodeView => {
     const territory = state.territories[n.id]?.status;

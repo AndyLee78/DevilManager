@@ -1,8 +1,10 @@
 import type { Content } from "@content/schema";
+import { defaultSortie } from "@game/expedition";
 import { openExpeditions } from "@game/expeditionRoster";
 import { mapView } from "@game/forecast";
 import type { GoalKey, currentGoal } from "@game/guide";
 import { frontLimit } from "@game/levels";
+import { expeditionOdds } from "@game/odds";
 import { dungeonDef } from "@game/territory";
 import type { GameState } from "@game/types";
 
@@ -24,6 +26,7 @@ const BY_MARCH: ReadonlySet<GoalKey> = new Set<GoalKey>([
   "goal.ember",
   "goal.emberRest",
   "goal.fiend",
+  "goal.fiendFirst",
   "goal.demonFirst",
   "goal.demonMiddle",
   "goal.demonMore",
@@ -41,6 +44,23 @@ function freshFrontier(state: GameState, content: Content): string | undefined {
   )?.id;
 }
 
+/** 칠 만한 왕국. 정찰로 안 전력이 우리보다 훨씬 세지 않은 곳 가운데 가장 약한 곳이다(T172). */
+function beatableKingdom(state: GameState, content: Content): string | undefined {
+  const units = defaultSortie(state, content)?.units ?? [];
+  let best: string | undefined;
+  let lowest = Infinity;
+  for (const n of mapView(state, content).nodes) {
+    if (n.kind !== "kingdom" || n.locked !== undefined || n.territory !== undefined) continue;
+    if (n.foughtThisSeason) continue;
+    const odds = expeditionOdds(state, { kind: "kingdom", id: n.id }, units, content);
+    if ((odds.mark === "good" || odds.mark === "even") && odds.theirs! < lowest) {
+      best = n.id;
+      lowest = odds.theirs!;
+    }
+  }
+  return best;
+}
+
 /** 다 이룬 뒤에는 갈 곳이 없다. */
 export function goalJump(
   state: GameState,
@@ -55,8 +75,10 @@ export function goalJump(
   const select =
     goal.key === "goal.ember"
       ? freshFrontier(state, content)
-      : goal.key === "goal.heroes"
-        ? content.map.nodes.find((n) => n.kind === "home")?.id
-        : goal.kingdomId;
+      : goal.key === "goal.fiendFirst"
+        ? (beatableKingdom(state, content) ?? freshFrontier(state, content))
+        : goal.key === "goal.heroes"
+          ? content.map.nodes.find((n) => n.kind === "home")?.id
+          : goal.kingdomId;
   return select === undefined ? { screen: "map" } : { screen: "map", select };
 }

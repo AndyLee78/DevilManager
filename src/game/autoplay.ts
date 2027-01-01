@@ -345,7 +345,7 @@ function weakestKingdom(
 function nearestDungeon(state: GameState, content: Content): string | undefined {
   let best: string | undefined;
   let bestWeeks = Infinity;
-  const frontier = frontierOpen(state, content);
+  const frontier = frontierOpen(state);
   for (const d of content.dungeons) {
     if (d.reward.tribute <= 0) continue;
     if (d.kind === "frontier" && !frontier) continue;

@@ -599,6 +599,7 @@
     "princessAge": [18, 22]
   },
   "substitutionAdvice": { "nearRout": 1 },
+  "odds": { "good": 0.6, "bad": -0.6 },
   "tacticMatchups": [
     {
       "minCohesion": 0,

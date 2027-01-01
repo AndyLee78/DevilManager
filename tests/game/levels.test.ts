@@ -3,6 +3,7 @@ import { loadContent } from "@content/load";
 import { finishBattle, isFinished, stepRound } from "@engine/battle/simulate";
 import type { BattleResult } from "@engine/battle/types";
 import { assignGeneral } from "@game/barracks";
+import { chronicle } from "@game/chronicle";
 import {
   advanceWeek,
   declareExpedition,
@@ -15,6 +16,7 @@ import {
   atRank,
   barracksCap,
   canSiege,
+  hasBeatenKingdom,
   levelForXp,
   rankForLevel,
   rankUnlocks,
@@ -42,6 +44,12 @@ function must(r: Result<GameState>): GameState {
 
 function at(rank: RankId, seed = 1): GameState {
   return atRank(newGame(seed, content), rank, content);
+}
+
+/** 왕국을 이긴 적이 있는 판. */
+function beaten(s: GameState): GameState {
+  chronicle(s, "fieldWon", { place: "sael" });
+  return s;
 }
 
 function sortie(s: GameState): string[] {
@@ -217,17 +225,40 @@ describe("등급 제한 거부", () => {
     expect(declare(at("fiend"), { kind: "kingdom", id: "edel" }).ok).toBe(true);
   });
 
-  it("흉마귀가 되면 변방 던전은 닫히고, 보급로 던전은 열려 있다", () => {
-    expect(declare(newGame(1, content), { kind: "dungeon", id: "ruinedWatch" }).ok).toBe(true);
-    expect(declare(at("fiend"), { kind: "dungeon", id: "ruinedWatch" })).toEqual({
-      ok: false,
-      error: "dungeonClosed",
-    });
-    expect(declare(at("demon"), { kind: "dungeon", id: "jackalDen" })).toEqual({
-      ok: false,
-      error: "dungeonClosed",
-    });
-    expect(declare(at("fiend"), { kind: "dungeon", id: "kronCanal" }).ok).toBe(true);
+  it("변방 던전은 흉마귀가 되어도 왕국을 처음 이길 때까지 열려 있다 (T172, Q-112)", () => {
+    const watch: ExpeditionTarget = { kind: "dungeon", id: "ruinedWatch" };
+    expect(declare(newGame(1, content), watch).ok).toBe(true);
+    expect(declare(at("fiend"), watch).ok).toBe(true);
+    expect(declare(beaten(at("fiend")), watch)).toEqual({ ok: false, error: "dungeonClosed" });
+    expect(declare(beaten(at("fiend")), { kind: "dungeon", id: "kronCanal" }).ok).toBe(true);
+  });
+
+  it("던전 승리나 왕국에 진 싸움으로는 닫히지 않는다", () => {
+    const when = { year: 0, season: 0, week: 0 } as const;
+    const s = at("fiend");
+    s.battleHistory = [
+      { kingdomId: "ruinedWatch", tactic: "wedge", won: true, when },
+      { kingdomId: "edel", tactic: "wedge", won: false, when },
+    ];
+    expect(hasBeatenKingdom(s)).toBe(false);
+    s.battleHistory.push({ kingdomId: "edel", tactic: "wedge", won: true, when });
+    expect(hasBeatenKingdom(s)).toBe(true);
+  });
+
+  it("왕국을 처음 이기면 닫혔다는 소식이 한 번만 온다", () => {
+    const closed = (s: GameState) =>
+      s.news.filter((n) => n.textKey === "news.dungeon.frontierClosed").length;
+    const fight = (s: GameState) => {
+      const ready = arrive(must(declare(s, { kind: "kingdom", id: "edel" })));
+      const session = startExpeditionBattle(ready, content);
+      while (!isFinished(session)) stepRound(session);
+      const won: BattleResult = { ...finishBattle(session), winner: "a" };
+      return must(resolveExpeditionBattle(ready, won, content));
+    };
+    const first = fight(at("fiend"));
+    expect(closed(first)).toBe(1);
+    expect(hasBeatenKingdom(first)).toBe(true);
+    expect(closed(fight(beaten(at("fiend"))))).toBe(0);
   });
 
   it("지도에도 같은 잠금이 보인다", () => {
@@ -235,7 +266,8 @@ describe("등급 제한 거부", () => {
     expect(lock(newGame(1, content), "edel").locked).toBe("rankNoWar");
     expect(lock(newGame(1, content), "ruinedWatch").locked).toBeUndefined();
     expect(lock(at("fiend"), "edel").locked).toBeUndefined();
-    expect(lock(at("fiend"), "ruinedWatch").locked).toBe("dungeonClosed");
+    expect(lock(at("fiend"), "ruinedWatch").locked).toBeUndefined();
+    expect(lock(beaten(at("fiend")), "ruinedWatch").locked).toBe("dungeonClosed");
     expect(lock(at("fiend"), "kronCanal").locked).toBeUndefined();
   });
 
@@ -358,9 +390,9 @@ describe("등급 오라 (rankBonus)", () => {
 describe("새로 열린 것과 경험 막대 (작업 지시서 T34)", () => {
   const r = (id: RankId) => content.campaign.levels.ranks.find((x) => x.id === id)!;
 
-  it("잔불 → 흉마귀: 왕국 원정, 변방 던전 닫힘, 바뀐 수치", () => {
+  it("잔불 → 흉마귀: 왕국 원정과 바뀐 수치", () => {
     const list = rankUnlocks("ember", "fiend", "ember", content);
-    expect(list.slice(0, 2)).toEqual([{ kind: "kingdomWar" }, { kind: "frontierClosed" }]);
+    expect(list[0]).toEqual({ kind: "kingdomWar" });
     expect(list).toContainEqual({
       kind: "generalSlots",
       from: r("ember").generalSlots,
@@ -374,7 +406,7 @@ describe("새로 열린 것과 경험 막대 (작업 지시서 T34)", () => {
   it("흉마귀 → 악마: 중견국 선포, 공성과 점령", () => {
     const list = rankUnlocks("fiend", "demon", "ember", content);
     expect(list.slice(0, 2)).toEqual([{ kind: "kingdomSize", size: "middle" }, { kind: "siege" }]);
-    expect(list.some((u) => u.kind === "kingdomWar" || u.kind === "frontierClosed")).toBe(false);
+    expect(list.some((u) => u.kind === "kingdomWar")).toBe(false);
     expect(list).toContainEqual({
       kind: "barracksCap",
       from: r("fiend").barracksCap,
@@ -384,7 +416,7 @@ describe("새로 열린 것과 경험 막대 (작업 지시서 T34)", () => {
 
   it("두 등급을 한 번에 넘으면 둘 다 열린다", () => {
     const kinds = rankUnlocks("ember", "demon", "ember", content).map((u) => u.kind);
-    expect(kinds.slice(0, 4)).toEqual(["kingdomWar", "kingdomSize", "siege", "frontierClosed"]);
+    expect(kinds.slice(0, 3)).toEqual(["kingdomWar", "kingdomSize", "siege"]);
     expect(rankUnlocks("demon", "demon", "ember", content)).toEqual([]);
   });
 

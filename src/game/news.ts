@@ -124,6 +124,19 @@ export function generateNews(
   });
 }
 
+/** 왕국을 처음 이겨 변방 던전이 닫혔다(T172). 소문이 아니라 겪은 일이다. */
+export function frontierClosedNews(now: Clock): NewsItem {
+  return {
+    id: `frontier-closed-${now.year}-${now.season}-${now.week}`,
+    when: { ...now },
+    kind: "dungeon",
+    textKey: "news.dungeon.frontierClosed",
+    params: {},
+    confirmed: true,
+    wrong: false,
+  };
+}
+
 /** 새 소식을 더하고 최근 4계절분만 남긴다. state를 직접 바꾼다. */
 export function addNews(state: GameState, items: NewsItem[], now: Clock) {
   state.news.push(...items);

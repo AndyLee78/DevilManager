@@ -51,7 +51,8 @@ import {
  *   승률이 ATTACK 이상인 왕국이 있으면 가장 높은 곳을, 없으면 같은 기준의 보급로 던전을 친다. 둘 다 없으면 쉰다.
  *   배치는 확인 정찰 사진에 맞추고, 사진이 없으면 자주 쓰는 전술에 맞선다.
  *
- * - 변방 던전이 열려 있는 가정(frontierUntilWin)에서는 칠 왕국이 없는 계절에 이번 계절 보상이 남은 변방 던전을 친다.
+ * - 변방 던전이 열려 있는 동안(왕국을 처음 이길 때까지, T172) 칠 왕국이 없는 계절에는 보상이 남은 변방 던전을 친다.
+ *   frontierShut은 흉마귀가 되면 닫히던 전의 규칙이다.
  *
  * 승률을 미리 아는 것은 사람보다 유리하다. 그래서 공백은 실제보다 짧게 나온다.
  */
@@ -153,12 +154,10 @@ function wins(state: GameState, id: string, plan: Plan, content: Content): boole
 function marchDungeon(state: GameState, id: string, tactic: TacticId, content: Content): GameState {
   const f = state.player.formation;
   const cells = Object.values(f.cells) as string[];
-  // 닫힌 변방 던전을 열어 둔 가정(T171): 선포하는 동안만 잔불로 본다. 전투와 보상은 본래 등급이다.
-  const frontier = content.dungeons.find((d) => d.id === id)?.kind === "frontier";
-  const asked = frontier ? { ...state, lord: { ...state.lord, rank: "ember" as const } } : state;
-  let s = must(declareExpedition(asked, { kind: "dungeon", id }, cells, f.reserves, content));
-  s.lord.rank = state.lord.rank;
-  s = toBattle(s, content);
+  const s = toBattle(
+    must(declareExpedition(state, { kind: "dungeon", id }, cells, f.reserves, content)),
+    content,
+  );
   const t = tacticFormation(s, tactic, content);
   return must(setExpeditionFormation(s, t.cells, t.reserves, content));
 }
@@ -256,7 +255,10 @@ function play(
     row.power[k]! += sortiePower(s, content);
     row.tribute[k]! += s.tribute;
     row.levels[k]! += s.lord.level;
-    const nodes = mapView(s, content).nodes.filter((n) => n.locked === undefined);
+    const nodes = mapView(s, content).nodes.filter(
+      (n) =>
+        n.locked === undefined && content.dungeons.find((d) => d.id === n.id)?.kind !== "frontier",
+    );
     let kingdom: [string, number] = ["", 0];
     for (const n of nodes) {
       if (n.kind !== "kingdom" || n.territory !== undefined) continue;
@@ -350,7 +352,7 @@ function worker(spec: string): void {
   const [id, from, count] = spec.split(":");
   const content = gapContent(loadContent(), id!);
   const row = emptyRow();
-  const stay = GAP_VARIANTS.find((v) => v.id === id)?.frontierUntilWin === true;
+  const stay = GAP_VARIANTS.find((v) => v.id === id)?.frontierShut !== true;
   const save = arg("--save");
   const plan: Plan = arg("--plan") === "guided" ? "guided" : "best";
   const how = {

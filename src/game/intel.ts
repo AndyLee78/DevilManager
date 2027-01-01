@@ -43,7 +43,7 @@ const DETECTED_LEVEL_CAP = 2;
 
 export type ScoutMode = "scout" | "force";
 
-function clampGauge(v: number): number {
+export function clampGauge(v: number): number {
   return Math.min(GAUGE_MAX, Math.max(GAUGE_MIN, v));
 }
 

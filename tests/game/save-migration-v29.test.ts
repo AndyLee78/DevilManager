@@ -32,7 +32,14 @@ describe("세이브 28 → 29", () => {
   });
 
   it("이어 한 결과가 버전 28 코드의 결과와 같다", () => {
-    let s = load("v28-allied");
+    // 왕국을 이긴 적이 있는 판으로 견준다. 그래야 변방 던전이 28의 코드처럼 닫혀 있다(T172).
+    const beaten = (name: string) => {
+      const state = load(name);
+      const when = { year: 0, season: 0, week: 0 } as const;
+      state.chronicle.events.unshift({ id: "fieldWon:test", when, kind: "fieldWon" });
+      return state;
+    };
+    let s = beaten("v28-allied");
     for (let i = 0; i < 2; i += 1) {
       s = autoSeason(s, "conquestRuin", content, undefined, undefined, {
         formation: "advice",
@@ -40,6 +47,6 @@ describe("세이브 28 → 29", () => {
         train: "potential",
       }).state;
     }
-    expect(s).toEqual(load("v28-allied.next"));
+    expect(s).toEqual(beaten("v28-allied.next"));
   });
 });

@@ -196,7 +196,6 @@ describe("구애 중단 (작업 지시서 T39 완료 기준)", () => {
     const war = must(declareExpedition(cur, { kind: "kingdom", id }, cells, [], content));
     expect(war.courtship).toBeNull();
     expect(war.news.some((n) => n.textKey === "news.person.courtshipEnded")).toBe(true);
-    // 변방 던전은 흉마귀부터 닫힌다.
     const dungeon = content.dungeons.find((d) => d.kind !== "frontier")!;
     const away = must(
       declareExpedition(cur, { kind: "dungeon", id: dungeon.id }, cells, [], content),

@@ -116,6 +116,8 @@ describe("세이브 6 → 7 (작업 지시서 T52)", () => {
     );
     // 야전에서 이탈한 왕국 부대의 충원 대기(5단계 T55)는 6의 코드에 없던 칸이다.
     for (const k of Object.values(got.kingdoms as Record<string, Raw>)) delete k.routed;
+    // 왕국을 처음 이기면 변방 던전이 닫혔다는 소식이 온다(T172).
+    got.news = (got.news as Raw[]).filter((n) => n.textKey !== "news.dungeon.frontierClosed");
     // 군주 얼굴(T84)도 6의 코드에 없던 칸이다.
     delete (got.lord as Raw).portraitId;
     // 전투 기록의 배치 모양(Q-037)도 6의 코드에 없던 칸이다.

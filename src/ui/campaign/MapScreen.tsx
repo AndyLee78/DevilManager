@@ -5,7 +5,8 @@ import { mapView, type MapNodeView, type MapView } from "@game/forecast";
 import type { ScoutMode } from "@game/intel";
 import { defaultSortie } from "@game/expedition";
 import { openExpeditions } from "@game/expeditionRoster";
-import { frontLimit, scoutLimit } from "@game/levels";
+import { frontLimit, frontierOpen, scoutLimit } from "@game/levels";
+import { expeditionOdds } from "@game/odds";
 import { dungeonDef } from "@game/territory";
 import type { GameState } from "@game/types";
 import {
@@ -27,6 +28,7 @@ import { placeName } from "./format";
 import { FinaleBanner } from "./FinaleBanner";
 import { GradeBoxes } from "./ReportPanel";
 import { TrialNote } from "./TrialNote";
+import { OddsLines } from "./OddsLine";
 import { ScoutConfirm } from "./ScoutConfirm";
 
 /**
@@ -190,8 +192,19 @@ function DeclareConfirm({
           cost: content.campaign.economy.expeditionPerUnitWeek * units,
         })}
       </div>
+      {node.kind !== "home" && (
+        <OddsLines
+          odds={expeditionOdds(
+            game,
+            { kind: node.kind, id: node.id },
+            sortie?.units ?? [],
+            content,
+          )}
+          frontier={frontierOpen(game) && dungeonDef(node.id, content)?.kind !== "frontier"}
+        />
+      )}
       {node.kind === "kingdom" && (
-        <div className="red">
+        <div className="dim">
           {t("ui.declare.reform", {
             p: Math.round(content.campaign.kingdomAi.reformOnDeclare * 100),
           })}
