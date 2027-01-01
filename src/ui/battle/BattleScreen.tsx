@@ -243,6 +243,24 @@ export function BattleScreen({
     powerPick === null || session === null || !hasAim(powerPick)
       ? NO_CELLS
       : powerTarget(shownUnits, powerPick.power, powerPick, battleBalance).cells;
+  /** 다음 라운드에 걸어 둔 것과 듣지 않은 까닭(T173). 메뉴를 접은 휴대폰에서도 단추 위에 보인다. */
+  const orderNotes = [
+    ...pendingPowers.map((p) => t("ui.power.pending", { order: powerOrderText(p, powerUnitName) })),
+    ...(pendingSubs.length > 0
+      ? [t("ui.battle.pendingSubs", { n: pendingSubs.length })]
+      : Object.keys(pendingMiddle).length > 0
+        ? [t("ui.battle.pendingMiddle")]
+        : []),
+  ];
+  const orderFailures = [
+    ...lastPowerFailures.map((f) =>
+      t("ui.power.failed", {
+        power: t(`power.${f.order.power}`),
+        why: t(`ui.power.fail.${f.reason}`),
+      }),
+    ),
+    ...lastSubFailures.map((f) => t(`ui.battle.subFail.${f.reason}`)),
+  ];
   const won = battleResult?.winner === playerSide;
   const shownSide = (side: Side): Side => (playerSide === "a" ? side : side === "a" ? "b" : "a");
 
@@ -413,6 +431,23 @@ export function BattleScreen({
               }}
             />
           )}
+          {(orderNotes.length > 0 || orderFailures.length > 0) && (
+            <p className="battle-quick-notes" role="status">
+              {orderNotes.length > 0 && <span className="gold">{orderNotes.join(" / ")}</span>}
+              {orderFailures.length > 0 && <span className="red">{orderFailures.join(" / ")}</span>}
+            </p>
+          )}
+          {/* 휴대폰: 메뉴를 열지 않고 권능과 교체를 고른다(T173). 넓은 화면은 위의 단추 줄이 늘 보인다. */}
+          <div className="battle-quick-orders">
+            <button type="button" aria-expanded={intervening} onClick={openIntervene}>
+              {t("ui.battle.intervene")}
+            </button>
+            {powers.length > 0 && (
+              <button type="button" aria-expanded={powerOpen} onClick={openPowers}>
+                {t("ui.power.button", { n: powersLeft(session!, playerSide, pendingPowers) })}
+              </button>
+            )}
+          </div>
         </BattleBoardPanel>
       )}
 
