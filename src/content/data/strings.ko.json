@@ -1271,6 +1271,7 @@
   "ui.deploy.plan.keep": "지금 편성 그대로 가고, 자리는 「추천 배치」로 맞추면 된다.",
   "ui.deploy.plan.already": "지금 편성({tactic})이 이미 유리하다.",
   "ui.deploy.plan.better": "권하는 작전: {tactic}",
+  "ui.deploy.plan.passed": "상성만 보면 {tactic}. 하지만 지금 부대로 세우면 {n}개 부대가 제 힘을 못 내는 칸에 선다.",
   "ui.deploy.plan.why.wings.bulwark": "경기병이 방벽의 빈 측면을 찌른다.",
   "ui.deploy.plan.why.wedge.wings": "양옆의 후열이 측면 경기병을 막는다.",
   "ui.deploy.plan.why.bulwark.wedge": "넓은 전열과 힐이 사격을 받아 낸다.",

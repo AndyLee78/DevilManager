@@ -1271,6 +1271,7 @@
   "ui.deploy.plan.keep": "Go as you are and use “Suggest” to place units.",
   "ui.deploy.plan.already": "Your current formation ({tactic}) already has the edge.",
   "ui.deploy.plan.better": "Suggested plan: {tactic}",
+  "ui.deploy.plan.passed": "By matchup alone: {tactic}. But with your current units, units out of place there: {n}.",
   "ui.deploy.plan.why.wings.bulwark": "Cavalry strikes the open flanks of a Bulwark.",
   "ui.deploy.plan.why.wedge.wings": "Rear units on both sides stop flanking cavalry.",
   "ui.deploy.plan.why.bulwark.wedge": "A wide front and healing absorb the shooting.",

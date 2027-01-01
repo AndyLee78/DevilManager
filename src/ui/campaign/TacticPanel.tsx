@@ -162,7 +162,7 @@ function CohesionBasis({ advice: { ours, theirs } }: { advice: TacticAdvice }) {
 
 /** 조언 줄들. 적의 전술을 모르면 상성의 근거(연대)만 적는다. */
 export function TacticAdviceLines({ advice }: { advice: TacticAdvice }) {
-  const { enemy, good } = advice;
+  const { enemy, picks } = advice;
   return (
     <>
       {enemy !== undefined && (
@@ -171,12 +171,14 @@ export function TacticAdviceLines({ advice }: { advice: TacticAdvice }) {
             tactic: t(`tactic.${enemy.tactic}`),
           })}
           {" → "}
-          {good === undefined
+          {advice.counters[enemy.tactic] === undefined
             ? t("ui.deploy.tacticNoCounter")
-            : t("ui.deploy.usualCounter", { counter: t(`tactic.${good}`) })}
+            : t("ui.deploy.usualCounter", {
+                counter: picks.map((x) => t(`tactic.${x}`)).join(" · "),
+              })}
         </div>
       )}
-      {enemy !== undefined && !OBLIQUE.has(enemy.tactic) && (
+      {enemy !== undefined && ![enemy.tactic, ...picks].some((x) => OBLIQUE.has(x)) && (
         <div className="tiny">{t("ui.deploy.tacticObliqueToo")}</div>
       )}
       <div className="tiny dim">
@@ -279,6 +281,14 @@ export function PlanHintLines({ hint }: { hint: PlanHint }) {
         </div>
       )}
       <div className="small">{t(`ui.deploy.plan.why.${planReason(ours, hint.enemy)}`)}</div>
+      {hint.kind === "better" && hint.passed !== undefined && (
+        <div className="tiny dim">
+          {t("ui.deploy.plan.passed", {
+            tactic: t(`tactic.${hint.passed.tactic}`),
+            n: hint.passed.out,
+          })}
+        </div>
+      )}
     </>
   );
 }
@@ -340,11 +350,7 @@ export function TacticPanel({ advice, options, onApply }: PanelProps) {
       </HelpTitle>
       <TacticCycle advice={advice} />
       <TacticAdviceLines advice={advice} />
-      <TacticChoices
-        options={options}
-        good={advice.good === undefined ? [] : [advice.good]}
-        onApply={onApply}
-      />
+      <TacticChoices options={options} good={advice.picks} onApply={onApply} />
     </div>
   );
 }

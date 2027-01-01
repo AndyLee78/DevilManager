@@ -7,7 +7,7 @@ import { assignFormation, TACTIC_IDS } from "@game/formation";
 import { projectReport } from "@game/intel";
 import { newGame } from "@game/newGame";
 import { recommendFormation } from "@game/recommendFormation";
-import { tacticAdvice } from "@game/tacticAdvice";
+import { alreadyGood, tacticAdvice } from "@game/tacticAdvice";
 import type { FormationState, GameState, IntelLevel, TacticId } from "@game/types";
 
 /** T95: 추천 배치. 아는 것만 쓰고, 부대를 잃거나 겹치지 않으며, 결투를 나쁘게 하지 않는다. */
@@ -96,12 +96,12 @@ describe("추천 배치", () => {
     let switched = 0;
     for (const usualTactic of TACTIC_IDS) {
       const view = { ...base, enemy: { ...base.enemy, usualTactic } as DeployView["enemy"] };
-      const good = tacticAdvice(view, content).good;
+      const advice = tacticAdvice(view, content);
+      const good = advice.good!;
       for (const now of TACTIC_IDS) {
         const r = recommendFormation(state, view, auto(state, now).cells, content)!;
         whole(r.formation, view);
-        const oblique = (t: TacticId) => t.startsWith("oblique");
-        const keep = good === undefined || good === now || (oblique(now) && !oblique(usualTactic));
+        const keep = alreadyGood(now, advice);
         expect(r.tactic).toBe(keep ? undefined : good);
         expect(keys(r.formation.cells)).toEqual(shapeOf(keep ? now : good));
         if (!keep) switched += 1;
