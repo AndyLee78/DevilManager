@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { loadContent } from "@content/load";
+import { chronicle } from "@game/chronicle";
 import { createRng } from "@engine/rng";
 import { autoSeason } from "@game/autoplay";
 import {
@@ -143,6 +144,8 @@ function seen(s: GameState, id: string, gauge: number): void {
 describe("지금 목표", () => {
   it("악마가 되면 길이 닿는 중견국을 권하고, 차지하면 다음 중견국을 권한다 (T164, Q-111)", () => {
     const f = atRank(newGame(1, content), "fiend", content);
+    expect(currentGoal(f, content).key).toBe("goal.fiendFirst");
+    chronicle(f, "fieldWon", { place: "edel" });
     expect(currentGoal(f, content).key).toBe("goal.fiend");
     const d = atRank(newGame(1, content), "demon", content);
     const middle = { key: "goal.demonMiddle", params: {}, kingdomId: "meridan" };
@@ -175,6 +178,8 @@ describe("지금 목표", () => {
       params: { level: s.lord.level, need: fiend },
     });
     const f = atRank(s, "fiend", content);
+    f.chronicle = { ...f.chronicle, events: [] };
+    chronicle(f, "fieldWon", { place: "edel" });
     expect(currentGoal(f, content)).toEqual({
       key: "goal.fiend",
       params: { level: f.lord.level, need: demon },

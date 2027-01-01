@@ -6,6 +6,7 @@ import { duelForecast } from "@game/duelForecast";
 import { isFinale } from "@game/finale";
 import { assignFormation, TACTIC_IDS } from "@game/formation";
 import { recommendFormation, type Recommendation } from "@game/recommendFormation";
+import { expeditionOdds } from "@game/odds";
 import { planHint } from "@game/planHint";
 import { tacticAdvice, type TacticAdvice } from "@game/tacticAdvice";
 import { deceptionReady, unlockedPowers } from "@game/powers";
@@ -311,6 +312,19 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
   );
   const advice = useMemo(() => tacticAdvice(view, content), [view, content]);
   const hint = useMemo(() => planHint(view, cells, content), [view, cells, content]);
+  // 원정의 야전에서만 본다. 공성과 방어전은 남은 부대와 성벽이 승부를 가른다.
+  const odds = useMemo(
+    () =>
+      view.siege === undefined && (view.targetKind === "kingdom" || view.targetKind === "dungeon")
+        ? expeditionOdds(
+            game,
+            { kind: view.targetKind, id: view.targetId },
+            Object.values(cells),
+            content,
+          )
+        : undefined,
+    [game, view, cells, content],
+  );
   const options = useMemo((): TacticOption[] => {
     // 전술을 보여 주는 서랍이 열렸을 때만 셈한다.
     if (tab !== "plan" && tab !== "tactic") return [];
@@ -472,6 +486,7 @@ function DeployBody({ game, view }: { game: GameState; view: DeployView }) {
               <PlanStep
                 advice={advice}
                 hint={hint}
+                odds={odds}
                 options={options}
                 onApply={(tactic) => {
                   applyTactic(tactic);

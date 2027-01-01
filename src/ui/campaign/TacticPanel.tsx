@@ -3,6 +3,7 @@ import { t } from "@content/text";
 import type { CellId } from "@engine/battle/types";
 import type { DuelForecast } from "@game/duelForecast";
 import { planReason, type PlanHint } from "@game/planHint";
+import type { Odds } from "@game/odds";
 import type { TacticAdvice } from "@game/tacticAdvice";
 import type { TacticId } from "@game/types";
 import { type Cells, type CycleTacticId, TACTIC_ORDER } from "./deployPanel";
@@ -286,10 +287,11 @@ export function PlanHintLines({ hint }: { hint: PlanHint }) {
 export function PlanStep({
   advice,
   hint,
+  odds,
   options,
   onApply,
   onSkip,
-}: PanelProps & { hint: PlanHint; onSkip: () => void }) {
+}: PanelProps & { hint: PlanHint; odds?: Odds | undefined; onSkip: () => void }) {
   const better = hint.kind === "better";
   return (
     <div className="tactic-panel plan-step">
@@ -302,6 +304,12 @@ export function PlanStep({
         </div>
       )}
       <PlanHintLines hint={hint} />
+      {/* 작전이 맞아도 전력에서 밀리면 진다(T172). 밀리지 않을 때는 말하지 않는다. */}
+      {odds?.mark === "bad" && (
+        <div className="small red">
+          {t("ui.odds.plan", { ours: odds.ours.toFixed(1), theirs: odds.theirs! })}
+        </div>
+      )}
       {/* 적을 모르면 상성의 근거를 적어도 쓸 데가 없다. 전술 탭에는 늘 있다. */}
       {advice.enemy !== undefined && (
         <div className="tiny dim plan-basis">

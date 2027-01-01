@@ -5,7 +5,7 @@ import { independentKingdoms, isFinale, lastKingdom } from "./finale";
 import { shortestPath } from "./expedition";
 import { seasonSettleTotal } from "./forecast";
 import { unitsGauge } from "./intel";
-import { kingdomSizeOpen, rankAtLeast, rankDef } from "./levels";
+import { hasBeatenKingdom, kingdomSizeOpen, rankAtLeast, rankDef } from "./levels";
 import { heroesPending, invasionPending } from "./homeBattle";
 import { unlockedPowers } from "./powers";
 import { KEEP_ID, prologuePending } from "./prologue";
@@ -319,6 +319,7 @@ export type GoalKey =
   | "goal.ember"
   | "goal.emberRest"
   | "goal.fiend"
+  | "goal.fiendFirst"
   | "goal.demonFirst"
   | "goal.demonMiddle"
   | "goal.demonMore"
@@ -392,6 +393,8 @@ export function currentGoal(
     };
   }
   if (!rankAtLeast(state.lord.rank, "demon", content)) {
+    // 아직 왕국을 이기지 못했으면 변방 던전이 열려 있다(T172).
+    if (!hasBeatenKingdom(state)) return { key: "goal.fiendFirst", params: {} };
     return { key: "goal.fiend", params: { level, need: rankDef("demon", content).level } };
   }
   const owned = Object.keys(state.territories).length;

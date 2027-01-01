@@ -48,7 +48,7 @@ import { interruptCourtship } from "./courtship";
 import { markCouncil } from "./council";
 import { familyAuras, startMoraleBonus } from "./family";
 import { finaleBlocked } from "./finale";
-import { addNews } from "./news";
+import { addNews, frontierClosedNews } from "./news";
 import { kingdomContext, onDeclared, weeklyShift } from "./kingdomAi";
 import {
   canSiege,
@@ -272,7 +272,7 @@ export function declareExpedition(
   }
   // 같은 대상에 두 전선을 열지 않는다(5단계 T52). 던전도 같다.
   if (open.some((e) => e.targetId === target.id)) return fail("sameKingdomTwice");
-  // 등급 제한(3단계 T28): 잔불은 왕국에 원정하지 못하고, 변방 던전은 흉마귀부터 닫힌다.
+  // 등급 제한(3단계 T28): 잔불은 왕국에 원정하지 못하고, 변방 던전은 왕국을 처음 이기면 닫힌다(T172).
   if (target.kind === "kingdom" && !canWar(state, content)) return fail("rankNoWar");
   if (target.kind === "kingdom" && !kingdomSizeOpen(state, target.id, content)) {
     return fail("rankTooLowForSize");
@@ -293,7 +293,7 @@ export function declareExpedition(
   if (
     target.kind === "dungeon" &&
     dungeonDef(target.id, content)?.kind === "frontier" &&
-    !frontierOpen(state, content)
+    !frontierOpen(state)
   ) {
     return fail("dungeonClosed");
   }
@@ -994,6 +994,7 @@ export function resolveExpeditionBattle(
     }
     if (won && !siege) {
       const def = content.kingdoms.find((d) => d.id === exp.targetId)!;
+      if (frontierOpen(state)) addNews(next, [frontierClosedNews(next.clock)], next.clock);
       gainXp(next, content.campaign.xp.fieldWin[def.size]);
       if (canSiege(next, content)) {
         toSiege = true;

@@ -12,8 +12,6 @@ export type RankDef = Content["campaign"]["levels"]["ranks"][number];
 
 /** 공성과 점령이 열리는 등급(기획서 5장 표). */
 export const SIEGE_RANK: RankId = "demon";
-/** 변방 던전이 닫히는 등급(기획서 5장 「등급이 오를 때」). */
-export const FRONTIER_CLOSES_AT: RankId = "fiend";
 
 /** 레벨 L에서 L+1로 가는 데 필요한 경험: xpBase + xpPerLevel × L. */
 export function xpToNext(level: number, content: Content): number {
@@ -95,7 +93,7 @@ export type RankUnlock =
       from: number;
       to: number;
     }
-  | { kind: "kingdomWar" | "siege" | "frontierClosed" | "twoFronts" | "harshTax" | "alliance" }
+  | { kind: "kingdomWar" | "siege" | "twoFronts" | "harshTax" | "alliance" }
   /** 그 규모의 왕국에 선포할 수 있게 됨(5단계 T50·T52). 첫 왕국 원정(kingdomWar)이 여는 규모는 빼고. */
   | { kind: "kingdomSize"; size: "minor" | "middle" | "major" }
   /** 군주의 권능 하나(T122). */
@@ -139,7 +137,6 @@ export function rankUnlocks(
     out.push({ kind: "kingdomSize", size });
   }
   if (crossed(SIEGE_RANK)) out.push({ kind: "siege" });
-  if (crossed(FRONTIER_CLOSES_AT)) out.push({ kind: "frontierClosed" });
   const twoFronts = a.wars < 2 && b.wars >= 2;
   if (twoFronts) out.push({ kind: "twoFronts" });
   if (crossed(content.campaign.conquest.harshTax.rank)) out.push({ kind: "harshTax" });
@@ -230,9 +227,21 @@ export function canSiege(state: GameState, content: Content): boolean {
   return rankAtLeast(state.lord.rank, SIEGE_RANK, content);
 }
 
-/** 변방 던전이 아직 지도에 있는가. */
-export function frontierOpen(state: GameState, content: Content): boolean {
-  return !rankAtLeast(state.lord.rank, FRONTIER_CLOSES_AT, content);
+/**
+ * 왕국과의 싸움에서 한 번이라도 이겼는가(T172). 연대기에서 읽는다.
+ * 연대기가 생기기 전부터 이어 온 판은 남은 전투 기록(던전도 섞여 있다)과 영지로도 본다.
+ */
+export function hasBeatenKingdom(state: GameState): boolean {
+  return (
+    state.chronicle.events.some((e) => e.kind === "fieldWon") ||
+    state.battleHistory.some((b) => b.won && state.kingdoms[b.kingdomId] !== undefined) ||
+    Object.keys(state.territories).length > 0
+  );
+}
+
+/** 변방 던전이 아직 지도에 있는가. 왕국을 처음 이기면 닫힌다(기획서 5장 「등급이 오를 때」, T172). */
+export function frontierOpen(state: GameState): boolean {
+  return !hasBeatenKingdom(state);
 }
 
 /** 등급 오라: 플레이어 전투 입력의 모든 부대(예비대 포함) 시작 사기 보정. */

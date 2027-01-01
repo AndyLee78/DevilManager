@@ -8,8 +8,8 @@ export interface GapVariant {
   id: string;
   label: string;
   change?: (c: Content) => void;
-  /** 흉마귀가 된 뒤에도 왕국을 처음 이길 때까지 변방 던전에 갈 수 있다(T171). gap-lab만 읽는다. */
-  frontierUntilWin?: boolean;
+  /** 흉마귀가 되면 변방 던전이 닫히던 전의 규칙(T172 전). gap-lab만 읽는다. */
+  frontierShut?: boolean;
 }
 
 type Range = [number, number];
@@ -108,13 +108,7 @@ export const GAP_VARIANTS: readonly GapVariant[] = [
     label: "약소국 1 + 가까운 보급로 −8, 공물 없음, 경험 60",
     change: both(minor([46, 61], [20, 50]), nearSupply(-8, 1, 60)),
   },
-  { id: "frontier", label: "첫 왕국 승리까지 변방 던전", frontierUntilWin: true },
-  {
-    id: "frontierWeak2",
-    label: "첫 왕국 승리까지 변방 던전 + 약소국 2",
-    change: minor([43, 57], [20, 45]),
-    frontierUntilWin: true,
-  },
+  { id: "shut", label: "T172 전: 흉마귀가 되면 변방 던전이 닫힌다", frontierShut: true },
   { id: "eval50", label: "왕국의 맞대응 50%", change: counter(0.5) },
   { id: "eval100", label: "왕국의 맞대응 100%", change: counter(1) },
 ];

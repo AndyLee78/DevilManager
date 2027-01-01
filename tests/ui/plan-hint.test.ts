@@ -150,3 +150,24 @@ describe("까닭과 화면", () => {
     }
   });
 });
+
+describe("전력에서 밀릴 때 (T172)", () => {
+  const html = (mark: "bad" | "even") =>
+    plain(
+      renderToStaticMarkup(
+        createElement(PlanStep, {
+          advice: { ours: 20, counters: {} },
+          hint: { kind: "already", now: "wings", enemy: "bulwark" },
+          odds: { mark, ours: 3.7, theirs: 5 },
+          options: [],
+          onApply: () => undefined,
+          onSkip: () => undefined,
+        }),
+      ),
+    );
+  it("작전이 유리해도 지기 쉽다고 말한다. 밀리지 않으면 말하지 않는다", () => {
+    const line = t("ui.odds.plan", { ours: "3.7", theirs: 5 });
+    expect(html("bad")).toContain(line);
+    expect(html("even")).not.toContain(line);
+  });
+});
