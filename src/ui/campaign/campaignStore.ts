@@ -353,7 +353,8 @@ export const useCampaignStore = create<CampaignStore>((set, get) => {
         error: null,
         jumped: jump.screen === "map",
         hqPart: jump.screen === "hq" ? jump.part : null,
-        ...(jump.screen === "map" && jump.select !== undefined ? { selected: jump.select } : {}),
+        // 권할 곳이 없으면 비운다. 앞서 고른 닫힌 던전이 열린 채로 남지 않게(T179).
+        ...(jump.screen === "map" ? { selected: jump.select ?? null } : {}),
       });
     },
     error: null,

@@ -245,7 +245,6 @@ export function currentLevel(state: GameState, kingdomId: string): IntelLevel {
   return state.intel[kingdomId]?.level ?? 0;
 }
 
-/** 큰 결정 「정찰」. state를 직접 바꾼다(applyDecision이 복사본을 넘긴다). */
 /** 정찰 비용. 그림자 혈족의 첫 정찰은 0이다(4단계 T37). */
 export function scoutCost(
   state: Pick<GameState, "lord">,
@@ -255,6 +254,22 @@ export function scoutCost(
   return state.lord.freeScout ? 0 : content.campaign.intel[mode].cost;
 }
 
+/**
+ * 지금 보내면 계절이 바뀐 뒤에 도착할 수 있는가(T179). 그러면 도착하자마자 계절 낡음을 한 번 받는다(endSeason).
+ * 연합군과 용사의 리포트는 낡지 않는다.
+ */
+export function scoutMayBeLate(
+  state: GameState,
+  targetId: string,
+  mode: ScoutMode,
+  content: Content,
+): boolean {
+  if (targetId === COALITION_ID || targetId === HEROES_ID) return false;
+  const latest = state.clock.week + content.campaign.intel[mode].arriveWeeks[1];
+  return latest >= content.campaign.season.weeks;
+}
+
+/** 큰 결정 「정찰」. state를 직접 바꾼다(applyDecision이 복사본을 넘긴다). */
 export function sendScout(
   state: GameState,
   kingdomId: string,

@@ -283,6 +283,16 @@ export function nextGuide(
   );
 }
 
+/**
+ * 안내 글의 열쇠. 우두머리의 왕관은 탈환전에서만 배치 화면에 보인다(T102).
+ * 던전에서는 싸움이 시작되어야 보이므로 다른 글로 말한다(T179).
+ */
+export function guideTextKey(state: GameState, id: GuideId): string {
+  return id === "deployBoss" && !prologuePending(state)
+    ? "tutorial.deployBossHidden"
+    : `tutorial.${id}`;
+}
+
 function withGuide(state: GameState, guide: GuideState): GameState {
   return { ...state, guide };
 }
