@@ -600,6 +600,7 @@
   },
   "substitutionAdvice": { "nearRout": 1 },
   "odds": { "good": 0.6, "bad": -0.6 },
+  "lossReason": { "sims": 20, "winnable": 0.5, "gain": 0.1 },
   "tacticMatchups": [
     {
       "minCohesion": 0,

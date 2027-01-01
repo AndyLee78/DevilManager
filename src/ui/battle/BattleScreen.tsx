@@ -18,6 +18,7 @@ import { BattleAdviceBar } from "./BattleAdviceBar";
 import { BattleBoardPanel, JudgeRows } from "./BattleBoardPanel";
 import { battleBoard } from "./battleBoard";
 import { battleReview } from "./battleReview";
+import { LossReasonBox } from "./LossReasonBox";
 import { BattleReviewPanel } from "./BattleReviewPanel";
 import { PowerPanel } from "./PowerPanel";
 import { hasAim, powerOptions, powerOrderText, powersLeft, powerTarget } from "./powerMenu";
@@ -667,6 +668,7 @@ export function BattleScreen({
               )}
             </tbody>
           </table>
+          {!won && session !== null && <LossReasonBox session={session} side={playerSide} />}
           {board !== null && <JudgeRows board={board} reason={battleResult.reason} />}
           {review !== null && (
             <BattleReviewPanel

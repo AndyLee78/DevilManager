@@ -791,6 +791,12 @@ export const campaignSchema = z.strictObject({
    * 선포 창과 배치 화면의 말만 읽는다. 전투는 읽지 않는다.
    */
   odds: z.strictObject({ good: z.number().min(0), bad: z.number().max(0) }),
+  /** 진 까닭(T175): 다시 싸워 볼 수, 「해볼 만했다」의 승률, 모자란 것이라고 말할 승률의 차이. 결과 화면만 읽는다. */
+  lossReason: z.strictObject({
+    sims: z.number().int().positive(),
+    winnable: z.number().min(0).max(1),
+    gain: z.number().min(0).max(1),
+  }),
   /**
    * 연대 구간마다 전술을 이기는 전술(T92, 기획서 13.7절). 배치 화면의 조언만 읽는다. 전투는 읽지 않는다.
    * 두 군대 중 높은 쪽의 연대로 구간을 고른다. 뚜렷이 이기는 전술이 없으면 비워 둔다.

@@ -24,6 +24,7 @@
     "tactic-campaign": "vite-node tools/tactic-campaign.ts",
     "recommend-lab": "vite-node tools/recommend-lab.ts",
     "oblique-lab": "vite-node tools/oblique-lab.ts",
+    "loss-lab": "vite-node tools/loss-lab.ts",
     "substitution-lab": "vite-node tools/substitution-lab.ts",
     "tactic-search": "vite-node tools/tactic-search.ts",
     "world-lab": "vite-node tools/world-lab.ts",
