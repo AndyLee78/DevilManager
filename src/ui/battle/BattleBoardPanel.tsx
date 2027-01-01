@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
 import { t } from "@content/text";
 import type { EndReason } from "@engine/battle/types";
+import { Word, WordText } from "@ui/campaign/Words";
 import type { BattleBoard, Pair, WingBoard, WingState } from "./battleBoard";
 
-/** 전황판(T90). 값은 battleBoard가 만든 것만 그린다. */
+/** 전황판(T90). 값은 battleBoard가 만든 것만 그린다. 점선 밑줄이 있는 말은 누르면 풀이가 뜬다(T170). */
 
 const STATE_CLASS: Record<WingState, string> = {
   ahead: "gold",
@@ -84,20 +85,32 @@ export function BattleBoardPanel({
           <span className="board-by dim"> · {t(`ui.board.by.${verdict.reason}`)}</span>
         </span>
         {gate !== undefined && (
-          <span>{t("ui.board.gate", { hp: Math.ceil(gate.hp), max: gate.max })}</span>
+          <span>
+            <WordText
+              text={t("ui.board.gate", { hp: Math.ceil(gate.hp), max: gate.max })}
+              words={["gate"]}
+            />
+          </span>
         )}
-        {boss !== undefined && <span>{t("ui.board.boss", { n: Math.ceil(boss * 100) })}</span>}
+        {boss !== undefined && (
+          <span>
+            <WordText text={t("ui.board.boss", { n: Math.ceil(boss * 100) })} words={["boss"]} />
+          </span>
+        )}
         <span title={`${routText(board.toRout.ours)} / ${routText(board.toRout.theirs)}`}>
           {t("ui.board.units")} <Score pair={board.units} />
-          <span className="board-rout dim"> ({routText(board.toRout.ours)})</span>
+          <span className="board-rout dim">
+            {" "}
+            (<Word id="rout">{routText(board.toRout.ours)}</Word>)
+          </span>
         </span>
         {gate === undefined && (
           <>
             <span>
-              {t("ui.board.front")} <Score pair={board.front} />
+              <Word id="frontLanes">{t("ui.board.front")}</Word> <Score pair={board.front} />
             </span>
             <span className="board-hp">
-              {t("ui.board.hp")} <Score pair={board.hp} />
+              <Word id="hpLeft">{t("ui.board.hp")}</Word> <Score pair={board.hp} />
             </span>
           </>
         )}
@@ -132,7 +145,13 @@ export function JudgeRows({ board, reason }: { board: BattleBoard; reason: EndRe
         <tbody>
           {rows.map(([key, pair]) => (
             <tr key={key}>
-              <th>{t(`ui.board.${key}`)}</th>
+              <th>
+                {key === "units" ? (
+                  t("ui.board.units")
+                ) : (
+                  <Word id={key === "front" ? "frontLanes" : "hpLeft"}>{t(`ui.board.${key}`)}</Word>
+                )}
+              </th>
               <td>
                 {t("ui.board.pair", { a: Math.round(pair.ours), b: Math.round(pair.theirs) })}
                 {key === decided && <span className="gold"> ◆ {t("ui.board.decided")}</span>}

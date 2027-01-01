@@ -1,8 +1,11 @@
 import { create } from "zustand";
 import { t } from "@content/text";
+import { AURA_IDS } from "@game/family";
+import { traitStats } from "@game/royals";
+import type { AuraId, TraitId } from "@game/types";
 import { campaignContent } from "./campaignStore";
 
-/** 풀이가 있는 말의 목록과 셈(T159). 그리는 쪽은 Words.tsx다. */
+/** 풀이가 있는 말의 목록과 셈(T159, 전투와 가문은 T170). 그리는 쪽은 Words.tsx다. */
 
 export const RANK_WORDS = [
   "ember",
@@ -25,22 +28,96 @@ const PLAIN_WORDS = [
   "initiative",
   "unrest",
 ] as const;
-export const WORDS = [...RANK_WORDS, ...PLAIN_WORDS] as const;
-export type WordId = (typeof WORDS)[number];
+/** 전투 화면의 말(T170). */
+const BATTLE_WORDS = [
+  "rout",
+  "frontLanes",
+  "hpLeft",
+  "gate",
+  "boss",
+  "morale",
+  "bypass",
+  "duelRout",
+] as const;
+/** 가문 화면의 말(T170). */
+const FAMILY_WORDS = ["affinity", "compat", "grudge", "pride", "potential", "aptitude"] as const;
+const TRAIT_IDS = ["spear", "fortress", "arcana", "riding"] as const satisfies readonly TraitId[];
+
+export type WordId =
+  | (typeof RANK_WORDS | typeof PLAIN_WORDS | typeof BATTLE_WORDS | typeof FAMILY_WORDS)[number]
+  | `aura.${AuraId}`
+  | `trait.${TraitId}`;
+export const WORDS: readonly WordId[] = [
+  ...RANK_WORDS,
+  ...PLAIN_WORDS,
+  ...BATTLE_WORDS,
+  ...FAMILY_WORDS,
+  ...AURA_IDS.map((a) => `aura.${a}` as const),
+  ...TRAIT_IDS.map((x) => `trait.${x}` as const),
+];
 
 /** 가신의 안내에서 풀어 줄 말. 거의 줄마다 나오는 공물은 뺀다. */
-export const GUIDE_WORDS: readonly WordId[] = WORDS.filter((id) => id !== "tribute");
+export const GUIDE_WORDS: readonly WordId[] = [...RANK_WORDS, ...PLAIN_WORDS].filter(
+  (id) => id !== "tribute",
+);
+
+function auraOf(id: WordId): AuraId | undefined {
+  return AURA_IDS.find((a) => id === `aura.${a}`);
+}
+
+function traitOf(id: WordId): TraitId | undefined {
+  return TRAIT_IDS.find((x) => id === `trait.${x}`);
+}
 
 function isRank(id: WordId): boolean {
   return (RANK_WORDS as readonly string[]).includes(id);
 }
 
 export function wordName(id: WordId): string {
+  const aura = auraOf(id);
+  if (aura !== undefined) return t("word.aura.name", { aura: t(`aura.${aura}`) });
+  const trait = traitOf(id);
+  if (trait !== undefined) return t(`trait.${trait}`);
   return t(isRank(id) ? `rank.${id}` : `word.${id}.name`);
 }
 
+const percent = (x: number) => Math.round(Math.abs(x) * 100);
+
+/** 오라의 효과와 원한일 때의 해. 비율인 것은 %로, 나머지는 그대로 적는다. */
+function auraText(aura: AuraId): string {
+  const [good, bad] = campaignContent().campaign.family.auras[aura];
+  const show = (x: number) => (Math.abs(x) < 1 ? percent(x) : Math.abs(x));
+  return `${t(`word.aura.${aura}`, { n: show(good), m: show(bad) })} ${t("word.aura.repeat")}`;
+}
+
+/** 가문의 말에 드는 수. */
+function familyNumbers() {
+  const { marriage, family, education, birth } = campaignContent().campaign;
+  const { chance } = birth.compat;
+  return {
+    marry: marriage.minAffinity,
+    pride: family.grudge.prideAt,
+    age: education.aptitudeAge,
+    low: percent(chance.low),
+    mid: percent(chance.mid),
+    high: percent(chance.high),
+  };
+}
+
 export function wordText(id: WordId): string {
-  const { levels, season, unrest } = campaignContent().campaign;
+  const aura = auraOf(id);
+  if (aura !== undefined) return auraText(aura);
+  const content = campaignContent();
+  const trait = traitOf(id);
+  if (trait !== undefined) {
+    return t("word.trait.text", {
+      stats: traitStats(trait, content)
+        .map((s) => t(`stat.${s}`))
+        .join("·"),
+    });
+  }
+  const { levels, season, unrest } = content.campaign;
+  const { outcome } = content.balance;
   const at = levels.ranks.findIndex((r) => r.id === id);
   const next = levels.ranks[at + 1];
   return t(`word.${id}.text`, {
@@ -48,6 +125,9 @@ export function wordText(id: WordId): string {
     ...(next === undefined ? {} : { nextLevel: next.level }),
     n: season.decisions,
     th: unrest.rebelThreshold,
+    rout: outcome.routAtOrBelow,
+    rounds: outcome.maxRounds,
+    ...familyNumbers(),
   });
 }
 

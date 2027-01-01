@@ -202,7 +202,8 @@ describe("전황판 그림", () => {
     store().reset();
     begin({ ...CASES[0]![1], siege: SIEGE }, "b");
     const siege = renderToStaticMarkup(createElement(BattleBoardPanel, { board: boardNow() }));
-    expect(siege).toContain(t("ui.board.gate", { hp: 300, max: 300 }));
+    // 「성문」은 누르는 말이라(T170) 태그를 걷고 글만 본다.
+    expect(siege.replace(/<[^>]+>/g, "")).toContain(t("ui.board.gate", { hp: 300, max: 300 }));
     expect(siege).not.toContain(t("ui.board.front"));
   });
 

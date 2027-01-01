@@ -1,4 +1,5 @@
 import { t } from "@content/text";
+import { Word, WordText } from "@ui/campaign/Words";
 import { powerOrderText } from "./powerMenu";
 import {
   sameNote,
@@ -24,7 +25,12 @@ function DuelRow({ d, name }: { d: DuelRecord; name: UnitName }) {
       <b>{d.cell}</b>{" "}
       <span className={DUEL_CLASS[d.result]}>
         {t(`ui.review.duel.${d.result}`)}
-        {d.rout && ` · ${t("ui.review.duel.rout")}`}
+        {d.rout && (
+          <>
+            {" · "}
+            <Word id="duelRout">{t("ui.review.duel.rout")}</Word>
+          </>
+        )}
         {d.deceived && ` · ${t("power.deception")}`}
       </span>
       <div className="tiny dim">
@@ -57,6 +63,21 @@ function subText(s: SubRecord, name: UnitName): string {
 
 function sideText(ours: boolean): string {
   return t(ours ? "ui.formation.side.a" : "ui.formation.side.b");
+}
+
+function noteText(n: ReviewNote): string {
+  switch (n.kind) {
+    case "duelWing":
+      return t("ui.review.note.duelWing", {
+        wing: t(`ui.review.wing.${n.wing}`),
+        lost: n.lost,
+        total: n.total,
+      });
+    case "firstOut":
+      return t("ui.review.note.firstOut", { cell: n.cell, round: n.round });
+    case "openLane":
+      return t("ui.review.note.openLane", { lane: n.lane, n: n.hits });
+  }
 }
 
 export function BattleReviewPanel({
@@ -105,7 +126,12 @@ export function BattleReviewPanel({
         ) : (
           <>
             {t("ui.review.firstOut", { round: firstOut.round })}{" "}
-            <span className="red">{firstOut.units.map((o) => outText(o, name)).join(", ")}</span>
+            <span className="red">
+              <WordText
+                text={firstOut.units.map((o) => outText(o, name)).join(", ")}
+                words={["morale"]}
+              />
+            </span>
           </>
         )}
       </p>
@@ -129,10 +155,13 @@ export function BattleReviewPanel({
                   ))}
                   {r.bypassed > 0 && (
                     <li>
-                      {t("ui.review.bypass", {
-                        lanes: r.bypassLanes.join(", "),
-                        n: r.bypassed,
-                      })}
+                      <WordText
+                        text={t("ui.review.bypass", {
+                          lanes: r.bypassLanes.join(", "),
+                          n: r.bypassed,
+                        })}
+                        words={["bypass"]}
+                      />
                     </li>
                   )}
                   {r.outs.map((o) => (
@@ -152,15 +181,7 @@ export function BattleReviewPanel({
           <ul className="small">
             {fresh.map((n) => (
               <li key={n.kind}>
-                {n.kind === "duelWing"
-                  ? t("ui.review.note.duelWing", {
-                      wing: t(`ui.review.wing.${n.wing}`),
-                      lost: n.lost,
-                      total: n.total,
-                    })
-                  : n.kind === "firstOut"
-                    ? t("ui.review.note.firstOut", { cell: n.cell, round: n.round })
-                    : t("ui.review.note.openLane", { lane: n.lane, n: n.hits })}
+                <WordText text={noteText(n)} words={["bypass"]} />
               </li>
             ))}
             {again.length > 0 && (
