@@ -4,9 +4,10 @@ import type { FallenGeneral, Row, Side } from "@engine/battle/types";
 import type { Rng } from "@engine/rng";
 import { generalSlots } from "./levels";
 import { createNameBook, demonName } from "./names";
-import type { GameState, GeneralState, UnitState } from "./types";
+import type { GameState, GeneralState, NewsItem, UnitState } from "./types";
 import { generalFromAbility, unitAbility } from "./units";
 import { shiftedCohesion } from "./traditions";
+import { addNews } from "./news";
 
 /**
  * 장군 노화, 은퇴, 적응, 사망, 각성(3단계 T29). 기획서 6.1, 6.2, 7.1절, 데이터 명세 9.3 aging·attach·awakening.
@@ -99,6 +100,7 @@ export function tickAdaptation(
 /**
  * 전투에서 쓰러진 장군 중 엔진이 사망으로 굴린 장군(diedRoll)을 지운다. 그 부대의 연대 −30(기획서 7장 표).
  * 플레이어는 진영 playerSide(야전 a, 공성 b), 왕국은 그 반대다. 던전 장군은 상태에 없으므로 건너뛴다.
+ * 우리 장군의 전사는 소식에 남긴다(T183).
  */
 export function applyGeneralDeaths(
   state: GameState,
@@ -117,9 +119,23 @@ export function applyGeneralDeaths(
           ? undefined
           : state.kingdoms[kingdomId];
     if (side === undefined) continue;
-    if (!side.generals.some((g) => g.id === f.generalId)) continue;
+    const dead = side.generals.find((g) => g.id === f.generalId);
+    if (dead === undefined) continue;
     for (const u of side.units) {
       if (u.generalId === f.generalId) {
+        if (side === state.player) {
+          const when = { ...state.clock };
+          const item: NewsItem = {
+            id: `general-died-${dead.id}`,
+            when,
+            kind: "person",
+            textKey: "news.person.generalDied",
+            params: { name: dead.name, unit: u.name },
+            confirmed: true,
+            wrong: false,
+          };
+          addNews(state, [item], when);
+        }
         u.cohesion = clampCohesion(shiftedCohesion(u, coh, content));
         delete u.generalId;
       }

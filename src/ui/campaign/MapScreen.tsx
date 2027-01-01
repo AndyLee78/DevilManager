@@ -6,6 +6,7 @@ import type { ScoutMode } from "@game/intel";
 import { defaultSortie } from "@game/expedition";
 import { openExpeditions } from "@game/expeditionRoster";
 import { frontLimit, frontierOpen, scoutLimit } from "@game/levels";
+import { lordAway, neglectStreak } from "@game/family";
 import { expeditionOdds } from "@game/odds";
 import { dungeonDef } from "@game/territory";
 import type { GameState } from "@game/types";
@@ -208,6 +209,11 @@ function DeclareConfirm({
           {t("ui.declare.reform", {
             p: Math.round(content.campaign.kingdomAi.reformOnDeclare * 100),
           })}
+        </div>
+      )}
+      {!lordAway(game) && neglectStreak(game, content, true) !== undefined && (
+        <div className="red">
+          {t("ui.declare.neglect", { drop: Math.abs(content.campaign.family.neglect) })}
         </div>
       )}
       <div className="tiny dim">{t(second ? "ui.declare.secondFront" : "ui.declare.sortie")}</div>

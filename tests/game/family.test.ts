@@ -11,6 +11,7 @@ import { foundAbility } from "@game/facilities";
 import {
   actGains,
   affinityForecast,
+  neglectStreak,
   familyAuras,
   plannedEventKingdoms,
   plannedFamilyCosts,
@@ -555,6 +556,22 @@ describe("계절 끝 친밀 전망 (가문 화면 행동 단추)", () => {
     expect(g).toEqual({ gift: f.gift.gain * f.grudge.mult, event: f.event.gain * f.grudge.mult });
     s.family[1]!.policy = { gift: true, event: true };
     expect(affinityForecast(s, content)[b.id]).toBe(30 + g.gift + g.event);
+  });
+
+  it("방치로 깎이는 계절을 미리 안다. 떠나기 전에도 물을 수 있다(T183)", () => {
+    const s = withFamily(base, member("finance", { affinity: 40 }));
+    const exp = [{} as GameState["expeditions"][number]];
+    for (let past = 0; past < f.neglectSeasons + 1; past += 1) {
+      const home = { ...structuredClone(s), ...(past > 0 ? { awaySeasons: past } : {}) };
+      const away = { ...home, expeditions: exp };
+      const drop = affinityForecast(away, content)[s.family[0]!.id]! - (40 + f.stay);
+      const want = past + 1 >= f.neglectSeasons ? past + 1 : undefined;
+      expect(neglectStreak(away, content)).toBe(want);
+      expect(neglectStreak(home, content, true)).toBe(want);
+      expect(neglectStreak(home, content)).toBeUndefined();
+      expect(drop).toBe(want === undefined ? 0 : f.neglect);
+      expect(neglectStreak({ ...away, family: [] }, content)).toBeUndefined();
+    }
   });
 
   it("공물이 모자라도 걸어 둔 행동을 센다(전망)", () => {

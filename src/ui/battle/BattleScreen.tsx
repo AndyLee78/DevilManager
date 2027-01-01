@@ -19,6 +19,7 @@ import { BattleBoardPanel, JudgeRows } from "./BattleBoardPanel";
 import { battleBoard } from "./battleBoard";
 import { battleReview } from "./battleReview";
 import { LossReasonBox } from "./LossReasonBox";
+import { LostGenerals } from "./LostGenerals";
 import { BattleReviewPanel } from "./BattleReviewPanel";
 import { PowerPanel } from "./PowerPanel";
 import { hasAim, powerOptions, powerOrderText, powersLeft, powerTarget } from "./powerMenu";
@@ -56,6 +57,7 @@ export function BattleScreen({
   heroes,
   powerCost,
   newTraditions,
+  lostGenerals,
 }: {
   onBack: () => void;
   onTitle?: () => void;
@@ -77,6 +79,8 @@ export function BattleScreen({
   powerCost?: { threat: number; cohesion: number };
   /** 이 결과로 새로 생기는 전통(T125): 전통마다 한 줄. */
   newTraditions?: (result: BattleResult) => readonly { name: string; units: string }[];
+  /** 이 결과로 전사할 우리 장군(T183): 장군마다 한 줄. */
+  lostGenerals?: (result: BattleResult) => readonly { id: string; name: string; unit: string }[];
 }) {
   const coats = useMemo(() => Object.fromEntries(nations.map((n) => [n.id, n.coat])), [nations]);
   const phase = useBattleStore((s) => s.phase);
@@ -159,6 +163,10 @@ export function BattleScreen({
   const earned = useMemo(
     () => (battleResult === undefined ? [] : (newTraditions?.(battleResult) ?? [])),
     [battleResult, newTraditions],
+  );
+  const lost = useMemo(
+    () => (battleResult === undefined ? [] : (lostGenerals?.(battleResult) ?? [])),
+    [battleResult, lostGenerals],
   );
   // 세션은 라운드마다 제자리에서 바뀌므로 끝난 뒤에만 읽는다.
   const review = useMemo(
@@ -617,6 +625,7 @@ export function BattleScreen({
           className={won ? "battle-result victory" : "battle-result defeat"}
         >
           <h2 className="result-head">{won ? t("ui.result.victory") : t("ui.result.defeat")}</h2>
+          <LostGenerals lost={lost} />
           <table className="table">
             <tbody>
               <tr>
@@ -688,6 +697,7 @@ export function BattleScreen({
                     <th>{generalName?.(g.generalId) ?? g.generalId}</th>
                     <td className={g.side === playerSide ? "red" : "gold"}>
                       {t(sideKey(g.side, playerSide))}
+                      {lost.some((x) => x.id === g.generalId) && ` · ${t("ui.result.died")}`}
                     </td>
                   </tr>
                 ))}

@@ -209,7 +209,16 @@ describe("전사 (기획서 13장, 7장 표)", () => {
     s.player.units[0]!.cohesion = 50;
     applyGeneralDeaths(s, [{ generalId: "p-g1", side: "a" }], undefined, content);
     expect(s.player.generals.some((g) => g.id === "p-g1")).toBe(true);
+    expect(s.news.filter((n) => n.textKey === "news.person.generalDied")).toEqual([]);
+    const name = s.player.generals.find((g) => g.id === "p-g1")!.name;
     applyGeneralDeaths(s, [{ generalId: "p-g1", side: "a", diedRoll: true }], undefined, content);
+    // 전사는 소식에 남는다(T183).
+    expect(s.news.at(-1)).toMatchObject({
+      textKey: "news.person.generalDied",
+      params: { name, unit: s.player.units[0]!.name },
+      when: s.clock,
+      confirmed: true,
+    });
     expect(s.player.generals.some((g) => g.id === "p-g1")).toBe(false);
     expect(s.player.units[0]!.generalId).toBeUndefined();
     expect(s.player.units[0]!.cohesion).toBe(50 + content.campaign.roster.generalDeathCoh);
@@ -220,6 +229,8 @@ describe("전사 (기획서 13장, 7장 표)", () => {
     const before = host.cohesion;
     applyGeneralDeaths(s, [{ generalId: kg.id, side: "b", diedRoll: true }], "bern", content);
     expect(k.generals.some((g) => g.id === kg.id)).toBe(false);
+    // 적 장군의 전사는 소식에 쓰지 않는다.
+    expect(s.news.filter((n) => n.textKey === "news.person.generalDied")).toHaveLength(1);
     expect(host.cohesion).toBe(Math.max(0, before + content.campaign.roster.generalDeathCoh));
   });
 });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { loadContent } from "@content/load";
+import { t } from "@content/text";
 import type { BattleResult, CellId, Side } from "@engine/battle/types";
 import { finishBattle, isFinished, stepRound } from "@engine/battle/simulate";
 import { deployView } from "@game/deployView";
@@ -16,6 +17,7 @@ import { BEATS } from "@game/kingdomAi";
 import { newGame } from "@game/newGame";
 import { autoPrologue } from "@game/prologue";
 import { parseSave, serializeGame, shouldAutosave } from "@game/save";
+import { expeditionOdds } from "@game/odds";
 import { applyDecision, endSeason } from "@game/season";
 import type { GameState } from "@game/types";
 import {
@@ -226,6 +228,19 @@ describe("화면에 넘기는 것", () => {
     expect(nextGuide(g, "hq", content)).toBe("vanguardFirst");
     const won = must(resolveVanguard(g, fake("a"), content));
     expect(currentGoal(won, content).key).toBe("goal.ember");
+  });
+
+  it("안내는 승산이 우세한 던전부터 권한다(T183)", () => {
+    const s = summer();
+    const units = Object.values(s.player.formation.cells) as string[];
+    const mark = (id: string) => expeditionOdds(s, { kind: "dungeon", id }, units, content).mark;
+    expect(mark("ruinedWatch")).toBe("good");
+    // 들개 굴은 시작 편성으로 늘 지고, 배치를 맞추면 대체로 이긴다.
+    expect(mark("jackalDen")).toBe("even");
+    const text = t("tutorial.vanguardFirst");
+    const at = (id: string) => text.indexOf(t(`dungeon.${id}`));
+    expect(at("ruinedWatch")).toBeGreaterThan(-1);
+    expect(at("ruinedWatch")).toBeLessThan(at("jackalDen"));
   });
 });
 

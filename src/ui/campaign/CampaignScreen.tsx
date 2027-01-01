@@ -1,6 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { nameText, t } from "@content/text";
 import type { BattleResult } from "@engine/battle/types";
+import { generalsToLose } from "@game/battleOutcome";
 import { heroesPending, invasionPending } from "@game/homeBattle";
 import { HEROES_ID, heroesComing, knownRaid } from "@game/heroParty";
 import { COALITION_ID } from "@game/muster";
@@ -281,6 +282,17 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
     (result: BattleResult) => (game === null ? [] : earnedLines(game, result, campaignContent())),
     [game],
   );
+  const lostGenerals = useCallback(
+    (result: BattleResult) =>
+      game === null
+        ? []
+        : generalsToLose(game, result, campaignContent()).map(({ general, unit }) => ({
+            id: general.id,
+            name: nameText(general.name),
+            unit: nameText(unit.name),
+          })),
+    [game],
+  );
   if (game === null) return null;
   // 탈환전(T49)에 이기기 전에는 본부와 다른 화면으로 가지 않는다. 장면, 배치, 전투만(개발 도구는 예외).
   const prologue = prologuePending(game);
@@ -319,6 +331,7 @@ export function CampaignScreen({ onTitle }: { onTitle: () => void }) {
           )
         }
         newTraditions={newTraditions}
+        lostGenerals={lostGenerals}
         onBack={() => {
           const result = useBattleStore.getState().result();
           if (result !== undefined) resolveBattle(result);
