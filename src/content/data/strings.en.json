@@ -61,6 +61,8 @@
   "ui.battle.interveneHint": "Orders take effect at the next round boundary.",
   "ui.battle.interveneClose": "Close",
   "ui.battle.pendingNext": "Applies next round",
+  "ui.battle.pendingSubs": "Next round: swaps {n}",
+  "ui.battle.pendingMiddle": "Next round: middle-row orders",
   "ui.battle.subsLeft": "Swaps left: allies {a} · enemies {b}",
   "ui.battle.subPickTarget": "Step 1: pick an ally to pull out, or an empty cell, on the field.",
   "ui.battle.subPickReserve": "Step 2: pick the reserve unit to send in.",

@@ -61,6 +61,8 @@
   "ui.battle.interveneHint": "고른 지시는 다음 라운드 경계에 적용된다.",
   "ui.battle.interveneClose": "닫기",
   "ui.battle.pendingNext": "다음 라운드에 적용",
+  "ui.battle.pendingSubs": "다음 라운드: 교체 {n}",
+  "ui.battle.pendingMiddle": "다음 라운드: 중열 지시",
   "ui.battle.subsLeft": "남은 교체 아군 {a} · 적군 {b}",
   "ui.battle.subPickTarget": "1단계: 전장에서 뺄 아군 또는 빈 칸을 고른다.",
   "ui.battle.subPickReserve": "2단계: 넣을 예비 부대를 고른다.",
