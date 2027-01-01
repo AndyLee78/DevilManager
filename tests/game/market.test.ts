@@ -103,9 +103,30 @@ describe("부대 가치와 가격 (작업 지시서 T53)", () => {
     expect(a.price / a.value).toBeCloseTo((b.price / b.value) * m.cultureDemand);
   });
 
+  it("병사만 사서 바로 팔아도 이익이 남지 않는다 (T178, Q-113)", () => {
+    let floored = 0;
+    for (const rank of ["fiend", "demon", "archdemon"] as const) {
+      for (let seed = 1; seed <= 12; seed += 1) {
+        const s = at(rank, seed);
+        for (const l of s.market.listings) {
+          if (l.contract !== undefined) continue;
+          const bought = must(buySoldiers(s, l.id, content));
+          const unit = bought.player.units.at(-1)!;
+          const sold = must(sellUnit(bought, unit.id, content));
+          expect(sold.tribute).toBeLessThanOrEqual(s.tribute + 1e-6);
+          // 통째로 사는 것보다는 늘 싸다.
+          expect(soldierPrice(s, l, content)).toBeLessThan(listingPrice(s, l, content).price);
+          if (soldierPrice(s, l, content) > listingPrice(s, l, content).price * m.soldierPriceMult)
+            floored += 1;
+        }
+      }
+    }
+    expect(floored).toBeGreaterThan(0);
+  });
+
   it("병사 값은 가격 × 0.5, 파는 값은 가치 × 0.8", () => {
     const s = at("fiend");
-    const l = withListing(s, "shield", 50, 40);
+    const l = withListing(s, "shield", 50, 60);
     expect(soldierPrice(s, l, content)).toBeCloseTo(listingPrice(s, l, content).price * 0.5);
     const u = s.player.units[0]!;
     expect(sellPrice(u, content)).toBeCloseTo(unitValue(u, content) * 0.8);

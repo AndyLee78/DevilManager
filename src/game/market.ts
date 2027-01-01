@@ -109,13 +109,21 @@ export function listingPrice(
   return { value, demand, threat, price: value * demand * threat };
 }
 
-/** 병사만 흩어 사는 값: 시장 가격 × soldierPriceMult. */
+/**
+ * 병사만 흩어 사는 값: 시장 가격 × soldierPriceMult. 산 부대(연대 soldierCohesion)를 바로 팔 때 받는 값보다
+ * 싸지 않다(Q-113 A). 그래서 사서 되팔아도 이익이 남지 않는다.
+ */
 export function soldierPrice(state: GameState, listing: MarketListing, content: Content): number {
-  return listingPrice(state, listing, content).price * content.campaign.market.soldierPriceMult;
+  const m = content.campaign.market;
+  const resale = sellPrice({ ...listing.unit, cohesion: m.soldierCohesion }, content);
+  return Math.max(listingPrice(state, listing, content).price * m.soldierPriceMult, resale);
 }
 
 /** 자기 부대를 팔아 받는 값: 가치 × sellMult. */
-export function sellPrice(unit: UnitState, content: Content): number {
+export function sellPrice(
+  unit: Pick<UnitState, "troop" | "stats" | "cohesion">,
+  content: Content,
+): number {
   return unitValue(unit, content) * content.campaign.market.sellMult;
 }
 
