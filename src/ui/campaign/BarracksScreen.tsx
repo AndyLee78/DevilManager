@@ -11,7 +11,7 @@ import {
 } from "@game/facilities";
 import { jointActive } from "@game/season";
 import type { DrillPolicy, GameState, UnitState } from "@game/types";
-import { activeGenerals, canLead, isSlacking } from "@game/generals";
+import { activeGenerals, canLead, isSlacking, troopRow } from "@game/generals";
 import { assignCohesion } from "@game/traditions";
 import { unitNeeds } from "@game/unitNeeds";
 import { generalAbility, unitAbility } from "@game/units";
@@ -77,6 +77,7 @@ function UnitDetail({ game, unit }: { game: GameState; unit: UnitState }) {
   const full = unit.drill === null && used >= max;
   const away = isAway(game, unit.id);
   const gear = gearBonus(game, unit.troop, content);
+  const row = troopRow(unit, content);
   return (
     <Win title={nameText(unit.name)} className="barracks-detail">
       <div className="small barracks-meta">
@@ -165,6 +166,7 @@ function UnitDetail({ game, unit }: { game: GameState; unit: UnitState }) {
       )}
 
       <h3 className="win-sub-title">{t("ui.barracks.general")}</h3>
+      <div className="small">{t("ui.barracks.generalRow", { row: t(`row.${row}`) })}</div>
       <AssignSleepNote unit={unit} />
       <div className="menu barracks-menu">
         {activeGenerals(game.player.generals).map((g) => {
@@ -185,6 +187,13 @@ function UnitDetail({ game, unit }: { game: GameState; unit: UnitState }) {
                 name: g.name,
                 ability: Math.round(generalAbility(g, content)),
               })}
+              <span className={g.naturalRow === row ? "tiny gold" : "tiny dim"}>
+                {" "}
+                ·{" "}
+                {t(g.naturalRow === row ? "ui.barracks.rowFits" : "ui.barracks.rowDiffers", {
+                  row: t(`row.${g.naturalRow}`),
+                })}
+              </span>
               {holder !== undefined && holder.id !== unit.id && (
                 <span className="tiny dim">
                   {" "}
