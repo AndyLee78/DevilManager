@@ -24,7 +24,7 @@ import { assignGenerals, must, run, toBattle, vanguardWith } from "./opening-pla
  * 고른 채, 남은 큰 결정을 모두 원정에 쓴다. 상대는 지금 가장 약한 약소국이다. 우리가 눈에 띄게 약하면 변방 던전을 돈다.
  *
  *   pnpm exec vite-node tools/farm-lab.ts -- [--seeds 40] [--jobs 10] [--tactic obliqueLeft|wings|mixed]
- *     [--win 2] [--scaled] [--taper 50,70] [--lead 10,20] [--growth 8] [--pull 0.1] [--eval 1]
+ *     [--win 2] [--scaled] [--taper 50,70] [--lead 10,20] [--growth 8] [--pull 0.1] [--eval 1] [--years 3]
  *
  * --win: 이긴 부대의 연대 +4를 이 값으로. --scaled: 상대보다 셀수록 덜 오른다(눈금 차이 0.5 미만 4, 1.5 미만 2, 그 이상 1).
  * --taper: 우리 연대가 높을수록 덜 오른다. --eval: 왕국이 우리 배치를 듣고 맞설 확률.
@@ -38,7 +38,9 @@ const arg = (k: string, d: string) => {
   return i >= 0 ? args[i + 1]! : d;
 };
 const content = loadContent();
-const SEASONS = 12;
+/** --years 6: 몇 년을 볼지(기본 3). */
+const YEARS = Number(arg("--years", "3"));
+const SEASONS = YEARS * 4;
 const SHY = -0.8;
 const after = content.campaign.battleAftermath;
 after.winCoh = Number(arg("--win", String(after.winCoh)));
@@ -69,6 +71,8 @@ interface Out {
   fiend: number[];
   demon: number[];
   coh: number[][];
+  /** 판마다 마지막 해 왕국전의 승률. */
+  last: number[];
 }
 
 const mean = (l: readonly number[]) => l.reduce((a, b) => a + b, 0) / Math.max(1, l.length);
@@ -135,6 +139,8 @@ function play(seed: number, out: Out): void {
   let s = assignGenerals(autoPrologue(newGame(seed, content), content, 20), content);
   let fiend = SEASONS;
   let demon = SEASONS;
+  let lastWars = 0;
+  let lastWon = 0;
   for (let k = 0; k < SEASONS; k += 1) {
     const now = s.clock.season;
     const year = (out.years[Math.floor(k / 4)] ??= {
@@ -185,6 +191,10 @@ function play(seed: number, out: Out): void {
           year.ours += mine;
           year.theirs += theirs;
           if (r.won) year.won += 1;
+          if (k >= SEASONS - 4) {
+            lastWars += 1;
+            if (r.won) lastWon += 1;
+          }
           if (!r.won || r.left <= 7) year.close += 1;
         }
       }
@@ -196,11 +206,12 @@ function play(seed: number, out: Out): void {
     if (s.clock.season === now) s = endSeason(s, content);
     (out.coh[k] ??= []).push(coh(fielded(s)));
   }
+  out.last.push(lastWars === 0 ? 0 : lastWon / lastWars);
   out.fiend.push(fiend);
   out.demon.push(demon);
 }
 
-const fresh = (): Out => ({ years: [], fiend: [], demon: [], coh: [] });
+const fresh = (): Out => ({ years: [], fiend: [], demon: [], coh: [], last: [] });
 const WORKER = arg("--worker", "");
 if (WORKER !== "") {
   const out = fresh();
@@ -235,9 +246,14 @@ if (WORKER !== "") {
   const fiend = parts.flatMap((p) => p.fiend);
   const demon = parts.flatMap((p) => p.demon);
   console.log(
-    `RESULT [${out}] 흉마귀 ${mid(fiend)}계절째 · 악마 중앙값 ${mid(demon)}계절째, 3년 안 ${pct(demon.filter((d) => d < SEASONS).length, demon.length)}`,
+    `RESULT [${out}] 흉마귀 ${mid(fiend)}계절째 · 악마 중앙값 ${mid(demon)}계절째, ${YEARS}년 안 ${pct(demon.filter((d) => d < SEASONS).length, demon.length)}`,
   );
-  for (let y = 0; y < 3; y += 1) {
+  const last = parts.flatMap((p) => p.last);
+  const many = (f: (x: number) => boolean) => last.filter(f).length;
+  console.log(
+    `RESULT   마지막 해에 모두 이긴 판 ${many((x) => x === 1)}, 섞인 판 ${many((x) => x > 0 && x < 1)}, 한 번도 못 이긴 판 ${many((x) => x === 0)}`,
+  );
+  for (let y = 0; y < YEARS; y += 1) {
     const sum = (k: keyof Year) => parts.reduce((a, p) => a + (p.years[y]?.[k] ?? 0), 0);
     const n = sum("wars");
     const avg = (k: keyof Year, d = 0) => (sum(k) / Math.max(1, n)).toFixed(d);
