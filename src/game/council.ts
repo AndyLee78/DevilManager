@@ -121,6 +121,16 @@ export function openCouncilYear(state: GameState, content: Content): void {
   co.marks = co.marks.filter((m) => m.when.year >= c.year);
 }
 
+/** 지금 더 고를 수 있는 연간 과제 수. 봄이 아니면 0. */
+export function annualPicksLeft(state: GameState): number {
+  const co = state.council;
+  if (state.clock.season !== FIRST_SEASON) return 0;
+  return Math.min(
+    ANNUAL_PICKS - co.annual.length,
+    co.offer.filter((id) => !co.annual.some((a) => a.id === id)).length,
+  );
+}
+
 /** 연간 과제를 고른다. 봄에만, 제시된 것 중에서 하나. 큰 결정을 쓰지 않는다. */
 export function chooseAnnual(state: GameState, id: AnnualTaskId): Result<GameState> {
   const co = state.council;

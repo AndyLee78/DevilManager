@@ -137,6 +137,11 @@ main.app-shell {
   color: var(--gold);
 }
 
+/* 좁은 화면에서만 보이는 시작 단추(T176). */
+.formation-quick-start {
+  display: none;
+}
+
 .formation-start-reason {
   margin: 6px 0 0;
   color: var(--blood);
@@ -723,6 +728,29 @@ main.app-shell {
     right: 72px;
   }
 
+  /* 닫힌 서랍이 화면 폭을 넓히지 않게 자른다(T176). */
+  .formation-screen {
+    overflow: clip;
+  }
+
+  .formation-quick-start {
+    display: block;
+    position: absolute;
+    left: 50%;
+    bottom: 16px;
+    z-index: 2;
+    transform: translateX(-50%);
+    text-align: center;
+  }
+
+  .formation-quick-start button {
+    min-height: 44px;
+    min-width: 160px;
+    border-color: var(--edge-hi);
+    color: var(--gold);
+    background: var(--panel);
+  }
+
   .formation-panel {
     position: absolute;
     top: 0;
@@ -1048,6 +1076,27 @@ main.app-shell {
   color: #f2d0c0;
   font: var(--font-body);
   text-align: center;
+}
+
+/* 세로 화면: 그림이 낮아 메뉴가 게임 이름을 덮는다. 그림 아래에 차례로 세운다(T176). */
+@media (orientation: portrait) {
+  .title-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .title-logo {
+    top: calc(5 * var(--vw));
+  }
+
+  .title-menu,
+  .title-lang,
+  .title-notice {
+    position: static;
+    transform: none;
+  }
 }
 
 /* ── 결과 ─────────────────────────────── */

@@ -2,7 +2,7 @@ import type { Content } from "@content/schema";
 import { aptStep } from "@engine/battle/build";
 import type { CellId, Row } from "@engine/battle/types";
 import type { Rng } from "@engine/rng";
-import type { FormationState, TacticId, UnitState } from "./types";
+import type { FormationState, GameState, TacticId, UnitState } from "./types";
 
 /**
  * 기획서 10.2절 「편성 규칙」의 부대 배정. 첫 편성(T14)과 왕국 AI(T16)가 함께 쓴다.
@@ -17,11 +17,25 @@ export const TACTIC_IDS: readonly TacticId[] = [
   "obliqueRight",
 ];
 
+/** 출전 부대 수(구조 상수). */
+const SORTIE = 11;
+
 /** 좌우로 뒤집으면 다른 전술이 되는 것. 뒤집은 배치를 따로 후보로 둘 필요가 없다. */
 export const MIRROR_TACTIC: Partial<Record<TacticId, TacticId>> = {
   obliqueLeft: "obliqueRight",
   obliqueRight: "obliqueLeft",
 };
+
+/**
+ * 새로 들어온 부대(창설·매수·고용)를 본거지 편성의 예비대에 세운다(T176, 기획서 10장 「나머지가 예비대」).
+ * 출전 칸이 비어 있으면 그 칸을 채울 부대이므로 편성 밖에 두고, 예비대가 차도 그렇다. state를 직접 바꾼다.
+ */
+export function joinReserves(state: GameState, unitId: string, content: Content): void {
+  const { cells, reserves } = state.player.formation;
+  const fielded = Object.values(cells).filter((id) => id !== undefined).length;
+  if (fielded < SORTIE) return;
+  if (reserves.length < content.balance.substitution.maxReserves) reserves.push(unitId);
+}
 
 function mirrorCell(cell: CellId): CellId {
   const lane = Number(cell.slice(1));

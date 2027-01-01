@@ -105,10 +105,7 @@ export function TitleScreen({
   return (
     <div className="title-screen">
       <div ref={slotRef} className="title-slot">
-        <div
-          className="title-stage"
-          style={{ width: LOGICAL_W * scale, height: LOGICAL_H * scale }}
-        >
+        <div className="title-stage">
           <canvas
             ref={canvasRef}
             width={LOGICAL_W}

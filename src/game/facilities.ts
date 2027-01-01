@@ -3,6 +3,7 @@ import type { TroopId } from "@engine/battle/types";
 import { createRng } from "@engine/rng";
 import { perkReady, consumePerk } from "./council";
 import { familyAuras, manorLevel, manorMax, tutorCount } from "./family";
+import { joinReserves } from "./formation";
 import { barracksCap, rankAtLeast } from "./levels";
 import { createNameBook, unitName } from "./names";
 import { fail, ok, type Result } from "./result";
@@ -230,6 +231,7 @@ export function foundUnit(state: GameState, troop: TroopId, content: Content): R
     drill: null,
     since: next.clock.year,
   });
+  joinReserves(next, id, content);
   next.tribute -= cost;
   next.log.push({ when: { ...next.clock }, kind: "found.unit", amount: -cost });
   return ok(next);

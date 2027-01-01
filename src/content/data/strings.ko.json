@@ -1105,6 +1105,8 @@
   "ui.barracks.foundAfter": "지금 공물 {now} → 창설 뒤 {left}. 되돌릴 수 없다.",
   "ui.barracks.foundYes": "창설한다",
   "ui.barracks.foundDone": "{troop} 창설 완료 · 공물 -{cost}. 「부대 목록」에 있다.",
+  "ui.barracks.foundReserve": "다음 원정에 예비대로 따라간다.",
+  "ui.barracks.foundBench": "예비대가 다 차서 편성 밖에 있다.",
   "ui.barracks.buildAsk": "{facility} 짓기 · 공물 {cost} · 큰 결정 1회",
   "ui.barracks.buildAfter": "지금 공물 {now} → 지은 뒤 {left}. 남은 결정 {n}회. 되돌릴 수 없다.",
   "ui.barracks.buildYes": "짓는다",

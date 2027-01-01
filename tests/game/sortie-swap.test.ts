@@ -24,13 +24,15 @@ function cellOf(s: GameState, id: string): CellId | undefined {
 }
 
 describe("출전 칸 맞바꾸기 (작업 지시서 T59)", () => {
-  it("산 부대(편성 밖)를 출전 칸에 넣으면 뺀 부대는 편성 밖으로, 원정은 그 편성으로 나간다", () => {
+  it("산 부대를 편성 밖에서 출전 칸에 넣으면 뺀 부대는 편성 밖으로, 원정은 그 편성으로 나간다", () => {
     let s = atRank(newGame(3, content), "demon", content);
     s.tribute = 100000;
     const l = s.market.listings.find((x) => x.contract === undefined)!;
     s = must(buyUnit(s, l.id, content));
     const bought = s.player.units.at(-1)!.id;
     expect(cellOf(s, bought)).toBeUndefined();
+    // 산 부대는 예비대에 선다(T176). 여기서는 예비대가 차서 밖에 남은 때를 본다.
+    s.player.formation.reserves = s.player.formation.reserves.filter((id) => id !== bought);
     const out = Object.values(s.player.formation.cells)[0]!;
     const cell = cellOf(s, out)!;
     const next = must(swapSortie(s, bought, out));

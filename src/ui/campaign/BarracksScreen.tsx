@@ -298,9 +298,10 @@ function FoundPanel({ game }: { game: GameState }) {
   const cap = barracksCapacity(game, content);
   const cost = foundCost(game, content);
   const full = game.player.units.length >= cap;
+  const reserves = game.player.formation.reserves;
   const poor = game.tribute < cost;
   const [asking, setAsking] = useState<TroopId | null>(null);
-  const [made, setMade] = useState<{ troop: TroopId; cost: number } | null>(null);
+  const [made, setMade] = useState<{ troop: TroopId; cost: number; id: string } | null>(null);
   return (
     <>
       <h3 className="win-sub-title">
@@ -344,7 +345,10 @@ function FoundPanel({ game }: { game: GameState }) {
           })}
           yes={t("ui.barracks.foundYes")}
           onYes={() => {
-            if (found(asking)) setMade({ troop: asking, cost });
+            if (found(asking)) {
+              const id = useCampaignStore.getState().game?.player.units.at(-1)?.id ?? "";
+              setMade({ troop: asking, cost, id });
+            }
             setAsking(null);
           }}
           onNo={() => {
@@ -354,7 +358,11 @@ function FoundPanel({ game }: { game: GameState }) {
       )}
       {made !== null && (
         <div className="small gold" role="status">
-          {t("ui.barracks.foundDone", { troop: t(`troop.${made.troop}`), cost: made.cost })}
+          {t("ui.barracks.foundDone", { troop: t(`troop.${made.troop}`), cost: made.cost })}{" "}
+          {reserves.includes(made.id)
+            ? t("ui.barracks.foundReserve")
+            : reserves.length >= content.balance.substitution.maxReserves &&
+              t("ui.barracks.foundBench")}
         </div>
       )}
       {full && <div className="tiny red">{t("error.barracksFull")}</div>}
