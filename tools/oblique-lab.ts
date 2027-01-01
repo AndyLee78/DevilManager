@@ -1,8 +1,8 @@
 import { spawn } from "node:child_process";
 import { cpus } from "node:os";
 import { loadContent } from "@content/load";
-import { simulateBattle } from "@engine/battle/simulate";
-import type { CellId } from "@engine/battle/types";
+import type { Content } from "@content/schema";
+import type { BattleInput, CellId } from "@engine/battle/types";
 import { createRng, type Rng } from "@engine/rng";
 import { NO_FAMILY } from "@game/autoFamily";
 import { autoSeason } from "@game/autoplay";
@@ -24,6 +24,11 @@ import { newGame } from "@game/newGame";
 import { countersAt, tacticAdvice } from "@game/tacticAdvice";
 import type { FormationState, GameState, KingdomState, TacticId, UnitState } from "@game/types";
 import { garrisonOf } from "@game/vassal";
+import { autoPrologue } from "@game/prologue";
+import { endSeason } from "@game/season";
+import { trainArmy } from "@game/autoplay";
+import { fight, type March } from "./march";
+import { assignGenerals, dungeon } from "./opening-play";
 
 /**
  * 사선만 고르는 것이 이득인지 잰다(T92 뒤). 세월 넘기기로 판을 진행하고, 정한 연차 끝마다 승부가 갈릴 만한
@@ -31,6 +36,7 @@ import { garrisonOf } from "@game/vassal";
  * 편성을 다시 짠다: 플레이어의 바로 앞 배치를 소문으로 알고 evalChance 확률로 맞선다. 첫 판은 셈하지 않는다.
  *
  *   pnpm oblique-lab [--seeds 30] [--years 3,6,10,15] [--jobs 10] [--eval 0.7] [--moves 1,2] [--split] [--mirror]
+ *     [--start 5] [--march 4 [--march-side b]] [--oblique-weight 4] [--meet] [--only 사선,날개]
  */
 
 const args = process.argv.slice(2);
@@ -66,7 +72,21 @@ content.campaign.kingdomAi.variantMoves = [MOVES[0]!, MOVES[1]!];
 const SPLIT = ["F1", "F2", "F3", "F5", "F6", "F7", "M2", "B1", "B2", "B6", "B7"] as const;
 const SPLIT_KINGDOM = args.includes("--split");
 const MIRROR = args.includes("--mirror");
-const ASSUMED = SPLIT_KINGDOM || MIRROR;
+/** --march 4: 놀고 있는 부대가 4라운드부터 옆 레인으로 붙는다는 가정(march.ts). --march-side b면 왕국만. */
+const MARCH: March | undefined =
+  arg("--march", "") === ""
+    ? undefined
+    : { from: Number(arg("--march", "")), side: arg("--march-side", "both") as March["side"] };
+/** --oblique-weight 4: 문화 성향에서 사선 좌·우의 가중치의 가정. 왕국의 병종에는 닿지 않게 잴 때만 바꾼다. */
+const OBLIQUE_WEIGHT = arg("--oblique-weight", "");
+/** --start 5: 세월 넘기기 대신 첫해처럼 던전과 훈련만 하며 이 계절 수까지 계절마다 잰다. */
+const START = Number(arg("--start", "0"));
+/** --meet: 왕국이 소문을 아직 못 들은 첫 판도 따로 적는다. */
+const MEET = args.includes("--meet");
+/** --only 사선,날개: (빈칸은 ·로 적은) 이름이 이렇게 시작하는 방침만 잰다. */
+const ONLY = arg("--only", "") === "" ? undefined : arg("--only", "").split(",");
+const ASSUMED = SPLIT_KINGDOM || MIRROR || MARCH !== undefined;
+const battle = (input: BattleInput, c: Content, rng: Rng) => fight(input, c, rng, MARCH);
 const splitContent = structuredClone(content);
 splitContent.tactics.bulwark = SPLIT.map((cell) => ({
   cell,
@@ -137,11 +157,7 @@ function assumed(k: KingdomState, shape: Shape, plain: FormationState, rng: Rng)
       const a = rumorArmy(known, k, content);
       const b = armyFrom(k.units, k.generals, formation, undefined, formation.reserves, content);
       for (let i = 0; i < sims; i += 1) {
-        const r = simulateBattle(
-          { a, b, recordEvents: false },
-          content,
-          rng.fork(`${c}:${s}:${i}`),
-        );
+        const r = battle({ a, b, recordEvents: false }, content, rng.fork(`${c}:${s}:${i}`));
         if (r.winner === "b") wins += 1;
         margin += r.survivors.b - r.survivors.a;
       }
@@ -180,7 +196,7 @@ function measure(state: GameState, seed: number, out: Tally): number {
     const b = armyFrom(k.units, k.generals, ef, undefined, ef.reserves, content);
     let w = 0;
     for (let i = 0; i < n; i += 1) {
-      if (simulateBattle({ a, b, recordEvents: false }, content, rng).winner === "a") w += 1;
+      if (battle({ a, b, recordEvents: false }, content, rng).winner === "a") w += 1;
     }
     return w / n;
   };
@@ -189,7 +205,10 @@ function measure(state: GameState, seed: number, out: Tally): number {
   for (const [id, k] of Object.entries(state.kingdoms)) {
     if (state.territories[id] !== undefined || k.units.length < SORTIE) continue;
     if (Object.keys(k.formation.cells).length < SORTIE) continue;
-    const base = BASIC.reduce((s, t) => s + rate(make(t), k, k.formation, N, (tag += 1)), 0) / 3;
+    // 첫해의 군대는 기본 셋으로 거의 못 이긴다. 다섯 전술의 평균으로 고른다.
+    const picks = START > 0 ? TACTIC_IDS : BASIC;
+    const base =
+      picks.reduce((s, t) => s + rate(make(t), k, k.formation, N, (tag += 1)), 0) / picks.length;
     if (base < CONTESTED[0] || base > CONTESTED[1]) continue;
     cases += 1;
     const ctx = kingdomContext(state, id, content);
@@ -208,6 +227,8 @@ function measure(state: GameState, seed: number, out: Tally): number {
       return picks[round % picks.length]!;
     };
     for (const [name, policy] of Object.entries(POLICIES)) {
+      if (ONLY !== undefined && !ONLY.some((x) => name.replaceAll(" ", "·").startsWith(x)))
+        continue;
       const rng = createRng(seed * 31 + cases).fork(name);
       let last: TacticId | undefined;
       let shape: Shape | undefined;
@@ -238,6 +259,21 @@ function measure(state: GameState, seed: number, out: Tally): number {
           split,
           trial: (x) => rate(x, k, enemy, 8, (tag += 1)),
         });
+        if (round === 0 && MEET) {
+          const r = rate(f, k, enemy, N, (tag += 1));
+          const meet = (out[`첫 만남 · ${name}`] ??= {
+            wins: 0,
+            n: 0,
+            chains: [],
+            foe: {},
+            beat: {},
+          });
+          meet.wins += r;
+          meet.n += 1;
+          meet.chains.push(r);
+          meet.foe[seen] = (meet.foe[seen] ?? 0) + 1;
+          meet.beat[seen] = (meet.beat[seen] ?? 0) + r;
+        }
         if (round > 0) {
           const r = rate(f, k, enemy, N, (tag += 1));
           won += r;
@@ -270,12 +306,34 @@ function merge(into: Tally, from: Tally): void {
 
 if (WORKER !== "") {
   const out: Tally = {};
+  const weighted = (run: () => void) => {
+    const before = structuredClone(content.cultures);
+    if (OBLIQUE_WEIGHT !== "") {
+      for (const w of Object.values(content.cultures)) {
+        w.obliqueLeft = Number(OBLIQUE_WEIGHT);
+        w.obliqueRight = Number(OBLIQUE_WEIGHT);
+      }
+    }
+    run();
+    content.cultures = before;
+  };
   for (const seed of WORKER.split(",").map(Number)) {
+    if (START > 0) {
+      let s = assignGenerals(autoPrologue(newGame(seed, content), content, 20), content);
+      for (let season = 1; season <= START; season += 1) {
+        s = trainArmy(dungeon(s, "ruinedWatch", content).state, content);
+        s = endSeason(s, content);
+        if (season >= 2) weighted(() => measure(s, seed * 1000 + season, out));
+      }
+      continue;
+    }
     let state = newGame(seed, content);
     delete state.prologue;
     for (let season = 1; season <= Math.max(...YEARS) * 4; season += 1) {
       state = autoSeason(state, "conquestVassal", content, NO_FAMILY, WORLD).state;
-      if (season % 4 === 0 && YEARS.includes(season / 4)) measure(state, seed * 1000 + season, out);
+      if (season % 4 === 0 && YEARS.includes(season / 4)) {
+        weighted(() => measure(state, seed * 1000 + season, out));
+      }
     }
   }
   process.stdout.write(`@@${JSON.stringify(out)}`);
