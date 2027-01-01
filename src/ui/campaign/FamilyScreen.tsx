@@ -11,6 +11,7 @@ import {
   affinityForecast,
   familyUpkeep,
   lordAway,
+  neglectStreak,
   manorLevel,
   plannedFamilyCosts,
   tutorCount,
@@ -93,6 +94,7 @@ function MemberCard({
   const gain = (x: number) => String(Math.round(x * 10) / 10);
   const block = marriageBlock(game, m.id, content);
   const married = m.marriedAt !== undefined;
+  const neglect = neglectStreak(game, content);
   return (
     <div className="family-card">
       <div className="family-card-top">
@@ -178,6 +180,11 @@ function MemberCard({
               to: Math.round(forecast),
             })}
           {!policy.gift && !policy.event && <span className="dim"> · {t("ui.family.stay")}</span>}
+          {neglect !== undefined && (
+            <div className="red">
+              {t("ui.family.neglect", { n: neglect, drop: Math.abs(f.neglect) })}
+            </div>
+          )}
         </div>
       </div>
       {married && <CoupleTime m={m} game={game} />}

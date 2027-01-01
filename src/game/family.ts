@@ -127,6 +127,20 @@ export function lordAway(state: GameState): boolean {
 }
 
 /**
+ * 이번 계절 끝에 방치로 친밀이 깎이면 군주가 몇 계절째 나가 있는지(T183). 아니면 undefined.
+ * leaving은 지금 원정을 떠난다고 보고 묻는 것이다(선포 창).
+ */
+export function neglectStreak(
+  state: GameState,
+  content: Content,
+  leaving = false,
+): number | undefined {
+  if (state.family.length === 0 || (!leaving && !lordAway(state))) return undefined;
+  const streak = (state.awaySeasons ?? 0) + 1;
+  return streak >= content.campaign.family.neglectSeasons ? streak : undefined;
+}
+
+/**
  * 공동 행사가 열릴 사람들의 출신 나라(정치 효과를 받는 나라만, 중복 없이 정렬).
  * 계절 끝 전의 전망용이다. 공물이 모자라 열리지 못하는 경우는 보지 않는다.
  */

@@ -180,6 +180,11 @@ describe("가문 화면의 부부의 시간 (작업 지시서 M3)", () => {
     delete s.family[1]!.grudge;
     s.expeditions = [{} as GameState["expeditions"][number]];
     expect(render(s)).toContain(t("ui.family.act.eventAway"));
+    // 잇따라 나가면 방치라고 사람마다 말한다(T183).
+    const neglect = t("ui.family.neglect", { n: f.neglectSeasons, drop: -f.neglect });
+    expect(render(s)).not.toContain(neglect);
+    s.awaySeasons = f.neglectSeasons - 1;
+    expect(render(s).split(neglect).length - 1).toBe(2);
   });
 
   it("단추는 혼인한 배우자에게만 있고, 막히면 이유를 보인다", () => {

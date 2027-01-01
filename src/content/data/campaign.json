@@ -599,7 +599,7 @@
     "princessAge": [18, 22]
   },
   "substitutionAdvice": { "nearRout": 1 },
-  "odds": { "good": 0.6, "bad": -0.6 },
+  "odds": { "good": 0.3, "bad": -0.85 },
   "lossReason": { "sims": 20, "winnable": 0.5, "gain": 0.1 },
   "tacticMatchups": [
     {

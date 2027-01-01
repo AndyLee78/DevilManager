@@ -6,7 +6,7 @@ import { heroesPending, invasionPending } from "./homeBattle";
 import { resolveHeroes } from "./heroes";
 import { prologuePending, resolvePrologue } from "./prologue";
 import type { Result } from "./result";
-import type { ChronicleEvent, GameState } from "./types";
+import type { GameState, GeneralState, UnitState, ChronicleEvent } from "./types";
 import { resolveVanguard, vanguardError } from "./vanguard";
 import { resolveRebellion } from "./vassal";
 
@@ -40,4 +40,25 @@ export function traditionsToCome(
   return after.chronicle.events
     .filter((e) => (e.kind === "tradition" || e.kind === "firstWin") && !old.has(e.id))
     .map((event) => ({ event, after }));
+}
+
+/**
+ * 이 결과를 반영하면 잃을 우리 장군과 그 부대(T183). 탈환전과 선발대처럼 전사가 없는 전투에서는 비어 있다.
+ */
+export function generalsToLose(
+  state: GameState,
+  result: BattleResult,
+  content: Content,
+): { general: GeneralState; unit: UnitState }[] {
+  if (!result.fallenGenerals.some((f) => f.diedRoll === true)) return [];
+  const settled = settleBattle(state, result, content);
+  if (!settled.ok) return [];
+  const left = new Set(settled.state.player.generals.map((g) => g.id));
+  const fallen = new Set(result.fallenGenerals.map((f) => f.generalId));
+  return state.player.generals.flatMap((general) => {
+    const unit = state.player.units.find((u) => u.generalId === general.id);
+    return fallen.has(general.id) && !left.has(general.id) && unit !== undefined
+      ? [{ general, unit }]
+      : [];
+  });
 }

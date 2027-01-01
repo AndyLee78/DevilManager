@@ -1144,6 +1144,10 @@ main.app-shell {
   color: var(--blood);
 }
 
+.battle-result .result-lost p {
+  margin: 0 0 6px;
+}
+
 .battle-result .table {
   margin: 6px 0 10px;
 }
