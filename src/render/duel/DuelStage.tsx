@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useReducer, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useReducer, useRef, useState, type ReactNode } from "react";
 import { DUEL_BAR } from "@engine/battle/duel";
 import type { Side, TroopId } from "@engine/battle/types";
 import type { BackdropId } from "@render/art/backdrop";
@@ -15,6 +15,7 @@ import { prefersCalm } from "@render/calm";
 import { DuelPainter, type DuelScene, type DuelText } from "./DuelPainter";
 import { H, W, makeCanvas } from "./gfx";
 import { fighterLook, readFaceColors, type FaceTraits, type FighterLook } from "./look";
+import { duelTiming, outcomeAt } from "./plan";
 
 interface Face {
   image: CanvasImageSource | null;
@@ -58,6 +59,32 @@ function faceId(units: readonly UnitSnapshot[], id: string): string | undefined 
   return u?.hero === true ? id : u?.generalId;
 }
 
+/** 장면 위아래에 글을 적을 자리가 있나. 세로 전장(T166)이면 있다. */
+export const roomForWords = (width: number, height: number): boolean =>
+  height - (width * H) / W >= 120;
+
+/**
+ * 작은 장면의 글(T169). 그림 안에 적으면 함께 줄어들어 읽을 수 없으므로 장면의 위아래에 적는다.
+ * 결과는 마지막 합이 끝난 뒤에 나온다.
+ */
+export function DuelWords({ cue, text, ms }: { cue: DuelCue; text: DuelText; ms: number }) {
+  const timing = duelTiming(cue.exchanges.length, cue.general, cue.deceived !== undefined);
+  return (
+    <div className="duel-words">
+      <div className="duel-words-who">
+        <span className="gold">{text.place}</span>
+        <div>
+          <span>{text.a}</span>
+          <span>{text.b}</span>
+        </div>
+      </div>
+      <div className={`duel-words-end ${cue.result}`} role="status">
+        {ms >= outcomeAt(timing) && text.outcome}
+      </div>
+    </div>
+  );
+}
+
 /**
  * 겹침 결투의 큰 장면(T94, 기획서 24.1.3절). 전장 캔버스 위에 따로 얹은 캔버스에 그린다.
  * 시각과 시간표만 읽으므로 일시정지하면 그대로 멈추고, 같은 결투는 늘 같은 장면이다.
@@ -69,6 +96,7 @@ export function DuelStage(props: DuelStageProps) {
   const painterRef = useRef<DuelPainter | null>(null);
   const facesRef = useRef(new Map<string, Face>());
   const [loaded, redraw] = useReducer((n: number) => n + 1, 0);
+  const [outside, setOutside] = useState(false);
   const cue = duelAt(timeline, timeMs)?.cue;
   const visible = cue !== undefined && !props.hidden;
   const text = cue === undefined ? undefined : props.textFor(cue);
@@ -112,6 +140,21 @@ export function DuelStage(props: DuelStageProps) {
     painterRef.current.prepare(backdrop, enemyCoat);
   }, [hasDuel, backdrop, enemyCoat]);
 
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!hasDuel || canvas === null) return;
+    const watch = new ResizeObserver(() => {
+      // 숨어 있는 동안에는 크기가 0이다. 앞의 판단을 그대로 둔다.
+      if (canvas.clientWidth > 0) {
+        setOutside(roomForWords(canvas.clientWidth, canvas.clientHeight));
+      }
+    });
+    watch.observe(canvas);
+    return () => {
+      watch.disconnect();
+    };
+  }, [hasDuel]);
+
   useLayoutEffect(() => {
     const g = canvasRef.current?.getContext("2d");
     const painter = painterRef.current;
@@ -143,7 +186,8 @@ export function DuelStage(props: DuelStageProps) {
     };
     const where = { place: backdrop, ...(enemyCoat === undefined ? {} : { coat: enemyCoat }) };
     const calm = reduceFlash || prefersCalm();
-    painter.paint(g, scene, timeMs - cue.at, where, { shake: screenShake && !calm, calm });
+    const options = { shake: screenShake && !calm, calm, words: !outside };
+    painter.paint(g, scene, timeMs - cue.at, where, options);
     // text는 부를 때마다 새로 만들지만 내용은 cue가 정한다.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 위와 같은 까닭
   }, [
@@ -158,6 +202,7 @@ export function DuelStage(props: DuelStageProps) {
     screenShake,
     reduceFlash,
     loaded,
+    outside,
   ]);
 
   if (!hasDuel) return null;
@@ -170,6 +215,9 @@ export function DuelStage(props: DuelStageProps) {
         role="img"
         aria-label={text === undefined ? undefined : `${text.title}: ${text.a}, ${text.b}`}
       />
+      {outside && cue !== undefined && text !== undefined && (
+        <DuelWords cue={cue} text={text} ms={timeMs - cue.at} />
+      )}
       <div className="duel-skip">{props.children}</div>
     </div>
   );
