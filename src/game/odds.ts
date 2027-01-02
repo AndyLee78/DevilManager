@@ -19,6 +19,8 @@ export interface Odds {
   theirs?: number;
   /** 눈금에 ±1 오차가 있다(정보 등급 0). */
   noisy?: true;
+  /** 출전하는 우리 장군 수. 눈금은 장군을 세지 않는다(기획서 11.2절). 없으면 비운다. */
+  generals?: number;
 }
 
 function mean(xs: readonly number[]): number {
@@ -50,8 +52,10 @@ export function expeditionOdds(
   const fielded: UnitState[] = state.player.units.filter((u) => ids.has(u.id));
   const raw = mean(fielded.map((u) => unitPower(u, content))) / 10;
   const ours = Math.round(raw * 10) / 10;
+  const led = fielded.filter((u) => u.generalId !== undefined).length;
+  const generals = led > 0 ? { generals: led } : {};
   const enemy = enemyGauge(state, target, content);
-  if (enemy === undefined) return { mark: "unknown", ours };
+  if (enemy === undefined) return { mark: "unknown", ours, ...generals };
   const { gauge, noisy } = enemy;
   const { good, bad } = content.campaign.odds;
   const slack = noisy ? 1 : 0;
@@ -59,5 +63,5 @@ export function expeditionOdds(
   const sureWin = gauge + slack < GAUGE_MAX && raw - (gauge + slack) >= good;
   const sureLoss = raw - (gauge - slack) <= bad;
   const mark = sureWin ? "good" : sureLoss ? "bad" : noisy ? "unknown" : "even";
-  return { mark, ours, theirs: gauge, ...(noisy ? { noisy: true as const } : {}) };
+  return { mark, ours, theirs: gauge, ...(noisy ? { noisy: true as const } : {}), ...generals };
 }

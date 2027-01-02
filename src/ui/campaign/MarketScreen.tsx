@@ -59,8 +59,12 @@ function ListingRow({ game, l, why }: { game: GameState; l: MarketListing; why: 
         </div>
       </td>
       <td className="small">{sourceLabel(l)}</td>
-      <td className="num">{round(unitAbility(l.unit, content))}</td>
-      <td className="num">{round(l.unit.cohesion)}</td>
+      <td className="num" data-label={t("ui.market.col.ability")}>
+        {round(unitAbility(l.unit, content))}
+      </td>
+      <td className="num" data-label={t("ui.market.col.cohesion")}>
+        {round(l.unit.cohesion)}
+      </td>
       <td className="num">
         {merc ? (
           <>

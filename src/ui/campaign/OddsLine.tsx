@@ -33,6 +33,9 @@ export function OddsLines({
       <div className="tiny">
         <WordText text={gauge(odds)} words={["power"]} />
       </div>
+      {odds.generals !== undefined && (
+        <div className="tiny dim">{t("ui.odds.generals", { n: odds.generals })}</div>
+      )}
       {frontier && odds.mark === "bad" && <div>{t("ui.odds.frontier")}</div>}
     </div>
   );

@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { loadContent } from "@content/load";
 import { t } from "@content/text";
+import { troopRow } from "@game/generals";
 import { keepAlerts } from "@game/keepAlerts";
 import { newGame } from "@game/newGame";
 import type { GameState } from "@game/types";
@@ -53,6 +54,22 @@ describe("손볼 부대", () => {
       keepAlerts(s, content).find((a) => a.reason === reason)?.count ?? 0;
     expect(count("noGeneral")).toBe(Math.min(needs.noGeneral.size, needs.freeGenerals));
     expect(count("idleDrill")).toBe(Math.min(needs.idleDrill.size, needs.freeDrills));
+  });
+});
+
+describe("장군과 부대의 열 (T184)", () => {
+  it("고르는 줄마다 장군의 열이 부대와 맞는지 말한다", () => {
+    const s = game();
+    const unit = s.player.units[0]!;
+    const [fits, differs] = s.player.generals;
+    const own = troopRow(unit, content);
+    fits!.naturalRow = own;
+    differs!.naturalRow = own === "B" ? "F" : "B";
+    const page = html(s);
+    const row = (r: string) => ({ row: t(`row.${r}`) });
+    expect(page).toContain(t("ui.barracks.generalRow", row(own)));
+    expect(page).toContain(t("ui.barracks.rowFits", row(own)));
+    expect(page).toContain(t("ui.barracks.rowDiffers", row(differs!.naturalRow)));
   });
 });
 

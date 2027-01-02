@@ -2530,19 +2530,63 @@
   white-space: nowrap;
 }
 
-/* 세로 화면: 매물 표는 칸을 짜부라뜨리지 않고 창 안에서 옆으로 민다. */
+/*
+ * 세로 화면의 매물(T184): 줄마다 세 단으로 쌓아 사기 단추까지 밀지 않고 보인다.
+ * 열 이름은 능력과 연대 옆에 붙이고, 머리줄에는 가격의 계산식 단추만 남긴다.
+ */
 @media (max-width: 600px) {
   .market {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .market-listings .table {
+  .market-listings .table :is(thead, tbody) {
     display: block;
-    overflow-x: auto;
   }
 
-  .market-listings td {
-    white-space: nowrap;
+  .market-listings thead tr {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .market-listings thead th:not(:nth-child(5)) {
+    display: none;
+  }
+
+  .market-listings tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid #241d30;
+  }
+
+  .market-listings tbody td {
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+
+  .market-listings tbody td:nth-child(1) {
+    flex: 1 1 55%;
+  }
+
+  .market-listings tbody td:nth-child(2) {
+    flex: 0 0 34%;
+    text-align: right;
+  }
+
+  .market-listings tbody td:nth-child(5) {
+    margin-left: auto;
+    text-align: right;
+  }
+
+  .market-listings td[data-label]::before {
+    content: attr(data-label) " ";
+    color: var(--dim);
+  }
+
+  .market-listings tbody td.market-actions {
+    flex: 0 0 100%;
   }
 }
 

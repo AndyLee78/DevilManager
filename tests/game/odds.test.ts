@@ -50,6 +50,18 @@ describe("승산", () => {
     expect(at(Math.ceil(mine) + 1)).toBe("bad");
   });
 
+  it("눈금이 세지 않은 우리 장군을 알려 준다(T184)", () => {
+    const s = seen(fiend(), "edel", 2, 3);
+    for (const u of s.player.units) delete u.generalId;
+    expect(odds(s).generals).toBeUndefined();
+    const plainOurs = odds(s).ours;
+    const id = ids(s)[0]!;
+    s.player.units.find((u) => u.id === id)!.generalId = s.player.generals[0]!.id;
+    expect(odds(s)).toMatchObject({ generals: 1, ours: plainOurs });
+    const page = plain(renderToStaticMarkup(createElement(OddsLines, { odds: odds(s) })));
+    expect(page).toContain(t("ui.odds.generals", { n: 1 }));
+  });
+
   it("왕국의 실제 편성을 읽지 않는다", () => {
     const s = seen(fiend(), "edel", 2, 2);
     const before = odds(s);

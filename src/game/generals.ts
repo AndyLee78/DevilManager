@@ -150,7 +150,7 @@ export function awakeningRoll(rng: Rng, content: Content, mult = 1): boolean {
 }
 
 /** 병종의 자연 열. 경기병(측면)은 전열로 본다(작업 지시서 T29). */
-function troopRow(unit: UnitState, content: Content): Row {
+export function troopRow(unit: Pick<UnitState, "troop">, content: Content): Row {
   const natural = content.troops.find((t) => t.id === unit.troop)?.natural;
   return natural === "M" || natural === "B" ? natural : "F";
 }
