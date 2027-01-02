@@ -37,6 +37,33 @@ describe("손볼 부대", () => {
     expect(listOf(html(s))).not.toContain(t("ui.barracks.need.noGeneral"));
   });
 
+  it("쉬는 장군과 열이 맞는 부대만 표시하고, 열마다 맡길 수 있는 만큼 센다(T185)", () => {
+    const s = game();
+    for (const u of s.player.units) delete u.generalId;
+    const sortie = new Set(Object.values(s.player.formation.cells));
+    const bare = (row: string) =>
+      s.player.units.filter((u) => sortie.has(u.id) && troopRow(u, content) === row);
+    const alert = () => keepAlerts(s, content).find((a) => a.reason === "noGeneral")?.count ?? 0;
+    const [a, b] = s.player.generals;
+    s.player.generals = [a!, b!];
+    a!.naturalRow = "B";
+    b!.naturalRow = "B";
+    expect([...unitNeeds(s, content).noGeneral].sort()).toEqual(
+      bare("B")
+        .map((u) => u.id)
+        .sort(),
+    );
+    // 후열 장군이 둘이어도 빈 후열 부대가 하나면 하나만 센다.
+    for (const u of bare("B").slice(1)) u.troop = "shield";
+    expect(bare("B")).toHaveLength(1);
+    expect(alert()).toBe(1);
+    // 맞는 부대가 없으면 쉬는 장군이 있어도 알리지 않는다.
+    for (const u of bare("B")) u.troop = "shield";
+    expect(unitNeeds(s, content).noGeneral.size).toBe(0);
+    expect(alert()).toBe(0);
+    expect(listOf(html(s))).not.toContain(t("ui.barracks.need.noGeneral"));
+  });
+
   it("훈련 자리가 남았을 때만 훈련 없음을 표시한다", () => {
     const s = game();
     for (const u of s.player.units) u.drill = null;

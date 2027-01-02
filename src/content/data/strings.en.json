@@ -267,7 +267,7 @@
   "ui.loss.why.cohesion": "Your units lacked cohesion. Another formation would not have saved you.",
   "ui.loss.next.cohesion": "Next time: run joint or formation drills and win easier fights together.",
   "ui.loss.why.ability": "Your units lacked ability. Another formation would not have saved you.",
-  "ui.loss.next.ability": "Next time: improve units with row drills and gear, and assign generals.",
+  "ui.loss.next.ability": "Next time: improve units with row drills and gear, and assign generals of the same row.",
   "ui.loss.why.numbers": "You had too few units. Another formation would not have saved you.",
   "ui.loss.next.numbers": "Next time: gather more units and leave no cell empty.",
   "ui.loss.why.power": "The enemy was far stronger. No formation would have made it winnable.",

@@ -36,7 +36,7 @@ export type KeepAlertReason =
   | "vanguard"
   /** 왕좌의 방: 이번 계절의 새 소식. */
   | "news"
-  /** 병영: 장군이 없는 출전 부대가 있고, 맡길 장군도 있다. */
+  /** 병영: 장군이 없는 출전 부대가 있고, 열이 맞는 쉬는 장군도 있다. */
   | "noGeneral"
   /** 병영: 훈련 자리가 남았고, 방침이 없는 부대가 있다. */
   | "idleDrill"
@@ -81,8 +81,8 @@ export function keepAlerts(state: GameState, content: Content): KeepAlert[] {
 
   // 병영(병영·명부)
   const needs = unitNeeds(state, content);
-  // 맡길 수 있는 만큼만 센다(장군이 둘이면 빈 부대가 열이어도 2).
-  add("barracks", "noGeneral", Math.min(needs.noGeneral.size, needs.freeGenerals));
+  // 열을 맞춰 맡길 수 있는 만큼만 센다(장군이 둘이면 빈 부대가 열이어도 2까지).
+  add("barracks", "noGeneral", needs.freeGenerals);
   add("barracks", "idleDrill", Math.min(needs.idleDrill.size, needs.freeDrills));
 
   // 내궁(가문)

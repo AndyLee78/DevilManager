@@ -3130,6 +3130,26 @@
   display: none;
 }
 
+/* 세로 화면의 부대 목록: 칸 사이를 좁혀 상태 글자가 잘리지 않게 한다(T185). */
+@media (max-width: 600px) {
+  .barracks-list .table :is(th, td) {
+    padding-inline: 4px;
+  }
+
+  /* 영어는 글이 길어 줄을 바꾸고, 부대 이름에 이미 든 병종 칸을 접는다. */
+  .barracks-list .table:lang(en) :is(th, td) {
+    white-space: normal;
+  }
+
+  .barracks-list .table:lang(en) th {
+    font: var(--font-note);
+  }
+
+  .barracks-list .table:lang(en) :is(th, td):nth-child(2) {
+    display: none;
+  }
+}
+
 /* 붙어 있는 위 띠에 가리지 않는 자리까지 민다. */
 .parts-tabs,
 .barracks-detail {
