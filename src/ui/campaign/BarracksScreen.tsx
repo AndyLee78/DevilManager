@@ -424,7 +424,7 @@ function UnitList({
         {needy.length > 0 && (
           <span className="tiny dim">
             {t("ui.barracks.needNote", {
-              g: Math.min(needs.noGeneral.size, needs.freeGenerals),
+              g: needs.freeGenerals,
               d: Math.min(needs.idleDrill.size, needs.freeDrills),
             })}
           </span>
