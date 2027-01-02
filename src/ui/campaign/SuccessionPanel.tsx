@@ -131,6 +131,9 @@ function SuccessionRow({ s, game }: { s: Succession; game: GameState }) {
                     name: nameText(x.general.name),
                     age: x.general.age,
                     n: Math.round(x.ability),
+                    fit: t(x.fits ? "ui.barracks.rowFits" : "ui.barracks.rowDiffers", {
+                      row: t(`row.${x.general.naturalRow}`),
+                    }),
                   }),
                 )
                 .join(" · "),

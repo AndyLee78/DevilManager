@@ -1640,7 +1640,7 @@
   "ui.succession.record": "Command record",
   "ui.succession.noBattle": "No battles against kingdoms together.",
   "ui.succession.candidates": "Candidates: {list}",
-  "ui.succession.candidate": "{name} (age {age}, ability for this troop {n})",
+  "ui.succession.candidate": "{name} (age {age}, ability for this troop {n}; {fit})",
   "ui.succession.noCandidate": "No general is free. Only active generals who lead no unit and are not shirking can take over.",
   "ui.succession.cost": "A new commander changes the unit's cohesion by {coh} and gives no command bonus for {w} weeks.",
   "ui.succession.toBarracks": "Choose in the barracks",

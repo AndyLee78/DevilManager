@@ -13,6 +13,7 @@ import { newGame } from "@game/newGame";
 import type { Result } from "@game/result";
 import { parseSave, serializeGame } from "@game/save";
 import { endSeason } from "@game/season";
+import { troopRow } from "@game/generals";
 import { commandsOf, nextAdults, retireOutlook, successions, successors } from "@game/succession";
 import type { GameState } from "@game/types";
 import { unitAbility } from "@game/units";
@@ -84,7 +85,7 @@ describe("은퇴 예고", () => {
 });
 
 describe("후임 후보", () => {
-  it("부대가 없는 현역 장군만, 그 병종의 능력이 높은 차례로", () => {
+  it("부대가 없는 현역 장군만, 열이 맞는 장군부터 그 병종의 능력이 높은 차례로(T186)", () => {
     const { s, unitId, generalId } = retired();
     const unit = s.player.units.find((u) => u.id === unitId)!;
     const list = successors(s, unit, content);
@@ -94,8 +95,11 @@ describe("후임 후보", () => {
       expect(x.general.retired).toBe(false);
       expect(x.ability).toBe(unitAbility({ troop: unit.troop, stats: x.general.stats }, content));
     }
-    const abilities = list.map((x) => x.ability);
-    expect(abilities).toEqual([...abilities].sort((a, b) => b - a));
+    const row = troopRow(unit, content);
+    expect(list.map((x) => x.fits)).toEqual(list.map((x) => x.general.naturalRow === row));
+    expect(list).toEqual(
+      [...list].sort((a, b) => Number(b.fits) - Number(a.fits) || b.ability - a.ability),
+    );
 
     const other = s.player.units.find((u) => u.id !== unitId)!;
     const first = list[0]!.general.id;
