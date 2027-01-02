@@ -47,7 +47,7 @@ export interface StaffAdvice {
   reinforce?: ReinforceAdvice;
 }
 
-/** 부대마다 다른 장군을 권한다. 같은 장군을 두 부대에 권하지 않는다. */
+/** 부대마다 열이 맞는(T186) 다른 장군을 권한다. 같은 장군을 두 부대에 권하지 않는다. */
 function adviseSuccessors(state: GameState, content: Content): SuccessorAdvice[] {
   const led = state.player.units.filter((u) => u.generalId !== undefined).length;
   let slots = generalSlots(state, content) - led;
@@ -56,7 +56,9 @@ function adviseSuccessors(state: GameState, content: Content): SuccessorAdvice[]
     // 빈 자리를 채우려면 장군 슬롯이 남아야 한다. 지휘관을 바꾸는 것은 수가 같다.
     if (s.vacant !== undefined && slots <= 0) return [];
     if (awayOnExpedition(state, s.unit.id)) return [];
-    const successor = successors(state, s.unit, content).find((x) => !taken.has(x.general.id));
+    const successor = successors(state, s.unit, content).find(
+      (x) => x.fits && !taken.has(x.general.id),
+    );
     if (successor === undefined) return [];
     taken.add(successor.general.id);
     if (s.vacant !== undefined) slots -= 1;

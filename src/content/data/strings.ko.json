@@ -1640,7 +1640,7 @@
   "ui.succession.record": "지휘 기록",
   "ui.succession.noBattle": "함께 치른 왕국과의 전투가 없다.",
   "ui.succession.candidates": "후임 후보: {list}",
-  "ui.succession.candidate": "{name}({age}세, 이 병종 능력 {n})",
+  "ui.succession.candidate": "{name}({age}세, 이 병종 능력 {n}, {fit})",
   "ui.succession.noCandidate": "맡길 장군이 없다. 부대가 없고 태업하지 않는 현역 장군만 후보가 된다.",
   "ui.succession.cost": "새 지휘관을 붙이면 그 부대 연대 {coh}, {w}주 동안 통솔 보정이 없다.",
   "ui.succession.toBarracks": "병영에서 정하기",

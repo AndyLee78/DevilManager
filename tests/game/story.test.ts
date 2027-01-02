@@ -10,6 +10,7 @@ import type { Result } from "@game/result";
 import { parseSave, serializeGame } from "@game/save";
 import { endSeason } from "@game/season";
 import { historyStories } from "@game/story";
+import { troopRow } from "@game/generals";
 import { successors } from "@game/succession";
 import type { GameState, GeneralState, NewsItem } from "@game/types";
 
@@ -66,7 +67,9 @@ function addGeneral(s: GameState, id: string, over: Partial<GeneralState> = {}):
 function leaving(): GameState {
   const s0 = start();
   const s = must(assignGeneral(s0, s0.player.units[0]!.id, s0.player.generals[0]!.id, content));
-  for (const g of s.player.generals) g.age = 25;
+  // 후임 후보가 첫 부대와 열이 맞게 둔다(T186).
+  const row = troopRow(s.player.units[0]!, content);
+  for (const g of s.player.generals) Object.assign(g, { age: 25, naturalRow: row });
   s.player.generals[0]!.age = aging.forcedRetire - 1;
   return s;
 }
@@ -110,6 +113,13 @@ describe("후임 추천", () => {
         },
       ],
     ]);
+  });
+
+  it("열이 맞는 장군이 없으면 후임의 이름을 대지 않는다(T186)", () => {
+    const s = leaving();
+    const row = troopRow(s.player.units[0]!, content);
+    for (const g of s.player.generals.slice(1)) g.naturalRow = row === "B" ? "F" : "B";
+    expect(stories(nextSpring(s))).toEqual([]);
   });
 
   it("맡길 장군이 없거나, 부대 없이 은퇴했으면 나오지 않는다", () => {

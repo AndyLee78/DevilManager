@@ -16,7 +16,7 @@ function seasonIndex(c: Clock): number {
  * 이야기만 있다: 능력, 연대, 배속, 무작위를 건드리지 않고 관계 수치도 두지 않는다.
  *
  * 저마다 그 계절에 막 일어난 일이 방아쇠라 같은 일로 두 번 나오지 않는다.
- * - 후임 추천: 이번 봄에 은퇴하며 부대를 내려놓았고, 부대가 없는 장군이 있다.
+ * - 후임 추천: 이번 봄에 은퇴하며 부대를 내려놓았고, 부대가 없고 열이 맞는 장군이 있다.
  * - 재회: 지난 계절에 장군이 예전에 이끌던 부대로 돌아왔다.
  * - 지휘권 경쟁: 이번 봄에 성년이 된 아이에게 먼저 장군이 된 손위가 있다.
  */
@@ -53,7 +53,9 @@ function advice(state: GameState, content: Content): NewsItem[] {
     const unit = unitByNo(state, x.unit);
     const general = generalByNo(state, x.general);
     if (unit === undefined || general === undefined || unit.generalId !== undefined) return [];
-    const list = successors(state, unit, content).map((s) => s.general);
+    const list = successors(state, unit, content)
+      .filter((s) => s.fits)
+      .map((s) => s.general);
     // 같은 전투를 지휘한 적이 있는 장군이 먼저다. 없으면 그 부대에 가장 알맞은 장군이다.
     const shared = (g: GeneralState) => {
       const no = chronicleNo(c, "person", g);

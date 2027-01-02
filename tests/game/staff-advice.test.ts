@@ -10,6 +10,7 @@ import { atRank, generalSlots } from "@game/levels";
 import { newGame } from "@game/newGame";
 import type { Result } from "@game/result";
 import { endSeason } from "@game/season";
+import { troopRow } from "@game/generals";
 import { staffAdvice } from "@game/staffAdvice";
 import type { GameState, GeneralState } from "@game/types";
 import { StaffScreen } from "@ui/campaign/StaffScreen";
@@ -28,7 +29,9 @@ function must(r: Result<GameState>): GameState {
 function start(): GameState {
   const s = newGame(3, content);
   delete s.prologue;
-  for (const g of s.player.generals) g.age = 25;
+  // 후임 후보가 첫 부대와 열이 맞게 둔다(T186).
+  const row = troopRow(s.player.units[0]!, content);
+  for (const g of s.player.generals) Object.assign(g, { age: 25, naturalRow: row });
   return s;
 }
 
@@ -62,6 +65,22 @@ describe("후임 추천", () => {
     expect(advice!.leaving).toBeUndefined();
     const done = must(assignGeneral(s, unit, advice!.successor.general.id, content));
     expect(staffAdvice(done, content).successors).toEqual([]);
+  });
+
+  it("열이 맞는 장군만 권한다. 능력이 높아도 열이 다르면 권하지 않는다(T186)", () => {
+    const s0 = start();
+    const unit = s0.player.units[0]!;
+    const row = troopRow(unit, content);
+    const other = row === "B" ? "F" : "B";
+    const s = must(assignGeneral(s0, unit.id, s0.player.generals[0]!.id, content));
+    s.player.generals = s.player.generals.slice(0, 1);
+    s.player.generals[0]!.age = aging.forcedRetire - 1;
+    addGeneral(s, "strong", { age: 25, naturalRow: other });
+    expect(staffAdvice(s, content).successors).toEqual([]);
+    addGeneral(s, "fits", { age: 25, naturalRow: row });
+    const fits = s.player.generals.at(-1)!;
+    for (const k of Object.keys(fits.stats) as (keyof typeof fits.stats)[]) fits.stats[k] = 1;
+    expect(staffAdvice(s, content).successors.map((x) => x.successor.general.id)).toEqual(["fits"]);
   });
 
   it("같은 장군을 두 부대에 권하지 않고, 장군 슬롯이 없으면 빈 자리에 권하지 않는다", () => {
